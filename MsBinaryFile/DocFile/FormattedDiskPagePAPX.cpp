@@ -113,7 +113,7 @@ namespace DocFileFormat
 		//in the property area instead, so only the offset byte is walked there.
 		int bxSize = 1;
 
-		if (fComplex || nWordVersion == 0)
+		if (nWordVersion == 0)
 		{
 			bxSize = 1 + 12;
 		}
@@ -164,7 +164,7 @@ namespace DocFileFormat
 			bx.wordOffset = bytes[j];
 			j++;
 
-			if (fComplex || nWordVersion == 0)
+			if (/*fComplex ||*/ nWordVersion == 0)
 			{
 				ReadFromPage(phe, bytes, j, 12);
 
@@ -254,7 +254,7 @@ namespace DocFileFormat
 
 		//there are n offsets and n-1 fkp's in the bin table
 
-		if (fib->m_nWordVersion > 0 && fib->m_FibBase.fComplex == false)
+		if (fib->m_nWordVersion > 0/* && fib->m_FibBase.fComplex == false*/)
 		{
 			int	n = (((int)fib->m_FibWord97.lcbPlcfBtePapx - 8) / 6) + 1;
 
@@ -308,7 +308,6 @@ namespace DocFileFormat
 				//so starts at:
 				int offset = fkpnr * FKP_SIZE;
 
-				//parse the FKP and add it to the list
 				PAPXlist->push_back(new FormattedDiskPagePAPX(wordStream, offset, dataStream, fib->m_nWordVersion, fib->m_FibBase.fComplex));
 			}
 
@@ -409,9 +408,11 @@ namespace DocFileFormat
 		if ( ( fkps == nullptr ) || fkps->empty() ) return nullptr;
 
 		//a page that was skipped or read short has no runs at all
-		const FormattedDiskPagePAPX* fkp = fkps->front();
-		if ( ( fkp == nullptr ) || ( fkp->grppapxSize == 0 ) ) return nullptr;
+		for ( const FormattedDiskPagePAPX* fkp : *fkps )
+		{
+			if ( ( fkp != nullptr ) && ( fkp->grppapxSize > 0 ) ) return fkp->grppapx[0];
+		}
 
-		return fkp->grppapx[0];
+		return nullptr;
 	}
 }
