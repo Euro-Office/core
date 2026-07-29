@@ -121,6 +121,11 @@ namespace DocFileFormat
 		rgb = new unsigned char[crun];
 		grpchpx = new CharacterPropertyExceptions * [grpchpxSize];
 
+		for (unsigned int i = 0; i < grpchpxSize; i++)
+		{
+			grpchpx[i] = NULL;
+		}
+
 		j = 4 * (crun + 1);
 
 		unsigned char* chpx = nullptr;
@@ -128,6 +133,8 @@ namespace DocFileFormat
 		for (int i = 0; i < crun; i++)
 		{
 			//fill the rgb array
+			if (j > 511)
+				break;
 			unsigned char wordOffset = bytes[j];
 			rgb[i] = wordOffset;
 			j++;
