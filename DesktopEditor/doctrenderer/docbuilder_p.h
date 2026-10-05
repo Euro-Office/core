@@ -70,6 +70,7 @@
 #include "../../OfficeUtils/src/OfficeUtils.h"
 
 #include "../common/ProcessEnv.h"
+#include "../xml/include/xmlutils.h"
 
 #include "docbuilder_addon.h"
 
@@ -763,7 +764,7 @@ namespace NSDoctRenderer
 
 			oBuilder.WriteString(L"<m_bIsNoBase64>true</m_bIsNoBase64>");
 			oBuilder.WriteString(L"<m_sThemeDir>./sdkjs/slide/themes</m_sThemeDir><m_bDontSaveAdditional>true</m_bDontSaveAdditional>");
-			oBuilder.WriteString(sParams);
+			oBuilder.WriteString(RemoveUnsafeX2tParams(sParams));
 
 			std::string sOptions = NSProcessEnv::Save();
 			if (!sOptions.empty())
@@ -932,6 +933,39 @@ namespace NSDoctRenderer
 			return sExtCopy;
 		}
 
+		static bool IsUnsafeX2tParam(const std::wstring& sName)
+		{
+			static const wchar_t* c_arUnsafeParams[] = {
+				L"m_sFileFrom",
+				L"m_sFileTo",
+				L"m_sTempDir"
+			};
+
+			for (const wchar_t* sUnsafe : c_arUnsafeParams)
+			{
+				if (sName == sUnsafe)
+					return true;
+			}
+			return false;
+		}
+
+		static std::wstring RemoveUnsafeX2tParams(const std::wstring& sParams)
+		{
+			XmlUtils::CXmlNode oRoot;
+			if (sParams.empty() || !oRoot.FromXmlString(L"<TaskQueueDataConvert>" + sParams + L"</TaskQueueDataConvert>"))
+				return L"";
+
+			std::wstring sResult;
+			std::vector<XmlUtils::CXmlNode> arNodes;
+			oRoot.GetChilds(arNodes);
+			for (XmlUtils::CXmlNode& oNode : arNodes)
+			{
+				if (!IsUnsafeX2tParam(oNode.GetName()))
+					sResult += oNode.GetXml();
+			}
+			return sResult;
+		}
+
 		int OpenFile(const std::wstring& path, const std::wstring& params)
 		{
 			Init();
@@ -1040,6 +1074,7 @@ namespace NSDoctRenderer
 			{
 				sConvertionParams = std::wstring(params);
 				NSStringUtils::string_replace(sConvertionParams, L"\'", L"&quot;");
+				sConvertionParams = RemoveUnsafeX2tParams(sConvertionParams);
 			}
 
 			std::wstring sFileBin = L"/Editor.bin";
