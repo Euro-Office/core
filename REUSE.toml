@@ -632,3 +632,8 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 path = "Test/Applications/x2tTester/out_sheets_macro_snap/**"
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
+path = "Test/BinaryFormat/snapshots/**"
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
