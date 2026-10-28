@@ -286,8 +286,8 @@ jobs:
     # Test/BinaryFormat/README.md. Runs as root in a throwaway container and
     # hands the results back to the runner user (HOST_UID/HOST_GID). It runs
     # before the overlay image is removed below.
-    # Cases without a committed expectation only warn until they are seeded
-    # from the uploaded artifact (its expected/ folder).
+    # A case without a committed expectation fails and prints the facts it
+    # saw as a "seen:" line, so a new expectation can be taken from the log.
     - name: sdkjs round-trip (docbuilder)
       if: always() && matrix.product == 'server' && matrix.arch == 'amd64' && steps.overlay.outcome == 'success'
       run: |
@@ -297,7 +297,7 @@ jobs:
           -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
           -v "$GITHUB_WORKSPACE:/core:ro" -v "$RUNNER_TEMP/roundtrip:/out" \
           euro-office/documentserver:e2e-core-${{ github.run_id }} \
-          /core/Test/BinaryFormat/roundtrip/roundtrip.py --out /out --missing warn
+          /core/Test/BinaryFormat/roundtrip/roundtrip.py --out /out
 
     - name: Upload sdkjs round-trip results
       if: always() && matrix.product == 'server' && matrix.arch == 'amd64' && steps.overlay.outcome == 'success'
