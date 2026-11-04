@@ -10,19 +10,29 @@ if(NOT TARGET kernel)
     add_subdirectory(${CORE_ROOT_DIR}/Common kernel)
 endif()
 
-set(OPENSSL_ROOT_DIR "${OPENSSL_INSTALL_DIR_ABS}")
-find_package(sioxx REQUIRED)
+# The socket.io client is not available for WebAssembly; x2t only needs the
+# FileTransporter, which already has an external-transport build (USE_EXTERNAL_TRANSPORT).
+if(EMSCRIPTEN)
+    set(KERNEL_NETWORK_SOCKETIO_SOURCES)
+else()
+    set(OPENSSL_ROOT_DIR "${OPENSSL_INSTALL_DIR_ABS}")
+    find_package(sioxx REQUIRED)
+
+    set(KERNEL_NETWORK_SOCKETIO_SOURCES
+        WebSocket/src/managerWebSocket.cpp
+        WebSocket/src/socketio/socketio_internal.cpp
+        WebSocket/src/socketio/socketio_internal_private.cpp
+
+        WebSocket/include/websocket.h
+        WebSocket/src/websocketbase.h
+        WebSocket/src/socketio/socketio_internal.h
+        WebSocket/src/socketio/socketio_internal_private.h
+        WebSocket/src/socketio/socketio_internal_private_no_tls.h
+    )
+endif()
 
 add_library(kernel_network SHARED
-    WebSocket/src/managerWebSocket.cpp
-    WebSocket/src/socketio/socketio_internal.cpp
-    WebSocket/src/socketio/socketio_internal_private.cpp
-
-    WebSocket/include/websocket.h
-	WebSocket/src/websocketbase.h
-    WebSocket/src/socketio/socketio_internal.h
-    WebSocket/src/socketio/socketio_internal_private.h
-    WebSocket/src/socketio/socketio_internal_private_no_tls.h
+    ${KERNEL_NETWORK_SOCKETIO_SOURCES}
 
     # filetransporter.pri
     ${CMAKE_CURRENT_SOURCE_DIR}/FileTransporter/src/FileTransporter.cpp
@@ -85,8 +95,11 @@ if( NOT MSVC )
     )
 endif()
 
+if(NOT EMSCRIPTEN)
+    target_link_libraries(kernel_network PRIVATE sioxx::sioxx)
+endif()
+
 target_link_libraries(kernel_network PRIVATE
-    sioxx::sioxx
     ${OPENSSL_LIBSSL}
     ${OPENSSL_LIBCRYPTO}
 )
@@ -95,8 +108,8 @@ target_link_libraries(kernel_network PUBLIC
     kernel
 )
 
-# Android's libc includes pthreads
-if( UNIX AND NOT ANDROID )
+# Android's libc includes pthreads; Emscripten builds single-threaded here
+if( UNIX AND NOT ANDROID AND NOT EMSCRIPTEN )
     target_link_libraries(kernel_network PUBLIC
         pthread
     )
