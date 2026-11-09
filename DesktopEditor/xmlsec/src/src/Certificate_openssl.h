@@ -670,7 +670,10 @@ public:
 		// X509_STORE_set_flags(x509_store, X509_V_FLAG_PARTIAL_CHAIN);
 
 		// Received X509_V_ERR_UNABLE_TO_GET_ISSUER_CERT_LOCALLY
-		if (PKCS7_verify(pkcs7, NULL, x509_store, inputbio, out_verify, PKCS7_NOCHAIN | PKCS7_NOSIGS) == 1)
+		// PKCS7_NOSIGS must not be passed: it skips the check of the signature
+		// against the signed data, so changed content would still be reported
+		// as unchanged
+		if (PKCS7_verify(pkcs7, NULL, x509_store, inputbio, out_verify, PKCS7_NOCHAIN) == 1)
 		{
 			nRes |= (1 << 0); // NOT CHANGED
 			nRes |= (1 << 1); // VERIFIED
@@ -681,7 +684,11 @@ public:
 			BIO_free(out_verify);
 			out_verify = BIO_new(BIO_s_mem());
 
-			if (PKCS7_verify(pkcs7, NULL, x509_store, inputbio, out_verify, PKCS7_NOCHAIN | PKCS7_NOSIGS | PKCS7_NOVERIFY) == 1)
+			// the first attempt may already have read the data, start over
+			(void)BIO_reset(inputbio);
+
+			// the signature matches the data, the signer is just not trusted
+			if (PKCS7_verify(pkcs7, NULL, x509_store, inputbio, out_verify, PKCS7_NOCHAIN | PKCS7_NOVERIFY) == 1)
 			{
 				nRes |= (1 << 0); // NOT CHANGED
 			}
