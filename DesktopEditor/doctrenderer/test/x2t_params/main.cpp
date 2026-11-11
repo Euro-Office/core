@@ -282,3 +282,18 @@ TEST(X2tParamsPath, RejectsTheFolderItselfAndAnEmptyFolder)
 	EXPECT_FALSE(NSX2tParams::IsPathInside(L"/file.pdf", L""));
 	EXPECT_FALSE(NSX2tParams::IsPathInside(L"/file.pdf", L"/"));
 }
+
+TEST(X2tTaskReject, ScriptElementThatWrapsTheBuilderOne)
+{
+	// An unclosed script element takes the builder's element that follows as a
+	// child, so the only top-level copy is the script's. Only the value check
+	// catches this.
+	std::wstring sXml, sError;
+	EXPECT_FALSE(ConvertTask(L"<options>", sXml, sError));
+	EXPECT_EQ(L"options", sError);
+
+	NSX2tParams::CSaveTask oSave = SaveInput(L"<m_sTempDir>/var/www/onlyoffice/Data");
+	oSave.m_sOptions = L"";
+	EXPECT_FALSE(NSX2tParams::MakeSaveTask(oSave, sXml, sError));
+	EXPECT_EQ(L"m_sTempDir", sError);
+}
