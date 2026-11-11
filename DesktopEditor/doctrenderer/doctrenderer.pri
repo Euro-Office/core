@@ -77,6 +77,7 @@ SOURCES += \
 
 HEADERS += \
 	$$PWD_CUR/docbuilder_p.h \
+	$$PWD_CUR/x2t_params.h \
 	$$PWD_CUR/nativecontrol.h \
 	$$PWD_CUR/graphics.h \
 	$$PWD_CUR/hash.h \
