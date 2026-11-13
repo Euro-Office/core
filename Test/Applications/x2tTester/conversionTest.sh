@@ -23,6 +23,10 @@ sheetsMacroZipFormats=( xlsm )
 sheetsMacroFormats=( xlst )
 sheetsMacroFiles=( macro_sheet macro_sheet_names macro_sheet_resaved )
 
+# The internal format sdkjs reads (Editor.bin in a doct/xlst/pptt package) is
+# compared as a text dump: see Test/BinaryFormat/README.md.
+dumper="$(cd "$(dirname "$0")/../../BinaryFormat" && pwd)/binformat_dump.py"
+
 cd $workDir
 
 # Reads the written archives with a reader that is not core's, see scripts/check_zip.py
@@ -49,6 +53,11 @@ function convertAndDiff() {
 				unzip $file.$outFormat -d $outFormat > /dev/null 2>&1
 				rm $file.$outFormat > /dev/null 2>&1
 			done
+			if [ -f $file.$internalFormat ]
+			then
+				python3 "$dumper" $file.$internalFormat > $file.$internalFormat.txt || exitCode=1
+				rm $file.$internalFormat
+			fi
 		cd ..
 		diff -r $file.$inFormat ../out_${conversionType}_snap/$file.$inFormat/
 		if [ "$?" != 0 ]
@@ -66,6 +75,7 @@ function convertAndDiff() {
 zipFormats=(${docZipFormats[@]})
 formats=(${docFormats[@]})
 files=(${docFiles[@]})
+internalFormat=doct
 conversionType=word_proc
 
 convertAndDiff
@@ -73,6 +83,7 @@ convertAndDiff
 zipFormats=(${slidesZipFormats[@]})
 formats=(${slidesFormats[@]})
 files=(${slidesFiles[@]})
+internalFormat=pptt
 conversionType=slides
 
 convertAndDiff
@@ -80,6 +91,7 @@ convertAndDiff
 zipFormats=(${sheetsZipFormats[@]})
 formats=(${sheetsFormats[@]})
 files=(${sheetsFiles[@]})
+internalFormat=xlst
 conversionType=sheets
 
 convertAndDiff
