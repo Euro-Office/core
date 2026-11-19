@@ -26,6 +26,9 @@ on:
 
 jobs:
   publish:
+    # A private copy of this repository publishes nothing: its pull request
+    # numbers would collide with ours in the pr channel.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     # PR runs record no deployment, so they don't flood the PR timeline.
     # build-cache-main keeps its deployments and its branch rule as before
