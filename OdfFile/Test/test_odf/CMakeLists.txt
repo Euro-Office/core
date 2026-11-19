@@ -141,6 +141,8 @@ add_core_gtest(
             ods2xlsx_font_size_column_width.cpp
             ods2xlsx_database_range.cpp
             docx2odt_list_number_suffix.cpp
+            ods2xlsx_autofilter.cpp
+            ods2xlsx_autofilter_groups.cpp
             odt2docx_section_columns.cpp
             odt2docx_symbol_bullets.cpp
             odt2docx_chapter_field.cpp
