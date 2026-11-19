@@ -61,6 +61,7 @@ add_core_gtest(
             docx2odt_outline_level.cpp
             docx2odt_numid_zero.cpp
             xlsx2ods_autofilter.cpp
+            xlsx2ods_sort.cpp
             xlsx2ods_header_footer.cpp
             odt2docx_fields.cpp
             chart_series_name.cpp
@@ -144,6 +145,7 @@ add_core_gtest(
             docx2odt_list_number_suffix.cpp
             ods2xlsx_autofilter.cpp
             ods2xlsx_autofilter_groups.cpp
+            xlsx2ods_sort_sheet_names.cpp
             odt2docx_section_columns.cpp
             odt2docx_symbol_bullets.cpp
             odt2docx_chapter_field.cpp
