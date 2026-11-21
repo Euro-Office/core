@@ -7,7 +7,7 @@ Each entry names the licence, its text in `LICENSES/` (taken from the library's 
 - icu ([Unicode-3.0](LICENSES/LicenseRef-icu.txt), [release-74-2](https://github.com/unicode-org/icu/blob/release-74-2/LICENSE))
 - freetype ([FTL](LICENSES/FTL.txt) or [GPL-2.0-or-later](LICENSES/GPL-2.0-or-later.txt), [37515cf](https://github.com/freetype/freetype/blob/37515cf56ba3349656049edbed89ffc6f6466f2d/docs/FTL.TXT))
 - harfbuzz ([MIT](LICENSES/LicenseRef-harfbuzz.txt), [894a1f7](https://github.com/harfbuzz/harfbuzz/blob/894a1f72ee93a1fd8dc1d9218cb3fd8f048be29a/COPYING))
-- hyphen ([MPL-1.1, GPL-2.0-or-later or LGPL-2.1-or-later](LICENSES/LicenseRef-hyphen.txt), [3fb46d9](https://github.com/hunspell/hyphen/blob/3fb46d931fca96487712b0cfff60df79a1f48897/COPYING); the build clones the default branch)
+- hyphen ([MPL-1.1, GPL-2.0-or-later or LGPL-2.1-or-later](LICENSES/LicenseRef-hyphen.txt), [c281a33](https://github.com/hunspell/hyphen/blob/c281a3334362f78a1a6a85561807a63856afa1ae/COPYING))
 - hunspell ([MPL-1.1, GPL-2.0-or-later or LGPL-2.1-or-later](LICENSES/LicenseRef-hunspell.txt), [v1.7.2](https://github.com/hunspell/hunspell/blob/v1.7.2/license.hunspell))
 - gumbo ([Apache-2.0](LICENSES/LicenseRef-gumbo.txt), [aa91b27](https://github.com/google/gumbo-parser/blob/aa91b27b02c0c80c482e24348a457ed7c3c088e0/COPYING))
 - katana ([MIT](LICENSES/LicenseRef-katana.txt), [be6df45](https://github.com/jasenhuang/katana-parser/blob/be6df458d4540eee375c513958dcb862a391cdd1/LICENSE))
