@@ -78,6 +78,20 @@ namespace PdfFile
 		errorFileIO        = 10,// Read/write error
 		errorMemory        = 11 // Memory exceed
 	} EError;
+
+	// Bits of the result VerifySign reports for each signature field.
+	// 0 means the signature does not match the file, or its /ByteRange or
+	// /Contents is malformed: the field cannot be trusted
+	typedef enum
+	{
+		signUnchanged  = 1 << 0, // The signed bytes are unchanged and cover the whole file
+		signVerified   = 1 << 1, // The signer's certificate verifies against the certificate passed to VerifySign
+		signNotChecked = 1 << 2, // The signature type is not supported (adbe.pkcs7.sha1, adbe.x509.rsa_sha1,
+								 // ETSI.RFC3161 timestamps) and was not checked; no other bit is set.
+								 // This says nothing about the document, it must not be shown as "modified"
+		signAppended   = 1 << 3  // The signed bytes are unchanged, but the file has data after them, such as
+								 // a later revision. signUnchanged is not set then
+	} ESignCheck;
 }
 
 class PDFFILE_DECL_EXPORT CPdfFile : public IOfficeDrawingFile, public IRenderer
@@ -146,6 +160,9 @@ public:
 	BYTE* GetAnnotStandardFonts();
 	BYTE* GetAnnots    (int nPageIndex = -1);
 	BYTE* SplitPages   (const int* arrPageIndex, unsigned int unLength, BYTE* pChanges = NULL, DWORD nLength = 0);
+	// Checks the signature fields against sFile, the file the document was loaded from.
+	// The result starts with its total length, followed by two ints per signature field:
+	// the field index and a set of PdfFile::ESignCheck bits
 	BYTE* VerifySign   (const std::wstring& sFile, ICertificate* pCertificate, int nWidget = -1);
 	BYTE* GetAPWidget  (int nRasterW, int nRasterH, int nBackgroundColor, int nPageIndex, int nWidget  = -1, const char* sView  = NULL, const char* sBView = NULL);
 	BYTE* GetAPAnnots  (int nRasterW, int nRasterH, int nBackgroundColor, int nPageIndex, int nAnnot   = -1, const char* sView  = NULL);
