@@ -26,6 +26,7 @@
 #define errMemory 12
 
 #include "PdfReader.h"
+#include "PdfFile.h"
 
 #include "../DesktopEditor/graphics/IRenderer.h"
 #include "../DesktopEditor/common/Directory.h"
@@ -1343,23 +1344,104 @@ BYTE* CPdfReader::GetFonts(bool bStandart)
 	oRes.ClearWithoutAttack();
 	return bRes;
 }
+// PDF white-space characters, ISO 32000-1 7.2.2
+static bool IsPdfWhiteSpace(BYTE c)
+{
+	return c == 0x00 || c == 0x09 || c == 0x0A || c == 0x0C || c == 0x0D || c == 0x20;
+}
+static int GetHexDigitValue(BYTE c)
+{
+	if (c >= '0' && c <= '9')
+		return c - '0';
+	if (c >= 'A' && c <= 'F')
+		return c - 'A' + 10;
+	if (c >= 'a' && c <= 'f')
+		return c - 'a' + 10;
+	return -1;
+}
+// Checks the /ByteRange of a signature against the file it was read from.
+// It must name two parts: the first starts at 0, the second ends inside the
+// file, and the gap between them holds exactly the /Contents hex string,
+// "<" and ">" included. Anything else is refused. bWholeFile tells whether
+// the second part ends at the end of the file
+static bool CheckSignByteRange(const BYTE* pFile, DWORD nFileSize, const std::vector<int>& arrRange,
+							   const BYTE* pContents, DWORD nContentsSize, bool& bWholeFile)
+{
+	bWholeFile = false;
+	if (!pFile || !pContents || nContentsSize == 0 || arrRange.size() != 4)
+		return false;
+
+	// 64 bit, so the sums below cannot overflow
+	long long nStart1 = arrRange[0];
+	long long nLen1   = arrRange[1];
+	long long nStart2 = arrRange[2];
+	long long nLen2   = arrRange[3];
+	long long nSize   = (long long)nFileSize;
+
+	if (nStart1 != 0 || nLen1 < 0 || nStart2 < 0 || nLen2 < 0)
+		return false;
+	// the gap holds at least "<>" and the second part ends inside the file
+	if (nStart2 < nLen1 + 2 || nStart2 + nLen2 > nSize)
+		return false;
+
+	long long nGapLast = nStart2 - 1;
+	if (pFile[nLen1] != '<' || pFile[nGapLast] != '>')
+		return false;
+
+	// decode the hex string in the gap and compare it with /Contents
+	DWORD nDecoded = 0;
+	int nHigh = -1;
+	for (long long i = nLen1 + 1; i < nGapLast; ++i)
+	{
+		BYTE c = pFile[i];
+		if (IsPdfWhiteSpace(c))
+			continue;
+
+		int nValue = GetHexDigitValue(c);
+		if (nValue < 0)
+			return false;
+
+		if (nHigh < 0)
+		{
+			nHigh = nValue;
+			continue;
+		}
+
+		if (nDecoded >= nContentsSize || pContents[nDecoded] != (BYTE)((nHigh << 4) | nValue))
+			return false;
+		++nDecoded;
+		nHigh = -1;
+	}
+	// a last odd digit is read as if followed by 0
+	if (nHigh >= 0)
+	{
+		if (nDecoded >= nContentsSize || pContents[nDecoded] != (BYTE)(nHigh << 4))
+			return false;
+		++nDecoded;
+	}
+	if (nDecoded != nContentsSize)
+		return false;
+
+	bWholeFile = (nStart2 + nLen2 == nSize);
+	return true;
+}
 BYTE* CPdfReader::VerifySign(const std::wstring& sFile, ICertificate* pCertificate, int nWidget)
 {
-	if (m_vPDFContext.empty())
-		return NULL;
+	if (m_vPDFContext.empty() || !pCertificate)
+		return nullptr;
 
 	CPdfReaderContext* pPDFContext = m_vPDFContext.front();
 	if (!pPDFContext || !pPDFContext->m_pDocument || !pPDFContext->m_pDocument->getCatalog())
-		return NULL;
+		return nullptr;
 
 	AcroForm* pAcroForms = pPDFContext->m_pDocument->getCatalog()->getForm();
 	if (!pAcroForms)
-		return NULL;
+		return nullptr;
 
-	BYTE* pFileData = NULL;
-	DWORD nFileSize;
+	BYTE* pFileData = nullptr;
+	DWORD nFileSize = 0;
 	if (!NSFile::CFileBinary::ReadAllBytes(sFile, &pFileData, nFileSize))
-		return NULL;
+		return nullptr;
 
 	NSWasm::CData oRes;
 	oRes.SkipLen();
@@ -1373,55 +1455,76 @@ BYTE* CPdfReader::VerifySign(const std::wstring& sFile, ICertificate* pCertifica
 
 		Object oObj, oObj1;
 		if (!pField->fieldLookup("V", &oObj)->isDict())
-			continue;
-
-		std::vector<int> arrByteOffset, arrByteLength;
-		if (oObj.dictLookup("ByteRange", &oObj1)->isArray())
 		{
-			for (int j = 0; j < oObj1.arrayGetLength(); ++j)
+			oObj.free();
+			continue;
+		}
+
+		int nRes = 0;
+
+		// Only detached signatures sign the bytes named by /ByteRange. The other
+		// types sign something else, such as a hash of those bytes or a timestamp,
+		// and are reported as not checked
+		bool bSupported = true;
+		if (oObj.dictLookup("SubFilter", &oObj1)->isName())
+			bSupported = oObj1.isName("adbe.pkcs7.detached") || oObj1.isName("ETSI.CAdES.detached");
+		oObj1.free();
+
+		if (!bSupported)
+			nRes = PdfFile::signNotChecked;
+		else
+		{
+			std::vector<int> arrRange;
+			bool bRangeOk = oObj.dictLookup("ByteRange", &oObj1)->isArray();
+			for (int j = 0; bRangeOk && j < oObj1.arrayGetLength(); ++j)
 			{
 				Object oObjJ;
 				if (oObj1.arrayGet(j, &oObjJ)->isInt())
-				{
-					if (j % 2 == 0)
-						arrByteOffset.push_back(oObjJ.getInt());
-					else
-						arrByteLength.push_back(oObjJ.getInt());
-				}
+					arrRange.push_back(oObjJ.getInt());
+				else
+					bRangeOk = false;
 				oObjJ.free();
 			}
-		}
-		oObj1.free();
+			oObj1.free();
 
-		DWORD dwLenDataForVerify = 0;
-		for (int j = 0; j < arrByteLength.size(); ++j)
-			dwLenDataForVerify += arrByteLength[j];
-		BYTE* pDataForVerify = new BYTE[dwLenDataForVerify];
-		int nByteOffset = 0;
-		for (int j = 0; j < arrByteOffset.size(); ++j)
-		{
-			// TODO check file length and ByteRange
-			memcpy(pDataForVerify + nByteOffset, pFileData + arrByteOffset[j], arrByteLength[j]);
-			nByteOffset += arrByteLength[j];
-		}
+			bool bWholeFile = false;
+			if (bRangeOk && oObj.dictLookup("Contents", &oObj1)->isString())
+			{
+				GString* sContents = oObj1.getString();
+				BYTE* pPKCS7Data = (BYTE*)sContents->getCString();
+				DWORD nPKCS7Size = (DWORD)sContents->getLength();
 
-		BYTE* pPKCS7Data = NULL;
-		DWORD nPKCS7Size = 0;
-		if (oObj.dictLookup("Contents", &oObj1)->isString())
-		{
-			GString* sContents = oObj1.getString();
-			pPKCS7Data = (BYTE*)sContents->getCString();
-			nPKCS7Size = sContents->getLength();
-		}
+				if (CheckSignByteRange(pFileData, nFileSize, arrRange, pPKCS7Data, nPKCS7Size, bWholeFile))
+				{
+					DWORD nLen1 = (DWORD)arrRange[1];
+					DWORD nLen2 = (DWORD)arrRange[3];
+					BYTE* pDataForVerify = new BYTE[nLen1 + nLen2];
+					memcpy(pDataForVerify, pFileData, nLen1);
+					memcpy(pDataForVerify + nLen1, pFileData + arrRange[2], nLen2);
 
-		int nRes = pCertificate->VerifyPKCS7(pPKCS7Data, nPKCS7Size, pDataForVerify, dwLenDataForVerify);
-		RELEASEARRAYOBJECTS(pDataForVerify);
-		oObj1.free();
+					nRes = pCertificate->VerifyPKCS7(pPKCS7Data, nPKCS7Size, pDataForVerify, nLen1 + nLen2);
+					RELEASEARRAYOBJECTS(pDataForVerify);
+
+					// Data after the signed bytes, such as a later revision, is not
+					// covered by this signature, so the file is not unchanged
+					if (!bWholeFile)
+					{
+						if (nRes & PdfFile::signUnchanged)
+							nRes |= PdfFile::signAppended;
+						nRes &= ~PdfFile::signUnchanged;
+					}
+				}
+			}
+			oObj1.free();
+		}
+		oObj.free();
 
 		// Annotation number to match with AP
 		oRes.AddInt(i);
 		oRes.AddInt(nRes);
 	}
+
+	RELEASEARRAYOBJECTS(pFileData);
 
 	oRes.WriteLen();
 	BYTE* bRes = oRes.GetBuffer();
