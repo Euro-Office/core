@@ -210,6 +210,9 @@ Done:
       out intact. Links `PptFormatLib` with the rest of the format-library group the same
       way `OdfFile/Test/test_odf` does. `GTEST_MAIN`. No fixtures: each case writes its own
       compound file into a fresh temp directory with POLE.
+- [x] `DesktopEditor/fontengine/test` (`fontengine_test`) — new suite. On stable-9.3 it only
+      holds the alpha run-length encoding of the font list thumbnails
+      (`FontThumbnailAlpha.h`), header-only, no core libraries. `GTEST_MAIN`. No fixtures.
 
 ### gtest suites to migrate
 
