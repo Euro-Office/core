@@ -70,6 +70,7 @@ set(_ooxml_test_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_data_validation_read.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xml_escaping.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/sheetdata_scanner.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/x2t_exit_code.cpp
     ${CORE_ROOT_DIR}/X2tConverter/src/dylib/x2t.cpp
 )
 
