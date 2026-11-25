@@ -99,6 +99,9 @@ Done:
       `odp_notes_master.cpp` saves ODPs with speaker notes, with and without a notes master
       (`ExampleFiles/odp2bin/`, built by `make_fixture.py`), from Editor.bin as PPTX and
       ODP, and checks the notes slide, the notes master and its theme in the PPTX.
+      `x2t_exit_code.cpp` checks x2t's exit codes (`getReturnErrorCode`): no failure may
+      exit with 0 once the process keeps only the low byte, and an ODF package the reader
+      can't type (`ods2bin/untyped.ods`) must fail the Editor.bin import.
 - [x] `X2tConverter/test/TestOOOXml2Odf` (`ooxml2odf_math_test`) — 45 cases for
       `StarMath::COOXml2Odf`, which converts OOXML math (`m:oMath`) to StarMath/MathML when
       OdfFormatLib writes ODF. It has a `.pro` but was missed by the first migration. Links

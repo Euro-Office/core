@@ -98,6 +98,8 @@ namespace NExtractTools
 			{
 				COfficeFileFormatChecker OfficeFileFormatChecker;
 
+				// No recognisable OOXML package was written, so there is nothing to convert on
+				nRes = AVS_FILEUTILS_ERROR_CONVERT;
 				if (OfficeFileFormatChecker.isOOXFormatFile(sTempUnpackedOox, true))
 				{
 					switch (OfficeFileFormatChecker.nFileType)
@@ -141,10 +143,7 @@ namespace NExtractTools
 					}
 					break;
 					default:
-					{
-						nRes = AVS_FILEUTILS_ERROR_CONVERT;
-					}
-					break;
+						break;
 					}
 				}
 			}
