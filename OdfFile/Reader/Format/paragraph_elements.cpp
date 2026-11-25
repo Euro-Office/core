@@ -381,14 +381,18 @@ void process_white_space(office_element_ptr_array & content, bool collapse, bool
 const wchar_t * s::ns = L"text";
 const wchar_t * s::name = L"s";
 
+// As LibreOffice (xmloff XMLCharContext): at most 65535 spaces, and one for a count below 1.
+// text:c comes from the file; text:c="2147483647" asked for an 8 GiB string.
+static const unsigned int text_s_max_count = 65535;
+
 std::wostream & s::text_to_stream(std::wostream & _Wostream, bool bXmlEncode) const
 {
-    if (text_c_)
-    {
-        _Wostream << std::wstring(*text_c_, L' ');
-    }
-    else
-        _Wostream << std::wstring(1, L' ');
+    unsigned int count = text_c_ ? *text_c_ : 1;
+    if (count < 1)
+        count = 1;
+    else if (count > text_s_max_count)
+        count = text_s_max_count;
+    _Wostream << std::wstring(count, L' ');
 
 	if (content_)
 		_Wostream << *content_;
