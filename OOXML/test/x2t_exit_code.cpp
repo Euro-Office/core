@@ -90,3 +90,20 @@ TEST(X2tExitCode, UnrecognisedOdfPackageFailsTheConversion)
 	EXPECT_EQ(80, code);
 	EXPECT_FALSE(NSFile::CFileBinary::Exists(bin));
 }
+
+// The crash test's ODS with <text:s text:c="2147483647"/> in a cell: opening it (ODS -> Editor.bin, the
+// params the document server sends) exited with 0 and wrote nothing. The space count is limited now, so
+// the file opens.
+TEST(X2tExitCode, HugeTextSpaceCountOpens)
+{
+	std::wstring source = L"ExampleFiles" FILE_SEPARATOR_STR L"ods2bin" FILE_SEPARATOR_STR L"text_s_count_2147483647.ods";
+	ASSERT_TRUE(NSFile::CFileBinary::Exists(source));
+
+	std::wstring workDir = GetWorkDir();
+	std::wstring tempDir = workDir + FILE_SEPARATOR_STR + L"temp";
+	std::wstring bin = workDir + FILE_SEPARATOR_STR + L"Editor.bin";
+	NSDirectory::CreateDirectory(tempDir);
+
+	EXPECT_EQ(0, ConvertFile(CreateParamsFile(source, bin, tempDir, 0, AVS_OFFICESTUDIO_FILE_CANVAS_SPREADSHEET)));
+	EXPECT_TRUE(NSFile::CFileBinary::Exists(bin));
+}

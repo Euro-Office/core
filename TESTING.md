@@ -104,7 +104,8 @@ Done:
       Editor.bin and checks that tracked changes inside legacy VML text boxes are kept.
       `x2t_exit_code.cpp` checks x2t's exit codes (`getReturnErrorCode`): no failure may
       exit with 0 once the process keeps only the low byte, and an ODF package the reader
-      can't type (`ods2bin/untyped.ods`) must fail the Editor.bin import.
+      can't type (`ods2bin/untyped.ods`) must fail the Editor.bin import, and the crash
+      test's ODS with `text:s text:c="2147483647"` must open.
 - [x] `X2tConverter/test/TestOOOXml2Odf` (`ooxml2odf_math_test`) — 45 cases for
       `StarMath::COOXml2Odf`, which converts OOXML math (`m:oMath`) to StarMath/MathML when
       OdfFormatLib writes ODF. It has a `.pro` but was missed by the first migration. Links
