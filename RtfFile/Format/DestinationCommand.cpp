@@ -2541,9 +2541,13 @@ bool RtfFieldInstReader::ExecuteCommand(RtfDocument& oDocument, RtfReader& oRead
 		{
 			m_oFieldInst.m_pFormField = oNewFormField;
 		}
+		return true;
 	}
 	else if ("ffdeftext" == sCommand)
+	{
 		Skip(oDocument, oReader);
+		return true;
+	}
 	else
 	{
 		RtfCharPropsCommand::ExecuteCommand( oDocument, oReader, sCommand, hasParameter, parameter, &m_oFieldInst.m_oCharProperty );
@@ -2552,7 +2556,7 @@ bool RtfFieldInstReader::ExecuteCommand(RtfDocument& oDocument, RtfReader& oRead
 	}
 }
 
-RtfFormFieldReader::RtfFormFieldReader(RtfFormField& oFormField) : m_oFormField(oFormField)
+RtfFormFieldReader::RtfFormFieldReader(RtfFormField& oFormField) : m_eInternalState(is_none), m_oFormField(oFormField)
 {
 }
 void RtfFormFieldReader::ExecuteText(RtfDocument&  /*oDocument*/, RtfReader&  /*oReader*/, std::wstring sText)
