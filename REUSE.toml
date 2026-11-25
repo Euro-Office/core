@@ -516,6 +516,7 @@ path = [
     "OOXML/test/ExampleFiles/ods2bin/plain.ots",
     "OOXML/test/ExampleFiles/ods2bin/page_numbers.fods",
     "OOXML/test/ExampleFiles/ods2bin/untyped.ods",
+    "OOXML/test/ExampleFiles/ods2bin/text_s_count_2147483647.ods",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
@@ -816,5 +817,14 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
 path = "OdfFile/Test/test_odf/ExampleFiles/background_objects_visible.odp"
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
+path = [
+    "OdfFile/Test/test_odf/ExampleFiles/text_s_counts.ods",
+    "OdfFile/Test/test_odf/ExampleFiles/text_s_count_1000000.ods",
+    "OdfFile/Test/test_odf/ExampleFiles/text_s_count_2147483647.ods",
+]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"

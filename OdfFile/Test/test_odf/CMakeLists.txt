@@ -94,6 +94,7 @@ add_core_gtest(
             odt2docx_add_para_table_spacing.cpp
             show_redline_changes.cpp
             ods2xlsx_cell_text_fields.cpp
+            ods2xlsx_text_space_count.cpp
             enhanced_path_quadratic_bezier.cpp
             pptx2odp_bullet_size.cpp
             pptx2odp_gradient_fill.cpp
