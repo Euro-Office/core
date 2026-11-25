@@ -2591,7 +2591,7 @@ bool RtfFormFieldReader::ExecuteCommand(RtfDocument&  /*oDocument*/, RtfReader& 
 	COMMAND_RTF_INT("ffownstat", m_oFormField.ownstat, sCommand, hasParameter, parameter)
 	COMMAND_RTF_INT("ffprot", m_oFormField.prot, sCommand, hasParameter, parameter)
 	COMMAND_RTF_INT("ffsize", m_oFormField.sizeCheckBox, sCommand, hasParameter, parameter)
-	COMMAND_RTF_INT("fftypetx", m_oFormField.typetx, sCommand, hasParameter, parameter)
+	COMMAND_RTF_INT("fftypetxt", m_oFormField.typetx, sCommand, hasParameter, parameter)
 	COMMAND_RTF_INT("ffrecalc", m_oFormField.recalc, sCommand, hasParameter, parameter)
 	COMMAND_RTF_INT("ffhaslistbox", m_oFormField.haslistbox, sCommand, hasParameter, parameter)
 	COMMAND_RTF_INT("ffmaxlen", m_oFormField.maxlen, sCommand, hasParameter, parameter)

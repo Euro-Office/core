@@ -99,3 +99,13 @@ TEST_F(RtfFormField, DefaultTextInFieldInstructionIsSkippedOnce)
 	EXPECT_NE(std::string::npos, xml.find(">result</w:t>")) << xml;
 	EXPECT_NE(std::string::npos, xml.find(">after</w:t>")) << xml;
 }
+
+// \fftypetxtN is the type of a text form field (1 = number).
+TEST_F(RtfFormField, TextFieldType)
+{
+	std::string xml = ConvertToDocumentXml(
+		"{\\rtf1\\ansi{\\field{\\*\\fldinst {FORMTEXT {\\*\\formfield{\\fftype0\\fftypetxt1{\\*\\ffname N}}}}}"
+		"{\\fldrslt 42}}\\par}");
+
+	EXPECT_NE(std::string::npos, xml.find("<w:textInput><w:type w:val=\"number\"/>")) << xml;
+}
