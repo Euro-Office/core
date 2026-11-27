@@ -67,6 +67,7 @@ SOURCES += main.cpp\
            editorbin_source_file_type.cpp\
            editorbin_main_table_gap.cpp\
            vsdx_without_windows_part.cpp\
+           xlsb_pivot_date_records.cpp\
            pivot_show_data_as.cpp\
            xlsb_range_list_count.cpp\
            xlsb_sort_conditions.cpp\

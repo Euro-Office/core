@@ -298,7 +298,7 @@ namespace Spreadsheet
         boost::gregorian::date StartDate(1899, boost::gregorian::Dec, 30);
 		XLSB::PCDIDateTime datetime;
 		datetime.fromString(Date);
-        boost::gregorian::date date(datetime.yr + 1900, datetime.mon + 1, datetime.dom);
+        boost::gregorian::date date(datetime.yr, datetime.mon, datetime.dom);
 		auto duration = date - StartDate;
         return duration.days();
 	}
@@ -6602,8 +6602,6 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 				ptr->info.cIMemProps = m_oCount->GetValue();
 			if(m_oValue.IsInit())
 				ptr->datetime.fromString(m_oValue->GetValue());
-            ptr->datetime.yr += 1900;
-            ptr->datetime.mon += 1;
 			for(auto i:m_arrItems)
 				ptr->info.rgIMemProps.push_back(i->m_oV.IsInit() ? i->m_oV.get() : 0); // <x> without v: default 0
 			return objectPtr;
@@ -6616,8 +6614,6 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 			XLS::BaseObjectPtr objectPtr(ptr1);
 			if(m_oValue.IsInit())
 				ptr->datetime.fromString(m_oValue->GetValue());
-            ptr->datetime.yr += 1900;
-            ptr->datetime.mon += 1;
 
 			return objectPtr;
 		}
