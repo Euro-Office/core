@@ -14,6 +14,7 @@ SOURCES += $$X2T_DIR/src/dylib/x2t.cpp
 
 SOURCES += main.cpp\
            activex_groupname.cpp\
+           xlsb_x14_second_formula.cpp\
            common.cpp\
            checkbox.cpp\
            richvalue.cpp\
