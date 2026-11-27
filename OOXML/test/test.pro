@@ -17,6 +17,7 @@ SOURCES += main.cpp\
            common.cpp\
            checkbox.cpp\
            richvalue.cpp\
+           xlsb_cfvo_formula.cpp\
            conversion.cpp\
            editorbin_pivots.cpp\
            parameter_type.cpp\
