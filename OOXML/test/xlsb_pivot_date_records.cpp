@@ -114,7 +114,7 @@ TEST(XlsbPivotDateRecords, KeepsTheDatesOfSharedItems)
 }
 
 // A date that cannot be read (text, not-a-date-time, +/-infinity) must not stop the save: the minDate / maxDate
-// of the field, a shared item and a record value are each written without a date, the readable dates stay.
+// of the field are written as serial 0, a shared item and a record value as an all-zero date; the readable dates stay.
 TEST(XlsbPivotDateRecords, SavesUnreadableDatesOfTheField)
 {
 	std::wstring source;
@@ -143,6 +143,30 @@ TEST(XlsbPivotDateRecords, SavesUnreadableDatesOfTheRecords)
 	// The record of 10 holds not-a-date-time, the others 2022-02-12T12:32:42 .. 2024-04-14T14:34:44.
 	std::wstring withNumbers;
 	ASSERT_TRUE(EditXlsxPart(withDates, kRecords, "<n v=\"10\"/>", "<d v=\"not-a-date-time\"/>", withNumbers));
+	std::wstring source;
+	ASSERT_TRUE(EditXlsxPart(withNumbers, kRecords, "<n v=\"([2-4])0\"/>", "<d v=\"202$1-0$1-1$1T1$1:3$1:4$1\"/>",
+							 source));
+
+	std::string records;
+	EXPECT_NO_THROW(records = PartsAfterXlsb(source, "pivotCacheRecords"));
+	ASSERT_FALSE(records.empty()) << "the cache records are missing";
+
+	EXPECT_NE(records.find("<d v=\"2022-02-12T12:32:42\"/>"), std::string::npos) << records;
+	EXPECT_NE(records.find("<d v=\"2024-04-14T14:34:44\"/>"), std::string::npos) << records;
+}
+
+// A valid date whose time of day moves it past 9999-12-31 (24:00:00 is valid ISO 8601) cannot be written either.
+TEST(XlsbPivotDateRecords, SavesDatesBeyondTheCalendar)
+{
+	std::wstring withDates;
+	ASSERT_TRUE(EditXlsxPart(kSource, kDefinition, "<sharedItems containsSemiMixedTypes=\"0\" containsString=\"0\" "
+							 "containsNumber=\"1\" containsInteger=\"1\" minValue=\"10\" maxValue=\"40\"/>",
+							 "<sharedItems containsSemiMixedTypes=\"0\" containsNonDate=\"0\" containsDate=\"1\" "
+							 "containsString=\"0\" minDate=\"2022-02-12T12:32:42\" maxDate=\"9999-12-31T24:00:00\"/>",
+							 withDates));
+	// The record of 10 holds 9999-12-31T24:00:00, the others 2022-02-12T12:32:42 .. 2024-04-14T14:34:44.
+	std::wstring withNumbers;
+	ASSERT_TRUE(EditXlsxPart(withDates, kRecords, "<n v=\"10\"/>", "<d v=\"9999-12-31T24:00:00\"/>", withNumbers));
 	std::wstring source;
 	ASSERT_TRUE(EditXlsxPart(withNumbers, kRecords, "<n v=\"([2-4])0\"/>", "<d v=\"202$1-0$1-1$1T1$1:3$1:4$1\"/>",
 							 source));
