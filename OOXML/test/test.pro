@@ -19,6 +19,7 @@ SOURCES += main.cpp\
            richvalue.cpp\
            conversion.cpp\
            editorbin_pivots.cpp\
+           xlsb_pivot_member_property_index.cpp\
            parameter_type.cpp\
            editorbin_source_file_type.cpp\
            pivot_show_data_as.cpp\
