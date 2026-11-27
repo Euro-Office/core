@@ -121,8 +121,8 @@ namespace XLSB
         if(timeValid)
         {
             tm pt_tm = boost::posix_time::to_tm(pt);
-            yr = pt_tm.tm_year;
-            mon = pt_tm.tm_mon;
+            yr = pt_tm.tm_year + 1900;
+            mon = pt_tm.tm_mon + 1;
             dom = pt_tm.tm_mday;
             hr = pt_tm.tm_hour;
             min = pt_tm.tm_min;
