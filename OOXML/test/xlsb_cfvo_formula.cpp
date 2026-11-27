@@ -114,6 +114,8 @@ TEST(XlsbCfvoFormula, KeepsFormulaThresholdsOfX14Rules)
 	EXPECT_EQ(1u, Count(sheet, "<x14:cfvo type=\"formula\"><xm:f>$E$1</xm:f></x14:cfvo>"));
 	EXPECT_EQ(1u, Count(sheet, "<x14:cfvo type=\"formula\"><xm:f>SUM($E$1:$E$2)/2</xm:f></x14:cfvo>"));
 	EXPECT_EQ(0u, Count(sheet, "<x14:cfvo type=\"formula\"><xm:f>0"));
+	EXPECT_EQ(1u, Count(sheet, "<x14:cfvo type=\"percent\"><xm:f>0.000000</xm:f></x14:cfvo>"));
+	EXPECT_EQ(1u, Count(sheet, "<x14:cfvo type=\"num\"><xm:f>5.000000</xm:f></x14:cfvo>"));
 	EXPECT_EQ(1u, Count(sheet, "<xm:sqref>A1:C1</xm:sqref>"));
 	EXPECT_EQ(1u, Count(sheet, "<xm:sqref>A2:C2</xm:sqref>"));
 }

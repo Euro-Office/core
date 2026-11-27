@@ -270,9 +270,6 @@ XLS::BaseObjectPtr CConditionalFormatValueObject::toBin(bool isIcon)
     else
         ptr1->iType = XLSB::CFVOtype::CFVONUM;
 
-    if(static_cast<_UINT32>(ptr1->iType) == XLSB::CFVOtype::CFVOFMLA && !(m_oVal.IsInit()) && m_oFormula.IsInit()
-        && !m_oFormula->m_sText.empty())
-        m_oVal = m_oFormula->m_sText;
     if(m_oVal.IsInit() && ptr1->iType != XLSB::CFVOtype::CFVOFMLA)
         try
         {
