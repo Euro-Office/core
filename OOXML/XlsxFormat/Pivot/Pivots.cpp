@@ -283,6 +283,8 @@ namespace Spreadsheet
         boost::gregorian::date StartDate(1899, boost::gregorian::Dec, 30);
 		XLSB::PCDIDateTime datetime;
 		datetime.fromString(Date);
+		if (datetime.yr == 0) // fromString could not read a date
+			return 0;
         boost::gregorian::date date(datetime.yr, datetime.mon, datetime.dom);
 		auto duration = date - StartDate;
         return duration.days();

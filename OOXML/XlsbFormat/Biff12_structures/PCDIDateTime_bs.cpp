@@ -118,7 +118,8 @@ namespace XLSB
                 timeValid = false;
              }
         }
-        if(timeValid)
+        // not-a-date-time and +/-infinity parse, but have no calendar date
+        if(timeValid && !pt.is_special())
         {
             tm pt_tm = boost::posix_time::to_tm(pt);
             yr = pt_tm.tm_year + 1900;
