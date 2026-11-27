@@ -1036,8 +1036,8 @@ EElementType CDataBar::getType () const
 }
 void CDataBar::toXML2(NSStringUtils::CStringBuilder& writer, bool bExtendedWrite) const
 {
-	// The bar colour is required in the sheet rule only: the x14 part of a sheet rule's data bar has none (it comes from
-	// the sheet rule), as Excel writes it and as xlsb stores it.
+	// The bar colour is required in the sheet rule only: the x14 part of a sheet rule's data bar has none
+	// (it comes from the sheet rule), as Excel writes it and as xlsb stores it.
 	if (2 != m_arrValues.size() || (!bExtendedWrite && !m_oColor.IsInit())) return;
 
 	std::wstring node_name = bExtendedWrite ? L"x14:dataBar" : L"dataBar";
