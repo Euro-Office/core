@@ -24,6 +24,7 @@ SOURCES += main.cpp\
            pivot_show_data_as.cpp\
            vml_shape_size.cpp\
            vml_fill_relationship_id.cpp\
+           docx_flat_missing_elements.cpp\
            workbook_facts.cpp\
            xlsb_workbook_protection.cpp\
            xlsb_protected_ranges.cpp\
