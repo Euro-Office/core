@@ -64,6 +64,7 @@ SOURCES += main.cpp\
            xlsb_pivot_member_property_index.cpp\
            parameter_type.cpp\
            xlsb_array_constant_read.cpp\
+           xlsb_x14_databar.cpp\
            editorbin_source_file_type.cpp\
            editorbin_main_table_gap.cpp\
            vsdx_without_windows_part.cpp\
