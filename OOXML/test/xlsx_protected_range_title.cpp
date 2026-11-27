@@ -13,21 +13,12 @@
 
 #include <gtest/gtest.h>
 
-#include <filesystem>
-#include <fstream>
-#include <iterator>
 #include <string>
 
 namespace
 {
 	const std::wstring kFmla =
 		L"ExampleFiles" FILE_SEPARATOR_STR L"xlsx2xlsb" FILE_SEPARATOR_STR L"fmla.xlsx";
-
-	std::string ReadAll(const std::wstring& path)
-	{
-		std::ifstream file(std::filesystem::path(path), std::ios::binary);
-		return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
-	}
 }
 
 TEST(XlsxProtectedRangeTitle, EscapesTitle)
@@ -52,7 +43,7 @@ TEST(XlsxProtectedRangeTitle, EscapesTitle)
 	const std::wstring sheet =
 		unpacked + FILE_SEPARATOR_STR + L"xl" FILE_SEPARATOR_STR L"worksheets" FILE_SEPARATOR_STR L"sheet2.xml";
 
-	EXPECT_NE(std::string::npos, ReadAll(sheet).find("name=\"Q&amp;A &lt;1&gt;\""));
+	EXPECT_NE(std::string::npos, ReadFileBytes(sheet).find("name=\"Q&amp;A &lt;1&gt;\""));
 	// FromXmlFile keeps the nodes read before a parse error and still returns true, so check the parsed title and an
 	// element after the edit ranges instead.
 	XmlUtils::CXmlNode root;

@@ -15,9 +15,6 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
-#include <filesystem>
-#include <fstream>
-#include <iterator>
 #include <string>
 
 namespace
@@ -43,12 +40,6 @@ namespace
 		for (unsigned i = 0; i < count; ++i)
 			bytes += static_cast<char>(first + i);
 		return bytes;
-	}
-
-	std::string ReadAll(const std::wstring& path)
-	{
-		std::ifstream file(std::filesystem::path(path), std::ios::binary);
-		return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
 	}
 
 	// Record type and size are variable-length: 7 bits per byte, the high bit
@@ -189,7 +180,7 @@ namespace
 			ADD_FAILURE() << error;
 			return false;
 		}
-		workbookBin = ReadAll(unpacked + FILE_SEPARATOR_STR + L"xl" FILE_SEPARATOR_STR L"workbook.bin");
+		workbookBin = ReadFileBytes(unpacked + FILE_SEPARATOR_STR + L"xl" FILE_SEPARATOR_STR L"workbook.bin");
 		return !workbookBin.empty();
 	}
 
@@ -260,7 +251,7 @@ TEST(XlsbWorkbookProtection, RoundTripKeepsPasswordData)
 	const std::wstring unpacked = work + FILE_SEPARATOR_STR + L"unpacked";
 	ASSERT_TRUE(Unpack(xlsx, unpacked, error)) << error;
 	const std::string workbookXml =
-		ReadAll(unpacked + FILE_SEPARATOR_STR + L"xl" FILE_SEPARATOR_STR L"workbook.xml");
+		ReadFileBytes(unpacked + FILE_SEPARATOR_STR + L"xl" FILE_SEPARATOR_STR L"workbook.xml");
 
 	const std::string protection = StartTag(workbookXml, "workbookProtection");
 	ASSERT_FALSE(protection.empty());

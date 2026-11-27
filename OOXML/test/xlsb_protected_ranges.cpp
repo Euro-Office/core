@@ -18,9 +18,6 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
-#include <filesystem>
-#include <fstream>
-#include <iterator>
 #include <string>
 #include <vector>
 
@@ -43,12 +40,6 @@ namespace
 		for (unsigned i = 0; i < count; ++i)
 			bytes += static_cast<char>(first + i);
 		return bytes;
-	}
-
-	std::string ReadAll(const std::wstring& path)
-	{
-		std::ifstream file(std::filesystem::path(path), std::ios::binary);
-		return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
 	}
 
 	// Record type and size are variable-length: 7 bits per byte, the high bit
@@ -193,8 +184,8 @@ namespace
 			ADD_FAILURE() << error;
 			return false;
 		}
-		sheetBin = ReadAll(unpacked + FILE_SEPARATOR_STR + L"xl" FILE_SEPARATOR_STR L"worksheets" FILE_SEPARATOR_STR
-						   L"sheet2.bin");
+		sheetBin = ReadFileBytes(unpacked + FILE_SEPARATOR_STR + L"xl" FILE_SEPARATOR_STR L"worksheets"
+								 FILE_SEPARATOR_STR L"sheet2.bin");
 		return !sheetBin.empty();
 	}
 
@@ -322,8 +313,8 @@ TEST(XlsbProtectedRanges, RoundTripKeepsRangePasswordData)
 	std::string error;
 	const std::wstring unpacked = work + FILE_SEPARATOR_STR + L"roundtrip";
 	ASSERT_TRUE(Unpack(xlsx, unpacked, error)) << error;
-	const std::string sheetXml = ReadAll(unpacked + FILE_SEPARATOR_STR + L"xl" FILE_SEPARATOR_STR
-										 L"worksheets" FILE_SEPARATOR_STR L"sheet2.xml");
+	const std::string sheetXml = ReadFileBytes(unpacked + FILE_SEPARATOR_STR + L"xl" FILE_SEPARATOR_STR
+											   L"worksheets" FILE_SEPARATOR_STR L"sheet2.xml");
 
 	const std::string range = StartTag(sheetXml, "protectedRange", "Range1");
 	ASSERT_FALSE(range.empty());

@@ -11,21 +11,12 @@
 
 #include <gtest/gtest.h>
 
-#include <filesystem>
-#include <fstream>
-#include <iterator>
 #include <string>
 
 namespace
 {
 	const std::wstring kFmla =
 		L"ExampleFiles" FILE_SEPARATOR_STR L"xlsx2xlsb" FILE_SEPARATOR_STR L"fmla.xlsx";
-
-	std::string ReadAll(const std::wstring& path)
-	{
-		std::ifstream file(std::filesystem::path(path), std::ios::binary);
-		return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
-	}
 
 	// The start tag of the first `element` in `xml` that has the attribute name="`name`", or "".
 	std::string StartTag(const std::string& xml, const std::string& element, const std::string& name)
@@ -63,8 +54,8 @@ TEST(XlsbProtectedRangesToXlsx, KeepsRangesOfProtectedSheet)
 	ASSERT_TRUE(ConvertTo(xlsb, back, toXlsx, error)) << error;
 	const std::wstring unpacked = toXlsx + FILE_SEPARATOR_STR + L"unpacked";
 	ASSERT_TRUE(Unpack(back, unpacked, error)) << error;
-	const std::string sheetXml = ReadAll(unpacked + FILE_SEPARATOR_STR + L"xl" FILE_SEPARATOR_STR
-										 L"worksheets" FILE_SEPARATOR_STR L"sheet2.xml");
+	const std::string sheetXml = ReadFileBytes(unpacked + FILE_SEPARATOR_STR + L"xl" FILE_SEPARATOR_STR
+											   L"worksheets" FILE_SEPARATOR_STR L"sheet2.xml");
 	ASSERT_FALSE(sheetXml.empty());
 
 	const std::string range1 = StartTag(sheetXml, "protectedRange", "Range1");

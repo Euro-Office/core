@@ -15,9 +15,6 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
-#include <filesystem>
-#include <fstream>
-#include <iterator>
 #include <string>
 #include <vector>
 
@@ -25,12 +22,6 @@ namespace
 {
 	const std::wstring kFmla =
 		L"ExampleFiles" FILE_SEPARATOR_STR L"xlsx2xlsb" FILE_SEPARATOR_STR L"fmla.xlsx";
-
-	std::string ReadAll(const std::wstring& path)
-	{
-		std::ifstream file(std::filesystem::path(path), std::ios::binary);
-		return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
-	}
 
 	std::string Uint32(uint32_t value)
 	{
@@ -167,7 +158,7 @@ namespace
 			ADD_FAILURE() << error;
 			return ranges;
 		}
-		return ProtectedRanges(ReadAll(
+		return ProtectedRanges(ReadFileBytes(
 			unpacked + FILE_SEPARATOR_STR + L"xl" FILE_SEPARATOR_STR L"worksheets" FILE_SEPARATOR_STR L"sheet2.xml"));
 	}
 
