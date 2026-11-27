@@ -1274,7 +1274,7 @@ void CDataBar::toBin(XLS::StreamCacheWriterPtr& writer)
         writer->storeNextRecord(end);
     }
 }
-XLS::BaseObjectPtr CDataBar::toBin14()
+XLS::BaseObjectPtr CDataBar::toBin14(const bool bFillColor)
 {
     auto ptr(new XLSB::DATABAR14);
     XLS::BaseObjectPtr objectPtr(ptr);
@@ -1291,31 +1291,36 @@ XLS::BaseObjectPtr CDataBar::toBin14()
         ptr1->bLenMin = 0;
     if(m_oShowValue.IsInit())
         ptr1->fShowValue = m_oShowValue->GetValue();
-    if(m_oGradient.IsInit())
-        ptr1->fGradient = m_oGradient->GetValue();
+    // Defaults of the x14 dataBar attributes: gradient true, border false, negativeBarColorSameAsPositive false,
+    // negativeBarBorderColorSameAsPositive true.
+    ptr1->fGradient = m_oGradient.IsInit() ? m_oGradient->ToBool() : true;
     if(m_oDirection.IsInit())
         ptr1->bDirection = m_oDirection->GetValue();
     if(m_oAxisPosition.IsInit())
         ptr1->bAxisPosType = m_oAxisPosition->GetValue();
-    if(m_oBorder.IsInit())
-        ptr1->fBorder = m_oBorder->GetValue();
-    if(m_oNegativeBarColorSameAsPositive.IsInit())
-        ptr1->fCustomNegativeFillColor = !m_oNegativeBarColorSameAsPositive->GetValue();
-    if(m_oNegativeBarBorderColorSameAsPositive.IsInit())
-        ptr1->fCustomNegativeBorderColor = !m_oNegativeBarBorderColorSameAsPositive->GetValue();
+    // The reader takes the colours by these flags, so a flag is set only when its colour is written. As in toXML2, a
+    // border colour means a border (the editor sends no border flag), unless border="0" is given.
+    ptr1->fBorder = m_oBorderColor.IsInit() && !(m_oBorder.IsInit() && !m_oBorder->ToBool());
+    const bool bNegativeSameAsPositive =
+        m_oNegativeBarColorSameAsPositive.IsInit() && m_oNegativeBarColorSameAsPositive->ToBool();
+    ptr1->fCustomNegativeFillColor = !bNegativeSameAsPositive && m_oNegativeFillColor.IsInit();
+    ptr1->fCustomNegativeBorderColor = m_oNegativeBarBorderColorSameAsPositive.IsInit()
+        && !m_oNegativeBarBorderColorSameAsPositive->ToBool() && m_oNegativeBorderColor.IsInit() && ptr1->fBorder;
 
     for(auto i:m_arrValues)
         ptr->m_arCFVO14.push_back(i->toBin14());
-    if(m_oColor.IsInit())
+    // [MS-XLSB] 2.4.44 order: positive bar (not when extending a 2006 rule), border, negative bar, negative border,
+    // axis.
+    if(bFillColor && m_oColor.IsInit())
         ptr->m_arBrtColor14.push_back(m_oColor->toBin14());
-    if(m_oAxisColor.IsInit())
-        ptr->m_arBrtColor14.push_back(m_oAxisColor->toBin14());
-    if(m_oBorderColor.IsInit())
+    if(ptr1->fBorder)
         ptr->m_arBrtColor14.push_back(m_oBorderColor->toBin14());
-    if(m_oNegativeFillColor.IsInit())
+    if(ptr1->fCustomNegativeFillColor)
         ptr->m_arBrtColor14.push_back(m_oNegativeFillColor->toBin14());
-    if(m_oNegativeBorderColor.IsInit())
+    if(ptr1->fCustomNegativeBorderColor)
         ptr->m_arBrtColor14.push_back(m_oNegativeBorderColor->toBin14());
+    if(ptr1->bAxisPosType != SimpleTypes::Spreadsheet::EDataBarAxisPosition::none_pos && m_oAxisColor.IsInit())
+        ptr->m_arBrtColor14.push_back(m_oAxisColor->toBin14());
 
     return objectPtr;
 }
@@ -3168,7 +3173,9 @@ XLS::BaseObjectPtr CConditionalFormattingRule::toBin14(const  XLS::CellRef &cell
     }
     else if(m_oDataBar.IsInit())
     {
-        ptr->m_source = m_oDataBar->toBin14();
+        // iPri -1: the rule extends a 2006 data bar rule, which holds the positive bar colour.
+        auto begin = static_cast<XLSB::BeginCFRule14*>(ptr->m_BrtBeginCFRule14.get());
+        ptr->m_source = m_oDataBar->toBin14(begin->iPri != -1);
     }
     else if(m_oIconSet.IsInit())
     {

@@ -20,6 +20,7 @@ SOURCES += main.cpp\
            conversion.cpp\
            editorbin_pivots.cpp\
            parameter_type.cpp\
+           xlsb_x14_databar.cpp\
            editorbin_source_file_type.cpp\
            pivot_show_data_as.cpp\
            vml_shape_size.cpp\
