@@ -28,9 +28,9 @@ namespace
 		"xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\"><x14:conditionalFormattings>"
 		"<x14:conditionalFormatting xmlns:xm=\"http://schemas.microsoft.com/office/excel/2006/main\">"
 		"<x14:cfRule type=\"cellIs\" priority=\"1\" operator=\"between\" id=\"{00000000-0000-0000-0000-000000000001}\">"
-		"<xm:f>$E$1</xm:f><xm:f>$E$2</xm:f><x14:dxf><fill><patternFill><bgColor rgb=\"FFFFFF00\"/></patternFill></fill>"
-		"</x14:dxf></x14:cfRule><xm:sqref>A1:C3</xm:sqref></x14:conditionalFormatting></x14:conditionalFormattings></ext>"
-		"</extLst>";
+		"<xm:f>$E$1</xm:f><xm:f>$E$2</xm:f>"
+		"<x14:dxf><fill><patternFill><bgColor rgb=\"FFFFFF00\"/></patternFill></fill></x14:dxf></x14:cfRule>"
+		"<xm:sqref>A1:C3</xm:sqref></x14:conditionalFormatting></x14:conditionalFormattings></ext></extLst>";
 
 	std::string ReadAll(const std::wstring& path)
 	{
@@ -61,18 +61,19 @@ namespace
 							   edited))
 			return false;
 
-		const std::wstring work = GetWorkDir();
-		const std::wstring source = work + FILE_SEPARATOR_STR + L"source.xlsx";
-		const std::wstring xlsb = work + FILE_SEPARATOR_STR + L"source.xlsb";
-		const std::wstring result = work + FILE_SEPARATOR_STR + L"result.xlsx";
-		std::filesystem::copy_file(std::filesystem::path(edited), std::filesystem::path(source));
+		// One work directory per conversion: x2t unpacks into a fixed folder below it, so a shared one would leave the
+		// parts of the first conversion where the second one writes its result.
+		const std::wstring toXlsbDir = GetWorkDir();
+		const std::wstring toXlsxDir = GetWorkDir();
+		const std::wstring xlsb = toXlsbDir + FILE_SEPARATOR_STR + L"source.xlsb";
+		const std::wstring result = toXlsxDir + FILE_SEPARATOR_STR + L"result.xlsx";
 		std::string error;
-		if (!ConvertTo(source, xlsb, work, error) || !ConvertTo(xlsb, result, work, error))
+		if (!ConvertTo(edited, xlsb, toXlsbDir, error) || !ConvertTo(xlsb, result, toXlsxDir, error))
 		{
 			ADD_FAILURE() << error;
 			return false;
 		}
-		const std::wstring unpacked = work + FILE_SEPARATOR_STR + L"unpacked";
+		const std::wstring unpacked = toXlsxDir + FILE_SEPARATOR_STR + L"unpacked";
 		if (!Unpack(result, unpacked, error))
 		{
 			ADD_FAILURE() << error;
