@@ -24,6 +24,7 @@ SOURCES += main.cpp\
            editorbin_source_file_type.cpp\
            pivot_show_data_as.cpp\
            vml_shape_size.cpp\
+           xlsb_data_bar_extension.cpp\
            vml_fill_relationship_id.cpp\
            docx_flat_missing_elements.cpp\
            workbook_facts.cpp\
