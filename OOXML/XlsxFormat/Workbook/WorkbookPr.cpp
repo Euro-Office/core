@@ -42,23 +42,6 @@
 #include "../../Common/SimpleTypes_Shared.h"
 #include "../../Common/SimpleTypes_Spreadsheet.h"
 
-namespace
-{
-	// Decodes a base64 attribute value (hash or salt) into the length-prefixed byte buffer of an XLSB record.
-	void DecodeBase64(const std::wstring& value, XLSB::LPByteBuf& buffer)
-	{
-		const std::string data(value.begin(), value.end());
-		BYTE* bytes = nullptr;
-		int length = 0;
-		buffer.rgbData.clear();
-		if (NSFile::CBase64Converter::Decode(data.c_str(), static_cast<int>(data.size()), bytes, length) && bytes &&
-			length > 0)
-			buffer.rgbData.assign(bytes, bytes + length);
-		delete[] bytes;
-		buffer.cbLength = static_cast<_UINT32>(buffer.rgbData.size());
-	}
-}
-
 namespace OOX
 {
 	namespace Spreadsheet
@@ -300,10 +283,10 @@ namespace OOX
 					ptr->dwBookSpinCount = 100000;
 
 				if(m_oWorkbookHashValue.IsInit())
-					DecodeBase64(m_oWorkbookHashValue.get(), ptr->ipdBookPasswordData.rgbHash);
+					ptr->ipdBookPasswordData.rgbHash.SetBase64(m_oWorkbookHashValue.get());
 
 				if(m_oWorkbookSaltValue.IsInit())
-					DecodeBase64(m_oWorkbookSaltValue.get(), ptr->ipdBookPasswordData.rgbSalt);
+					ptr->ipdBookPasswordData.rgbSalt.SetBase64(m_oWorkbookSaltValue.get());
 				if(m_oRevisionsAlgorithmName.IsInit())
 					ptr->ipdRevPasswordData.szAlgName = m_oRevisionsAlgorithmName->ToString();
 				else
@@ -314,9 +297,9 @@ namespace OOX
 					ptr->dwRevSpinCount = 100000;
 
 				if(m_oRevisionsHashValue.IsInit())
-					DecodeBase64(m_oRevisionsHashValue.get(), ptr->ipdRevPasswordData.rgbHash);
+					ptr->ipdRevPasswordData.rgbHash.SetBase64(m_oRevisionsHashValue.get());
 				if(m_oRevisionsSaltValue.IsInit())
-					DecodeBase64(m_oRevisionsSaltValue.get(), ptr->ipdRevPasswordData.rgbSalt);
+					ptr->ipdRevPasswordData.rgbSalt.SetBase64(m_oRevisionsSaltValue.get());
 			}
 			else
 			{
@@ -475,9 +458,9 @@ namespace OOX
                     ptr->dwSpinCount = 0;
 
                 if(m_oHashValue.IsInit())
-                    DecodeBase64(m_oHashValue.get(), ptr->ipdPasswordData.rgbHash);
+                    ptr->ipdPasswordData.rgbHash.SetBase64(m_oHashValue.get());
                 if(m_oSaltValue.IsInit())
-                    DecodeBase64(m_oSaltValue.get(), ptr->ipdPasswordData.rgbSalt);
+                    ptr->ipdPasswordData.rgbSalt.SetBase64(m_oSaltValue.get());
                 auto ptr1(new XLSB::FileSharing);
                 ptr1->wResPass = L"";
                 ptr1->fReadOnlyRec = ptr->fReadOnlyRec;

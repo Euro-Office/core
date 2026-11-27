@@ -92,23 +92,6 @@
 #include "../../../MsBinaryFile/XlsFile/Format/Logic/Biff_records/DConName.h"
 #include "../../../MsBinaryFile/XlsFile/Format/Logic/Biff_records/DConRef.h"
 
-namespace
-{
-	// Decodes a base64 attribute value (hash or salt) into the length-prefixed byte buffer of an XLSB record.
-	void DecodeBase64(const std::wstring& value, XLSB::LPByteBuf& buffer)
-	{
-		const std::string data(value.begin(), value.end());
-		BYTE* bytes = nullptr;
-		int length = 0;
-		buffer.rgbData.clear();
-		if (NSFile::CBase64Converter::Decode(data.c_str(), static_cast<int>(data.size()), bytes, length) && bytes &&
-			length > 0)
-			buffer.rgbData.assign(bytes, bytes + length);
-		delete[] bytes;
-		buffer.cbLength = static_cast<_UINT32>(buffer.rgbData.size());
-	}
-}
-
 namespace OOX
 {
 	namespace Spreadsheet
@@ -229,13 +212,13 @@ namespace OOX
 
             XLSB::IsoPasswordData ipdPasswordData;
             if(m_oHashValue.IsInit() && m_oAlgorithmName.IsInit())
-                DecodeBase64(m_oHashValue.get(), ipdPasswordData.rgbHash);
+                ipdPasswordData.rgbHash.SetBase64(m_oHashValue.get());
             // BrtRangeProtectionIso needs a hash and the name of its algorithm; it is followed by a BrtRangeProtection
             // with the same range and title.
             if(!ipdPasswordData.rgbHash.rgbData.empty())
             {
                 if(m_oSaltValue.IsInit())
-                    DecodeBase64(m_oSaltValue.get(), ipdPasswordData.rgbSalt);
+                    ipdPasswordData.rgbSalt.SetBase64(m_oSaltValue.get());
                 ipdPasswordData.szAlgName = m_oAlgorithmName->ToString();
 
                 auto rangeProtIsoRecord = writer->getNextRecord(XLSB::rt_RangeProtectionIso);
