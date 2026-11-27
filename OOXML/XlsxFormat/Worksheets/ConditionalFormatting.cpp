@@ -3617,7 +3617,11 @@ const CConditionalFormattingRule CConditionalFormattingRule::Merge(const CCondit
 	oRule.m_oEqualAverage	= Merge( oPrev.m_oEqualAverage,	oCurrent.m_oEqualAverage );
 	oRule.m_oOperator		= Merge( oPrev.m_oOperator,		oCurrent.m_oOperator );
 	oRule.m_oPercent		= Merge( oPrev.m_oPercent,		oCurrent.m_oPercent );
-	oRule.m_oPriority		= Merge( oPrev.m_oPriority,		oCurrent.m_oPriority );
+	// xlsb gives the x14 part of a sheet rule priority -1: it has no priority of its own, the sheet rule's applies
+	if (oCurrent.m_oPriority.IsInit() && oCurrent.m_oPriority->GetValue() == -1 && oPrev.m_oPriority.IsInit())
+		oRule.m_oPriority	= oPrev.m_oPriority;
+	else
+		oRule.m_oPriority	= Merge( oPrev.m_oPriority,		oCurrent.m_oPriority );
 	oRule.m_oRank			= Merge( oPrev.m_oRank,			oCurrent.m_oRank );
 	oRule.m_oStdDev			= Merge( oPrev.m_oStdDev,		oCurrent.m_oStdDev );
 	oRule.m_oStopIfTrue		= Merge( oPrev.m_oStopIfTrue,	oCurrent.m_oStopIfTrue );

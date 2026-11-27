@@ -15,6 +15,7 @@ SOURCES += $$X2T_DIR/src/dylib/x2t.cpp
 SOURCES += main.cpp\
            activex_groupname.cpp\
            common.cpp\
+           xlsb_data_bar_priority.cpp\
            checkbox.cpp\
            richvalue.cpp\
            conversion.cpp\
