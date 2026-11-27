@@ -66,7 +66,8 @@ namespace
 	}
 
 	// One x2t temp dir per step: x2t does not clean a temp dir it is given.
-	bool Convert(const std::wstring& from, const std::wstring& to, int formatFrom, int formatTo, const std::wstring& temp)
+	bool Convert(const std::wstring& from, const std::wstring& to, int formatFrom, int formatTo,
+				 const std::wstring& temp)
 	{
 		NSDirectory::CreateDirectory(temp);
 		const int code = ConvertFile(CreateParamsFile(from, to, temp, formatFrom, formatTo));
