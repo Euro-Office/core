@@ -34,9 +34,11 @@ namespace
 	std::string X14ExtLst(const std::string& rule)
 	{
 		return "<extLst><ext uri=\"{78C0D931-6437-407d-A8EE-F0AAD7539E65}\" "
-			   "xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\"><x14:conditionalFormattings>"
+			   "xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\">"
+			   "<x14:conditionalFormattings>"
 			   "<x14:conditionalFormatting xmlns:xm=\"http://schemas.microsoft.com/office/excel/2006/main\">" +
-			   rule + "<xm:sqref>A1:C1</xm:sqref></x14:conditionalFormatting></x14:conditionalFormattings></ext></extLst>";
+			   rule + "<xm:sqref>A1:C1</xm:sqref></x14:conditionalFormatting>"
+			   "</x14:conditionalFormattings></ext></extLst>";
 	}
 
 	// A data bar rule of its own (as the editor saves it): priority and positive bar colour in the x14 rule.
@@ -52,7 +54,8 @@ namespace
 	// (no priority) the rest.
 	const std::string kSheetRule =
 		"<conditionalFormatting sqref=\"A1:C1\"><cfRule type=\"dataBar\" priority=\"1\"><dataBar><cfvo type=\"min\"/>"
-		"<cfvo type=\"max\"/><color rgb=\"FF638EC6\"/></dataBar><extLst><ext uri=\"{B025F937-C7B1-47D3-B67F-A62EFF666E3E}\" "
+		"<cfvo type=\"max\"/><color rgb=\"FF638EC6\"/></dataBar>"
+		"<extLst><ext uri=\"{B025F937-C7B1-47D3-B67F-A62EFF666E3E}\" "
 		"xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\">"
 		"<x14:id>{00000000-0000-0000-0000-000000000001}</x14:id></ext></extLst></cfRule></conditionalFormatting>";
 	const std::string kExtensionRule = X14ExtLst(
@@ -128,8 +131,8 @@ namespace
 			break;
 		case Route::EditorSavesXlsb:
 			ok = Convert(edited, opened, 0, canvas) &&
-				 Convert(opened, xlsb, canvas, AVS_OFFICESTUDIO_FILE_SPREADSHEET_XLSB) && Convert(xlsb, bin, 0, canvas) &&
-				 Convert(bin, result, canvas, xlsx);
+				 Convert(opened, xlsb, canvas, AVS_OFFICESTUDIO_FILE_SPREADSHEET_XLSB) &&
+				 Convert(xlsb, bin, 0, canvas) && Convert(bin, result, canvas, xlsx);
 			break;
 		}
 		if (!ok)
