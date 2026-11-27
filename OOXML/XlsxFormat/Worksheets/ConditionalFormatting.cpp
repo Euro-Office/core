@@ -1291,8 +1291,8 @@ XLS::BaseObjectPtr CDataBar::toBin14(const bool bFillColor)
         ptr1->bLenMin = 0;
     if(m_oShowValue.IsInit())
         ptr1->fShowValue = m_oShowValue->GetValue();
-    // Defaults of the x14 dataBar attributes: gradient true, border false, negativeBarColorSameAsPositive false,
-    // negativeBarBorderColorSameAsPositive true.
+    // Defaults of the x14 dataBar attributes: gradient true, negativeBarColorSameAsPositive false,
+    // negativeBarBorderColorSameAsPositive true (the border follows its colour, see below).
     ptr1->fGradient = m_oGradient.IsInit() ? m_oGradient->ToBool() : true;
     if(m_oDirection.IsInit())
         ptr1->bDirection = m_oDirection->GetValue();
