@@ -42,6 +42,7 @@ set(_ooxml_test_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/vml_shape_size.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/vml_fill_relationship_id.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_workbook_flags.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/docx_flat_missing_elements.cpp
     ${CORE_ROOT_DIR}/X2tConverter/src/dylib/x2t.cpp
 )
 
