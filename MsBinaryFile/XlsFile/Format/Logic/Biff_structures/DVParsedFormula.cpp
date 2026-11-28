@@ -73,9 +73,17 @@ void DVParsedFormula::load(CFRecord& record)
     {
         _UINT32 cb;
         record >> cb;
-        record.skipNunBytes(cb);
 
-        //rgcb.load(record, rgce.getPtgs(), true);
+        const size_t start = record.getRdPtr();
+        if (cb > 0)
+            rgcb.load(record, rgce.getPtgs(), false);
+
+        // The next formula starts cb bytes on, whatever the tokens above read.
+        const size_t read = record.getRdPtr() - start;
+        if (read < cb)
+            record.skipNunBytes(cb - read);
+        else if (read > cb)
+            record.RollRdPtrBack(read - cb);
     }
 }
 
