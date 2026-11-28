@@ -5,6 +5,8 @@
 // xlsx -> xlsb -> xlsx: thresholds of colour scales, data bars and icon sets that are given by a formula
 // (<cfvo type="formula">). Reading them back from xlsb kept the number field (0) next to the formula, so the sheet
 // rule came out as val="0.000000"; in the x14 extension the formula was not read at all.
+// Array constants of these formulas and of the rule formulas keep their values in extra data after the tokens; a
+// defined name or sheet reference next to an array made the reader take that data for revision entries.
 
 #include "common.h"
 
@@ -47,6 +49,23 @@ namespace
 		"<cfvo type=\"formula\" val=\"$E$1\"/><cfvo type=\"max\"/><color rgb=\"FFF8696B\"/><color rgb=\"FF63BE7B\"/>"
 		"</colorScale></cfRule></conditionalFormatting>";
 
+	// Defined name and sheet reference (to the fixture sheet, its name written as UTF-8 bytes) next to array constants:
+	// two expression rules, a "between" rule with two formulas, and a colour scale with two formula thresholds. The
+	// arrays are square, so the test does not depend on how rows and columns of an array are read.
+	const std::string kSheetRef = "\xD0\x9B\xD0\xB8\xD1\x81\xD1\x82" "1!$E$1";
+	const std::string kWithArrays =
+		"<conditionalFormatting sqref=\"B1:B5\"><cfRule type=\"expression\" priority=\"1\">"
+		"<formula>AND(B1&lt;&gt;Lim,OR(B1={5,6;7,8}))</formula></cfRule></conditionalFormatting>"
+		"<conditionalFormatting sqref=\"C1:C5\"><cfRule type=\"expression\" priority=\"2\">"
+		"<formula>AND(C1&lt;&gt;" + kSheetRef + ",OR(C1={5,6;7,8}))</formula></cfRule></conditionalFormatting>"
+		"<conditionalFormatting sqref=\"D1:D5\"><cfRule type=\"cellIs\" priority=\"3\" operator=\"between\">"
+		"<formula>Lim+SUM({1,2;3,4})</formula><formula>" + kSheetRef + "+INDEX({10,20;30,40},1,2)</formula></cfRule>"
+		"</conditionalFormatting>"
+		"<conditionalFormatting sqref=\"F1:F5\"><cfRule type=\"colorScale\" priority=\"4\"><colorScale>"
+		"<cfvo type=\"formula\" val=\"INDEX({1,2;3,4},1,2)+Lim\"/><cfvo type=\"formula\" val=\"" + kSheetRef +
+		"+SUM({10,20;30,40})\"/><color rgb=\"FFF8696B\"/><color rgb=\"FF63BE7B\"/></colorScale></cfRule>"
+		"</conditionalFormatting>";
+
 	std::string ReadAll(const std::wstring& path)
 	{
 		std::ifstream file(std::filesystem::path(path), std::ios::binary);
@@ -61,11 +80,12 @@ namespace
 		return count;
 	}
 
-	// The fixture with its sheet changed by `edit`, converted to xlsb and back; returns the sheet.
-	bool RoundTrip(const std::function<std::string(const std::string&)>& edit, std::string& sheet)
+	// `source` with its sheet changed by `edit`, converted to xlsb and back; returns the sheet.
+	bool RoundTrip(const std::function<std::string(const std::string&)>& edit, std::string& sheet,
+				   const std::wstring& source = kSimple)
 	{
 		std::wstring edited;
-		if (!TransformXlsxPart(kSimple, L"xl/worksheets/sheet1.xml", edit, edited))
+		if (!TransformXlsxPart(source, L"xl/worksheets/sheet1.xml", edit, edited))
 			return false;
 
 		// One work directory per conversion: x2t unpacks into a fixed folder below it.
@@ -96,6 +116,16 @@ namespace
 		if (pos == std::string::npos)
 			return xml;
 		return xml.substr(0, pos) + what + xml.substr(pos);
+	}
+
+	// The <conditionalFormatting> element whose sqref is `sqref`, or "" if there is none.
+	std::string Formatting(const std::string& sheet, const std::string& sqref)
+	{
+		const size_t at = sheet.find("<conditionalFormatting sqref=\"" + sqref + "\"");
+		if (at == std::string::npos)
+			return "";
+		const size_t end = sheet.find("</conditionalFormatting>", at);
+		return end == std::string::npos ? "" : sheet.substr(at, end - at);
 	}
 }
 
@@ -134,4 +164,40 @@ TEST(XlsbCfvoFormula, KeepsFormulaThresholdOfAColorScale)
 
 	EXPECT_EQ(1u, Count(sheet, "<cfvo type=\"formula\" val=\"$E$1\""));
 	EXPECT_EQ(0u, Count(sheet, "<cfvo type=\"formula\" val=\"0"));
+}
+
+TEST(XlsbCfvoFormula, KeepsNamesNextToArrayConstants)
+{
+	std::wstring withName;
+	ASSERT_TRUE(TransformXlsxPart(kSimple, L"xl/workbook.xml",
+								  [](const std::string& xml)
+								  {
+									  return InsertBefore(xml, "<calcPr",
+														  "<definedNames><definedName name=\"Lim\">3</definedName>"
+														  "</definedNames>");
+								  },
+								  withName));
+	std::string sheet;
+	ASSERT_TRUE(RoundTrip(
+		[](const std::string& xml)
+		{
+			if (xml.find("<conditionalFormatting") != std::string::npos)
+				return xml;
+			return InsertBefore(xml, "<printOptions", kWithArrays);
+		},
+		sheet, withName));
+
+	const std::string name = Formatting(sheet, "B1:B5");
+	EXPECT_NE(std::string::npos, name.find("<formula>AND(B1&lt;&gt;Lim,OR(B1={5,6;7,8}))</formula>")) << sheet;
+
+	const std::string reference = Formatting(sheet, "C1:C5");
+	EXPECT_NE(std::string::npos, reference.find("$E$1,OR(C1={5,6;7,8}))</formula>")) << reference;
+
+	const std::string between = Formatting(sheet, "D1:D5");
+	EXPECT_NE(std::string::npos, between.find("<formula>Lim+SUM({1,2;3,4})</formula>")) << between;
+	EXPECT_NE(std::string::npos, between.find("$E$1+INDEX({10,20;30,40},1,2)</formula>")) << between;
+
+	const std::string scale = Formatting(sheet, "F1:F5");
+	EXPECT_NE(std::string::npos, scale.find("<cfvo type=\"formula\" val=\"INDEX({1,2;3,4},1,2)+Lim\"")) << scale;
+	EXPECT_NE(std::string::npos, scale.find("$E$1+SUM({10,20;30,40})\"")) << scale;
 }
