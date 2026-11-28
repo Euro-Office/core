@@ -33,6 +33,8 @@ namespace
 		"<extLst><ext uri=\"{B025F937-C7B1-47D3-B67F-A62EFF666E3E}\" "
 		"xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\">"
 		"<x14:id>" + kId + "</x14:id></ext></extLst></cfRule></conditionalFormatting>";
+	// The axis colour is none of the default indexed colours, so it keeps its rgb value on every way and the tests
+	// can check it (black would come back as the indexed system colour 64).
 	const std::string kExtensionRule =
 		"<extLst><ext uri=\"{78C0D931-6437-407d-A8EE-F0AAD7539E65}\" "
 		"xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\">"
@@ -43,7 +45,7 @@ namespace
 		"negativeBarBorderColorSameAsPositive=\"0\">"
 		"<x14:cfvo type=\"autoMin\"/><x14:cfvo type=\"autoMax\"/><x14:borderColor rgb=\"FF638EC6\"/>"
 		"<x14:negativeFillColor rgb=\"FFFF0000\"/><x14:negativeBorderColor rgb=\"FFFF0000\"/>"
-		"<x14:axisColor rgb=\"FF000000\"/></x14:dataBar></x14:cfRule>"
+		"<x14:axisColor rgb=\"FF123456\"/></x14:dataBar></x14:cfRule>"
 		"<xm:sqref>A1:C1</xm:sqref></x14:conditionalFormatting></x14:conditionalFormattings></ext></extLst>";
 
 	std::string ReadAll(const std::wstring& path)
@@ -124,7 +126,7 @@ TEST(XlsbDataBarExtension, KeepsTheExtensionOnTheWayToXlsx)
 	EXPECT_EQ(1u, Count(sheet, " id=\"" + kId + "\""));
 	EXPECT_EQ(1u, Count(sheet, "<x14:dataBar "));
 	EXPECT_EQ(1u, Count(sheet, "<x14:negativeFillColor "));
-	EXPECT_EQ(1u, Count(sheet, "<x14:axisColor "));
+	EXPECT_EQ(1u, Count(sheet, "<x14:axisColor rgb=\"FF123456\"/>"));
 	EXPECT_EQ(0u, Count(sheet, "<x14:fillColor "));
 	EXPECT_EQ(0u, Count(sheet, "priority=\"-1\""));
 	EXPECT_EQ(1u, Count(sheet, "<color rgb=\"FF638EC6\"/>"));
@@ -138,6 +140,6 @@ TEST(XlsbDataBarExtension, KeepsOneDataBarOnTheWayToOds)
 	// one data bar with the bar colour of the sheet rule and the negative bar and axis colours of the x14 rule
 	EXPECT_EQ(1u, Count(content, "<calcext:data-bar"));
 	EXPECT_EQ(1u, Count(content, "calcext:positive-color=\"#638EC6\""));
-	EXPECT_EQ(1u, Count(content, "calcext:negative-color="));
-	EXPECT_EQ(1u, Count(content, "calcext:axis-color="));
+	EXPECT_EQ(1u, Count(content, "calcext:negative-color=\"#FF0000\""));
+	EXPECT_EQ(1u, Count(content, "calcext:axis-color=\"#123456\""));
 }
