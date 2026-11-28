@@ -1,0 +1,114 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Euro-Office contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+// xlsx -> xlsb -> xlsx: data validations of a sheet. xlsb stores each one in a BrtDVal record inside BrtBeginDVals and
+// BrtEndDVals; reading it back must give the same validations.
+
+#include "common.h"
+
+#include "../../DesktopEditor/common/File.h"
+
+#include <gtest/gtest.h>
+
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <string>
+
+namespace
+{
+	const std::wstring kSimple =
+		L"ExampleFiles" FILE_SEPARATOR_STR L"xlsb2xlsx" FILE_SEPARATOR_STR L"simple1.xlsx";
+	const std::wstring kSheetXml = L"xl" FILE_SEPARATOR_STR L"worksheets" FILE_SEPARATOR_STR L"sheet1.xml";
+
+	const std::string kValidations =
+		"<dataValidations count=\"4\">"
+		"<dataValidation type=\"whole\" operator=\"lessThan\" showInputMessage=\"1\" promptTitle=\"Limit\""
+		" prompt=\"Below ten\" sqref=\"D1:D5\"><formula1>10</formula1></dataValidation>"
+		"<dataValidation type=\"list\" allowBlank=\"1\" sqref=\"E1:E5\"><formula1>\"a,b,c\"</formula1></dataValidation>"
+		"<dataValidation type=\"custom\" sqref=\"F1:F5\"><formula1>ISNUMBER(F1)</formula1></dataValidation>"
+		"<dataValidation type=\"decimal\" sqref=\"G1:G5\"><formula1>1.5</formula1><formula2>2.5</formula2>"
+		"</dataValidation>"
+		"</dataValidations>";
+
+	std::string ReadAll(const std::wstring& path)
+	{
+		std::ifstream file(std::filesystem::path(path), std::ios::binary);
+		return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+	}
+
+	// The <dataValidation> element whose sqref is `sqref`, or "" if there is none.
+	std::string Validation(const std::string& sheet, const std::string& sqref)
+	{
+		const size_t at = sheet.find("sqref=\"" + sqref + "\"");
+		if (at == std::string::npos)
+			return "";
+		const size_t begin = sheet.rfind("<dataValidation ", at);
+		const size_t end = sheet.find("</dataValidation>", at);
+		if (begin == std::string::npos || end == std::string::npos)
+			return "";
+		return sheet.substr(begin, end - begin);
+	}
+
+	// The fixture with kValidations added to its sheet, converted to xlsb and back; returns the sheet.
+	bool RoundTrip(std::string& sheet)
+	{
+		std::wstring edited;
+		if (!TransformXlsxPart(kSimple, L"xl/worksheets/sheet1.xml",
+							   [](const std::string& xml)
+							   {
+								   const size_t at = xml.find("<printOptions");
+								   if (at == std::string::npos)
+									   return xml;
+								   return xml.substr(0, at) + kValidations + xml.substr(at);
+							   },
+							   edited))
+			return false;
+
+		// One work directory per conversion: x2t unpacks into a fixed folder below it.
+		const std::wstring toXlsbDir = GetWorkDir();
+		const std::wstring toXlsxDir = GetWorkDir();
+		const std::wstring xlsb = toXlsbDir + FILE_SEPARATOR_STR + L"source.xlsb";
+		const std::wstring result = toXlsxDir + FILE_SEPARATOR_STR + L"result.xlsx";
+		std::string error;
+		if (!ConvertTo(edited, xlsb, toXlsbDir, error) || !ConvertTo(xlsb, result, toXlsxDir, error))
+		{
+			ADD_FAILURE() << error;
+			return false;
+		}
+		const std::wstring unpacked = toXlsxDir + FILE_SEPARATOR_STR + L"unpacked";
+		if (!Unpack(result, unpacked, error))
+		{
+			ADD_FAILURE() << error;
+			return false;
+		}
+		sheet = ReadAll(unpacked + FILE_SEPARATOR_STR + kSheetXml);
+		return !sheet.empty();
+	}
+}
+
+TEST(XlsbDataValidation, KeepsValidationsOnTheWayBack)
+{
+	std::string sheet;
+	ASSERT_TRUE(RoundTrip(sheet));
+
+	const std::string whole = Validation(sheet, "D1:D5");
+	EXPECT_NE(std::string::npos, whole.find("type=\"whole\"")) << sheet;
+	EXPECT_NE(std::string::npos, whole.find("operator=\"lessThan\"")) << whole;
+	EXPECT_NE(std::string::npos, whole.find("prompt=\"Below ten\"")) << whole;
+	EXPECT_NE(std::string::npos, whole.find("<formula1>10</formula1>")) << whole;
+
+	const std::string list = Validation(sheet, "E1:E5");
+	EXPECT_NE(std::string::npos, list.find("type=\"list\"")) << sheet;
+	EXPECT_NE(std::string::npos, list.find("a,b,c")) << list;
+
+	const std::string custom = Validation(sheet, "F1:F5");
+	EXPECT_NE(std::string::npos, custom.find("type=\"custom\"")) << sheet;
+	EXPECT_NE(std::string::npos, custom.find("<formula1>ISNUMBER(F1)</formula1>")) << custom;
+
+	const std::string decimal = Validation(sheet, "G1:G5");
+	EXPECT_NE(std::string::npos, decimal.find("type=\"decimal\"")) << sheet;
+	EXPECT_NE(std::string::npos, decimal.find("<formula1>1.5</formula1>")) << decimal;
+	EXPECT_NE(std::string::npos, decimal.find("<formula2>2.5</formula2>")) << decimal;
+}
