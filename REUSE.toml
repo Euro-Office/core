@@ -237,6 +237,8 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/sheet_header_colour_not_hex.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/sheet_header_footer_cut_short.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/sheet_header_unterminated_font.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/sheet_system_colours.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/sheet_system_colours_palette.xlsx",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"

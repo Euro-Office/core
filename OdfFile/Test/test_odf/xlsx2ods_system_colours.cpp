@@ -1,0 +1,52 @@
+// SPDX-FileCopyrightText: 2026 Euro-Office contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+// XLSX -> ODS: the indexed colours 64 and 65 (system foreground and background).
+// The XLSX writer stores opaque black and white as indexed="64" and indexed="65".
+
+#include "gtest/gtest.h"
+
+#include "common.h"
+
+#include <string>
+
+namespace
+{
+	size_t count(const std::wstring& text, const std::wstring& what)
+	{
+		size_t n = 0;
+		for (size_t pos = text.find(what); pos != std::wstring::npos; pos = text.find(what, pos + what.size()))
+			++n;
+		return n;
+	}
+
+	// A1: white text, solid black fill, white borders (all indexed 64/65).
+	// B1: lightGray pattern in the automatic pattern colour (fgColor indexed 64) on yellow.
+	// C1: solid navy fill with the bgColor indexed="64" Excel writes next to every solid fill.
+	void check_system_colours(const std::wstring& file)
+	{
+		const std::wstring dir = convert_ooxml_to_odf_dir(file);
+		ASSERT_FALSE(dir.empty()) << "XLSX -> ODS conversion failed";
+
+		const std::wstring content = read_part(dir, L"content.xml");
+		ASSERT_FALSE(content.empty()) << "content.xml is missing";
+		EXPECT_TRUE(is_well_formed(content));
+
+		EXPECT_EQ(1u, count(content, L"fo:color=\"#FFFFFF\""));
+		EXPECT_EQ(1u, count(content, L"fo:border=\"2.49pt solid #FFFFFF\""));
+		EXPECT_EQ(1u, count(content, L"fo:background-color=\"#000000\""));
+		EXPECT_EQ(1u, count(content, L"fo:background-color=\"#FFFF00\""));
+		EXPECT_EQ(1u, count(content, L"fo:background-color=\"#1F3864\""));
+	}
+}
+
+TEST(XlsxToOds, SystemColours)
+{
+	check_system_colours(L"ExampleFiles/sheet_system_colours.xlsx");
+}
+
+// The same cells with a custom palette of 64 entries, which does not hold 64 and 65.
+TEST(XlsxToOds, SystemColoursWithCustomPalette)
+{
+	check_system_colours(L"ExampleFiles/sheet_system_colours_palette.xlsx");
+}

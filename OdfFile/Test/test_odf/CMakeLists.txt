@@ -60,6 +60,7 @@ add_core_gtest(
             odt2docx_fields.cpp
             chart_series_name.cpp
             xlsx2ods_sheet_background.cpp
+            xlsx2ods_system_colours.cpp
             docx2odt_style_parent_cycle.cpp
             docx2odt_missing_parts.cpp
             xlsx2ods_header_footer_codes.cpp

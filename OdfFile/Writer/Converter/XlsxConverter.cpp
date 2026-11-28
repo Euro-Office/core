@@ -2511,12 +2511,23 @@ void XlsxConverter::convert(OOX::Spreadsheet::CFill * fill, odf_writer::style_ta
 	}
 	if (fill->m_oPatternFill.IsInit())
 	{//solid, gradient, none
-		if (fill->m_oPatternFill->m_oFgColor.IsInit())
+		// The system foreground colour (indexed 64) is Excel's automatic pattern colour and the bgColor it writes
+		// next to every solid fill; it paints the cell only as the colour of a solid fill.
+		const bool solid = fill->m_oPatternFill->m_oPatternType.IsInit() &&
+			fill->m_oPatternFill->m_oPatternType->GetValue() == SimpleTypes::Spreadsheet::patterntypeSolid;
+		auto is_system_fg = [](const OOX::Spreadsheet::CColor* c)
+		{
+			return c && c->m_oIndexed.IsInit() && c->m_oIndexed->GetValue() == 64;
+		};
+		const bool fg_system = is_system_fg(fill->m_oPatternFill->m_oFgColor.GetPointer());
+		const bool bg_system = is_system_fg(fill->m_oPatternFill->m_oBgColor.GetPointer());
+		if (fill->m_oPatternFill->m_oFgColor.IsInit() && (solid || !fg_system))
 		{
 			convert(fill->m_oPatternFill->m_oFgColor.GetPointer(), 
 				cell_properties->content_.common_background_color_attlist_.fo_background_color_);
 		}
-		if (fill->m_oPatternFill->m_oBgColor.IsInit() && !cell_properties->content_.common_background_color_attlist_.fo_background_color_)
+		if (fill->m_oPatternFill->m_oBgColor.IsInit() && !bg_system &&
+			!cell_properties->content_.common_background_color_attlist_.fo_background_color_)
 		{
 			convert(fill->m_oPatternFill->m_oBgColor.GetPointer(), 
 				cell_properties->content_.common_background_color_attlist_.fo_background_color_);
@@ -2838,10 +2849,16 @@ void XlsxConverter::convert(OOX::Spreadsheet::CColor *color, _CP_OPT(odf_types::
 				ucA = pFind->second->m_oRgb->Get_A(); 
 				result = true;
 			}
+			else if (ind == 64 || ind == 65)
+			{
+				// a custom palette replaces only the colours 0-63
+				result = OOX::Spreadsheet::CIndexedColors::GetDefaultRGBAByIndex(ind, ucR, ucG, ucB, ucA);
+			}
 		}
 		else
 		{
-			result = ind < 64 ? OOX::Spreadsheet::CIndexedColors::GetDefaultRGBAByIndex(ind, ucR, ucG, ucB, ucA) : false;
+			// 64 and 65 are the system foreground and background colours (window text black, window white)
+			result = OOX::Spreadsheet::CIndexedColors::GetDefaultRGBAByIndex(ind, ucR, ucG, ucB, ucA);
 		}
 	}
 	if (result)
