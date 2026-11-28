@@ -67,7 +67,7 @@ void PtgExtraArray::load(CFRecord& record)
     }
     else
     {
-        record >> cols >> rows;
+        record >> rows >> cols;
         tempcols = cols;
         temprows = rows;
 		--cols;
@@ -96,6 +96,7 @@ void PtgExtraArray::load(CFRecord& record)
                     break;
                 case 2:
                     rec_type = SerAr::SerType::typeSerBool;
+                    break;
                 case 4:
                     rec_type = SerAr::SerType::typeSerErr;
                     break;
