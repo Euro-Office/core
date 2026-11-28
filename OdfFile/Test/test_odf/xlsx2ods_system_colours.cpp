@@ -3,6 +3,7 @@
 
 // XLSX -> ODS: the indexed colours 64 and 65 (system foreground and background).
 // The XLSX writer stores opaque black and white as indexed="64" and indexed="65".
+// Also indexed colours in a file without a styles part or with palette entries without a colour.
 
 #include "gtest/gtest.h"
 
@@ -62,4 +63,28 @@ TEST(XlsxToOds, SystemColours)
 TEST(XlsxToOds, SystemColoursWithCustomPalette)
 {
 	check_system_colours(L"ExampleFiles/sheet_system_colours_palette.xlsx");
+}
+
+// An indexed tab colour in a file without a styles part: the default palette applies (10 = red).
+TEST(XlsxToOds, IndexedColourWithoutStyles)
+{
+	const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/sheet_colour_without_styles.xlsx");
+	ASSERT_FALSE(dir.empty()) << "XLSX -> ODS conversion failed";
+
+	const std::wstring content = read_part(dir, L"content.xml");
+	ASSERT_FALSE(content.empty()) << "content.xml is missing";
+	EXPECT_TRUE(is_well_formed(content));
+	EXPECT_EQ(1u, count(content, L"tableooo:tab-color=\"#FF0000\""));
+}
+
+// A custom palette whose first entries have no rgb; the font uses entry 1, which is white.
+TEST(XlsxToOds, PaletteEntryWithoutColour)
+{
+	const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/sheet_palette_entry_without_colour.xlsx");
+	ASSERT_FALSE(dir.empty()) << "XLSX -> ODS conversion failed";
+
+	const std::wstring content = read_part(dir, L"content.xml");
+	ASSERT_FALSE(content.empty()) << "content.xml is missing";
+	EXPECT_TRUE(is_well_formed(content));
+	EXPECT_EQ(1u, count(content, L"fo:color=\"#FFFFFF\""));
 }

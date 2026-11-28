@@ -2840,20 +2840,31 @@ void XlsxConverter::convert(OOX::Spreadsheet::CColor *color, _CP_OPT(odf_types::
 
 	if(color->m_oIndexed.IsInit())
 	{
-		OOX::Spreadsheet::CStyles * xlsx_styles = xlsx_document->m_pStyles;
-	
+		OOX::Spreadsheet::CStyles * xlsx_styles = nullptr;
+
+		if (xlsx_document)		xlsx_styles = xlsx_document->m_pStyles;
+		if (xlsx_flat_document) xlsx_styles = xlsx_flat_document->m_pStyles.GetPointer();
+
 		int ind = color->m_oIndexed->GetValue();
 
-		if(xlsx_styles->m_oColors.IsInit() && xlsx_styles->m_oColors->m_oIndexedColors.IsInit() )
+		if(xlsx_styles && xlsx_styles->m_oColors.IsInit() && xlsx_styles->m_oColors->m_oIndexedColors.IsInit() )
 		{
 			std::map<int, OOX::Spreadsheet::CRgbColor*>::iterator pFind = xlsx_styles->m_oColors->m_oIndexedColors->mapIndexedColors.find(ind);
-			
+
 			if (pFind != xlsx_styles->m_oColors->m_oIndexedColors->mapIndexedColors.end())
-			{			
-				ucR = pFind->second->m_oRgb->Get_R(); 
-				ucB = pFind->second->m_oRgb->Get_B(); 
-				ucG = pFind->second->m_oRgb->Get_G(); 
-				ucA = pFind->second->m_oRgb->Get_A(); 
+			{
+				if (pFind->second && pFind->second->m_oRgb.IsInit())
+				{
+					ucR = pFind->second->m_oRgb->Get_R();
+					ucB = pFind->second->m_oRgb->Get_B();
+					ucG = pFind->second->m_oRgb->Get_G();
+					ucA = pFind->second->m_oRgb->Get_A();
+				}
+				else
+				{
+					// a palette entry without a colour is white, as LibreOffice reads it
+					ucR = ucG = ucB = ucA = 0xFF;
+				}
 				result = true;
 			}
 			else if (ind == 64 || ind == 65)
