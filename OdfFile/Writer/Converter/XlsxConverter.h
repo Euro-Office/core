@@ -203,7 +203,7 @@ namespace Oox2Odf
 
 		void convert(OOX::Spreadsheet::CFont				*font,		odf_writer::text_format_properties		*text_properties);
 		void convert(OOX::Spreadsheet::CBorder				*border,	odf_writer::style_table_cell_properties *cell_properties);
-		void convert(OOX::Spreadsheet::CFill				*fill,		odf_writer::style_table_cell_properties *cell_properties);
+		void convert(OOX::Spreadsheet::CFill				*fill,		odf_writer::style_table_cell_properties *cell_properties, bool dxf = false);
 		void convert(OOX::Spreadsheet::CProtection			*protection,odf_writer::style_table_cell_properties *cell_properties);
 		
 		void convert(OOX::Spreadsheet::CColor				*color,		_CP_OPT(odf_types::color) & odf_color);
