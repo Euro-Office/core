@@ -23,13 +23,20 @@ namespace
 	const std::wstring kSheetXml = L"xl" FILE_SEPARATOR_STR L"worksheets" FILE_SEPARATOR_STR L"sheet1.xml";
 
 	const std::string kValidations =
-		"<dataValidations count=\"4\">"
+		"<dataValidations count=\"7\">"
 		"<dataValidation type=\"whole\" operator=\"lessThan\" showInputMessage=\"1\" promptTitle=\"Limit\""
 		" prompt=\"Below ten\" sqref=\"D1:D5\"><formula1>10</formula1></dataValidation>"
 		"<dataValidation type=\"list\" allowBlank=\"1\" sqref=\"E1:E5\"><formula1>\"a,b,c\"</formula1></dataValidation>"
 		"<dataValidation type=\"custom\" sqref=\"F1:F5\"><formula1>ISNUMBER(F1)</formula1></dataValidation>"
 		"<dataValidation type=\"decimal\" sqref=\"G1:G5\"><formula1>1.5</formula1><formula2>2.5</formula2>"
 		"</dataValidation>"
+		// Array constants keep their values in the extra data after the formula tokens. The sheet reference
+		// (to the fixture sheet, its name written as UTF-8 bytes) next to an array has no extra data of its own.
+		"<dataValidation type=\"custom\" sqref=\"H1:H5\"><formula1>OR(H1={1,2;3,4})</formula1></dataValidation>"
+		"<dataValidation type=\"custom\" sqref=\"I1:I5\"><formula1>"
+		"AND(I1&lt;&gt;\xD0\x9B\xD0\xB8\xD1\x81\xD1\x82" "1!$A$1,OR(I1={5,6;7,8}))</formula1></dataValidation>"
+		"<dataValidation type=\"whole\" operator=\"between\" sqref=\"J1:J5\"><formula1>INDEX({1,2;3,4},1,2)</formula1>"
+		"<formula2>INDEX({10,20;30,40},2,2)</formula2></dataValidation>"
 		"</dataValidations>";
 
 	std::string ReadAll(const std::wstring& path)
@@ -111,4 +118,21 @@ TEST(XlsbDataValidation, KeepsValidationsOnTheWayBack)
 	EXPECT_NE(std::string::npos, decimal.find("type=\"decimal\"")) << sheet;
 	EXPECT_NE(std::string::npos, decimal.find("<formula1>1.5</formula1>")) << decimal;
 	EXPECT_NE(std::string::npos, decimal.find("<formula2>2.5</formula2>")) << decimal;
+}
+
+TEST(XlsbDataValidation, KeepsArrayConstantsInFormulas)
+{
+	std::string sheet;
+	ASSERT_TRUE(RoundTrip(sheet));
+
+	const std::string array = Validation(sheet, "H1:H5");
+	EXPECT_NE(std::string::npos, array.find("<formula1>OR(H1={1,2;3,4})</formula1>")) << sheet;
+
+	const std::string withReference = Validation(sheet, "I1:I5");
+	EXPECT_NE(std::string::npos, withReference.find("$A$1")) << withReference;
+	EXPECT_NE(std::string::npos, withReference.find("OR(I1={5,6;7,8}))</formula1>")) << withReference;
+
+	const std::string both = Validation(sheet, "J1:J5");
+	EXPECT_NE(std::string::npos, both.find("<formula1>INDEX({1,2;3,4},1,2)</formula1>")) << both;
+	EXPECT_NE(std::string::npos, both.find("<formula2>INDEX({10,20;30,40},2,2)</formula2>")) << both;
 }
