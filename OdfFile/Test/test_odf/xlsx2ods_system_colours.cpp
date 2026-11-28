@@ -23,6 +23,8 @@ namespace
 	// A1: white text, solid black fill, white borders (all indexed 64/65).
 	// B1: lightGray pattern in the automatic pattern colour (fgColor indexed 64) on yellow.
 	// C1: solid navy fill with the bgColor indexed="64" Excel writes next to every solid fill.
+	// D1: solid fill with fgColor indexed="64" and an orange bgColor.
+	// Fill 0 (default cells): no pattern, fgColor indexed="64" and bgColor indexed="65", as Excel writes it in XLSB.
 	void check_system_colours(const std::wstring& file)
 	{
 		const std::wstring dir = convert_ooxml_to_odf_dir(file);
@@ -37,6 +39,8 @@ namespace
 		EXPECT_EQ(1u, count(content, L"fo:background-color=\"#000000\""));
 		EXPECT_EQ(1u, count(content, L"fo:background-color=\"#FFFF00\""));
 		EXPECT_EQ(1u, count(content, L"fo:background-color=\"#1F3864\""));
+		EXPECT_EQ(1u, count(content, L"fo:background-color=\"#FFC000\""));
+		EXPECT_EQ(0u, count(content, L"fo:background-color=\"#FFFFFF\""));
 	}
 }
 

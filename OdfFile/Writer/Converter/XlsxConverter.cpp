@@ -2511,17 +2511,21 @@ void XlsxConverter::convert(OOX::Spreadsheet::CFill * fill, odf_writer::style_ta
 	}
 	if (fill->m_oPatternFill.IsInit())
 	{//solid, gradient, none
-		// The system foreground colour (indexed 64) is Excel's automatic pattern colour and the bgColor it writes
-		// next to every solid fill; it paints the cell only as the colour of a solid fill.
+		// The system colours (indexed 64 and 65) are also Excel's automatic pattern colours: Excel writes them next
+		// to every fill, including fills without a pattern. They paint the cell only as the colour of a solid fill
+		// that has no other background colour.
 		const bool solid = fill->m_oPatternFill->m_oPatternType.IsInit() &&
 			fill->m_oPatternFill->m_oPatternType->GetValue() == SimpleTypes::Spreadsheet::patterntypeSolid;
-		auto is_system_fg = [](const OOX::Spreadsheet::CColor* c)
+		auto is_system = [](const OOX::Spreadsheet::CColor* c)
 		{
-			return c && c->m_oIndexed.IsInit() && c->m_oIndexed->GetValue() == 64;
+			return c && c->m_oIndexed.IsInit() && (c->m_oIndexed->GetValue() == 64 || c->m_oIndexed->GetValue() == 65);
 		};
-		const bool fg_system = is_system_fg(fill->m_oPatternFill->m_oFgColor.GetPointer());
-		const bool bg_system = is_system_fg(fill->m_oPatternFill->m_oBgColor.GetPointer());
-		if (fill->m_oPatternFill->m_oFgColor.IsInit() && (solid || !fg_system))
+		const OOX::Spreadsheet::CColor* bg = fill->m_oPatternFill->m_oBgColor.GetPointer();
+		const bool fg_system = is_system(fill->m_oPatternFill->m_oFgColor.GetPointer());
+		const bool bg_system = is_system(bg);
+		const bool bg_other = bg && !bg_system &&
+			(bg->m_oRgb.IsInit() || bg->m_oThemeColor.IsInit() || bg->m_oIndexed.IsInit());
+		if (fill->m_oPatternFill->m_oFgColor.IsInit() && (!fg_system || (solid && !bg_other)))
 		{
 			convert(fill->m_oPatternFill->m_oFgColor.GetPointer(), 
 				cell_properties->content_.common_background_color_attlist_.fo_background_color_);
