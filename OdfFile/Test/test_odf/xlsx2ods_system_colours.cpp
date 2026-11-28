@@ -26,6 +26,7 @@ namespace
 	// D1: solid fill with fgColor indexed="64" and an orange bgColor: a solid cell fill paints its fgColor.
 	// F1-H1: conditional formats whose fill colour is the bgColor: orange next to fgColor indexed="64",
 	// then bgColor indexed="64" and bgColor indexed="65" alone.
+	// I1: conditional format with a solid fill, fgColor indexed="64" and bgColor indexed="65": white.
 	// Fill 0 (default cells): no pattern, fgColor indexed="64" and bgColor indexed="65", as Excel writes it in XLSB.
 	void check_system_colours(const std::wstring& file)
 	{
@@ -48,7 +49,7 @@ namespace
 		ASSERT_FALSE(styles.empty()) << "styles.xml is missing";
 		EXPECT_EQ(1u, count(styles, L"fo:background-color=\"#FFC000\""));
 		EXPECT_EQ(1u, count(styles, L"fo:background-color=\"#000000\""));
-		EXPECT_EQ(1u, count(styles, L"fo:background-color=\"#FFFFFF\""));
+		EXPECT_EQ(2u, count(styles, L"fo:background-color=\"#FFFFFF\""));
 	}
 }
 

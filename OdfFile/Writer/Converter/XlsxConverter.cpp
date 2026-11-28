@@ -2513,7 +2513,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CFill * fill, odf_writer::style_ta
 	{//solid, gradient, none
 		// The system colours (indexed 64 and 65) are also Excel's automatic pattern colours: Excel writes them next
 		// to every fill, including fills without a pattern. As the foreground colour they paint the cell only in a
-		// solid fill. Differential formats (conditional formatting) keep the fill colour in bgColor: there another
+		// solid fill. Differential formats (conditional formatting) keep the fill colour in bgColor: there any
 		// bgColor wins over a system foreground colour, and a system bgColor paints the cell too.
 		const bool solid = fill->m_oPatternFill->m_oPatternType.IsInit() &&
 			fill->m_oPatternFill->m_oPatternType->GetValue() == SimpleTypes::Spreadsheet::patterntypeSolid;
@@ -2526,7 +2526,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CFill * fill, odf_writer::style_ta
 		const bool bg_system = is_system(bg);
 		const bool none = fill->m_oPatternFill->m_oPatternType.IsInit() &&
 			fill->m_oPatternFill->m_oPatternType->GetValue() == SimpleTypes::Spreadsheet::patterntypeNone;
-		const bool bg_other = dxf && bg && !bg_system &&
+		const bool bg_other = dxf && bg && !none &&
 			(bg->m_oRgb.IsInit() || bg->m_oThemeColor.IsInit() || bg->m_oIndexed.IsInit());
 		if (fill->m_oPatternFill->m_oFgColor.IsInit() && (!fg_system || (solid && !bg_other)))
 		{
