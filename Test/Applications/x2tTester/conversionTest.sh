@@ -10,12 +10,18 @@ docFormats=(${docZipFormats[@]} ${docBinFormats[@]})
 docFiles=( empty medium fonts_and_images )
 
 slidesZipFormats=( odp pptx )
-slidesFormats=${slidesZipFormats} 
+slidesFormats=(${slidesZipFormats[@]})
 slidesFiles=( simple )
 
 sheetsZipFormats=( ods xlsx )
-sheetsFormats=${sheetsZipFormats} 
+sheetsFormats=(${sheetsZipFormats[@]})
 sheetsFiles=( spread_basic )
+
+# Round trip through the editor format (xlsm -> xlst -> xlsm): macro sheets must survive,
+# with the names that belong to them, also in a file that has been saved this way before
+sheetsMacroZipFormats=( xlsm )
+sheetsMacroFormats=( xlst )
+sheetsMacroFiles=( macro_sheet macro_sheet_names macro_sheet_resaved )
 
 cd $workDir
 
@@ -75,6 +81,13 @@ zipFormats=(${sheetsZipFormats[@]})
 formats=(${sheetsFormats[@]})
 files=(${sheetsFiles[@]})
 conversionType=sheets
+
+convertAndDiff
+
+zipFormats=(${sheetsMacroZipFormats[@]})
+formats=(${sheetsMacroFormats[@]})
+files=(${sheetsMacroFiles[@]})
+conversionType=sheets_macro
 
 convertAndDiff
 
