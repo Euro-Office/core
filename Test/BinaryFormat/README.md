@@ -74,10 +74,11 @@ the other outputs. So one x2ttester run, one list of inputs and one snapshot
 folder cover both. A package's media files are listed by size and SHA-256 at
 the end of its dump.
 
-One dump is not compared strictly: `spread_basic.ods` → `xlst`. On arm64, x2t's
-ODS reader sometimes writes other column widths and adds default page margins
-for it, while the `xlsx` written from the same input in the same run does not
-change. Until that is fixed in `OdfFile`, `unstableDumps` in
+One dump is not compared strictly: `spread_basic.ods` → `xlst`. x2t does not
+always write it the same way: sometimes it uses other column widths and adds
+default page margins. This changed from run to run on the rocky9 arm64 image, and
+both rocky8 images write that variant. The `xlsx` written from the same input in
+the same run does not change. Until that is fixed in `OdfFile`, `unstableDumps` in
 `conversionTest.sh` lists it, and a difference prints a CI warning with the diff
 instead of failing.
 
