@@ -29,10 +29,11 @@ dumper="$(cd "$(dirname "$0")/../../BinaryFormat" && pwd)/binformat_dump.py"
 
 # Dumps that x2t does not write the same way on every run. A difference in one
 # of these is reported as a warning with its diff, not as a failure.
-# - spread_basic.ods xlst: on arm64 the ODS reader sometimes measures another
-#   default digit width and adds default page margins (column width 12.19
-#   instead of 10.682, an extra PageMargins record). The xlsx written from the
-#   same input in the same run is unaffected. Root cause in OdfFile not found yet.
+# - spread_basic.ods xlst: x2t sometimes measures another default digit width
+#   and adds default page margins (column width 12.19 instead of 10.682, an
+#   extra PageMargins record): from run to run on rocky9 arm64, so far always on
+#   the rocky8 images. The xlsx written from the same input in the same run is
+#   unaffected. Root cause in OdfFile not found yet.
 unstableDumps=( sheets/spread_basic.ods/spread_basic.xlst.txt )
 
 cd $workDir
