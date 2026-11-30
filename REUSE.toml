@@ -652,6 +652,7 @@ path = [
     "OOXML/test/ExampleFiles/pivot_show_data_as/runTotal.xlsx",
     "OOXML/test/ExampleFiles/xlsx2bin/checkbox.xlsx",
     "OOXML/test/ExampleFiles/docx2bin/page_background_picture.docx",
+    "OOXML/test/ExampleFiles/docx2bin/page_size_in_emu.docx",
     "OOXML/test/ExampleFiles/xlsx2bin/richvalue-fallback.xlsx",
     "OOXML/test/ExampleFiles/docxflat/no_body.xml",
     "OOXML/test/ExampleFiles/docxflat/no_styles.xml",
