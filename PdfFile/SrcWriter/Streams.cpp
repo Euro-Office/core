@@ -29,6 +29,8 @@
 //#include "FastStringToDouble.h"
 
 #include <sstream>
+#include <climits>
+#include <new>
 
 #include "../../OfficeUtils/src/OfficeUtils.h"
 #include "../../UnicodeConverter/UnicodeConverter.h"
@@ -877,7 +879,13 @@ namespace PdfWriter
 			//m_pCur = m_pBuffer + lPos;
 			//m_nBufferSize = m_nBufferSize + unSize;
 
-			m_pBuffer = (BYTE*)realloc(m_pBuffer, m_nBufferSize + unSize);
+			// m_nBufferSize is an int. realloc returns NULL when it fails: stop instead of writing through it
+			if (unSize > (unsigned int)(INT_MAX - m_nBufferSize))
+				throw std::bad_alloc();
+			BYTE* pNewBuffer = (BYTE*)realloc(m_pBuffer, m_nBufferSize + unSize);
+			if (!pNewBuffer)
+				throw std::bad_alloc();
+			m_pBuffer = pNewBuffer;
 			m_pCur = m_pBuffer + lPos;
 			m_nBufferSize = m_nBufferSize + unSize;
 		}
@@ -887,7 +895,11 @@ namespace PdfWriter
 			//m_pCur = m_pBuffer;
 			//m_nBufferSize = unSize;
 
+			if (unSize > (unsigned int)INT_MAX)
+				throw std::bad_alloc();
 			m_pBuffer = (BYTE*)malloc(unSize);
+			if (!m_pBuffer)
+				throw std::bad_alloc();
 			m_pCur = m_pBuffer;
 			m_nBufferSize = unSize;
 		}
