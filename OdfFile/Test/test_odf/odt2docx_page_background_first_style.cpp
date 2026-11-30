@@ -85,3 +85,22 @@ TEST(OdtToDocxPageBackgroundFirstStyle, MissingPictureTakesOtherStyleColour)
     EXPECT_EQ(attribute_of(document, L"<w:background", L"w:color"), L"C0C0C0");
     EXPECT_EQ(attribute_of(document, L"<v:background", L"fillcolor"), L"#C0C0C0");
 }
+
+// The first page style has a gradient fill (red to blue, 30 degrees) and no fo:background-color, the
+// second page style a grey colour. The gradient is the page background: it starts with its own first
+// colour and keeps the ODF angle; the grey of the other page style must not replace it.
+TEST(OdtToDocxPageBackgroundFirstStyle, OwnGradientFillIsKept)
+{
+    const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/page_background_first_style_gradient.odt");
+    ASSERT_FALSE(dir.empty()) << "ODT -> DOCX conversion failed";
+
+    const std::wstring document = read_part(dir, L"word/document.xml");
+    ASSERT_FALSE(document.empty()) << "word/document.xml is missing";
+
+    const size_t background = document.find(L"<w:background");
+    ASSERT_NE(background, std::wstring::npos) << document.substr(0, 2000);
+    const std::wstring xml = document.substr(background);
+    EXPECT_EQ(attribute_of(xml, L"<w:background", L"w:color"), L"ffffff") << xml.substr(0, 1000);
+    EXPECT_EQ(attribute_of(xml, L"<v:background", L"fillcolor"), L"#FF0000") << xml.substr(0, 1000);
+    EXPECT_EQ(attribute_of(xml, L"<v:fill", L"angle"), L"30") << xml.substr(0, 1000);
+}
