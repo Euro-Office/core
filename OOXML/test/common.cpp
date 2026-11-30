@@ -41,10 +41,21 @@
 #include <filesystem>
 
 
+static std::vector<std::wstring> g_workDirs;
+
 std::wstring GetWorkDir()
 {
     std::wstring curDir = NSFile::GetProcessDirectory();
-    return NSDirectory::CreateDirectoryWithUniqueName(curDir);
+    std::wstring dir = NSDirectory::CreateDirectoryWithUniqueName(curDir);
+    g_workDirs.push_back(dir);
+    return dir;
+}
+
+void RemoveWorkDirs()
+{
+    for (const std::wstring &dir : g_workDirs)
+        NSDirectory::DeleteDirectory(dir);
+    g_workDirs.clear();
 }
 
 void RemoveWorkDir(const std::wstring &dir)
@@ -68,6 +79,34 @@ int ConvertFile(const std::wstring &fileName)
     return nResultCode;
 }
 
+bool ConvertTo(const std::wstring &from, const std::wstring &to, const std::wstring &tempDir, std::string &error, int csvEncoding)
+{
+    if (!NSFile::CFileBinary::Exists(from))
+    {
+        error = "missing input " + U_TO_UTF8(from);
+        return false;
+    }
+    int code = ConvertFile(CreateParamsFile(from, to, tempDir, csvEncoding));
+    if (code != 0 || !NSFile::CFileBinary::Exists(to))
+    {
+        error = "x2t returned " + std::to_string(code) + " converting " + U_TO_UTF8(from) + " to " + U_TO_UTF8(to);
+        return false;
+    }
+    return true;
+}
+
+bool Unpack(const std::wstring &file, const std::wstring &dir, std::string &error)
+{
+    NSDirectory::CreateDirectory(dir);
+    COfficeUtils oCOfficeUtils(NULL);
+    if (S_OK != oCOfficeUtils.ExtractToDirectory(file, dir, NULL, 0))
+    {
+        error = "cannot unpack " + U_TO_UTF8(file);
+        return false;
+    }
+    return true;
+}
+
 void PrepareFiles(const std::wstring &fileName, const std::wstring &exampleFileName, const std::wstring &tempDirName)
 {
     std::wstring sTempUnpackedXLSB = tempDirName + FILE_SEPARATOR_STR + _T("result_unpacked");
@@ -80,7 +119,7 @@ void PrepareFiles(const std::wstring &fileName, const std::wstring &exampleFileN
     nRes = oCOfficeUtils.ExtractToDirectory(exampleFileName, sTempUnpackedXLSX, NULL, 0);
 }
 
-std::wstring CreateParamsFile(const std::wstring &pathFrom, const std::wstring &pathTo, const std::wstring &TempDir)
+std::wstring CreateParamsFile(const std::wstring &pathFrom, const std::wstring &pathTo, const std::wstring &TempDir, int csvEncoding)
 {   
     NSStringUtils::CStringBuilder oBuilder;
 
@@ -108,7 +147,7 @@ std::wstring CreateParamsFile(const std::wstring &pathFrom, const std::wstring &
 
 	// txt/csv
 	oBuilder.WriteString(L"<m_nCsvTxtEncoding>");
-	oBuilder.WriteEncodeXmlString(L"46");
+	oBuilder.WriteEncodeXmlString(std::to_wstring(csvEncoding));
 	oBuilder.WriteString(L"</m_nCsvTxtEncoding>");
 
 	oBuilder.WriteString(L"<m_nCsvDelimiter>");
