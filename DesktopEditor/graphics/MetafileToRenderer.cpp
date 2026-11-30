@@ -168,6 +168,15 @@ std::wstring IMetafileToRenderter::GetImagePath(const std::wstring& sPath)
 	std::wstring sImagePath = L"";
 	if (0 == sPath.find(L"data:"))
 	{
+		// Only small images are kept by their URL, so that the cache stays cheap.
+		const bool bCache = sPath.length() <= 16384;
+		if (bCache)
+		{
+			std::map<std::wstring, std::wstring>::const_iterator itCached = m_mapDataImages.find(sPath);
+			if (itCached != m_mapDataImages.end())
+				return itCached->second;
+		}
+
 		try
 		{
 			std::wstring::size_type posZ = sPath.find(',');
@@ -227,6 +236,9 @@ std::wstring IMetafileToRenderter::GetImagePath(const std::wstring& sPath)
 
 			if (sImagePath.empty())
 				throw;
+
+			if (bCache)
+				m_mapDataImages[sPath] = sImagePath;
 		}
 		catch (...)
 		{

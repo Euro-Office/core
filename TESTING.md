@@ -269,6 +269,9 @@ Done:
       every test writes the PDFs it needs with `CPdfFile` itself, in its own directory.
       `DrawTextInsideRedaction` drives the redaction early-return in `CPdfWriter::DrawText`
       (#224); it checks the path succeeds, not the heap, so it would not catch the leak alone.
+      `RepeatedTextureFillsShareImageAndPatterns` and `RepeatedHatchFillsSharePattern` draw
+      many cells with the same tiled fill and count the image and pattern objects in the PDF
+      (one per cell used to run large sheets out of memory).
       It replaces ONLYOFFICE's scratchpad, whose cases mostly asserted nothing, depended on
       each other's output files and needed fixtures that were never published, among them
       editor binaries (`pdf.bin`, `changes.bin`, `base64.txt`) only sdkjs produces. Not
