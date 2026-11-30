@@ -80,6 +80,10 @@ Done:
       output file, so the post-conversion comparisons fail. The CTest run is disabled
       (`set_tests_properties(ooxml_test PROPERTIES DISABLED TRUE)`) pending diagnosis of the headless
       conversion by someone able to run X2T locally.
+      `rtf_formfield.cpp` converts RTF form fields (`\formfield`: text, check box,
+      `\ffdeftext` in the field instruction) to DOCX and checks the form field data,
+      the field result and the text after the field; every such RTF used to abort x2t.
+      It runs as `ooxml_import_test`, which skips the quarantined conversion suites.
 - [x] `OfficeUtils/tests` — deps: kernel, UnicodeConverter. The committed `tests/zip/`
       fixtures are staged next to the binary: the suite resolves fixtures relative to the
       process directory (`<binary dir>/../zip`), and writes its `unzip`/`temp` output dirs

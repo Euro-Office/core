@@ -31,6 +31,7 @@ set(_ooxml_test_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb2xlsx/conversion.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsx2xlsb/conversion.cpp
     ${CORE_ROOT_DIR}/X2tConverter/src/dylib/x2t.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/rtf_formfield.cpp
 )
 
 # The conversion fixtures are located by the test code relative to the working
@@ -56,6 +57,14 @@ add_core_gtest(
 # enabled). Disable the CTest run until someone able to run X2T locally diagnoses
 # why the headless conversion emits no result. See TESTING.md.
 set_tests_properties(ooxml_test PROPERTIES DISABLED TRUE)
+
+# The suites added later do not compare with committed references, so they run
+# on their own: everything except the quarantined conversion suites above.
+add_test(NAME ooxml_import_test
+    COMMAND ooxml_test "--gtest_filter=-FmlaTest.*:SimpleTests1.*:SimpleTests2.*:XlsbFmlaTests.*:XlsbSimpleTests1.*:XlsbSimpleTests2.*"
+    WORKING_DIRECTORY "${_ooxml_run_dir}")
+get_test_property(ooxml_test ENVIRONMENT _ooxml_test_env)
+set_tests_properties(ooxml_import_test PROPERTIES ENVIRONMENT "${_ooxml_test_env}")
 
 # test.pro adds the x2t dylib via BUILD_X2T_AS_LIBRARY_DYLIB so x2t.h exports
 # X2T_Convert; the test calls it through that header.
