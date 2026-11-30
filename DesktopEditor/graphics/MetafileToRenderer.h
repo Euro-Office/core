@@ -37,6 +37,7 @@
 
 #pragma once
 
+#include <map>
 #include "pro/Image.h"
 #include "MetafileToRendererCheck.h"
 
@@ -56,6 +57,10 @@ protected:
 	std::wstring m_sThemesDir;
 	std::wstring m_sMediaDir;
 	std::wstring m_sInternalMediaDir;
+
+	// Decoded "data:" images by URL: a document repeats the same small image (a cell pattern
+	// fill, for example) once per use, and every use would otherwise get a new temp file.
+	std::map<std::wstring, std::wstring> m_mapDataImages;
 
 public:
 	IMetafileToRenderter(IRenderer* pRenderer);
