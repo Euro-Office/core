@@ -59,10 +59,12 @@ Done:
       vcpkg `tests` feature) + `enable_testing()` in `CMakeLists.txt`, CTest step in CI.
 - [x] `Common/cfcpp/test`
 - [x] `DesktopEditor/graphics/tests/BooleanOperations_Unit-tests` — deps: kernel, graphics,
-      UnicodeConverter. No fixtures. 17/20 tests run in CI; `OneIntersOutside`,
+      UnicodeConverter. No fixtures. 19/22 tests run in CI; `OneIntersOutside`,
       `OneIntersInside`, `CurveIntersCurve` are quarantined via `GTEST_FILTER` (their
       computed boolean-path output differs from the expected paths — engine bug vs stale
       expectations not yet determined). See the `TODO` in that suite's `CMakeLists.txt`.
+      The two `BooleanOperationsMemory` tests repeat path assignments and intersections
+      and check that the heap doesn't grow (glibc's `mallinfo`; skipped elsewhere).
 - [x] `OdfFile/Reader/Converter/StarMath2OOXML/TestSMConverter` — dep: StarMathConverter.
       No fixtures.
 - [x] `OdfFile/Reader/Converter/StarMath2OOXML/TestEQNtoOOXML` — dep: StarMathConverter.
