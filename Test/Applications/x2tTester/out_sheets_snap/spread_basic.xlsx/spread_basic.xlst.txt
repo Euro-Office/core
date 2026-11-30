@@ -106,7 +106,7 @@ table Styles(2) @2222 span=1910
       FillId(7) Long: 0
       FontId(8) Long: 0
       NumFmtId(9) Long: 164
-      Aligment(13) Variable len=24
+      Alignment(13) Variable len=24
         Horizontal(0) Byte: 4
         Indent(1) Long: 0
         ShrinkToFit(5) Byte: 0
@@ -298,7 +298,7 @@ table Styles(2) @2222 span=1910
       FontId(8) Long: 0
       NumFmtId(9) Long: 164
       XfId(12) Long: 0
-      Aligment(13) Variable len=24
+      Alignment(13) Variable len=24
         Horizontal(0) Byte: 4
         Indent(1) Long: 0
         ShrinkToFit(5) Byte: 0
@@ -318,7 +318,7 @@ table Styles(2) @2222 span=1910
       FontId(8) Long: 4
       NumFmtId(9) Long: 164
       XfId(12) Long: 0
-      Aligment(13) Variable len=24
+      Alignment(13) Variable len=24
         Horizontal(0) Byte: 4
         Indent(1) Long: 0
         ShrinkToFit(5) Byte: 0
@@ -338,7 +338,7 @@ table Styles(2) @2222 span=1910
       FontId(8) Long: 5
       NumFmtId(9) Long: 164
       XfId(12) Long: 0
-      Aligment(13) Variable len=24
+      Alignment(13) Variable len=24
         Horizontal(0) Byte: 4
         Indent(1) Long: 0
         ShrinkToFit(5) Byte: 0
@@ -358,7 +358,7 @@ table Styles(2) @2222 span=1910
       FontId(8) Long: 0
       NumFmtId(9) Long: 164
       XfId(12) Long: 0
-      Aligment(13) Variable len=24
+      Alignment(13) Variable len=24
         Horizontal(0) Byte: 4
         Indent(1) Long: 0
         ShrinkToFit(5) Byte: 0

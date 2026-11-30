@@ -4,11 +4,11 @@ main table: 9 tables
   Settings(9) @657
   App(15) @840
   Core(16) @1072
-  Document(6) @1259
-  HdrFtr(4) @1479
-  Style(5) @1483
-  Numbering(3) @2916
-  Customs(20) @3362
+  Document(6) @1176
+  HdrFtr(4) @1396
+  Style(5) @1400
+  Numbering(3) @2842
+  Customs(20) @3288
 main table padding: 594 zero bytes
 table Signature(0) @651 span=6
   (no length prefix)
@@ -20,7 +20,7 @@ table Settings(9) @657 span=183
     Flags1(4) len=4
       u32 0
     Flags2(5) len=4
-      u32 0
+      u32 32
     Flags3(6) len=4
       u32 0
     CompatSetting(0) len=133
@@ -37,14 +37,14 @@ table App(15) @840 span=232
     attrs [1]'LibreOffice/25.8.5.2$Linux_X86_64 LibreOffice_project/252c20f6956e3db0b52e6e2f9dda67263513c8fc' hex 06 00 00 00 00 07 00 00 00 00
     #0 len=17
       attrs hex 10 00 00 00 00 11 00 00 00 00 16 01 00 00 00
-table Core(16) @1072 span=187
+table Core(16) @1072 span=104
   (no length prefix)
-  #2 len=182
+  #2 len=99
     (PPTY records)
-    attrs [2]'Euro Office/2.5.565.0' [4]'2026-02-18T09:32:31.847858238' [5]'2026-03-02T13:34:43.215516357'
+    attrs [4]'2026-02-18T09:32:31Z' [5]'2026-03-02T13:34:43Z'
     #0 len=2
       attrs (empty)
-table Document(6) @1259 span=220
+table Document(6) @1176 span=220
   Par(0) len=90
     pPr(1) len=80
       ParaStyle(21) Variable len=12
@@ -81,9 +81,9 @@ table Document(6) @1259 span=220
         u8 0
       #3 len=4
         #196 Short: 0
-table HdrFtr(4) @1479 span=4
+table HdrFtr(4) @1396 span=4
   (empty)
-table Style(5) @1483 span=1433
+table Style(5) @1400 span=1442
   DefpPr(0) len=239
     WidowControl(25) Byte: 1
     pPr_rPr(26) Variable len=230
@@ -105,7 +105,7 @@ table Style(5) @1483 span=1433
         utf16 'hi-IN'
       LangEA(27) Variable len=10
         utf16 'zh-CN'
-  Styles(2) len=1180
+  Styles(2) len=1189
     Style(0) len=309
       Style_Id(1) len=12
         utf16 'style2'
@@ -147,7 +147,7 @@ table Style(5) @1483 span=1433
         utf16 'style2'
       Style_CustomStyle(19) len=1
         u8 1
-    Style(0) len=281
+    Style(0) len=284
       Style_Id(1) len=12
         utf16 'style6'
       Style_Name(2) len=14
@@ -169,14 +169,15 @@ table Style(5) @1483 span=1433
           utf16 'Noto Sans Devanagari'
         FontSize(8) Long: 28
         FontSizeCs(22) Long: 28
-      Style_ParaPr(6) len=21
+      Style_ParaPr(6) len=24
         KeepNext(7) Byte: 1
         Spacing(9) Variable len=12
           Spacing_BeforeTwips(40) Long: 240
           Spacing_AfterTwips(41) Long: 120
+        ContextualSpacing(0) Byte: 0
       Style_CustomStyle(19) len=1
         u8 1
-    Style(0) len=107
+    Style(0) len=110
       Style_Id(1) len=12
         utf16 'style7'
       Style_Name(2) len=18
@@ -187,12 +188,13 @@ table Style(5) @1483 span=1433
         utf16 'style5'
       Style_qFormat(10) len=1
         u8 1
-      Style_ParaPr(6) len=27
+      Style_ParaPr(6) len=30
         Spacing(9) Variable len=21
           Spacing_LineTwips(39) Long: 276
           Spacing_LineRule(11) Byte: 1
           Spacing_BeforeTwips(40) Long: 0
           Spacing_AfterTwips(41) Long: 140
+        ContextualSpacing(0) Byte: 0
       Style_CustomStyle(19) len=1
         u8 1
     Style(0) len=110
@@ -209,7 +211,7 @@ table Style(5) @1483 span=1433
           utf16 'Noto Sans Devanagari'
       Style_CustomStyle(19) len=1
         u8 1
-    Style(0) len=157
+    Style(0) len=160
       Style_Id(1) len=12
         utf16 'style9'
       Style_Name(2) len=14
@@ -225,10 +227,11 @@ table Style(5) @1483 span=1433
         FontSize(8) Long: 24
         ItalicCs(21) Byte: 1
         FontSizeCs(22) Long: 24
-      Style_ParaPr(6) len=18
+      Style_ParaPr(6) len=21
         Spacing(9) Variable len=12
           Spacing_BeforeTwips(40) Long: 120
           Spacing_AfterTwips(41) Long: 120
+        ContextualSpacing(0) Byte: 0
       Style_CustomStyle(19) len=1
         u8 1
     Style(0) len=114
@@ -245,7 +248,7 @@ table Style(5) @1483 span=1433
           utf16 'Noto Sans Devanagari'
       Style_CustomStyle(19) len=1
         u8 1
-table Numbering(3) @2916 span=446
+table Numbering(3) @2842 span=446
   AbstractNums(0) len=415
     AbstractNum(1) len=410
       AbstractNum_Id(2) len=4
@@ -327,5 +330,5 @@ table Numbering(3) @2916 span=446
     Num(18) len=12
       Num_ANumId(19) Long: 1
       Num_NumId(20) Long: 1
-table Customs(20) @3362 span=4
+table Customs(20) @3288 span=4
   (empty)
