@@ -23,6 +23,8 @@
  *
  */
 #include "Document.h"
+
+#include <cmath>
 #include "Info.h"
 #include "Catalog.h"
 #include "Streams.h"
@@ -166,6 +168,8 @@ namespace PdfWriter
 		m_vRadioGroups.clear();
 		m_vMetaOForms.clear();
 		m_vImages.clear();
+		m_mImageTilePatterns.clear();
+		m_mHatchPatterns.clear();
 
 		m_pTransparencyGroup = nullptr;
 
@@ -207,6 +211,8 @@ namespace PdfWriter
 		m_vSignatures.clear();
 		m_vMetaOForms.clear();
 		m_vImages.clear();
+		m_mImageTilePatterns.clear();
+		m_mHatchPatterns.clear();
 		if (m_pFreeTypeLibrary)
 		{
 			FT_Done_FreeType(m_pFreeTypeLibrary);
@@ -1201,11 +1207,52 @@ namespace PdfWriter
 	}
 	CImageTilePattern*CDocument::CreateImageTilePattern(double dW, double dH, CImageDict* pImageDict, CMatrix* pMatrix, EImageTilePatternType eType, double dXStepSpacing, double dYStepSpacing)
 	{
-		return new CImageTilePattern(m_pXref, dW, dH, pImageDict, pMatrix, eType, dXStepSpacing, dYStepSpacing);
+		// A fill repeats its tile, so two patterns whose offsets differ by whole tiles look the same.
+		// Reduce the offset to one tile and reuse the pattern: a sheet with a pattern fill in every cell
+		// would otherwise write one pattern object per cell.
+		bool bMatrix = nullptr != pMatrix;
+		double dM11 = 1, dM12 = 0, dM21 = 0, dM22 = 1, dX = 0, dY = 0;
+		if (bMatrix)
+		{
+			dM11 = pMatrix->m11; dM12 = pMatrix->m12; dM21 = pMatrix->m21; dM22 = pMatrix->m22;
+			dX = pMatrix->x; dY = pMatrix->y;
+
+			// The tile step, as CImageTilePattern writes XStep and YStep
+			bool bDoubleW = imagetilepatterntype_InverseX == eType || imagetilepatterntype_InverseXY == eType;
+			bool bDoubleH = imagetilepatterntype_InverseY == eType || imagetilepatterntype_InverseXY == eType;
+			double dXStep = (bDoubleW ? 2 * dW : dW) + dXStepSpacing;
+			double dYStep = (bDoubleH ? 2 * dH : dH) + dYStepSpacing;
+			double dDet = dM11 * dM22 - dM21 * dM12;
+			if (dXStep > 0.001 && dYStep > 0.001 && std::abs(dDet) > 1e-9)
+			{
+				// The offset in pattern space, reduced to [0, step) on both axes, then back to page space
+				double dU = (dX * dM22 - dY * dM21) / dDet;
+				double dV = (dY * dM11 - dX * dM12) / dDet;
+				dU -= std::floor(dU / dXStep) * dXStep;
+				dV -= std::floor(dV / dYStep) * dYStep;
+				if (std::llround(dU * 1000) >= std::llround(dXStep * 1000)) dU = 0;
+				if (std::llround(dV * 1000) >= std::llround(dYStep * 1000)) dV = 0;
+				dX = dM11 * dU + dM21 * dV;
+				dY = dM12 * dU + dM22 * dV;
+			}
+		}
+
+		TImageTilePatternKey oKey(pImageDict, (int)eType, dW, dH, dXStepSpacing, dYStepSpacing, bMatrix, dM11, dM12, dM21, dM22, std::llround(dX * 1000), std::llround(dY * 1000));
+		std::map<TImageTilePatternKey, CImageTilePattern*>::const_iterator itPattern = m_mImageTilePatterns.find(oKey);
+		if (itPattern != m_mImageTilePatterns.end())
+			return itPattern->second;
+
+		CImageTilePattern* pPattern = new CImageTilePattern(m_pXref, dW, dH, pImageDict, pMatrix, eType, dXStepSpacing, dYStepSpacing);
+		m_mImageTilePatterns[oKey] = pPattern;
+		return pPattern;
 	}
 	CImageTilePattern*CDocument::CreateHatchPattern(double dW, double dH, const BYTE& nR1, const BYTE& nG1, const BYTE& nB1, const BYTE& nAlpha1, const BYTE& nR2, const BYTE& nG2, const BYTE& nB2, const BYTE& nAlpha2, const std::wstring& wsHatch)
 	{
-		// TODO: It would be necessary to make a map so as not to create identical patterns
+		THatchPatternKey oKey(wsHatch, ((unsigned int)nR1 << 24) | ((unsigned int)nG1 << 16) | ((unsigned int)nB1 << 8) | nAlpha1,
+							  ((unsigned int)nR2 << 24) | ((unsigned int)nG2 << 16) | ((unsigned int)nB2 << 8) | nAlpha2, dW, dH);
+		std::map<THatchPatternKey, CImageTilePattern*>::const_iterator itPattern = m_mHatchPatterns.find(oKey);
+		if (itPattern != m_mHatchPatterns.end())
+			return itPattern->second;
 
 		CImageDict* pImage = CreateImage();
 		BYTE* pBuffer = new BYTE[3 * HATCH_TX_SIZE * HATCH_TX_SIZE];
@@ -1229,7 +1276,9 @@ namespace PdfWriter
 			}
 		}
 
-		return CreateImageTilePattern(dW, dH, pImage, nullptr, imagetilepatterntype_Default);
+		CImageTilePattern* pPattern = CreateImageTilePattern(dW, dH, pImage, nullptr, imagetilepatterntype_Default);
+		m_mHatchPatterns[oKey] = pPattern;
+		return pPattern;
 	}
     CShading* CDocument::CreateAxialShading(CPage* pPage, double dX0, double dY0, double dX1, double dY1, unsigned char* pColors, unsigned char* pAlphas, double* pPoints, int nCount, CExtGrState*& pExtGrState)
 	{
