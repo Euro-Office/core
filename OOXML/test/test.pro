@@ -71,6 +71,7 @@ SOURCES += main.cpp\
            xlsb_workbook_flags.cpp\
            xlsb_array_constant.cpp\
            docx_flat_missing_elements.cpp\
+           docx_picture_no_nvpr.cpp\
            workbook_facts.cpp\
 
 HEADERS += common.h workbook_facts.h

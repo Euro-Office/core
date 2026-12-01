@@ -101,6 +101,8 @@ Done:
       ODP, and checks the notes slide, the notes master and its theme in the PPTX.
       `docx_vml_textbox_tracked_changes.cpp` round-trips `ExampleFiles/docx/` through
       Editor.bin and checks that tracked changes inside legacy VML text boxes are kept.
+      `docx_picture_no_nvpr.cpp` round-trips `ExampleFiles/docx2bin/picture_nvpr.docx`
+      through Editor.bin and checks that the picture is written without `pic:nvPr`.
 - [x] `X2tConverter/test/TestOOOXml2Odf` (`ooxml2odf_math_test`) — 45 cases for
       `StarMath::COOXml2Odf`, which converts OOXML math (`m:oMath`) to StarMath/MathML when
       OdfFormatLib writes ODF. It has a `.pro` but was missed by the first migration. Links
