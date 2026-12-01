@@ -40,6 +40,8 @@
 #include "../Common/Base/FormatUtils.h"
 #include "../XlsFile/Format/Logic/Biff_structures/ODRAW/OfficeArtFOPTE.h"
 
+#include <optional>
+
 namespace DocFileFormat
 {
 	VMLShapeMapping::VMLShapeMapping (ConversionContext* pConv, XMLTools::CStringXmlWriter* pWriter, Spa* pSpa, PictureDescriptor* pPicture, IMapping* pCaller, bool isInlineShape, bool inGroup) : PropertiesMapping(pWriter)
@@ -274,23 +276,24 @@ namespace DocFileFormat
 			}
 		}
 
-		boost::optional<EmuValue> ShadowOffsetX;
-		boost::optional<EmuValue> ShadowOffsetY;
-		boost::optional<EmuValue> SecondShadowOffsetX;
-		boost::optional<EmuValue> SecondShadowOffsetY;
-		boost::optional<EmuValue> ViewPointX;
-		boost::optional<EmuValue> ViewPointY;
-		boost::optional<EmuValue> ViewPointZ;
+		std::optional<EmuValue> ShadowOffsetX;
+		std::optional<EmuValue> ShadowOffsetY;
+		std::optional<EmuValue> SecondShadowOffsetX;
+		std::optional<EmuValue> SecondShadowOffsetY;
+		std::optional<EmuValue> ViewPointX;
+		std::optional<EmuValue> ViewPointY;
+		std::optional<EmuValue> ViewPointZ;
 
-		boost::optional<double> viewPointOriginX;
-		boost::optional<double> viewPointOriginY;
-		boost::optional<double> ShadowOriginX;
-		boost::optional<double> ShadowOriginY;
+		std::optional<double> viewPointOriginX;
+		std::optional<double> viewPointOriginY;
+		std::optional<double> ShadowOriginX;
+		std::optional<double> ShadowOriginY;
+		// still boost: passed to ODRAW::PathParser, which takes _CP_OPT(size_t) (boost::optional)
 		boost::optional<size_t> xCoord;
 		boost::optional<size_t> yCoord;
-		boost::optional<size_t> xCoord2;
-		boost::optional<size_t> yCoord2;
-		boost::optional<int> matrix[4];
+		std::optional<size_t> xCoord2;
+		std::optional<size_t> yCoord2;
+		std::optional<int> matrix[4];
 
 		bool bStroked = true;
 		bool bFilled = true;
@@ -324,10 +327,10 @@ namespace DocFileFormat
 
 		bool bFlipColors = false;
 
-		boost::optional<double> fill_left;
-		boost::optional<double> fill_top;
-		boost::optional<double> fill_right;
-		boost::optional<double> fill_bottom;
+		std::optional<double> fill_left;
+		std::optional<double> fill_top;
+		std::optional<double> fill_right;
+		std::optional<double> fill_bottom;
 
 		for (size_t i = 0; i < options.size(); i++)
 		{
