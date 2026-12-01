@@ -125,6 +125,8 @@ private:
     odf_conversion_context	* odf_context_;
     odf_style_context_ptr style_context_;
     odf_style_context_ptr local_style_context_;
+
+	bool				pages_mirrored_;
   
 	std::vector<odf_layout_state> layout_state_list_;
  	std::vector<odf_master_state> master_state_list_;

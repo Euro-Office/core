@@ -51,6 +51,7 @@ odf_page_layout_context::odf_page_layout_context(odf_conversion_context * Contex
 	local_style_context_->set_odf_context(odf_context_);
 
 	even_and_left_headers_ = false;
+	pages_mirrored_ = false;
 
 	current_page_width_ = 0;
 }
@@ -194,6 +195,9 @@ void odf_page_layout_context::create_layout_page()
 ///////////////////////////////////////
 
 	layout_state_list_.back().set_name(odf_name);
+
+	if (pages_mirrored_)
+		layout_state_list_.back().set_pages_mirrored(true);
 }
 
 void odf_page_layout_context::set_page_margin(_CP_OPT(double) top, _CP_OPT(double) left, _CP_OPT(double) bottom, _CP_OPT(double) right, _CP_OPT(double) header, _CP_OPT(double) footer)
@@ -590,7 +594,8 @@ void odf_page_layout_context::set_page_number_format(_CP_OPT(int) & type, _CP_OP
 
 void odf_page_layout_context::set_pages_mirrored(bool val)
 {
-	//for all
+	//for all, also the page layouts made later: the settings of a document are converted before its sections
+	pages_mirrored_ = val;
 
 	for (size_t i = 0; i < layout_state_list_.size(); i++)
 	{
