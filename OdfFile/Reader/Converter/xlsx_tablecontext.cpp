@@ -491,8 +491,8 @@ namespace oox {
 
 		range = xlsx_data_ranges_map_.equal_range(state()->tableName_);
 
-		// A worksheet has at most one sortState: a range without table:name adds its sort only when no named
-		// range that is no table part has one.
+		// A worksheet has at most one sortState (CT_Worksheet): a range without table:name adds its sort only
+		// when no named range that is no table part has one, and only the first range with a sort writes it.
 		bool bNamedSort = false;
 		for (std::multimap<std::wstring, int>::iterator it = range.first; it != range.second; ++it)
 		{
@@ -506,8 +506,10 @@ namespace oox {
 			if (xlsx_data_ranges_[it->second]->bTablePart) continue;
 			if (xlsx_data_ranges_[it->second]->bReplaced) continue;
 			if (bNamedSort && xlsx_data_ranges_[it->second]->bUnnamed) continue;
+			if (xlsx_data_ranges_[it->second]->bySort.empty()) continue;
 
 			xlsx_data_ranges_[it->second]->serialize_sort(_Wostream);
+			break;
 		}
 	}
 	// A range to the last row or column of the sheet (LibreOffice's __Anonymous_Sheet_DB__
