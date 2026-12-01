@@ -50,6 +50,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(ExtraClrScheme)
+			ExtraClrScheme& operator=(const ExtraClrScheme&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const;

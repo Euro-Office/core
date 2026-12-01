@@ -47,6 +47,7 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(Backdrop)
 			PPTX_LOGIC_BASE2(Backdrop)
+			Backdrop& operator=(const Backdrop&) = default;
 
 			virtual OOX::EElementType getType() const;
 			void fromXML(XmlUtils::CXmlLiteReader& oReader);

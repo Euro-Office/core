@@ -49,6 +49,7 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(PrstDash)
 			PPTX_LOGIC_BASE2(PrstDash)
+			PrstDash& operator=(const PrstDash&) = default;
 
 			virtual OOX::EElementType getType() const;
 

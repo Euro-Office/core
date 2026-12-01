@@ -49,6 +49,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(CommentAuthor)
+			CommentAuthor& operator=(const CommentAuthor&) = default;
 
 			nullable_int	idx;
 			nullable_int	last_idx;

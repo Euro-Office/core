@@ -67,6 +67,7 @@ namespace PPTX
 			virtual void toXmlWriter(NSBinPptxRW::CXmlWriter* pWriter) const;
 
 			virtual void toPPTY(NSBinPptxRW::CBinaryFileWriter* pWriter) const;
+			using RunBase::fromPPTY;
 			virtual void fromPPTY(BYTE type, NSBinPptxRW::CBinaryFileReader* pReader);
 			virtual std::wstring GetText() const;
 

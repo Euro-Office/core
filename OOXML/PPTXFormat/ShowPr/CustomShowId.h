@@ -44,6 +44,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(CustomShowId)
+			CustomShowId& operator=(const CustomShowId&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const;

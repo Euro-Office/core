@@ -46,6 +46,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(OptionalBlackTransition)
+			OptionalBlackTransition& operator=(const OptionalBlackTransition&) = default;
 
 			virtual OOX::EElementType getType() const;
 

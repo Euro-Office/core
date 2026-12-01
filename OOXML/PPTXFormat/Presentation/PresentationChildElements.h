@@ -48,6 +48,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(Section)
+			Section& operator=(const Section&) = default;
 
 			nullable_string				id;
 			nullable_string				name;
@@ -69,6 +70,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(SectionLst)
+			SectionLst& operator=(const SectionLst&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const;
@@ -86,6 +88,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(SldSz)
+			SldSz& operator=(const SldSz&) = default;
 
 		public:
 			virtual void fromXML(XmlUtils::CXmlNode& node);
@@ -107,6 +110,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(PhotoAlbum)
+			PhotoAlbum& operator=(const PhotoAlbum&) = default;
 
 		public:
 			virtual void fromXML(XmlUtils::CXmlNode& node);
@@ -128,6 +132,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(NotesSz)
+			NotesSz& operator=(const NotesSz&) = default;
 
 		public:
 			virtual void fromXML(XmlUtils::CXmlNode& node);
@@ -148,6 +153,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(Kinsoku)
+			Kinsoku& operator=(const Kinsoku&) = default;
 
 		public:
 			virtual void fromXML(XmlUtils::CXmlNode& node);
@@ -166,6 +172,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(EmbeddedFontDataId)
+			EmbeddedFontDataId& operator=(const EmbeddedFontDataId&) = default;
 
 				virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const;
@@ -180,6 +187,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(EmbeddedFont)
+			EmbeddedFont& operator=(const EmbeddedFont&) = default;
 
 		public:
 			virtual void fromXML(XmlUtils::CXmlNode& node);
@@ -199,6 +207,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(CustShow)
+			CustShow& operator=(const CustShow&) = default;
 
 			std::vector<OOX::RId>	arSldIdLst;
 
@@ -217,6 +226,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(CustShowLst)
+			CustShowLst& operator=(const CustShowLst&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const;

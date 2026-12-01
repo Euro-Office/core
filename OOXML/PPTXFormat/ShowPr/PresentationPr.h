@@ -55,6 +55,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(ShowPr)
+			ShowPr& operator=(const ShowPr&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const;
@@ -84,6 +85,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(PrintPr)
+			PrintPr& operator=(const PrintPr&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const;

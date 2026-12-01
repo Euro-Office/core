@@ -48,6 +48,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE_NC(Control)
+			Control& operator=(const Control&) = default;
 			Control(OOX::Document *pMain = NULL) : WrapperWritingElement(pMain)
 			{
 			}
@@ -83,6 +84,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE_NC(Controls)
+			Controls& operator=(const Controls&) = default;
 			
 			Controls(OOX::Document *pMain = NULL) : WrapperWritingElement(pMain)
 			{

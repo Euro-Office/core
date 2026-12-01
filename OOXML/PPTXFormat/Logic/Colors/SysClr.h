@@ -47,6 +47,7 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(SysClr)
 			PPTX_LOGIC_BASE2(SysClr)
+			SysClr& operator=(const SysClr&) = default;
 
 			virtual DWORD GetRGBA(DWORD RGBA) const;
 			virtual DWORD GetARGB(DWORD ARGB) const;

@@ -48,6 +48,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(GraphicEl)
+			GraphicEl& operator=(const GraphicEl&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const;

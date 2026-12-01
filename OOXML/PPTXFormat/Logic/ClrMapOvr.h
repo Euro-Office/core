@@ -48,6 +48,7 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(ClrMapOvr)
 			PPTX_LOGIC_BASE2(ClrMapOvr)
+			ClrMapOvr& operator=(const ClrMapOvr&) = default;
 
 			virtual OOX::EElementType getType() const;
 

@@ -49,6 +49,7 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(LineEnd)
 			PPTX_LOGIC_BASE2(LineEnd)
+			LineEnd& operator=(const LineEnd&) = default;
 
 			virtual OOX::EElementType getType() const;
 
