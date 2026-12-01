@@ -634,6 +634,11 @@ SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
+path = ["OdfFile/Test/test_odf/ExampleFiles/master_name.pptx", "OdfFile/Test/test_odf/ExampleFiles/master_clash.odp"]
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
 path = "Test/Applications/x2tTester/input_sheets_macro/**"
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
