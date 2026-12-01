@@ -15,7 +15,7 @@ FROM ghcr.io/euro-office/emsdk:5.0.4 AS core-wasm
     ARG EO_WASM_X2T=OFF
 
     ENV BUILD_ROOT=${BUILD_ROOT}
-    RUN apt-get update && apt-get install -y --no-install-recommends ccache ninja-build && rm -rf /var/lib/apt/lists/*
+    RUN apt-get update && apt-get install -y --no-install-recommends ccache ninja-build pkg-config && rm -rf /var/lib/apt/lists/*
     COPY core /core
 
     # The same build as core's CI (scripts/build.sh --wasm), whose packages
