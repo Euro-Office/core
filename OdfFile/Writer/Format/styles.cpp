@@ -300,7 +300,7 @@ void draw_fill_image::serialize(std::wostream & strm)
 		CP_XML_NODE_SIMPLE()
         {
 			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:name",	draw_name_);
-			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:display_name", draw_display_name_);
+			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:display-name", draw_display_name_);
 			
 			xlink_attlist_.serialize(CP_GET_XML_NODE());
 		}
@@ -321,7 +321,7 @@ void draw_marker::serialize(std::wostream & strm)
 		CP_XML_NODE_SIMPLE()
         {
 			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:name",	draw_name_);
-			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:display_name", draw_display_name_);
+			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:display-name", draw_display_name_);
 			
 			CP_XML_ATTR_OPT(L"svg:d",	svg_d_);
 			CP_XML_ATTR_OPT(L"svg:viewBox",	svg_viewBox_);
@@ -360,7 +360,7 @@ void draw_gradient::serialize(std::wostream & strm)
 			CP_XML_ATTR_OPT(L"draw:style", draw_style_);
 
 			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:name",	draw_name_);
-			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:display_name", draw_display_name_);
+			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:display-name", draw_display_name_);
 			
 			for (size_t i = 0; i < content_.size(); i++)
 			{
@@ -390,7 +390,7 @@ void draw_hatch::serialize(std::wostream & strm)
 			CP_XML_ATTR_OPT(L"draw:style",		draw_style_);
 
 			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:name",		draw_name_);
-			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:display_name", draw_display_name_);
+			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:display-name", draw_display_name_);
 		}
 	}
 }
@@ -423,7 +423,7 @@ void draw_opacity::serialize(std::wostream & strm)
 			CP_XML_ATTR_OPT(L"draw:style", draw_style_);
 
 			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:name",			draw_name_);
-			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:display_name",	draw_display_name_);
+			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:display-name",	draw_display_name_);
 			
 			for (size_t i = 0; i < content_.size(); i++)
 			{
@@ -1331,12 +1331,11 @@ void style_master_page::serialize(std::wostream & strm)
         {
 			attlist_.serialize( CP_GET_XML_NODE());
 			
-			if (style_footer_)			style_footer_->serialize(CP_XML_STREAM());
 			if (style_header_)			style_header_->serialize(CP_XML_STREAM());
-			
 			if (style_header_left_)		style_header_left_->serialize(CP_XML_STREAM());
 			if (style_header_first_)	style_header_first_->serialize(CP_XML_STREAM());
 			
+			if (style_footer_)			style_footer_->serialize(CP_XML_STREAM());
 			if (style_footer_left_)		style_footer_left_->serialize(CP_XML_STREAM());
 			if (style_footer_first_)	style_footer_first_->serialize(CP_XML_STREAM());
 			
