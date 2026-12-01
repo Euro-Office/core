@@ -58,6 +58,23 @@ const office_element * element_after(const office_element_ptr_array & content, s
 	return NULL;
 }
 
+// The master page the pages go on with after the given number of pages of master_page: style:next-style-name
+// names the master page of the next page (ODF 1.3 part 3, 19.503.2). A missing or empty one, or one that names
+// no master page, keeps the same master page.
+std::wstring master_page_after(page_layout_container & layouts, std::wstring master_page, size_t pages)
+{
+	for (size_t i = 0; i < pages; i++)
+	{
+		const style_master_page * master = layouts.master_page_by_name(master_page);
+		if (!master || !master->attlist_.style_next_style_name_ ||
+			!layouts.master_page_by_name(*master->attlist_.style_next_style_name_) ||
+			*master->attlist_.style_next_style_name_ == master_page)
+			break;
+		master_page = *master->attlist_.style_next_style_name_;
+	}
+	return master_page;
+}
+
 // The first block of the text flow. Forms, shapes, change marks and soft page breaks are no part of it.
 const office_element * first_flow_block(const office_element_ptr_array & blocks)
 {
@@ -374,6 +391,10 @@ void office_text::docx_convert(oox::docx_conversion_context & Context)
 			}
 		}  
 	}
+	// Soft page breaks that the page style chain has not followed yet: they are inside an element that started a
+	// section, so the chain goes on by them at its next change
+	size_t chain_pages = (content_.empty() || !content_[0]) ? 0 : content_[0]->soft_page_breaks;
+
 	for (size_t i = 0; i < content_.size(); i++)
     {
 		if (content_[i]->element_style_name)
@@ -418,6 +439,9 @@ void office_text::docx_convert(oox::docx_conversion_context & Context)
 						Context.remove_page_properties();
 						Context.add_page_properties(masterPageNameLayout);
 					}
+					// the page style chain starts again: the soft page breaks inside this element are its pages
+					if (!next_master_name)
+						chain_pages = content_[i]->soft_page_breaks;
 				}
 			}
 		}
@@ -454,7 +478,9 @@ void office_text::docx_convert(oox::docx_conversion_context & Context)
 							style_master_page* masterPage = Context.root()->odf_context().pageLayoutContainer().master_page_by_name(currentMasterPageName);
 
 							if (masterPage && masterPage->attlist_.style_next_style_name_)
-								Context.set_next_master_page_name(*masterPage->attlist_.style_next_style_name_);
+								Context.set_next_master_page_name(master_page_after(
+									Context.root()->odf_context().pageLayoutContainer(), currentMasterPageName, chain_pages + 1));
+							chain_pages = 0;
 
 							Context.next_dump_page_properties(true);
 						}
@@ -481,6 +507,33 @@ void office_text::docx_convert(oox::docx_conversion_context & Context)
 				{
 					Context.next_dump_page_properties(true);
 				}
+			}
+		}
+		// LibreOffice saves where its layout broke the pages (text:soft-page-break). A master page that names
+		// another one as the next style is used for one page only: its section ends with the element before the
+		// one that the next page starts in, and the next master page takes over from that element on. The part of
+		// that element on the earlier page gets the next page style too, so that the next page begins in its
+		// section. An element that names a master page starts the chain again itself.
+		if (i + 1 < content_.size() && content_[i + 1] && content_[i + 1]->soft_page_breaks > 0)
+		{
+			odf_read_context & odfContext = Context.root()->odf_context();
+			const office_element * next = content_[i + 1].get();
+			const _CP_OPT(std::wstring) next_named = next->element_style_name ?
+				odfContext.styleContainer().master_page_name_by_name(*next->element_style_name) : boost::none;
+
+			if (!next_named || odfContext.pageLayoutContainer().page_layout_name_by_style(*next_named).empty())
+			{
+				const std::wstring current = Context.get_master_page_name();
+				const std::wstring next_master = master_page_after(odfContext.pageLayoutContainer(), current, chain_pages + 1);
+
+				if (!Context.get_next_master_page_name() && next_master != current)
+				{
+					Context.set_next_master_page_name(next_master);
+					Context.next_dump_page_properties(true);
+					chain_pages = next->soft_page_breaks - 1;
+				}
+				else
+					chain_pages += next->soft_page_breaks;
 			}
 		}
 		text::break_before_master_page(Context, content_[i]);
