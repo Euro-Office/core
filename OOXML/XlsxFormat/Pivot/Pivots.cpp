@@ -5298,15 +5298,15 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 			ptr->citems = 0;
 		if(m_oMinDate.IsInit() && m_oMaxDate.IsInit())
 		{
+			ptr->fNumMinMaxValid = true;
 			ptr->xnumMin.data.value = getExcelTimeFromDate(m_oMinDate->GetValue());
 			ptr->xnumMax.data.value = getExcelTimeFromDate(m_oMaxDate->GetValue());
 		}
 		else if(m_oMinValue.IsInit() && m_oMaxValue.IsInit())
 		{
-			if(m_oMinValue.IsInit())
-				ptr->xnumMin.data.value = m_oMinValue.get();
-			if(m_oMaxValue.IsInit())
-				ptr->xnumMax.data.value = m_oMaxValue.get();
+			ptr->fNumMinMaxValid = true;
+			ptr->xnumMin.data.value = m_oMinValue.get();
+			ptr->xnumMax.data.value = m_oMaxValue.get();
 		}
 		else
 		{
