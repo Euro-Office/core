@@ -2515,6 +2515,15 @@ void DocxConverter::convert(OOX::Logic::CSectionProperty* oox_section_pr, bool b
 		//odt_context->set_master_page_name(odt_context->page_layout_context()->last_master() ?
 		//									  odt_context->page_layout_context()->last_master()->get_name() : L"");
 	}
+	// An odd (even) page section starts on a right (left) page: a copy of its master page for right (left) pages
+	// only takes its first page, as in LibreOffice's DOCX import. The first page of the document is a right page.
+	if (new_master_page && !bDefault && !first_section && oox_section_pr->m_oType.IsInit() && oox_section_pr->m_oType->m_oVal.IsInit() &&
+		(oox_section_pr->m_oType->m_oVal->GetValue() == SimpleTypes::sectionmarkOddPage ||
+		 oox_section_pr->m_oType->m_oVal->GetValue() == SimpleTypes::sectionmarkEvenPage))
+	{
+		odt_context->page_layout_context()->add_first_page_master(
+			oox_section_pr->m_oType->m_oVal->GetValue() == SimpleTypes::sectionmarkOddPage);
+	}
 	if (oox_section_pr->m_oLnNumType.IsInit())
 	{
 		odf_writer::office_element_ptr lnNum_elm;

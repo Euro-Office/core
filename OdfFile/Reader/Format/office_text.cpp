@@ -311,6 +311,19 @@ _CP_OPT(unsigned int) restarted_page_number(odf_read_context & context, const st
 	const style_instance * style = context.styleContainer().style_by_name(style_name, odf_types::style_family::Paragraph, false);
 	return style ? calc_paragraph_properties_content(style).style_page_number_ : boost::none;
 }
+
+// A master page whose page layout is for right (true) or left (false) pages only (style:page-usage): its first page
+// is a right (left) one, as the first page of an oddPage (evenPage) section is.
+_CP_OPT(bool) right_or_left_pages(odf_read_context & context, const std::wstring & master_page)
+{
+	const page_layout_instance * layout = context.pageLayoutContainer().page_layout_by_style(master_page);
+	if (!layout || !layout->style_page_layout_)
+		return boost::none;
+	const odf_types::page_usage::type usage = layout->style_page_layout_->style_page_usage_.get_type();
+	if (usage != odf_types::page_usage::Right && usage != odf_types::page_usage::Left)
+		return boost::none;
+	return usage == odf_types::page_usage::Right;
+}
 } // namespace
 
 void office_text::docx_convert(oox::docx_conversion_context & Context)
@@ -381,6 +394,7 @@ void office_text::docx_convert(oox::docx_conversion_context & Context)
 					Context.add_page_properties(masterPageNameLayout);
 				}
 				Context.section_page_number_ = restarted_page_number(Context.root()->odf_context(), style_name);
+				Context.section_right_page_ = right_or_left_pages(Context.root()->odf_context(), *masterPageName_first);
 			}
 		}  
 	}
@@ -448,9 +462,11 @@ void office_text::docx_convert(oox::docx_conversion_context & Context)
 					//is_empty = false;
 				}
 			}
-			// OOXML restarts the page numbers only with a new section, also within one page style
+			// OOXML restarts the page numbers, and starts on a right or left page, only with a new section, also
+			// within one page style
 			if (next_masterPageName && false == Context.root()->odf_context().pageLayoutContainer().page_layout_name_by_style(*next_masterPageName).empty() &&
-				restarted_page_number(Context.root()->odf_context(), text___))
+				(restarted_page_number(Context.root()->odf_context(), text___) ||
+				 right_or_left_pages(Context.root()->odf_context(), *next_masterPageName)))
 			{
 				Context.next_dump_page_properties(true);
 			}
@@ -498,7 +514,8 @@ void office_text::docx_convert(oox::docx_conversion_context & Context)
 					Context.next_dump_page_properties(true);
 				}
 				if (next_masterPageName && false == odfContext.pageLayoutContainer().page_layout_name_by_style(*next_masterPageName).empty() &&
-					restarted_page_number(odfContext, *next->element_style_name))
+					(restarted_page_number(odfContext, *next->element_style_name) ||
+					 right_or_left_pages(odfContext, *next_masterPageName)))
 				{
 					Context.next_dump_page_properties(true);
 				}
@@ -519,6 +536,13 @@ void office_text::docx_convert(oox::docx_conversion_context & Context)
 				Context.section_page_number_ = page_number;
 				if (i > 0)
 					Context.set_page_break_before(0);
+			}
+			// the section starts on a right or left page (w:type oddPage, evenPage), not a continuous one inside it
+			if (named && false == odfContext.pageLayoutContainer().page_layout_name_by_style(*named).empty())
+			{
+				const _CP_OPT(bool) right = right_or_left_pages(odfContext, *named);
+				if (right)
+					Context.section_right_page_ = right;
 			}
 		}
 		content_[i]->docx_convert(Context);

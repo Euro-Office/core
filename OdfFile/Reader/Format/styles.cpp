@@ -1688,8 +1688,15 @@ void style_page_layout_properties::docx_serialize(std::wostream & strm, oox::doc
 			
 			CP_XML_NODE(L"w:type")
 			{				
+				// a master page for right (left) pages only starts its section on a right (left) page
+				if (Context.section_right_page_)
+				{
+					Context.endnote_page_section_ = false;
+					CP_XML_ATTR(L"w:val", *Context.section_right_page_ ? L"oddPage" : L"evenPage");
+					Context.section_right_page_ = boost::none;
+				}
 				// a section that restarts the page numbers starts a page (sdkjs does not restart them otherwise)
-				if ((change_page_layout && Context.get_page_break()) // check bug 76397
+				else if ((change_page_layout && Context.get_page_break()) // check bug 76397
 					|| Context.endnote_page_section_ || Context.section_page_number_)
 				{
 					Context.endnote_page_section_ = false;
