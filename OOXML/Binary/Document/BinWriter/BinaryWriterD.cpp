@@ -1584,6 +1584,13 @@ void Binary_pPrWriter::WritePageSettings(OOX::Logic::CSectionProperty* pSectPr)
 		m_oBcw.m_oStream.WriteBYTE(pSectPr->m_oType->m_oVal->GetValue());
 	}
 }
+// 118.9 cm, the largest page side the editor's page size dialog accepts. Larger values
+// (e.g. EMU written where twips belong) give pages the editor cannot show.
+static long ClampPageSide(long nTwips)
+{
+	const long nMaxTwips = 67408;
+	return nTwips > nMaxTwips ? nMaxTwips : nTwips;
+}
 void Binary_pPrWriter::WritePageSize(OOX::Logic::CSectionProperty* pSectPr)
 {
 	if (nullptr != pSectPr && pSectPr->m_oPgSz.IsInit())
@@ -1593,13 +1600,13 @@ void Binary_pPrWriter::WritePageSize(OOX::Logic::CSectionProperty* pSectPr)
 		{
 			m_oBcw.m_oStream.WriteBYTE(c_oSer_pgSzType::WTwips);
 			m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Long);
-			m_oBcw.m_oStream.WriteLONG(pSz.m_oW->ToTwips());
+			m_oBcw.m_oStream.WriteLONG(ClampPageSide(pSz.m_oW->ToTwips()));
 		}
 		if (pSz.m_oH.IsInit())
 		{
 			m_oBcw.m_oStream.WriteBYTE(c_oSer_pgSzType::HTwips);
 			m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Long);
-			m_oBcw.m_oStream.WriteLONG(pSz.m_oH->ToTwips());
+			m_oBcw.m_oStream.WriteLONG(ClampPageSide(pSz.m_oH->ToTwips()));
 		}
 		if (pSz.m_oOrient.IsInit())
 		{

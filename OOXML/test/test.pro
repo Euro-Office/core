@@ -24,6 +24,7 @@ SOURCES += main.cpp\
            pivot_show_data_as.cpp\
            vml_shape_size.cpp\
            vml_fill_relationship_id.cpp\
+           page_size_clamp.cpp\
            docx_flat_missing_elements.cpp\
            workbook_facts.cpp\
 
