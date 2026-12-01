@@ -126,7 +126,9 @@ void table_database_range::serialize(std::wostream & _Wostream)
 					}
 					else
 					{
-						// table:filter-and may hold table:filter-or: (a) and (b1 or b2)
+						// table:filter-and may hold table:filter-or: (a) and (b1 or b2). The ODF schema
+						// allows it, but LibreOffice reads no table:filter-or inside table:filter-and
+						// (ScXMLAndContext): it keeps only the conditions joined by and.
 						CP_XML_NODE(L"table:filter-and")
 						{
 							for (size_t i = 0; i < filter_columns_.size(); i++)
