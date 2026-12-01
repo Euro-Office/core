@@ -36,6 +36,10 @@
 
 #include "../WritingElement.h"
 #include "../../Base/Nullable.h"
+// Needs the complete COfficeArtExtensionList: the inline constructors and destructors below
+// destroy nullable<COfficeArtExtensionList> members. (DrawingExt.h only forward-declares the
+// slicer classes, so this doesn't create an include cycle.)
+#include "../../DocxFormat/Drawing/DrawingExt.h"
 
 namespace XLS
 {
@@ -56,11 +60,6 @@ namespace SimpleTypes
 
 namespace OOX
 {
-	namespace Drawing
-	{
-		class COfficeArtExtensionList;
-	}
-
 	namespace Spreadsheet
 	{
 		class CSlicerCacheOlapLevelName : public WritingElement
