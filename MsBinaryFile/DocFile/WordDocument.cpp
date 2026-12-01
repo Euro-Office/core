@@ -913,7 +913,7 @@ namespace DocFileFormat
 	{
 		std::vector<int>* intVector = new std::vector<int>();
 
-		int i = 0;
+		size_t i = 0;
 
 		for (size_t it = 0; it < AllChpxFkps->size(); ++it)
 		{

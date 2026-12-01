@@ -148,14 +148,15 @@ namespace DocFileFormat
 				switch(AlgID)
 				{
 				case 0x0000:
-					if (fAES)		crypt_data_aes.cipherAlgorithm = CRYPT_METHOD::AES_ECB;
-					if (fCryptoAPI)	crypt_data_aes.cipherAlgorithm = CRYPT_METHOD::RC4;	
+					if (fAES)		{ crypt_data_aes.cipherAlgorithm = CRYPT_METHOD::AES_ECB; }
+					if (fCryptoAPI)	{ crypt_data_aes.cipherAlgorithm = CRYPT_METHOD::RC4; }
 					crypt_data_aes.keySize = KeySize / 8;
+					[[fallthrough]];
 				case 0x6801:	
 					crypt_data_aes.cipherAlgorithm = CRYPT_METHOD::RC4;		
 					crypt_data_aes.keySize = KeySize / 8;
 					
-					if (crypt_data_aes.keySize == 0)	crypt_data_aes.keySize = 5; // 40 bit
+					if (crypt_data_aes.keySize == 0)	{ crypt_data_aes.keySize = 5; } // 40 bit
 					break;
 				case 0x660E:	
 					crypt_data_aes.cipherAlgorithm = CRYPT_METHOD::AES_ECB;
