@@ -90,8 +90,8 @@ protected:
         dir = convert_odf_to_ooxml_dir(L"ExampleFiles/header_footer_not_inherited.odt");
         ASSERT_FALSE(dir.empty()) << "ODT -> DOCX conversion failed";
         all = sections(dir);
-        // master pages A B C A D E F G H, one section each; S1 up to its page break; the rest of S1 with S2; B
-        ASSERT_EQ(all.size(), 12u) << read_part(dir, L"word/document.xml");
+        // master pages A B C A D E F G H, one section each; S1 up to its page break; the rest of S1; S2; B
+        ASSERT_EQ(all.size(), 13u) << read_part(dir, L"word/document.xml");
     }
 
     std::wstring dir;
@@ -132,18 +132,19 @@ TEST_F(OdtToDocxHeaderFooterNotInherited, FirstPageVariants)
     EXPECT_EQ(all[8], L"footer:default=");
 }
 
-// S1 and S2 share a page layout, so no section starts between them: the section
-// that ends with the page of S2 begins with a page of S1 and keeps its header.
-TEST_F(OdtToDocxHeaderFooterNotInherited, MasterPagesOnOnePageLayoutAreLeftAlone)
+// S1 and S2 share a page layout. S1 has a header, so S2 still gets a section of
+// its own, with an empty header in place of the one of S1.
+TEST_F(OdtToDocxHeaderFooterNotInherited, MasterPagesOnOnePageLayoutGetASectionEach)
 {
     EXPECT_EQ(all[9], L"header:default=S-HEADER");
     EXPECT_EQ(all[10], L"");
+    EXPECT_EQ(all[11], L"header:default=");
 }
 
 // B is used a second time and refers to the empty footer it already has.
 TEST_F(OdtToDocxHeaderFooterNotInherited, StyleUsedAgainKeepsItsEmptyFooter)
 {
-    EXPECT_EQ(all[11], L"header:default=B-HEADER footer:default=");
+    EXPECT_EQ(all[12], L"header:default=B-HEADER footer:default=");
 }
 
 // The empty header or footer takes next to no room on the page: its only
@@ -162,6 +163,6 @@ TEST_F(OdtToDocxHeaderFooterNotInherited, EmptyPartTakesNoRoom)
             EXPECT_NE(part.find(L"w:line=\"1\" w:lineRule=\"exact\""), std::wstring::npos) << part;
         }
     }
-    // B footer, C header, E header and footer, G header and first-page header, H footer
-    EXPECT_EQ(empty, 7u);
+    // B footer, C header, E header and footer, G header and first-page header, H footer, S2 header
+    EXPECT_EQ(empty, 8u);
 }
