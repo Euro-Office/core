@@ -49,6 +49,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(AnimEffect)
+			AnimEffect& operator=(const AnimEffect&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const;

@@ -47,6 +47,7 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(SchemeClr)
 			PPTX_LOGIC_BASE2(SchemeClr)
+			SchemeClr& operator=(const SchemeClr&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlLiteReader& oReader);
 			virtual void fromXML(XmlUtils::CXmlNode& node);
@@ -81,6 +82,7 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(StyleClr)
 			PPTX_LOGIC_BASE2(StyleClr)
+			StyleClr& operator=(const StyleClr&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlLiteReader& oReader);
 			virtual void fromXML(XmlUtils::CXmlNode& node);

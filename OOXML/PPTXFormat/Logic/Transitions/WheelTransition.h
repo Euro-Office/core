@@ -46,6 +46,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(WheelTransition)
+			WheelTransition& operator=(const WheelTransition&) = default;
 
 			virtual OOX::EElementType getType() const;
 

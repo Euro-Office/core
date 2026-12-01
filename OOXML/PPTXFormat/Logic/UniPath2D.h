@@ -54,6 +54,7 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(UniPath2D)
 			PPTX_LOGIC_BASE2(UniPath2D)
+			UniPath2D& operator=(const UniPath2D&) = default;
 
 			virtual OOX::EElementType getType() const;
 

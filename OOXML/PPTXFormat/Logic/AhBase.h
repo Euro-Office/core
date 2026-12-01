@@ -50,6 +50,7 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(AhBase)
 			PPTX_LOGIC_BASE2(AhBase)
+			AhBase& operator=(const AhBase&) = default;
 
 			virtual OOX::EElementType getType() const;
 

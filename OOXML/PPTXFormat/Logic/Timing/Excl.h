@@ -47,6 +47,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(Excl)
+			Excl& operator=(const Excl&) = default;
 
 		public:
 			virtual void fromXML(XmlUtils::CXmlNode& node);

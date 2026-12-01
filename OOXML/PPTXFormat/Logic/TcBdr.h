@@ -47,6 +47,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(TcBdr)
+			TcBdr& operator=(const TcBdr&) = default;
 
 		public:
 			virtual void fromXML(XmlUtils::CXmlNode& node);

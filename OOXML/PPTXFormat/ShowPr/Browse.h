@@ -44,6 +44,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(Browse)
+			Browse& operator=(const Browse&) = default;
 
 		public:
 			virtual void fromXML(XmlUtils::CXmlNode& node);

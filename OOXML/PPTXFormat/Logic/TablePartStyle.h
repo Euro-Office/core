@@ -51,6 +51,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(TablePartStyle)
+			TablePartStyle& operator=(const TablePartStyle&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 

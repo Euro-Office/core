@@ -48,6 +48,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(CMediaNode)
+			CMediaNode& operator=(const CMediaNode&) = default;
 
 		public:
 			virtual void fromXML(XmlUtils::CXmlNode& node);

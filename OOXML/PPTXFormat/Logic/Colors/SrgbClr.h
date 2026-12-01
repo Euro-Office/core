@@ -47,6 +47,7 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(SrgbClr)
 			PPTX_LOGIC_BASE2(SrgbClr)
+			SrgbClr& operator=(const SrgbClr&) = default;
 
 			virtual OOX::EElementType getType() const;
 

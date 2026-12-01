@@ -48,6 +48,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(SplitTransition)
+			SplitTransition& operator=(const SplitTransition&) = default;
 
 			virtual OOX::EElementType getType() const;
 

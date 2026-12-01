@@ -47,6 +47,7 @@ namespace PPTX
 			WritingElement_AdditionMethods(ClrMap)
 			
 			ClrMap(std::wstring name = L"p:clrMap");
+			ClrMap(const ClrMap&) = default;
 
 			virtual OOX::EElementType getType() const;
 			ClrMap& operator=(const ClrMap& oSrc);

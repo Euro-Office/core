@@ -49,6 +49,7 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(LineJoin)
 			PPTX_LOGIC_BASE2(LineJoin)
+			LineJoin& operator=(const LineJoin&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlLiteReader& oReader);
 			virtual OOX::EElementType getType () const;

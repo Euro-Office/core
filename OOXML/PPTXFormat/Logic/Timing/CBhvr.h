@@ -51,6 +51,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(CBhvr)
+			CBhvr& operator=(const CBhvr&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			std::wstring toXML() const;

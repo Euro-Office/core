@@ -46,6 +46,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(PartTitle)
+			PartTitle& operator=(const PartTitle&) = default;
 
 		public:
 			virtual void fromXML(XmlUtils::CXmlNode& node);
