@@ -1322,6 +1322,33 @@ void style_page_layout_properties_attlist::docx_convert_serialize(std::wostream 
 			}
 		}
 
+		// The number format of the page layout, and the page number the section restarts with
+		std::wstring page_number_format;
+		if (common_num_format_attlist_.style_num_format_)
+		{
+			switch (common_num_format_attlist_.style_num_format_->get_type())
+			{
+			case style_numformat::romanUc:	page_number_format = L"upperRoman";	break;
+			case style_numformat::romanLc:	page_number_format = L"lowerRoman";	break;
+			case style_numformat::alphaUc:	page_number_format = L"upperLetter";	break;
+			case style_numformat::alphaLc:	page_number_format = L"lowerLetter";	break;
+			case style_numformat::russianUp:	page_number_format = L"russianUpper";	break;
+			case style_numformat::russianLo:	page_number_format = L"russianLower";	break;
+			default:							break; // decimal, Word's default
+			}
+		}
+		if (false == page_number_format.empty() || Context.section_page_number_)
+		{
+			CP_XML_NODE(L"w:pgNumType")
+			{
+				if (false == page_number_format.empty())
+					CP_XML_ATTR(L"w:fmt", page_number_format);
+				if (Context.section_page_number_)
+					CP_XML_ATTR(L"w:start", *Context.section_page_number_);
+			}
+		}
+		Context.section_page_number_ = boost::none;
+
 		if ((style_layout_grid_mode_) && (style_layout_grid_mode_->get_type() != odf_types::layout_grid_mode::None))
 		{
 			CP_XML_NODE(L"w:docGrid")
@@ -1661,8 +1688,9 @@ void style_page_layout_properties::docx_serialize(std::wostream & strm, oox::doc
 			
 			CP_XML_NODE(L"w:type")
 			{				
+				// a section that restarts the page numbers starts a page (sdkjs does not restart them otherwise)
 				if ((change_page_layout && Context.get_page_break()) // check bug 76397
-					|| Context.endnote_page_section_)
+					|| Context.endnote_page_section_ || Context.section_page_number_)
 				{
 					Context.endnote_page_section_ = false;
 					CP_XML_ATTR(L"w:val", L"nextPage");
