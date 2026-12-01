@@ -428,7 +428,7 @@ namespace DocFileFormat
 					{
 						size_t nIndex = FormatUtils::BytesToUInt16(iter->Arguments, 0, iter->argumentsSize);
 
-						if (nIndex >= 0 && nIndex < _doc->FontTable->Data.size())
+						if (nIndex < _doc->FontTable->Data.size())
 						{
 							XMLTools::XMLAttribute* eastAsia = new XMLTools::XMLAttribute(L"w:eastAsia");
 							FontFamilyName* ffn = static_cast<FontFamilyName*>(_doc->FontTable->operator [] (nIndex));
@@ -443,7 +443,7 @@ namespace DocFileFormat
 					{
 						size_t nIndex = FormatUtils::BytesToUInt16(iter->Arguments, 0, iter->argumentsSize);
 
-						if (nIndex >= 0 && nIndex < _doc->FontTable->Data.size())
+						if (nIndex < _doc->FontTable->Data.size())
 						{
 							XMLTools::XMLAttribute* ansi = new XMLTools::XMLAttribute(L"w:hAnsi");
 							FontFamilyName* ffn = static_cast<FontFamilyName*>(_doc->FontTable->operator [] (nIndex));
@@ -589,7 +589,7 @@ namespace DocFileFormat
 
 	/// CHPX flags are special flags because the can be 0,1,128 and 129,
 	/// so this method overrides the appendFlagElement method.
-    void CharacterPropertiesMapping::appendFlagElement( XMLTools::XMLElement* node, const SinglePropertyModifier& sprm, const wchar_t* elementName, bool unique )
+    void CharacterPropertiesMapping::appendFlagElement( XMLTools::XMLElement* node, const SinglePropertyModifier& sprm, const std::wstring& elementName, bool unique )
 	{
 		unsigned char flag = sprm.Arguments[0];
 
