@@ -186,7 +186,7 @@ void office_body::docx_convert(oox::docx_conversion_context & Context)
 	}
 	else
 	{
-		if (page_layout_instance *lastPageLayout = Context.root()->odf_context().pageLayoutContainer().page_layout_by_name(Context.get_page_properties()))
+		if (page_layout_instance *lastPageLayout = Context.section_page_layout())
 		{
 			if (Context.is_last_dump_page_properties())
 			{

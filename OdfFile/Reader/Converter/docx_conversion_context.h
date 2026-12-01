@@ -61,6 +61,7 @@ namespace cpdoccore {
 		class form_element;
 		class text_linenumbering_configuration;
 		class text_list_style;
+		class page_layout_instance;
 
 		namespace text
 		{
@@ -874,6 +875,7 @@ public:
     void process_headers_footers();
     void process_comments		();
     bool process_page_properties(std::wostream & strm);
+	odf_reader::page_layout_instance * section_page_layout(); // the page layout the section in progress is written with
 	void process_section		(std::wostream & strm, odf_reader::style_columns * columns = NULL);
 	
 	int process_paragraph_style (_CP_OPT(std::wstring) style_name_ptr);

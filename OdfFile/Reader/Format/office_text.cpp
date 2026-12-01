@@ -60,7 +60,8 @@ const office_element * element_after(const office_element_ptr_array & content, s
 
 // The master page the pages go on with after the given number of pages of master_page: style:next-style-name
 // names the master page of the next page (ODF 1.3 part 3, 19.503.2). A missing or empty one, or one that names
-// no master page, keeps the same master page.
+// no master page, keeps the same master page, and so does a title page, whose section takes the pages of the
+// master page it hands over to (page_layout_container::title_page_follow).
 std::wstring master_page_after(page_layout_container & layouts, std::wstring master_page, size_t pages)
 {
 	for (size_t i = 0; i < pages; i++)
@@ -68,7 +69,7 @@ std::wstring master_page_after(page_layout_container & layouts, std::wstring mas
 		const style_master_page * master = layouts.master_page_by_name(master_page);
 		if (!master || !master->attlist_.style_next_style_name_ ||
 			!layouts.master_page_by_name(*master->attlist_.style_next_style_name_) ||
-			*master->attlist_.style_next_style_name_ == master_page)
+			*master->attlist_.style_next_style_name_ == master_page || false == layouts.title_page_follow(master_page).empty())
 			break;
 		master_page = *master->attlist_.style_next_style_name_;
 	}
