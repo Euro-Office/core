@@ -157,12 +157,13 @@ namespace
 		wchar_t* end = NULL;
 		const double val = wcstod(value.c_str(), &end);
 		if (end == value.c_str() || *end != L'\0' || !(val == val)) return false;
+		// an integer, like LibreOffice writes it: the source text may be any form wcstod reads
 		if (val < 0)
 			result = L"0";
 		else if (val > 500)
 			result = L"500";
 		else
-			result = value;
+			result = std::to_wstring((int)val);
 		return true;
 	}
 	bool is_color(int type)
