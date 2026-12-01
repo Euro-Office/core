@@ -99,6 +99,8 @@ Done:
       `odp_notes_master.cpp` saves ODPs with speaker notes, with and without a notes master
       (`ExampleFiles/odp2bin/`, built by `make_fixture.py`), from Editor.bin as PPTX and
       ODP, and checks the notes slide, the notes master and its theme in the PPTX.
+      `docx_picture_no_nvpr.cpp` round-trips `ExampleFiles/docx2bin/picture_nvpr.docx`
+      through Editor.bin and checks that the picture is written without `pic:nvPr`.
 - [x] `X2tConverter/test/TestOOOXml2Odf` (`ooxml2odf_math_test`) — 45 cases for
       `StarMath::COOXml2Odf`, which converts OOXML math (`m:oMath`) to StarMath/MathML when
       OdfFormatLib writes ODF. It has a `.pro` but was missed by the first migration. Links

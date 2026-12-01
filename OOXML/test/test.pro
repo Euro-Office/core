@@ -25,6 +25,7 @@ SOURCES += main.cpp\
            vml_shape_size.cpp\
            vml_fill_relationship_id.cpp\
            docx_flat_missing_elements.cpp\
+           docx_picture_no_nvpr.cpp\
            workbook_facts.cpp\
 
 HEADERS += common.h workbook_facts.h
