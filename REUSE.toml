@@ -583,6 +583,8 @@ path = [
     "OOXML/test/ExampleFiles/docxflat/version_with_compatibility_mode.xml",
     "OOXML/test/ExampleFiles/docxflat/version_without_compat.xml",
     "OOXML/test/ExampleFiles/docxflat/version_without_settings.xml",
+    "OOXML/test/ExampleFiles/odp2bin/notes-bareframe.odp",
+    "OOXML/test/ExampleFiles/odp2bin/notesmaster-bareframe.odp",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
