@@ -749,6 +749,7 @@ namespace DocFileFormat
 			if ( std::wstring::npos != fullname_open.find(L"WordDocument") ||
 				 std::wstring::npos != fullname_open.find(L"Data") ||
 				 std::wstring::npos != fullname_open.find(L"Table") ||
+				// TODO: fDocProps is parsed from the wrong bit and its meaning is unclear, see EncryptionHeader.cpp
 				(std::wstring::npos != fullname_open.find(L"SummaryInformation") &&
 					encryptionHeader->bAES && encryptionHeader->crypt_data_aes.fDocProps)
 				)
@@ -913,8 +914,6 @@ namespace DocFileFormat
 	{
 		std::vector<int>* intVector = new std::vector<int>();
 
-		size_t i = 0;
-
 		for (size_t it = 0; it < AllChpxFkps->size(); ++it)
 		{
 			FormattedDiskPageCHPX *fkp = AllChpxFkps->at(it);
@@ -938,7 +937,7 @@ namespace DocFileFormat
 
 			//last fkp? 
 			//use full table
-			if ( i++ == ( AllChpxFkps->size() - 1 ) )
+			if ( it == ( AllChpxFkps->size() - 1 ) )
 			{
 				max_ = fkp->rgfcSize;
 			}
