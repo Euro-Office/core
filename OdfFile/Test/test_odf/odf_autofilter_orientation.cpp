@@ -1,7 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Euro-Office contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// ODS -> XLSX: the top/bottom N value of a database range filter.
+// Filters of database ranges with table:orientation="column", in both directions, and the
+// top/bottom N value written to XLSX. LibreOffice counts the field number of a filter on such a
+// range from the first row of the range, not from its first column (ScXMLConditionContext adds
+// the first row on import, XMLExportDatabaseRanges subtracts it on export); the filter still
+// hides rows by the values of a column.
 
 #include "gtest/gtest.h"
 
@@ -35,6 +39,43 @@ namespace
 			return xml.substr(begin, xml.find(L">", begin) + 1 - begin);
 		return xml.substr(begin, end + 13 - begin);
 	}
+
+	// xlsx_autofilter_column_sort.xlsx, one sheet autoFilter with a sort of columns per sheet:
+	// 1 ColSort:     B3:E9, filter on colId 1 (column C) = East, columns sorted by row 4
+	// 2 ColSortHigh: A5:D11, filter on colId 0 (column A) = apple, columns sorted by row 6
+	const std::wstring& ods_content()
+	{
+		static const std::wstring xml = []()
+		{
+			const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/xlsx_autofilter_column_sort.xlsx");
+			return dir.empty() ? std::wstring() : read_part(dir, L"content.xml");
+		}();
+		return xml;
+	}
+
+	// The table:database-range element whose range is on the given sheet.
+	std::wstring database_range(const std::wstring& sheet)
+	{
+		const std::wstring& xml = ods_content();
+		const size_t attr = xml.find(L"table:target-range-address=\"" + sheet + L".");
+		if (attr == std::wstring::npos)
+			return L"(none)";
+		const size_t start = xml.rfind(L"<table:database-range ", attr);
+		const size_t end = xml.find(L"</table:database-range>", attr);
+		if (start == std::wstring::npos || end == std::wstring::npos)
+			return L"(none)";
+		return xml.substr(start, end - start);
+	}
+}
+
+// Field 1 of B3:E9 with table:orientation="column" is column D (row 3 + 1), colId 2 of the range.
+TEST(OdsToXlsx, AutoFilterColumnOrientationCountsFromFirstRow)
+{
+	const std::wstring filter = auto_filter(L"xl/tables/table1.xml");
+	EXPECT_NE(filter.find(L"ref=\"B3:E9\""), std::wstring::npos) << filter;
+	EXPECT_NE(filter.find(L"<filterColumn colId=\"2\"><filters><filter val=\"East\"/></filters></filterColumn>"),
+		std::wstring::npos) << filter;
+	EXPECT_EQ(filter.find(L"colId=\"1\""), std::wstring::npos) << filter;
 }
 
 // The N of top/bottom N is written as an integer, whatever form of number the source has.
@@ -44,4 +85,26 @@ TEST(OdsToXlsx, AutoFilterTopValueWrittenAsInteger)
 		L"<autoFilter ref=\"A1:C5\"><filterColumn colId=\"2\"><top10 val=\"16\"/></filterColumn></autoFilter>");
 	EXPECT_EQ(auto_filter(L"xl/tables/table3.xml"),
 		L"<autoFilter ref=\"A1:C5\"><filterColumn colId=\"2\"><top10 percent=\"1\" val=\"12\"/></filterColumn></autoFilter>");
+}
+
+// A sort of columns writes table:orientation="column": the filter on column C of B3:E9 then gets
+// field number 0 (column C counted from row 3), the sort key row 4 field number 1.
+TEST(XlsxToOds, ColumnSortShiftsFilterFields)
+{
+	ASSERT_FALSE(ods_content().empty()) << "XLSX -> ODS conversion failed";
+	const std::wstring range = database_range(L"ColSort");
+	EXPECT_NE(range.find(L"table:orientation=\"column\""), std::wstring::npos) << range;
+	EXPECT_NE(range.find(L"<table:filter-condition table:field-number=\"0\" table:value=\"East\""), std::wstring::npos) << range;
+	EXPECT_NE(range.find(L"<table:sort-by table:field-number=\"1\""), std::wstring::npos) << range;
+}
+
+// Column A of A5:D11 counted from row 5 would be field -4: the filter keeps its field number and
+// the sort of columns is left out, so LibreOffice filters the right column.
+TEST(XlsxToOds, ColumnSortLeftOutWhenFilterFieldCannotShift)
+{
+	ASSERT_FALSE(ods_content().empty()) << "XLSX -> ODS conversion failed";
+	const std::wstring range = database_range(L"ColSortHigh");
+	EXPECT_NE(range.find(L"<table:filter-condition table:field-number=\"0\" table:value=\"apple\""), std::wstring::npos) << range;
+	EXPECT_EQ(range.find(L"table:orientation"), std::wstring::npos) << range;
+	EXPECT_EQ(range.find(L"<table:sort"), std::wstring::npos) << range;
 }
