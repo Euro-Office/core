@@ -72,7 +72,8 @@ public:
 
 	virtual void load(CFRecord& record);
 	virtual void load(IBinaryReader* reader);
-	
+	using BiffStructure::save;
+
 	void load(IBinaryReader* reader, const size_t cch1, const bool is_wide1);
 	void load(CFRecord& record, const size_t cch, const bool is_wide);
 	void save(CFRecord& record, const size_t cch, const bool is_wide);
