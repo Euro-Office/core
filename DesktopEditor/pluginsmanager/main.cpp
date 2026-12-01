@@ -116,7 +116,7 @@ bool SplitStringAsVector(const std::wstring& sData, const std::wstring& sDelimit
 }
 
 // Manager
-enum PluginStatus
+enum PluginStatus : unsigned char
 {
 	Removed = 0,
 	Installed,
@@ -264,12 +264,6 @@ public:
 		m_sMarketplaceRepo = L"https://github.com/Euro-Office/plugins";
 
 		m_sSettingsDir = NSSystemUtils::GetAppDataDir() + L"/pluginsmanager";
-
-#ifdef LINUX
-		// GetAppDataDir creates folder with ONLYOFFICE on Linux
-		// as result - two folders in lower/upper case, working with the correct folder
-		NSStringUtils::string_replace(m_sSettingsDir, L"ONLYOFFICE", L"onlyoffice");
-#endif
 
 		m_sSettingsFile = m_sSettingsDir + L"/settings";
 	}
@@ -665,7 +659,7 @@ private:
 	// Single
 	CPluginInfo* FindLocalPlugin(const std::wstring& sPlugin, PluginStatus status = Installed)
 	{
-		CPluginInfo* pResult = NULL;
+		CPluginInfo* pResult = nullptr;
 
 		if ( sPlugin.length() )
 		{
@@ -714,7 +708,7 @@ private:
 
 	CPluginInfo* FindMarketPlugin(const std::wstring& sPlugin)
 	{
-		CPluginInfo* pResult = NULL;
+		CPluginInfo* pResult = nullptr;
 
 		if (m_arrMarketplace.size())
 		{
@@ -766,7 +760,7 @@ private:
 			}
 			else if (IsNeedDownload(sPlugin))
 			{
-				// Try downlaod as is and unzip
+				// Try download as is and unzip
 				sPackageUrl = sPlugin;
 			}
 			else if (NSFile::CFileBinary::Exists(sPlugin))
@@ -794,9 +788,9 @@ private:
 				NSDirectory::CreateDirectory(sTempDir);
 
 				// Archive
-				COfficeUtils oOfficeUtils(NULL);
+				COfficeUtils oOfficeUtils(nullptr);
 				if (S_OK == oOfficeUtils.IsArchive(sTmpFile) &&
-					S_OK == oOfficeUtils.ExtractToDirectory(sTmpFile, sTempDirExt, NULL, 0))
+					S_OK == oOfficeUtils.ExtractToDirectory(sTmpFile, sTempDirExt, nullptr, 0))
 				{
 					std::wstring sConfigFile = sTempDirExt + L"/config.json";
 
@@ -1315,7 +1309,7 @@ private:
 
 	CPluginInfo* FetchPluginInfo(const std::wstring& sPluginName)
 	{
-		CPluginInfo* pResult = NULL;
+		CPluginInfo* pResult = nullptr;
 
 		std::wstring sTmpFile = NSFile::CFileBinary::GetTempPath() + L"/temp_asc_plugin.json";
 		std::wstring sConfigUrl = m_sMarketplaceUrl + L"/sdkjs-plugins/content/" + sPluginName + L"/config.json";
@@ -1338,7 +1332,7 @@ private:
 
 	CPluginInfo* ReadPluginInfo(const std::wstring& sConfigFile)
 	{
-		CPluginInfo* pResult = NULL;
+		CPluginInfo* pResult = nullptr;
 		std::wstring sJson = L"";
 
 		if (NSFile::CFileBinary::ReadAllTextUtf8(sConfigFile, sJson))

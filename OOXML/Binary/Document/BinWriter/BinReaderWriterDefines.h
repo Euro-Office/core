@@ -891,7 +891,8 @@ extern int g_nCurFormatVersion;
 		DrawingGridVerticalOrigin = 27,
 		DrawingGridVerticalSpacing = 28,
 		DisplayHorizontalDrawingGridEvery = 29,
-		DisplayVerticalDrawingGridEvery = 30
+		DisplayVerticalDrawingGridEvery = 30,
+		RevisionViewInsDel = 31
 	};}
 	namespace c_oSer_MathPrType{enum c_oSer_SettingsType
 	{
@@ -1383,7 +1384,7 @@ extern int g_nCurFormatVersion;
 		{
 			AlgorithmName = 0,
 			Edit = 1,
-			Enforcment = 2,
+			Enforcement = 2,
 			Formatting = 3,
 			HashValue = 4,
 			SaltValue = 5,

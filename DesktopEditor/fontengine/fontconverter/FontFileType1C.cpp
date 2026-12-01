@@ -49,7 +49,7 @@ namespace NSFontConverter
 		if ( !pT1CFF->Parse() )
 		{
 			delete pT1CFF;
-			return NULL;
+			return nullptr;
 		}
 		return pT1CFF;
 	}
@@ -59,15 +59,16 @@ namespace NSFontConverter
 		char *sBuffer;
 		int nLen = 0;
 
-		if ( !( sBuffer = CFontFileBase::ReadFile( wsFileName, &nLen ) ) )
-			return NULL;
+		sBuffer = CFontFileBase::ReadFile( wsFileName, &nLen );
+		if ( !sBuffer )
+			return nullptr;
 
 		CFontFileType1C *pT1CFF = new CFontFileType1C( sBuffer, nLen, true);
 
 		if ( !pT1CFF->Parse() )
 		{
 			delete pT1CFF;
-			return NULL;
+			return nullptr;
 		}
 		return pT1CFF;
 	}
@@ -75,11 +76,11 @@ namespace NSFontConverter
 	CFontFileType1C::CFontFileType1C(char *sBuffer, int nLen, bool bFreeData):
 		CFontFileBase( sBuffer, nLen, bFreeData)
 	{
-		m_seName        = NULL;
-		m_arrEncoding   = NULL;
-		m_pPrivateDicts = NULL;
-		m_pnFDSelect    = NULL;
-		m_pnCharset     = NULL;
+		m_seName        = nullptr;
+		m_arrEncoding   = nullptr;
+		m_pPrivateDicts = nullptr;
+		m_pnFDSelect    = nullptr;
+		m_pnCharset     = nullptr;
 	}
 
 	CFontFileType1C::~CFontFileType1C()
@@ -91,9 +92,9 @@ namespace NSFontConverter
 		{
 			for ( int nIndex = 0; nIndex < 256; ++nIndex )
 			{
-				MemUtilsFree( m_arrEncoding[ nIndex ] );
+				MemUtilsFree( const_cast<char*>(m_arrEncoding[ nIndex ]) );
 			}
-			MemUtilsFree( m_arrEncoding );
+			MemUtilsFree( const_cast<char**>(m_arrEncoding) );
 		}
 
 		if ( m_pPrivateDicts )
@@ -113,10 +114,10 @@ namespace NSFontConverter
 
 	char *CFontFileType1C::GetName()
 	{
-		return m_seName ? m_seName->GetBuffer() : (char *)NULL;
+		return m_seName ? m_seName->GetBuffer() : (char *)nullptr;
 	}
 
-	char **CFontFileType1C::GetEncoding()
+	const char **CFontFileType1C::GetEncoding()
 	{
 		return m_arrEncoding;
 	}
@@ -126,7 +127,7 @@ namespace NSFontConverter
 		if ( m_oTopDict.nFirstOperator != 0x0c1e )
 		{
 			*arrCIDs = 0;
-			return NULL;
+			return nullptr;
 		}
 
 		int nCount = 0;
@@ -148,7 +149,7 @@ namespace NSFontConverter
 		return pMap;
 	}
 
-	void CFontFileType1C::ToType1(char *sPSName, char **ppNewEncoding, bool bASKII, FontFileOutputFunc pOutputFunc, void *pOutputStream)
+	void CFontFileType1C::ToType1(char *sPSName, const char **ppNewEncoding, bool bASKII, FontFileOutputFunc pOutputFunc, void *pOutputStream)
 	{
 		int nPSNameLen;
 		StringExt *seBuffer;
@@ -278,7 +279,7 @@ namespace NSFontConverter
 		{
 			(*pOutputFunc)( pOutputStream, "256 array\n", 10);
 			(*pOutputFunc)( pOutputStream, "0 1 255 {1 index exch /.notdef put} for\n", 40);
-			char **ppEnc = ppNewEncoding ? ppNewEncoding : m_arrEncoding;
+			const char **ppEnc = ppNewEncoding ? ppNewEncoding : m_arrEncoding;
 			for (int nIndex = 0; nIndex < 256; ++nIndex )
 			{
 				if ( ppEnc[nIndex] )
@@ -722,7 +723,6 @@ namespace NSFontConverter
 		{
 			nFileChecksum += pTables[nIndex].unChecksum;
 		}
-		nFileChecksum = 0xb1b0afba - nFileChecksum;
 
 		// Writing tables
 		for ( int nIndex = 0; nIndex < nRequiredTablesCount; ++nIndex )
@@ -738,6 +738,10 @@ namespace NSFontConverter
 			case maxpTag: (*pOutputFunc)( pOutputStream, oMaxpTable.sBuffer, pTables[nIndex].nLen ); break;
 			case nameTag: (*pOutputFunc)( pOutputStream, oNameTable.sBuffer, pTables[nIndex].nLen ); break;
 			case postTag: (*pOutputFunc)( pOutputStream, oPostTable.sBuffer, pTables[nIndex].nLen ); break;
+				default:
+				{
+					break;
+				}
 			}
 
 			if ( pTables[nIndex].nLen & 3 )
@@ -746,7 +750,7 @@ namespace NSFontConverter
 			}
 		}
 
-		delete pTables;
+		MemUtilsFree(pTables);
 	}
 
 	void CFontFileType1C::ToCIDType0(char *sPSName, FontFileOutputFunc pOutputFunc, void *pOutputStream)
@@ -783,7 +787,8 @@ namespace NSFontConverter
 		for ( i = 0; i < nCIDsCount; ++i )
 		{
 			charStringOffsets[i] = charStrings->GetLength();
-			if ( ( nGID = arrCIDdMap[i] ) >= 0 )
+			nGID = arrCIDdMap[i];
+			if ( nGID >= 0 )
 			{
 				Type1CIndexVal oIndexVal;
 				bSuccess = true;
@@ -1449,7 +1454,7 @@ namespace NSFontConverter
 		MemUtilsFree(arrCIDMap);
 	}
 
-	void CFontFileType1C::EexecConvertGlyph( Type1CEexecBuf *pEexecBuffer, char *sGlyphName, int nOffset, int nBytes, Type1CIndex *pSubrIndex, Type1CPrivateDict *pDict)
+	void CFontFileType1C::EexecConvertGlyph( Type1CEexecBuf *pEexecBuffer, const char *sGlyphName, int nOffset, int nBytes, Type1CIndex *pSubrIndex, Type1CPrivateDict *pDict)
 	{
 		StringExt *seCharBuffer = new StringExt();
 		ConvertGlyph( nOffset, nBytes, seCharBuffer, pSubrIndex, pDict, true);
@@ -1728,23 +1733,6 @@ namespace NSFontConverter
 					m_nOperatorsCount = 0;
 					break;
 				case 0x0013:		// hintmask
-					// This operation is ignored
-					if (m_bFirstOperator)
-					{
-						ConvertGlyphWidth(m_nOperatorsCount & 1, seCharBuffer, pDict);
-						m_bFirstOperator = false;
-					}
-					if (m_nOperatorsCount > 0)
-					{
-						if (m_nOperatorsCount & 1)
-						{
-							// TO DO: error "Wrong number of args (m_nOperatorsCount) to Type 2 hintmask/vstemhm"
-						}
-						m_nHints += m_nOperatorsCount / 2;
-					}
-					nPos += ( m_nHints + 7) >> 3;
-					m_nOperatorsCount = 0;
-					break;
 				case 0x0014:		// cntrmask
 					// This operation is ignored
 					if (m_bFirstOperator)
@@ -1756,7 +1744,7 @@ namespace NSFontConverter
 					{
 						if (m_nOperatorsCount & 1)
 						{
-							// TO DO: error "Wrong number of args (m_nOperatorsCount) to Type 2 cntrmask/vstemhm"
+							// TO DO: error "Wrong number of args (m_nOperatorsCount) to Type 2 hintmask/vstemhm"
 						}
 						m_nHints += m_nOperatorsCount / 2;
 					}
@@ -1859,7 +1847,7 @@ namespace NSFontConverter
 					m_bOpenPath = true;
 					break;
 				case 0x001a:		// vvcurveto
-					if (m_nOperatorsCount < 4 || !(m_nOperatorsCount % 4 == 0 || (m_nOperatorsCount-1) % 4 == 0))
+					if (m_nOperatorsCount < 4 || (m_nOperatorsCount % 4 != 0 && (m_nOperatorsCount-1) % 4 != 0))
 					{
 						// TO DO: error "Wrong number of args (m_nOperatorsCount) to Type 2 vvcurveto"
 					}
@@ -1892,7 +1880,7 @@ namespace NSFontConverter
 					m_bOpenPath = true;
 					break;
 				case 0x001b:		// hhcurveto
-					if (m_nOperatorsCount < 4 || !(m_nOperatorsCount % 4 == 0 || (m_nOperatorsCount-1) % 4 == 0))
+					if (m_nOperatorsCount < 4 || (m_nOperatorsCount % 4 != 0 && (m_nOperatorsCount-1) % 4 != 0))
 					{
 						// TO DO: error "Wrong number of args (m_nOperatorsCount) to Type 2 hhcurveto"
 					}
@@ -1943,7 +1931,7 @@ namespace NSFontConverter
 					// don't clear the stack
 					break;
 				case 0x001e:		// vhcurveto
-					if (m_nOperatorsCount < 4 || !(m_nOperatorsCount % 4 == 0 || (m_nOperatorsCount-1) % 4 == 0))
+					if (m_nOperatorsCount < 4 || (m_nOperatorsCount % 4 != 0 && (m_nOperatorsCount-1) % 4 != 0))
 					{
 						// TO DO: "Wrong number of args (m_nOperatorsCount) to Type 2 vhcurveto"
 					}
@@ -1992,7 +1980,7 @@ namespace NSFontConverter
 					m_bOpenPath = true;
 					break;
 				case 0x001f:		// hvcurveto
-					if (m_nOperatorsCount < 4 || !(m_nOperatorsCount % 4 == 0 || (m_nOperatorsCount-1) % 4 == 0))
+					if (m_nOperatorsCount < 4 || (m_nOperatorsCount % 4 != 0 && (m_nOperatorsCount-1) % 4 != 0))
 					{
 						// TO DO: "Wrong number of args (m_nOperatorsCount) to Type 2 hvcurveto"
 					}
@@ -2041,9 +2029,6 @@ namespace NSFontConverter
 					m_bOpenPath = true;
 					break;
 				case 0x0c00:		// dotsection (should be Type 1 only?)
-					// ignore
-					m_nOperatorsCount = 0;
-					break;
 				case 0x0c03:		// and
 				case 0x0c04:		// or
 				case 0x0c05:		// not
@@ -2279,7 +2264,7 @@ namespace NSFontConverter
 		seCharBuffer->Append( (char *)sBuffer, nLen);
 	}
 
-	void CFontFileType1C::EexecWrite(Type1CEexecBuf *pEexecBuffer, char *sBuffer)
+	void CFontFileType1C::EexecWrite(Type1CEexecBuf *pEexecBuffer, const char *sBuffer)
 	{
 		unsigned char *pCharPtr;
 
@@ -2436,7 +2421,7 @@ namespace NSFontConverter
 
 	void CFontFileType1C::ReadTopDict()
 	{
-		Type1CIndexVal oTopDictPointer;
+		Type1CIndexVal oTopDictPointer = {};
 
 		m_oTopDict.nFirstOperator  = -1;
 		m_oTopDict.nVersionSID    = 0;
@@ -2529,6 +2514,10 @@ namespace NSFontConverter
 					m_oTopDict.nSupplement         = (int)m_arrOperators[2].dNumber; break;
 				case 0x0c24: m_oTopDict.nFDArrayOffset      = (int)m_arrOperators[0].dNumber; break;
 				case 0x0c25: m_oTopDict.nFDSelectOffset     = (int)m_arrOperators[0].dNumber; break;
+					default:
+					{
+						break;
+					}
 				}
 				m_nOperatorsCount = 0;
 			}
@@ -2539,7 +2528,7 @@ namespace NSFontConverter
 	// and read private dict. We also extract FontMatrix.
 	void CFontFileType1C::ReadFD(int nOffset, int nLength, Type1CPrivateDict *pDict)
 	{
-		double arrdFontMatrix[6];
+		double arrdFontMatrix[6] = {};
 		bool bHasFontMatrix = false;
 		int nPrivateSize = 0, nPrivateOffset = 0;
 		int nPos = nOffset;
@@ -2694,6 +2683,10 @@ namespace NSFontConverter
 					pDict->dNominalWidthX = m_arrOperators[0].dNumber;
 					pDict->bNominalWidthXFP = m_arrOperators[0].bIsFloat;
 					break;
+					default:
+					{
+						break;
+					}
 				}
 				m_nOperatorsCount = 0;
 			}
@@ -2784,10 +2777,10 @@ namespace NSFontConverter
 		}
 		else
 		{
-			m_arrEncoding = (char **)MemUtilsMallocArray(256, sizeof(char *));
+			m_arrEncoding = (const char **)MemUtilsMallocArray(256, sizeof(char *));
 			for (int nIndex = 0; nIndex < 256; ++nIndex)
 			{
-				m_arrEncoding[nIndex] = NULL;
+				m_arrEncoding[nIndex] = nullptr;
 			}
 			int nPos = m_oTopDict.nEncodingOffset;
 			int nEncodingFormat = GetU8( nPos++, &m_bSuccessParsed);
@@ -2811,7 +2804,7 @@ namespace NSFontConverter
 						return;
 					if (m_arrEncoding[ nChar ])
 					{
-						MemUtilsFree(m_arrEncoding[ nChar ]);
+						MemUtilsFree( const_cast<char*>(m_arrEncoding[ nChar ]) );
 					}
 					m_arrEncoding[ nChar ] = CopyString( GetString( m_pnCharset[ nIndex ], sBuffer, &m_bSuccessParsed));
 				}
@@ -2836,7 +2829,7 @@ namespace NSFontConverter
 						{
 							if (m_arrEncoding[ nChar ])
 							{
-								MemUtilsFree(m_arrEncoding[ nChar ]);
+								MemUtilsFree( const_cast<char*>(m_arrEncoding[ nChar ]) );
 							}
 							m_arrEncoding[ nChar ] = CopyString( GetString( m_pnCharset[nCodes], sBuffer, &m_bSuccessParsed ) );
 						}
@@ -2865,7 +2858,7 @@ namespace NSFontConverter
 
 					if (m_arrEncoding[ nChar ])
 					{
-						MemUtilsFree(m_arrEncoding[ nChar ]);
+						MemUtilsFree( const_cast<char*>(m_arrEncoding[ nChar ]) );
 					}
 					m_arrEncoding[ nChar ] = CopyString( GetString( nSID, sBuffer, &m_bSuccessParsed ) );
 				}
@@ -2953,7 +2946,7 @@ namespace NSFontConverter
 			if (!m_bSuccessParsed)
 			{
 				MemUtilsFree(m_pnCharset);
-				m_pnCharset = NULL;
+				m_pnCharset = nullptr;
 				return false;
 			}
 		}
@@ -3089,7 +3082,8 @@ namespace NSFontConverter
 	{
 		int nCount = 0;
 
-		if ( ( nCount = m_nOperatorsCount ) > nMaxLen )
+		nCount = m_nOperatorsCount;
+		if ( nCount > nMaxLen )
 		{
 			nCount = nMaxLen;
 		}
@@ -3107,7 +3101,8 @@ namespace NSFontConverter
 	{
 		int nCount = 0;
 
-		if ( ( nCount = m_nOperatorsCount ) > nMaxLen )
+		nCount = m_nOperatorsCount;
+		if ( nCount > nMaxLen )
 		{
 			nCount = nMaxLen;
 		}
@@ -3138,12 +3133,12 @@ namespace NSFontConverter
 				*bSuccess = false;
 			}
 			pIndex->nStartPos = nPos + 3 + ( pIndex->nCount + 1 ) * pIndex->nOffsetSize - 1;
-			if ( pIndex->nStartPos < 0 || pIndex->nStartPos >= m_nLen )
+			if ( pIndex->nStartPos < 0 || static_cast<unsigned int>(pIndex->nStartPos) >= m_nLen )
 			{
 				*bSuccess = false;
 			}
 			pIndex->nEndPos = pIndex->nStartPos + GetUVarBE( nPos + 3 + pIndex->nCount * pIndex->nOffsetSize, pIndex->nOffsetSize, bSuccess);
-			if ( pIndex->nEndPos < pIndex->nStartPos || pIndex->nEndPos > m_nLen )
+			if ( pIndex->nEndPos < pIndex->nStartPos || static_cast<unsigned int>(pIndex->nEndPos) > m_nLen )
 			{
 				*bSuccess = false;
 			}
@@ -3175,7 +3170,8 @@ namespace NSFontConverter
 
 		if ( nSID < 391 )
 		{
-			strcpy( sBuffer, c_arrsFontFileType1CStandardStrings[ nSID ] );
+			strncpy( sBuffer, c_arrsFontFileType1CStandardStrings[ nSID ], 255 );
+			sBuffer[255] = '\0';
 		}
 		else
 		{
@@ -3183,7 +3179,8 @@ namespace NSFontConverter
 			GetIndexVal(&m_oStringIndex, nSID, &oIndexVal, pbSuccess);
 			if ( *pbSuccess )
 			{
-				if ( ( nCount = oIndexVal.nLen ) > 255 )
+				nCount = oIndexVal.nLen;
+				if ( nCount > 255 )
 				{
 					nCount = 255;
 				}

@@ -27,18 +27,112 @@
 #include "office_meta.h"
 #include "text_elements.h"
 
+#include <sstream>
+#include <vector>
+
 #include <xml/xmlchar.h>
 #include <xml/utils.h>
 #include "odf_document.h"
 
 #include "serialize_elements.h"
 #include "odfcontext.h"
+#include "text_elements.h"
 #include "style_paragraph_properties.h"
+#include "styles.h"
+#include "text_elements.h"
+#include "list.h"
+#include "documentcontext.h"
 
 namespace cpdoccore { 
 namespace odf_reader {
 
+namespace
+{
+// The body element after content[i], or NULL at the end. Soft page breaks between the two do not count.
+const office_element * element_after(const office_element_ptr_array & content, size_t i)
+{
+	for (++i; i < content.size(); ++i)
+	{
+		if (content[i] && content[i]->get_type() != typeTextSoftPageBreak)
+			return content[i].get();
+	}
+	return NULL;
+}
 
+// The first block of the text flow. Forms, shapes, change marks and soft page breaks are no part of it.
+const office_element * first_flow_block(const office_element_ptr_array & blocks)
+{
+	for (size_t i = 0; i < blocks.size(); i++)
+	{
+		if (!blocks[i])
+			continue;
+
+		switch (blocks[i]->get_type())
+		{
+		case typeTextP:
+		case typeTextH:
+		case typeTextList:
+		case typeTextListItem:
+		case typeTextListHeader:
+		case typeTextSection:
+		case typeTextTableOfContent:
+		case typeTextIllustrationIndex:
+		case typeTextTableIndex:
+		case typeTextObjectIndex:
+		case typeTextUserIndex:
+		case typeTextAlphabeticalIndex:
+		case typeTextBibliography:
+		case typeTableTable:
+			return blocks[i].get();
+		default:
+			break;
+		}
+	}
+	return NULL;
+}
+
+// The paragraph the body starts with when a list holds it, also a list at the start of a section.
+// NULL when the body starts with anything else.
+const office_element * first_paragraph_in_list(const office_element_ptr_array & body)
+{
+	bool in_list = false;
+	const office_element * elm = first_flow_block(body);
+
+	while (elm) // one level down per step
+	{
+		switch (elm->get_type())
+		{
+		case typeTextP:
+		case typeTextH:
+			return in_list ? elm : NULL;
+		case typeTextList:
+		{
+			const text::list * list_elm = dynamic_cast<const text::list *>(elm);
+			in_list = true;
+			elm = list_elm ? list_elm->get_first_item() : NULL;
+		}break;
+		case typeTextListItem:
+		{
+			const text::list_item * item = dynamic_cast<const text::list_item *>(elm);
+			elm = item ? first_flow_block(item->content()) : NULL;
+		}break;
+		case typeTextListHeader:
+		{
+			const text::list_header * header = dynamic_cast<const text::list_header *>(elm);
+			elm = header ? first_flow_block(header->get_content()) : NULL;
+		}break;
+		case typeTextSection:
+		{
+			const text::section * section_elm = dynamic_cast<const text::section *>(elm);
+			elm = section_elm ? first_flow_block(section_elm->get_content()) : NULL;
+		}break;
+		default:
+			return NULL;
+		}
+	}
+	return NULL;
+}
+}
 
 // office:text
 //////////////////////////////////////////////////////////////////////////////////////////////////
@@ -142,6 +236,75 @@ void office_text::add_child_element( xml::sax * Reader, const std::wstring & Ns,
         CP_NOT_APPLICABLE_ELM();
 }
 
+namespace
+{
+// An endnote is printed at the end of the document unless a section around it collects its endnotes.
+bool has_endnote_at_document_end(oox::docx_conversion_context & Context, const document_context * context)
+{
+	if (!context)
+		return false;
+
+	const std::vector<document_context::section_entry> & sections = context->sections;
+	// for each section: 0 not known yet, 1 it or a section around it collects endnotes, 2 none does
+	std::vector<char> collected(sections.size(), 0);
+	for (const int innermost : context->endnote_sections)
+	{
+		if (innermost < 0 || innermost >= static_cast<int>(sections.size()))
+			return true; // outside every section
+
+		std::vector<int> path;
+		char result = 2;
+		// a parent index is always lower than the index of its section: the walk ends
+		for (int s = innermost; s >= 0; s = sections[s].parent)
+		{
+			if (collected[s] != 0)
+			{
+				result = collected[s];
+				break;
+			}
+			path.push_back(s);
+
+			const style_instance * style = Context.root()->odf_context().styleContainer().style_by_name(
+				sections[s].style_name, odf_types::style_family::Section, false);
+			const style_section_properties * properties =
+				(style && style->content()) ? style->content()->get_style_section_properties() : NULL;
+			if (properties && properties->collects_endnotes())
+			{
+				result = 1;
+				break;
+			}
+		}
+		for (size_t i = 0; i < path.size(); i++)
+			collected[path[i]] = result;
+
+		if (result == 2)
+			return true;
+	}
+	return false;
+}
+
+// The paragraph that ends the body, when the body ends with a paragraph or a list. Not a heading:
+// a heading writes the section properties into an empty paragraph of its own before it, so the
+// heading would move to the endnote page. Without such a paragraph docx_convert adds one.
+const text::paragraph * last_body_paragraph(const office_element_ptr_array & content)
+{
+	const office_element * element = content.empty() ? NULL : content.back().get();
+	while (element)
+	{
+		if (const text::p * last = dynamic_cast<const text::p *>(element))
+			return &last->paragraph_;
+
+		const text::list * last_list = dynamic_cast<const text::list *>(element);
+		if (!last_list || last_list->items().empty())
+			return NULL;
+
+		const text::list_item * item = dynamic_cast<const text::list_item *>(last_list->items().back().get());
+		element = (item && !item->content().empty()) ? item->content().back().get() : NULL;
+	}
+	return NULL;
+}
+} // namespace
+
 void office_text::docx_convert(oox::docx_conversion_context & Context)
 {
 	if (sequences_)
@@ -168,11 +331,37 @@ void office_text::docx_convert(oox::docx_conversion_context & Context)
 
 	Context.start_office_text();
 
-	_CP_OPT(std::wstring) masterPageName_first;
+	// LibreOffice prints the endnotes that no section collects on a page of their own after the
+	// body, with the page style of the endnote configuration. Word and the editors print them
+	// after the last paragraph, so the body ends with a section for that page.
+	// With ContinuousEndnotes (set by LibreOffice's import of Word 97 files) LibreOffice prints them
+	// right after the text instead.
+	const _CP_OPT(std::wstring) continuous_endnotes =
+		Context.root()->odf_context().Settings().find_by_name(L"ContinuousEndnotes");
+	const bool continuous = continuous_endnotes && *continuous_endnotes == L"true";
+	const bool endnote_page = !continuous && has_endnote_at_document_end(Context, getContext());
+	const text::paragraph * last_paragraph = endnote_page ? last_body_paragraph(content_) : NULL;
 
-	if ((first_element_style_name) && (!first_element_style_name->empty()))
+	Context.endnote_page_paragraph_ = last_paragraph;
+
+	_CP_OPT(std::wstring) masterPageName_first;
+	_CP_OPT(std::wstring) first_style_name = first_element_style_name;
+
+	// The paragraph the body starts with names the page style of the first page, also from inside a list
+	const office_element * first_in_list = first_paragraph_in_list(content_);
+	if (first_in_list && first_in_list->element_style_name)
 	{
-		std::wstring style_name = *first_element_style_name;
+		odf_read_context & odf_context = Context.root()->odf_context();
+		const _CP_OPT(std::wstring) master_page =
+			odf_context.styleContainer().master_page_name_by_name(*first_in_list->element_style_name);
+
+		if (master_page && false == odf_context.pageLayoutContainer().page_layout_name_by_style(*master_page).empty())
+			first_style_name = first_in_list->element_style_name;
+	}
+
+	if ((first_style_name) && (!first_style_name->empty()))
+	{
+		std::wstring style_name = *first_style_name;
 
 		masterPageName_first = Context.root()->odf_context().styleContainer().master_page_name_by_name(style_name);
 	   
@@ -278,8 +467,82 @@ void office_text::docx_convert(oox::docx_conversion_context & Context)
 				}
 			}
 		} 
+		// A table never gets here through next_element_style_name: the paragraph that knows the style of
+		// the element after the table is the last one inside the table. So when that element names another
+		// page style, ask for the section properties of the page style that ends before the table is
+		// converted: the table writes them into an empty paragraph after itself.
+		if (content_[i]->get_type() == typeTableTable && false == Context.get_paragraph_state())
+		{
+			const office_element * next = element_after(content_, i);
+			if (next && next->element_style_name)
+			{
+				odf_read_context & odfContext = Context.root()->odf_context();
+				const _CP_OPT(std::wstring) next_masterPageName =
+					odfContext.styleContainer().master_page_name_by_name(*next->element_style_name);
+
+				if ((next_masterPageName) && (Context.get_master_page_name() != *next_masterPageName) &&
+					false == odfContext.pageLayoutContainer().compare_page_properties(
+						Context.get_master_page_name(), *next_masterPageName))
+				{
+					Context.next_dump_page_properties(true);
+				}
+			}
+		}
+		text::break_before_master_page(Context, content_[i]);
 		content_[i]->docx_convert(Context);
     }
+	// An empty paragraph of minimal height (the endnote page section and the save in DocxConverter
+	// know it by these properties).
+	static const wchar_t * minimal_paragraph_properties =
+		L"<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"20\" w:lineRule=\"exact\"/>"
+		L"<w:rPr><w:sz w:val=\"2\"/><w:szCs w:val=\"2\"/></w:rPr>";
+
+	bool endnote_section = false;
+	if (last_paragraph)
+	{
+		endnote_section = !Context.endnote_page_paragraph_ && Context.get_section_context().dump_.empty();
+	}
+	else if (endnote_page && Context.get_section_context().dump_.empty() && !Context.get_table_context().in_table())
+	{
+		// The body ends with a table, a heading or a section: no paragraph of the body can take the
+		// section properties of the page style in force, so an empty paragraph of minimal height
+		// takes them.
+		Context.next_dump_page_properties(true);
+		std::wstringstream section_properties;
+		if (Context.process_page_properties(section_properties))
+		{
+			Context.output_stream() << L"<w:p><w:pPr>" << minimal_paragraph_properties
+				<< section_properties.str() << L"</w:pPr></w:p>";
+			endnote_section = true;
+		}
+	}
+	if (endnote_section)
+	{
+		// The last paragraph (or the empty one above) took the section properties of the page style
+		// in force, so the endnote page gets a section of its own that starts on a new page. Word
+		// wants a paragraph in it: an empty one of minimal height, the endnotes follow it. The page
+		// style is the one the endnote configuration names, "Endnote" by default as in LibreOffice;
+		// a document without that page style keeps the one in force.
+		const text_notes_configuration * endnotes =
+			Context.root()->odf_context().noteConfiguration().getConfiguration(odf_types::noteclass::Endnote);
+
+		const std::wstring master_page =
+			(endnotes && endnotes->text_master_page_name_) ? *endnotes->text_master_page_name_ : L"Endnote";
+		const std::wstring layout =
+			Context.root()->odf_context().pageLayoutContainer().page_layout_name_by_style(master_page);
+
+		if (false == layout.empty() && Context.set_master_page_name(master_page))
+		{
+			Context.remove_page_properties();
+			Context.add_page_properties(layout);
+		}
+		Context.output_stream() << L"<w:p><w:pPr>" << minimal_paragraph_properties << L"</w:pPr></w:p>";
+
+		Context.next_dump_page_properties(true);
+		Context.endnote_page_section_ = true;
+	}
+	Context.endnote_page_paragraph_ = NULL;
+
     Context.end_office_text();
 }
 

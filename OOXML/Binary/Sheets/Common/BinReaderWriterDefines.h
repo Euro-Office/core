@@ -136,7 +136,7 @@ namespace BinXlsxRW
 		PivotButton = 10,
 		QuotePrefix = 11,
 		XfId = 12,
-		Aligment = 13,
+		Alignment = 13,
 		Protection = 14,
 		// Euro-Office only: a reserved id far from upstream growth (upstream uses 15 for Complement)
 		CellControl = 100
@@ -236,7 +236,31 @@ namespace BinXlsxRW
 		XmlMap = 30,
 		RdRichValue = 31,
 		RdRichValueStructure = 32,
-		RdRichValueTypes = 33
+		RdRichValueTypes = 33,
+		// Euro-Office extension: kept far above the ids above so that a record added later in the
+		// same sequence cannot take it
+		SourceFileType = 100,
+		// Euro-Office extension, next to SourceFileType: sheets the editor cannot show (Excel 4.0
+		// macro sheets, Excel 5.0 dialog sheets), carried through unchanged; only core parses the payload. The next
+		// Euro-Office record takes 102, here and in sdkjs (cell/model/Serialize.js).
+		PreservedSheets = 101
+	};}
+	namespace c_oSerPreservedSheetTypes{enum c_oSerPreservedSheetTypes
+	{
+		Sheet = 0,
+		Name = 1,
+		SheetId = 2,
+		State = 3,
+		Index = 4,
+		RelType = 5,
+		Part = 6,
+		PartName = 7,
+		PartContentType = 8,
+		PartData = 9,
+		DefinedName = 10,
+		DefinedNameXml = 11,
+		DefinedNameLocal = 12,
+		DefinedNameScope = 13
 	};}
 	namespace c_oSerWorkbookProtection {enum c_oSerWorkbookProtection{
 		AlgorithmName = 0,
@@ -1425,7 +1449,7 @@ namespace BinXlsxRW
 		ErrorStyle = 9,
 		ImeMode = 10,
 		Operator = 11,
-		Promt = 12,
+		Prompt = 12,
 		PromptTitle = 13,
 		ShowDropDown = 14,
 		ShowErrorMessage = 15,
