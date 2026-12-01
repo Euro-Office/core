@@ -174,7 +174,8 @@ jobs:
 
     # ─────────────────────────────────────────────────────────────
     # E2E: overlay the freshly built core binaries onto the published
-    # nightly image and run the DocumentServer Playwright suite. Reuses
+    # nightly image (or a stable branch's newest release) and run the
+    # DocumentServer Playwright suite. Reuses
     # the binaries already produced in build/package above, so it adds
     # no extra compile cost. The image, port and container name are per run:
     # runs overlap on the shared self-hosted host, and so does the
@@ -203,17 +204,33 @@ jobs:
       with:
         node-version: 20
 
-    - name: Pull nightly image
+    # The nightly image is built from main, so its editors and server don't
+    # match a converter from a stable-X.Y branch. There, use the newest X.Y release.
+    - name: Pull base image
       if: matrix.product == 'server' && matrix.arch == 'amd64'
-      run: docker pull ghcr.io/euro-office/documentserver:nightly
+      env:
+        BRANCH: ${{ github.base_ref || github.ref_name }}
+      run: |
+        set -euo pipefail
+        tag=nightly
+        if [[ "$BRANCH" =~ ^stable-([0-9]+\.[0-9]+)$ ]]; then
+          v=${BASH_REMATCH[1]}
+          # Releases only (v9.3.8, v9.3.7-1, v9.3.4-hotfix.1), no rc/beta/tp tags
+          tag=$(git ls-remote --tags --refs https://github.com/Euro-Office/DocumentServer "refs/tags/v$v.*" \
+            | sed 's|.*refs/tags/||' | { grep -E "^v${v//./\\.}\.[0-9]+(-[0-9]+|-hotfix\.[0-9]+)?$" || true; } \
+            | sort -V | tail -n1)
+          [ -n "$tag" ] || { echo "No v$v.x release of DocumentServer found" >&2; exit 1; }
+        fi
+        echo "E2E_BASE_IMAGE=ghcr.io/euro-office/documentserver:$tag" >> "$GITHUB_ENV"
+        docker pull "ghcr.io/euro-office/documentserver:$tag"
 
     - name: Build overlay image with fresh core binaries
       if: matrix.product == 'server' && matrix.arch == 'amd64'
       run: |
         set -euo pipefail
         cat > overlay.Dockerfile <<'EOF'
-        ARG NIGHTLY_IMAGE
-        FROM ${NIGHTLY_IMAGE}
+        ARG BASE_IMAGE
+        FROM ${BASE_IMAGE}
         COPY . /tmp/core/
         # The CI build emits a flat build/package (binaries, tools and .so libs
         # together), unlike the bake which splits bin/tools. Rather than assume a
@@ -236,7 +253,7 @@ jobs:
             rm -rf /tmp/core
         EOF
         docker build \
-          --build-arg NIGHTLY_IMAGE=ghcr.io/euro-office/documentserver:nightly \
+          --build-arg BASE_IMAGE="$E2E_BASE_IMAGE" \
           -t euro-office/documentserver:e2e-core-${{ github.run_id }} \
           -f overlay.Dockerfile \
           build/package
