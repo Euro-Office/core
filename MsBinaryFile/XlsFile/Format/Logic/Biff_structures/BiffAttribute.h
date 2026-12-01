@@ -46,7 +46,7 @@ public:
     BASE_STRUCTURE_DEFINE_CLASS_NAME(BiffAttributeSimple)
         
     BiffAttributeSimple() {}
-    BiffAttributeSimple<Type>(const Type& val_init) : val(val_init) {}
+    BiffAttributeSimple(const Type& val_init) : val(val_init) {}
 
     static const ElementType type = typeBiffAttribute;
 
