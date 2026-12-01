@@ -237,6 +237,50 @@ TEST_F(CDirectoryTest, follow_symlinks_skips_self_link_spelled_through_parent)
 	EXPECT_EQ(oFiles.size(), (size_t)2);
 }
 
+// A link to an ancestor directory is skipped
+TEST_F(CDirectoryTest, follow_symlinks_skips_link_to_an_ancestor)
+{
+	ASSERT_TRUE(NSDirectory::CreateDirectory(m_root + L"/sub/deep"));
+	ASSERT_TRUE(NSFile::CFileBinary::SaveToFile(m_root + L"/sub/deep/file.bin", L"x"));
+	if (!Symlink("..", m_root + L"/sub/up") || !Symlink("../..", m_root + L"/sub/deep/top"))
+		GTEST_SKIP() << "symlinks unavailable on this platform";
+
+	std::vector<std::wstring> oFiles;
+	NSDirectory::GetFilesFollowSymlinks(m_root, oFiles, true);
+
+	EXPECT_TRUE(Contains(oFiles, L"/real.bin"));
+	EXPECT_TRUE(Contains(oFiles, L"/sub/nested.bin"));
+	EXPECT_TRUE(Contains(oFiles, L"/sub/deep/file.bin"));
+	EXPECT_FALSE(Contains(oFiles, L"/up/real.bin"));
+	EXPECT_FALSE(Contains(oFiles, L"/top/real.bin"));
+	EXPECT_EQ(oFiles.size(), (size_t)3);
+}
+
+// Two links pointing into each other's directories: neither targets the
+// directory it sits in, yet together they form a cycle. Each link is followed
+// once; the link back into a directory already on the walk is not.
+TEST_F(CDirectoryTest, follow_symlinks_skips_mutual_links_between_directories)
+{
+	ASSERT_TRUE(NSDirectory::CreateDirectory(m_root + L"/a"));
+	ASSERT_TRUE(NSFile::CFileBinary::SaveToFile(m_root + L"/a/a.bin", L"x"));
+	ASSERT_TRUE(NSDirectory::CreateDirectory(m_root + L"/b"));
+	ASSERT_TRUE(NSFile::CFileBinary::SaveToFile(m_root + L"/b/b.bin", L"x"));
+	if (!Symlink("../b", m_root + L"/a/to_b") || !Symlink("../a", m_root + L"/b/to_a"))
+		GTEST_SKIP() << "symlinks unavailable on this platform";
+
+	std::vector<std::wstring> oFiles;
+	NSDirectory::GetFilesFollowSymlinks(m_root, oFiles, true);
+
+	EXPECT_TRUE(Contains(oFiles, L"/a/a.bin"));
+	EXPECT_TRUE(Contains(oFiles, L"/b/b.bin"));
+	EXPECT_TRUE(Contains(oFiles, L"/a/to_b/b.bin"));
+	EXPECT_TRUE(Contains(oFiles, L"/b/to_a/a.bin"));
+	EXPECT_FALSE(Contains(oFiles, L"/to_b/to_a/a.bin"));
+	EXPECT_FALSE(Contains(oFiles, L"/to_a/to_b/b.bin"));
+	// real.bin, sub/nested.bin and the four above
+	EXPECT_EQ(oFiles.size(), (size_t)6);
+}
+
 TEST_F(CDirectoryTest, follow_symlinks_skips_dangling_directory_link)
 {
 	if (!Symlink("missing_dir", m_root + L"/broken"))
@@ -355,3 +399,4 @@ TEST_F(CDirectoryTest, non_empty_path_is_still_listed_by_all_three)
 	NSDirectory::GetFilesFollowSymlinks(m_root, oFollow, true);
 	EXPECT_EQ(oFollow.size(), (size_t)2);
 }
+

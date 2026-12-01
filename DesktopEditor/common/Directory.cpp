@@ -46,6 +46,8 @@
 #endif
 
 #include <string.h>
+#include <algorithm>
+#include <utility>
 #include "Directory.h"
 
 namespace NSDirectory
@@ -91,7 +93,102 @@ namespace NSDirectory
 	}
 #endif
 
-	void GetFilesImpl(std::wstring strDirectory, std::vector<std::wstring>& oArray, bool bIsRecursion, bool bFollowSymlinkDirs)
+#ifdef __linux__
+	// Vector contains a pair (st_dev, st_ino) for every directory from the scan root
+	// down to the one being read. Entries are popped on the way out, so a directory
+	// reached again through an unrelated link is still listed. 
+	// This is used to avoid recursion through symlinked directories
+	typedef std::vector<std::pair<dev_t, ino_t>> CDirectoryChain;
+
+	static void GetFilesLinux(const std::wstring& strDirectory, std::vector<std::wstring>& oArray, bool bIsRecursion, bool bFollowSymlinkDirs, CDirectoryChain& oChain)
+	{
+		BYTE* pUtf8 = nullptr;
+		LONG lLen = 0;
+		NSFile::CUtf8Converter::GetUtf8StringFromUnicode(strDirectory.c_str(), strDirectory.length(), pUtf8, lLen, false);
+		DIR* pDir = opendir((char*)pUtf8);
+		if (pDir == nullptr)
+		{
+			delete [] pUtf8;
+			return;
+		}
+
+		struct stat stSelf;
+		bool bOnChain = bFollowSymlinkDirs && (0 == fstat(dirfd(pDir), &stSelf));
+		if (bOnChain)
+			oChain.emplace_back(stSelf.st_dev, stSelf.st_ino);
+
+		auto doRecursiveCall = [&](const char* name) {
+			if (name[0] != '.')
+			{
+				std::wstring sName = NSFile::CUtf8Converter::GetUnicodeStringFromUTF8((BYTE*)name, strlen(name));
+				GetFilesLinux(strDirectory + L"/" + sName, oArray, true, bFollowSymlinkDirs, oChain);
+			}
+		};
+
+		auto isOnChain = [&oChain](const struct stat& st) {
+			return std::find(oChain.begin(), oChain.end(), std::make_pair(st.st_dev, st.st_ino)) != oChain.end();
+		};
+
+		struct dirent* pEntry;
+		while ((pEntry = readdir(pDir)) != nullptr)
+		{
+			unsigned char nDType = pEntry->d_type;
+			if (DT_UNKNOWN == nDType)
+			{
+				// XFS problem: d_type is not filled in. using lstat() to avoid 
+				// possible recursion through a symlinked directory
+				struct stat buff;
+				std::string sTmp = std::string((char*)pUtf8) + "/" + std::string(pEntry->d_name);
+				if (0 == lstat(sTmp.c_str(), &buff))
+				{
+					if (S_ISREG(buff.st_mode))
+						nDType = DT_REG;
+					else if (S_ISDIR(buff.st_mode))
+						nDType = DT_DIR;
+					else if (S_ISLNK(buff.st_mode))
+						nDType = DT_LNK;
+				}
+			}
+
+			int nType = 0;
+			if (DT_REG == nDType)
+				nType = 2;
+			else if (DT_DIR == nDType)
+				nType = 1;
+			else if (DT_LNK == nDType)
+			{
+				// #128: symlinked entries are reported as DT_LNK and were dropped
+				// entirely, so fonts installed as symlinks were never picked up.
+				// stat() follows the link, so the target decides.
+				struct stat buff;
+				std::string sTmp = std::string((char*)pUtf8) + "/" + std::string(pEntry->d_name);
+				if (0 == stat(sTmp.c_str(), &buff))
+				{
+					if (S_ISREG(buff.st_mode))
+						nType = 2;
+					else if (bFollowSymlinkDirs && bIsRecursion && S_ISDIR(buff.st_mode) && !isOnChain(buff))
+						doRecursiveCall(pEntry->d_name);
+				}
+			}
+
+			if (2 == nType)
+			{
+				std::wstring sName = NSFile::CUtf8Converter::GetUnicodeStringFromUTF8((BYTE*)pEntry->d_name, strlen(pEntry->d_name));
+				oArray.push_back(strDirectory + L"/" + sName);
+			}
+
+			if (bIsRecursion && (1 == nType))
+				doRecursiveCall(pEntry->d_name);
+		}
+
+		if (bOnChain)
+			oChain.pop_back();
+		closedir(pDir);
+		delete [] pUtf8;
+	}
+#endif
+
+	static void GetFilesImpl(std::wstring strDirectory, std::vector<std::wstring>& oArray, bool bIsRecursion, bool bFollowSymlinkDirs)
 	{
 		if (strDirectory.empty())
 		{
@@ -125,75 +222,8 @@ namespace NSDirectory
 #endif
 
 #ifdef __linux__
-		auto doRecursiveCall = [strDirectory](const char *name, std::vector<std::wstring>& oArray, bool bFollowSymlinkDirs) {
-			if(name[0] != '.') {
-				std::wstring sName = NSFile::CUtf8Converter::GetUnicodeStringFromUTF8((BYTE*)name, strlen(name));
-				GetFilesImpl(strDirectory + L"/" + sName, oArray, true, bFollowSymlinkDirs);
-			}
-		};
-
-		BYTE* pUtf8 = nullptr;
-		LONG lLen = 0;
-		NSFile::CUtf8Converter::GetUtf8StringFromUnicode(strDirectory.c_str(), strDirectory.length(), pUtf8, lLen, false);
-		DIR *dp;
-		struct dirent *dirp;
-		struct stat stSelf;
-		bool bHaveSelf = bFollowSymlinkDirs && (0 == stat((char*)pUtf8, &stSelf));
-		dp = opendir((char*)pUtf8);
-		if(dp != nullptr)
-		{
-			while ((dirp = readdir(dp)) != nullptr)
-			{
-				int nType = 0;
-				if(DT_REG == dirp->d_type)
-					nType = 2;
-				else if (DT_DIR == dirp->d_type)
-					nType = 1;
-				else if (DT_UNKNOWN == dirp->d_type)
-				{
-					// XFS problem
-					struct stat buff;
-					std::string sTmp = std::string((char*)pUtf8) + "/" + std::string(dirp->d_name);
-					stat(sTmp.c_str(), &buff);
-					if (S_ISREG(buff.st_mode))
-						nType = 2;
-					else if (S_ISDIR(buff.st_mode))
-						nType = 1;
-				}
-				else if (DT_LNK == dirp->d_type)
-				{
-					// #128: symlinked entries are reported as DT_LNK and were dropped
-					// entirely, so fonts installed as symlinks were never picked up.
-					// stat() follows the link, so the target decides.
-					struct stat buff;
-					std::string sTmp = std::string((char*)pUtf8) + "/" + std::string(dirp->d_name);
-					if (0 == stat(sTmp.c_str(), &buff))
-					{
-						if (S_ISREG(buff.st_mode))
-							nType = 2;
-						else if (bFollowSymlinkDirs  && bIsRecursion && S_ISDIR(buff.st_mode))
-						{
-							bool bLinkPointsToSelf = bHaveSelf && buff.st_dev == stSelf.st_dev && buff.st_ino == stSelf.st_ino;
-							if (!bLinkPointsToSelf)
-								doRecursiveCall(dirp->d_name, oArray, bFollowSymlinkDirs);
-						}
-					}				
-				}
-
-				if (2 == nType)
-				{
-					std::wstring sName = NSFile::CUtf8Converter::GetUnicodeStringFromUTF8((BYTE*)dirp->d_name, strlen(dirp->d_name));
-					oArray.push_back(strDirectory + L"/" + sName);
-				}
-
-				if (bIsRecursion && (1 == nType))
-				{
-					doRecursiveCall(dirp->d_name, oArray, bFollowSymlinkDirs);
-				}
-			}
-			closedir(dp);
-		}
-		delete [] pUtf8;
+		CDirectoryChain oChain;
+		GetFilesLinux(strDirectory, oArray, bIsRecursion, bFollowSymlinkDirs, oChain);
 #endif
 
 #if defined(MAC) || defined (_IOS)
