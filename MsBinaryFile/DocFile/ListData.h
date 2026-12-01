@@ -37,10 +37,12 @@
 #include "ListLevel.h"
 #include "ByteStructure.h"
 
+#include <memory>
+
 namespace DocFileFormat
 {
 	class ListData;
-	typedef class boost::shared_ptr<ListData> ListDataPtr;
+	typedef std::shared_ptr<ListData> ListDataPtr;
 
 	class ListData
 	{
@@ -85,7 +87,7 @@ namespace DocFileFormat
 	};
 
 	class NumberingDescriptor;
-	typedef class boost::shared_ptr<NumberingDescriptor> NumberingDescriptorPtr;
+	typedef std::shared_ptr<NumberingDescriptor> NumberingDescriptorPtr;
 	
 	class NumberingDescriptor : public IVisitable
 	{
