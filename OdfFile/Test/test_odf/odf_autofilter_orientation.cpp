@@ -19,7 +19,8 @@ namespace
 	// 1 Orient:  B3:E9 with table:orientation="column" and field 1 = East (field 1 + row 3 = column D)
 	// 2 TopHex:  A1:C5, field 2 top "0x10" values
 	// 3 TopFrac: A1:C5, field 2 top "12.7" percent
-	// All three become table parts (xl/tables/table1-3.xml).
+	// 4 TwoSorts: named ranges with sorts at A1:C5, D1:E5 and G1:H5
+	// Sheets 1-3 become table parts (xl/tables/table1-3.xml).
 	const std::wstring& xlsx_dir()
 	{
 		static const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/sheet_autofilter_orientation.ods");
@@ -107,4 +108,16 @@ TEST(XlsxToOds, ColumnSortLeftOutWhenFilterFieldCannotShift)
 	EXPECT_NE(range.find(L"<table:filter-condition table:field-number=\"0\" table:value=\"apple\""), std::wstring::npos) << range;
 	EXPECT_EQ(range.find(L"table:orientation"), std::wstring::npos) << range;
 	EXPECT_EQ(range.find(L"<table:sort"), std::wstring::npos) << range;
+}
+
+// Three named ranges with sorts on one sheet: one is the table part, the other two would each
+// write a worksheet sortState. A worksheet has at most one: the first range keeps it.
+TEST(OdsToXlsx, OneSortStatePerWorksheet)
+{
+	ASSERT_FALSE(xlsx_dir().empty()) << "ODS -> XLSX conversion failed";
+	const std::wstring sheet = read_part(xlsx_dir(), L"xl/worksheets/sheet4.xml");
+	size_t count = 0;
+	for (size_t pos = sheet.find(L"<sortState"); pos != std::wstring::npos; pos = sheet.find(L"<sortState", pos + 1))
+		count++;
+	EXPECT_EQ(count, 1u) << sheet;
 }
