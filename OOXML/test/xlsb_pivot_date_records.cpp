@@ -113,6 +113,27 @@ TEST(XlsbPivotDateRecords, KeepsTheDatesOfSharedItems)
 	EXPECT_NE(definition.find("maxDate=\"2024-02-29T00:00:00\""), std::string::npos) << definition;
 }
 
+// The range of a number field is written only when the writer marks it valid; the flag was left unset, so the
+// minValue / maxValue (and the minDate / maxDate above) depended on whatever the memory held.
+TEST(XlsbPivotDateRecords, KeepsTheRangeOfNumberItems)
+{
+	std::wstring source;
+	ASSERT_TRUE(EditXlsxPart(kSource, kDefinition, "<sharedItems containsSemiMixedTypes=\"0\" containsString=\"1\" "
+							 "count=\"2\"><s v=\"North\"/><s v=\"South\"/></sharedItems>",
+							 "<sharedItems containsSemiMixedTypes=\"0\" containsString=\"0\" containsNumber=\"1\" "
+							 "containsInteger=\"1\" minValue=\"7\" maxValue=\"9\" count=\"2\"><n v=\"7\"/><n v=\"9\"/>"
+							 "</sharedItems>",
+							 source));
+
+	const std::string definition = PartsAfterXlsb(source, "pivotCacheDefinition");
+	ASSERT_FALSE(definition.empty()) << "the cache definition is missing";
+
+	EXPECT_NE(definition.find("<n v=\"7\"/>"), std::string::npos) << definition;
+	EXPECT_NE(definition.find("<n v=\"9\"/>"), std::string::npos) << definition;
+	EXPECT_NE(definition.find("minValue=\"7\""), std::string::npos) << definition;
+	EXPECT_NE(definition.find("maxValue=\"9\""), std::string::npos) << definition;
+}
+
 // A date that cannot be read (text, not-a-date-time, +/-infinity) must not stop the save: the minDate / maxDate
 // of the field are written as serial 0, a shared item and a record value as an all-zero date; the readable dates stay.
 TEST(XlsbPivotDateRecords, SavesUnreadableDatesOfTheField)
