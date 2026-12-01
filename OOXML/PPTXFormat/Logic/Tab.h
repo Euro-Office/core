@@ -38,6 +38,7 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(Tab)
 			PPTX_LOGIC_BASE2(Tab)
+			Tab& operator=(const Tab&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlLiteReader& oReader);
 			virtual OOX::EElementType getType () const;

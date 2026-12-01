@@ -35,6 +35,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(SorterViewPr)
+			SorterViewPr& operator=(const SorterViewPr&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const;

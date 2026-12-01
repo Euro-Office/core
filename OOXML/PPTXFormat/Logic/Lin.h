@@ -37,6 +37,7 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(Lin)
 			PPTX_LOGIC_BASE2(Lin)
+			Lin& operator=(const Lin&) = default;
 
 			virtual OOX::EElementType getType () const;
 

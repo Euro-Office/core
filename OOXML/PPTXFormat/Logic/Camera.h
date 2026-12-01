@@ -39,6 +39,7 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(Camera)
 			PPTX_LOGIC_BASE2(Camera)
+			Camera& operator=(const Camera&) = default;
 
 			virtual OOX::EElementType getType() const;
 

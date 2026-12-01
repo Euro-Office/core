@@ -37,6 +37,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(FillStyle)
+			FillStyle& operator=(const FillStyle&) = default;
 
 		public:
 			virtual void fromXML(XmlUtils::CXmlNode& node);

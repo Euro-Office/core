@@ -51,6 +51,7 @@ namespace PPTX
 		Theme(OOX::Document *pMain, const OOX::CPath& filename, FileMap& map);
 		virtual ~Theme();
 
+		using WrapperFile::read;
 		void read(const std::string &contentTheme, FileMap& map);
 		virtual void read(const OOX::CPath& filename, FileMap& map);
 		void read(XmlUtils::CXmlNode &oNode, FileMap& map);

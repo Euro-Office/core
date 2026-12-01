@@ -37,6 +37,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(ZoomTransition)
+			ZoomTransition& operator=(const ZoomTransition&) = default;
 
 			virtual OOX::EElementType getType() const;
 

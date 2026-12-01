@@ -40,6 +40,7 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(LightRig)
 			PPTX_LOGIC_BASE2(LightRig)
+			LightRig& operator=(const LightRig&) = default;
 
 			virtual OOX::EElementType getType() const;
 

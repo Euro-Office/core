@@ -39,6 +39,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(TableStyle)
+			TableStyle& operator=(const TableStyle&) = default;
 
 		public:
 			virtual void fromXML(XmlUtils::CXmlNode& node);
