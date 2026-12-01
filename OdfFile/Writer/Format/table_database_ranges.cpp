@@ -27,6 +27,8 @@
 
 #include <boost/make_shared.hpp>
 
+#include <algorithm>
+
 #include <xml/xmlchar.h>
 #include <xml/attributes.h>
 #include <xml/simple_xml_writer.h>
@@ -97,17 +99,36 @@ void table_database_range::serialize(std::wostream & _Wostream)
 			CP_XML_ATTR_OPT_ENCODE_STRING(L"table:name", table_name_);
 			CP_XML_ATTR_OPT_ENCODE_STRING(L"table:target-range-address", table_target_range_address_);
 			CP_XML_ATTR_OPT(L"table:display-filter-buttons", table_display_filter_buttons_);
-			if (sort_.by_column && !sort_.keys.empty())
-				CP_XML_ATTR(L"table:orientation", L"column");
 
 			size_t count_conditions = 0;
 			bool has_or = false;
+			int min_field = 0;
 			for (size_t i = 0; i < filter_columns_.size(); i++)
 			{
 				count_conditions += filter_columns_[i].conditions.size();
 				if (filter_columns_[i].is_or && filter_columns_[i].conditions.size() > 1)
 					has_or = true;
+				for (size_t j = 0; j < filter_columns_[i].conditions.size(); j++)
+					min_field = (std::min)(min_field, filter_columns_[i].conditions[j].field_number);
 			}
+			// A range that sorts columns gets table:orientation="column". LibreOffice then counts the
+			// field number of a filter condition from the first row of the range, not from its first
+			// column (ScXMLConditionContext, XMLExportDatabaseRanges): shift the fields by the
+			// difference. A filter that cannot be written that way keeps its fields, and the sort
+			// of columns is left out; it only records how the range was sorted.
+			bool by_column = sort_.by_column && !sort_.keys.empty();
+			int field_shift = 0;
+			if (by_column && count_conditions > 0)
+			{
+				if (range_col_start_ >= 0 && range_row_start_ >= 0 &&
+					min_field + range_col_start_ - range_row_start_ >= 0)
+					field_shift = range_col_start_ - range_row_start_;
+				else
+					by_column = false;
+			}
+			const bool write_sort = !sort_.keys.empty() && (by_column || !sort_.by_column);
+			if (by_column)
+				CP_XML_ATTR(L"table:orientation", L"column");
 			if (count_conditions > 0)
 			{
 				CP_XML_NODE(L"table:filter")
@@ -115,13 +136,13 @@ void table_database_range::serialize(std::wostream & _Wostream)
 					if (count_conditions == 1)
 					{
 						for (size_t i = 0; i < filter_columns_.size(); i++)
-							serialize_filter_conditions(CP_XML_STREAM(), filter_columns_[i].conditions);
+							serialize_filter_conditions(CP_XML_STREAM(), filter_columns_[i].conditions, field_shift);
 					}
 					else if (has_or && filter_columns_.size() == 1)
 					{
 						CP_XML_NODE(L"table:filter-or")
 						{
-							serialize_filter_conditions(CP_XML_STREAM(), filter_columns_[0].conditions);
+							serialize_filter_conditions(CP_XML_STREAM(), filter_columns_[0].conditions, field_shift);
 						}
 					}
 					else
@@ -137,17 +158,17 @@ void table_database_range::serialize(std::wostream & _Wostream)
 								{
 									CP_XML_NODE(L"table:filter-or")
 									{
-										serialize_filter_conditions(CP_XML_STREAM(), filter_columns_[i].conditions);
+										serialize_filter_conditions(CP_XML_STREAM(), filter_columns_[i].conditions, field_shift);
 									}
 								}
 								else
-									serialize_filter_conditions(CP_XML_STREAM(), filter_columns_[i].conditions);
+									serialize_filter_conditions(CP_XML_STREAM(), filter_columns_[i].conditions, field_shift);
 							}
 						}
 					}
 				}
 			}
-			if (!sort_.keys.empty())
+			if (write_sort)
 			{
 				CP_XML_NODE(L"table:sort")
 				{
@@ -170,7 +191,7 @@ void table_database_range::serialize(std::wostream & _Wostream)
 	}
 }
 void table_database_range::serialize_filter_conditions(std::wostream & _Wostream,
-	const std::vector<table_filter_condition_state> & conditions)
+	const std::vector<table_filter_condition_state> & conditions, int field_shift)
 {
 	CP_XML_WRITER(_Wostream)
 	{
@@ -178,7 +199,7 @@ void table_database_range::serialize_filter_conditions(std::wostream & _Wostream
 		{
 			CP_XML_NODE(L"table:filter-condition")
 			{
-				CP_XML_ATTR(L"table:field-number", conditions[i].field_number);
+				CP_XML_ATTR(L"table:field-number", conditions[i].field_number + field_shift);
 				CP_XML_ATTR_ENCODE_STRING(L"table:value", conditions[i].value);
 				CP_XML_ATTR_ENCODE_STRING(L"table:operator", conditions[i].operator_);
 				if (conditions[i].is_number)

@@ -147,6 +147,8 @@ TEST(OdsToXlsx, AutoFilterOtherRows)
 	EXPECT_EQ(auto_filter(L"xl/worksheets/sheet13.xml"), L"<autoFilter ref=\"A1:B5\"/>");
 }
 // LibreOffice writes table:orientation="column" from the range's sort settings; the filter still filters rows.
+// Its field number counts from the first row of the range, here the same as the first column
+// (B3:E9 in odf_autofilter_orientation.cpp has them apart).
 TEST(OdsToXlsx, AutoFilterColumnOrientation)
 {
 	EXPECT_EQ(auto_filter(L"xl/tables/table12.xml"),

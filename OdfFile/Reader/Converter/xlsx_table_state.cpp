@@ -174,16 +174,18 @@ namespace
 
 void xlsx_data_range::serialize_filterColumns(std::wostream& _Wostream, int colOffset)
 {
-	// table:orientation="column" is not checked: LibreOffice writes it from the sort settings of the range,
-	// and its filters still hide rows by the values of the field's column.
 	// ODF field numbers count from the first column of the database range; OOXML wants one
 	// filterColumn per column, its colId counted from the first column of the autoFilter range.
+	// A range with table:orientation="column" (LibreOffice writes it after a sort of columns) still
+	// filters rows by the values of a column, but LibreOffice counts the field number of its filter
+	// from the first ROW of the range (ScXMLConditionContext adds nRow1, its export subtracts it).
+	const int field_shift = byRow ? 0 : cell_start.second - cell_start.first;
 	std::map<int, std::vector<const filter_condition*>> fields;
 	std::map<int, std::set<int>> or_group_fields;
 	const int width = cell_end.first - cell_start.first;
 	for (size_t i = 0; i < filter_conditions.size(); ++i)
 	{
-		const int field = filter_conditions[i].field_number;
+		const int field = filter_conditions[i].field_number + field_shift;
 		if (filter_conditions[i].or_group >= 0)
 			or_group_fields[filter_conditions[i].or_group].insert(field);
 		if (field < 0 || field > width) continue; // not a column of the range

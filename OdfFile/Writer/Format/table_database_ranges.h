@@ -108,7 +108,7 @@ public:
 
     virtual void serialize(std::wostream & _Wostream);
 	void serialize_filter_conditions(std::wostream & _Wostream,
-		const std::vector<table_filter_condition_state> & conditions);
+		const std::vector<table_filter_condition_state> & conditions, int field_shift);
 
     _CP_OPT(std::wstring)		table_name_;
     _CP_OPT(std::wstring)		table_target_range_address_;
@@ -120,6 +120,11 @@ public:
 
 	// table:sort, written after table:filter
 	table_sort_state sort_;
+
+	// first column and row of the range (0-based, -1 = not known): with table:orientation="column"
+	// LibreOffice counts the field numbers of the filter from the first row of the range
+	int range_col_start_ = -1;
+	int range_row_start_ = -1;
 
 };
 

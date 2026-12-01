@@ -92,6 +92,18 @@ static std::wstring quoted_sheet_ref(const std::wstring &sheet, const std::wstri
 	}
 	return sheet + L"!" + ref;
 }
+// the first column and row (0-based) of an OOXML range "B3:E9" or "Sheet!B3:E9"; -1 when not readable
+static void range_start(const std::wstring &ref, int &col, int &row)
+{
+	col = row = -1;
+	const size_t pos_sheet = ref.rfind(L"!");
+	const std::wstring cells = pos_sheet == std::wstring::npos ? ref : ref.substr(pos_sheet + 1);
+	_INT32 c = -1, r = -1;
+	utils::parsing_ref(cells.substr(0, cells.find(L":")), c, r);
+	if (c < 1 || r < 1) return;
+	col = c - 1;
+	row = r - 1;
+}
 void ods_table_context::start_table_part(const std::wstring &name, std::wstring ref)
 {
 	if (!table_database_ranges_.root) create_element(L"table", L"database-ranges", table_database_ranges_.root, &context_);
@@ -112,6 +124,7 @@ void ods_table_context::start_table_part(const std::wstring &name, std::wstring 
 
 	d_range->table_target_range_address_	= odf_range;
 	d_range->table_name_					= name;
+	range_start(ref, d_range->range_col_start_, d_range->range_row_start_);
 	//d_range->table_display_filter_buttons_= true;
 
 	table_database_ranges_.root->add_child_element(elm);
@@ -337,6 +350,7 @@ void ods_table_context::add_autofilter(std::wstring ref)
 
 	d_range->table_target_range_address_ = odf_range;
 	d_range->table_display_filter_buttons_= true;
+	range_start(ref, d_range->range_col_start_, d_range->range_row_start_);
 
 	d_range->table_name_ = L"__Anonymous_Sheet_DB__" + std::to_wstring(table_database_ranges_.elements.size() + 1);
 
