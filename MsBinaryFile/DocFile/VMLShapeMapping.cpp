@@ -655,7 +655,7 @@ namespace DocFileFormat
 					// Word Art Texture
 					//fillBlip = this->_pict->BlipStoreEntry;
 				}
-				else if ((m_pBlipStore != nullptr) && ((iter->op - 1) < m_pBlipStore->Children.size()))
+				else if ((m_pBlipStore != nullptr) && (iter->op > 0) && (static_cast<size_t>(iter->op) <= m_pBlipStore->Children.size()))
 				{
 					pFillBlip = static_cast<BlipStoreEntry*>(m_pBlipStore->Children[iter->op - 1]);
 				}
