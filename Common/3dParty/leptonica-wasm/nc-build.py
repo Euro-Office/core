@@ -20,7 +20,7 @@ nc.init_for_dep(
     workdir = Path( sys.argv[1] ).resolve(),
     installdir = Path( sys.argv[2] ).resolve(),
     forceredo = len(sys.argv) > 3 and sys.argv[3] == "force-redo",
-    version = "1"
+    version = "2"
 )
 
 leptonica_src = nc.work_dir / "leptonica"
@@ -97,3 +97,4 @@ def build_all():
         build_and_install()
 
 nc.ensure_dep( build_all )
+nc.fix_cmake_and_pkgconfig_prefix()

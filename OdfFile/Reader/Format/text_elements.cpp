@@ -217,6 +217,13 @@ void paragraph::drop_cap_text_docx_convert(office_element_ptr first_text_element
 }
 
 namespace {
+bool ruby_has_base_content(const office_element_ptr & element)
+{
+	ruby* r = dynamic_cast<ruby*>(element.get());
+	const office_element_ptr_array* base = r ? r->base_content() : NULL;
+	return base && !base->empty();
+}
+
 // A text:meta / text:meta-field that holds nothing but empty metas: it writes nothing. (A span is never empty here:
 // span::docx_convert always writes a run, even without text.)
 bool meta_is_empty(const office_element_ptr & element)
@@ -243,6 +250,10 @@ size_t paragraph::drop_cap_docx_convert(oox::docx_conversion_context & Context)
 		const ElementType type = content_[index]->get_type();
 		if (type == typeTextText || type == typeTextSpan)
 			break;
+		// a ruby writes its base text as runs, so one with base content stops the scan too: those runs must come after
+		// the drop cap paragraph properties. A ruby without base content writes nothing and the scan goes on.
+		if (type == typeTextRuby && ruby_has_base_content(content_[index]))
+			break;
 		// a text:meta / text:meta-field with content stops the scan too: its runs must come after the drop cap paragraph
 		// properties. An empty one writes nothing and the scan goes on.
 		if ((type == typeTextMeta || type == typeTextMetaField) && !meta_is_empty(content_[index]))
@@ -258,25 +269,27 @@ size_t paragraph::drop_cap_docx_convert(oox::docx_conversion_context & Context)
 	}
 	else
 	{
-		// a span, or a text:meta / text:meta-field: the drop cap comes from the first text inside it. A meta is followed
-		// through the spans and metas it starts with (LibreOffice writes formatted text in a meta as a span inside it).
-		span* first_span_in_paragraph = dynamic_cast<span*>(content_[index].get());
-		const office_element_ptr_array* first_content = first_span_in_paragraph ? &first_span_in_paragraph->content_ : NULL;
-		if (meta* first_meta_in_paragraph = dynamic_cast<meta*>(content_[index].get()))
+		// a span, a ruby or a text:meta / text:meta-field: the drop cap comes from the first text inside it, following
+		// the spans, ruby bases and metas it starts with (<text:ruby><text:ruby-base><text:span>, <text:span><text:ruby>;
+		// LibreOffice writes formatted text in a meta as a span inside it)
+		span* first_span_in_paragraph = NULL;
+		const office_element_ptr_array* first_content = NULL;
+		office_element_ptr first_element = content_[index];
+		while (first_element)
 		{
-			first_content = &first_meta_in_paragraph->content_;
-			while (!first_content->empty())
+			if (span* inner_span = dynamic_cast<span*>(first_element.get()))
 			{
-				if (span* inner_span = dynamic_cast<span*>((*first_content)[0].get()))
-				{
-					first_span_in_paragraph = inner_span; // when the paragraph style has no font size, the size comes from this span, as for a span first
-					first_content = &inner_span->content_;
-				}
-				else if (meta* inner_meta = dynamic_cast<meta*>((*first_content)[0].get()))
-					first_content = &inner_meta->content_;
-				else
-					break;
+				// without a font size in the paragraph style, the drop cap size comes from this span
+				first_span_in_paragraph = inner_span;
+				first_content = &inner_span->content_;
 			}
+			else if (ruby* inner_ruby = dynamic_cast<ruby*>(first_element.get()))
+				first_content = inner_ruby->base_content();
+			else if (meta* inner_meta = dynamic_cast<meta*>(first_element.get()))
+				first_content = &inner_meta->content_;
+			else
+				break;
+			first_element = (first_content && !first_content->empty()) ? (*first_content)[0] : office_element_ptr();
 		}
 
 		if (Context.get_drop_cap_context().FontSize < 1)
@@ -305,10 +318,9 @@ size_t paragraph::drop_cap_docx_convert(oox::docx_conversion_context & Context)
 			}
 		}
 		//Only the first elements are taken into account!!! there are different break-and cancel the drop_cap mode!!
-		if ((first_content) && (!first_content->empty()) &&
-			 ((*first_content)[0]->get_type() == typeTextText))
+		if ((first_element) && (first_element->get_type() == typeTextText))
 		{
-			drop_cap_text_docx_convert((*first_content)[0], Context);
+			drop_cap_text_docx_convert(first_element, Context);
 		}
 	}
 	return index;
@@ -431,6 +443,12 @@ void paragraph::docx_convert(oox::docx_conversion_context & Context, _CP_OPT(std
             is_empty = false;
         }
 	}
+	if (Context.endnote_page_paragraph_ == this)
+	{
+		// the last paragraph of the body ends its section: the endnote page follows
+		Context.endnote_page_paragraph_ = NULL;
+		Context.next_dump_page_properties(true);
+	}
     std::wstringstream strm;
     if (Context.process_page_properties(strm))
     {
@@ -543,6 +561,10 @@ void paragraph::docx_convert(oox::docx_conversion_context & Context, _CP_OPT(std
 
 	Context.end_paragraph_style();
 	Context.finish_paragraph();
+
+	if (!Context.process_headers_footers_ && !in_drawing &&
+		Context.get_process_note() == oox::docx_conversion_context::noNote)
+		Context.body_started_ = true;
 
 	if (next_masterPageName)
 	{
@@ -867,6 +889,25 @@ void section::afterReadContent()
 void section::add_attributes( const xml::attributes_wc_ptr & Attributes )
 {
     section_attr_.add_attributes(Attributes);
+
+	if (document_context * context = getContext())
+	{
+		// the innermost section around this one (the levels end with this section; the elements in
+		// them are being read, so they are alive)
+		int parent = -1;
+		for (size_t i = context->levels.size(); i > 0; i--)
+		{
+			const section * around = dynamic_cast<const section *>(context->levels[i - 1]);
+			if (around && around != this)
+			{
+				parent = around->index_;
+				break;
+			}
+		}
+		index_ = static_cast<int>(context->sections.size());
+		document_context::section_entry entry = { parent, style_name() };
+		context->sections.push_back(entry);
+	}
 }
 
 void section::add_child_element( xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name)
@@ -884,6 +925,7 @@ void section::add_child_element( xml::sax * Reader, const std::wstring & Ns, con
 void section::docx_convert(oox::docx_conversion_context & Context)
 {
 	bool bAddSection = false;
+	const bool bHidden = section_attr_.display_ && section_attr_.display_->get_type() == odf_types::text_display::None;
 	if ( false == Context.get_drawing_state_content())
 	{
 		std::wstring current_page_properties = Context.get_page_properties();
@@ -942,6 +984,8 @@ void section::docx_convert(oox::docx_conversion_context & Context)
         {
             Context.set_implicit_end(true);
         }
+		if (!bHidden && bAddSection)
+			break_before_master_page(Context, content_[i]);
         content_[i]->docx_convert(Context);
     }
 	if (bAddSection)
@@ -1000,6 +1044,38 @@ void index_body::add_child_element( xml::sax * Reader, const std::wstring & Ns, 
 		CP_CREATE_ELEMENT(content_);
 }
 
+void break_before_master_page(oox::docx_conversion_context & Context, const office_element_ptr & elm)
+{
+	// style:master-page-name always starts a new page, also when the page style stays the same.
+	// It is ignored inside tables.
+	if (!elm || !elm->element_style_name || !Context.body_started_ || Context.process_headers_footers_
+		|| Context.get_table_context().in_table())
+		return;
+
+	const bool is_table = elm->get_type() == typeTableTable;
+	const odf_types::style_family::type family = is_table ?
+		odf_types::style_family::Table : odf_types::style_family::Paragraph;
+
+	odf_reader::odf_read_context & odf_context = Context.root()->odf_context();
+	_CP_OPT(std::wstring) master_page =
+		odf_context.styleContainer().master_page_name_inherited(*elm->element_style_name, family);
+
+	// Like LibreOffice, ignore the name of a master page that does not exist
+	if (!master_page || !odf_context.pageLayoutContainer().master_page_by_name(*master_page))
+		return;
+
+	if (!is_table)
+	{
+		// A paragraph style that breaks the page already writes w:pageBreakBefore; a second break adds a page
+		const style_instance * style =
+			odf_context.styleContainer().style_by_name(*elm->element_style_name, family, false);
+		const paragraph_format_properties properties = calc_paragraph_properties_content(style);
+		if (properties.fo_break_before_ && properties.fo_break_before_->get_type() == odf_types::fo_break::Page)
+			return;
+	}
+	Context.set_page_break_before(2);
+}
+
 void index_body::docx_convert(oox::docx_conversion_context & Context) 
 {
 	if (index_title_)
@@ -1010,6 +1086,7 @@ void index_body::docx_convert(oox::docx_conversion_context & Context)
    	for (size_t i = 0; i < content_.size(); i++)
 	{
 		Context.start_index_element();
+			break_before_master_page(Context, content_[i]);
 			content_[i]->docx_convert(Context);
 		Context.end_index_element();
     }
@@ -1031,6 +1108,7 @@ void index_title::docx_convert(oox::docx_conversion_context & Context)
 {
 	for (size_t i = 0; i < content_.size(); i++)
     {
+		break_before_master_page(Context, content_[i]);
         content_[i]->docx_convert(Context);
     }
 }
