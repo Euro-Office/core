@@ -280,20 +280,24 @@ TEST(XlsxToOds, TimeStyleQuoteAcrossDroppedGap)
 
 TEST(XlsxToOds, TimeStyleUnquotedGapTextAndPadding)
 {
-	// Text outside the runs of letters and separators: A1 "10" h:mm (an unquoted space after a quoted number), A2 h:mm:ss_)
-	// (_x pads with the width of x: one space, no '_' or ')' text), A3 [$-F400]\Xhh:mm (an escaped letter after a locale
-	// prefix with digits), A4 -hh:mm (an unquoted minus before the first time part)
+	// Text outside the runs of letters and separators: A1 "10" h:mm:ss (an unquoted space after a quoted number), A2
+	// h:mm:ss_) (_x pads with the width of x: one space, no '_' or ')' text), A3 [$-F400]\Xh:mm:ss (an escaped letter
+	// after a locale prefix with digits), A4 -hh:mm:ss (an unquoted minus before the first time part), A5
+	// hh:mm:ss_)" Uhr" (padding between the seconds and quoted text: the seconds stay a time field), A6
+	// U+4E0A U+5348 / U+4E0B U+5348 h:mm:ss (an unquoted CJK AM/PM label before the first time part). Every code has
+	// three time parts, so the cells get a time style
 	const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/time_style_gap_text.xlsx");
 	ASSERT_FALSE(dir.empty()) << "XLSX -> ODS conversion failed";
 	const std::wstring xml = read_part(dir, L"styles.xml");
 	ASSERT_FALSE(xml.empty());
 
 	const std::vector<std::wstring> styles = time_and_date_styles(xml);
-	ASSERT_GE(styles.size(), 4u);
+	ASSERT_GE(styles.size(), 6u);
 
 	std::vector<std::wstring> found;
 	for (const std::wstring& style : styles)
 		found.push_back(time_style_shape(style));
-	for (const std::wstring expected : {L"'10 'h':'mm", L"h':'mm':'ss' '", L"'X'hh':'mm", L"'-'hh':'mm"})
+	for (const std::wstring expected : {L"'10 'h':'mm':'ss", L"h':'mm':'ss' '", L"'X'h':'mm':'ss", L"'-'hh':'mm':'ss",
+										L"hh':'mm':'ss'  Uhr'", L"'\u4e0a\u5348/\u4e0b\u5348'h':'mm':'ss"})
 		EXPECT_EQ(std::count(found.begin(), found.end(), expected), 1) << std::string(expected.begin(), expected.end());
 }

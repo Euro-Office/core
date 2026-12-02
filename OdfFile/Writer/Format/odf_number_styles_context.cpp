@@ -868,18 +868,18 @@ void odf_number_styles_context::create_time_style(number_format_state & state, o
 	// state.language_code == L"F400")//System time format
 	std::wstring s = state.format_code[0];
 
-	// Tokens: each match of re gives a run of letters and the run of separators after it. The text between two matches
-	// (before the first one, or a letter run followed by a digit or '_') is a gap: it is still read for quotes and
-	// backslashes, so "UTC+1 "hh:mm:ss or [$-F400]"x"hh:mm:ss close their quotes. Its quoted or escaped characters are
-	// shown, and so is its unquoted text outside [...] except ASCII letters, digits and '*' ("10" h:mm keeps its space,
-	// a leading - or CJK text stays); a locale prefix like [$-407] stays out. The text after the last match is split into
-	// runs of letters and runs of other characters.
+	// Tokens: each match of re gives a run of letters and the run of separators after it ('_' is a separator: Excel's
+	// padding, ss_)). The text between two matches (before the first one, or a letter run followed by a digit) is a
+	// gap: it is still read for quotes and backslashes, so "UTC+1 "hh:mm:ss or [$-F400]"x"hh:mm:ss close their quotes.
+	// Its quoted or escaped characters are shown, and so is its unquoted text outside [...] except ASCII letters, digits
+	// and '*' ("10" h:mm keeps its space, a leading - or CJK text stays); a locale prefix like [$-407] stays out. The
+	// text after the last match is split into runs of letters and runs of other characters.
 	struct time_token
 	{
 		std::wstring text;
 		bool gap;
 	};
-	boost::wregex re(L"([a-zA-Z]+)(\\W+)");
+	boost::wregex re(L"([a-zA-Z]+)([\\W_]+)");
 	std::list<time_token> result;
 	std::wstring::const_iterator last = s.begin();
 	for (boost::wsregex_iterator m(s.begin(), s.end(), re), end; m != end; ++m)
