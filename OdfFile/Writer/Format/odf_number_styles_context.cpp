@@ -848,13 +848,25 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 	}
 }
 
+namespace
+{
+	// h, hh, M, SS, AM, pm ...: a part of a time format code in any case, as opposed to literal text
+	bool is_time_code(const std::wstring& lower)
+	{
+		if (lower == L"am" || lower == L"pm")
+			return true;
+		if (lower.empty() || (lower[0] != L'h' && lower[0] != L'm' && lower[0] != L's'))
+			return false;
+		return lower.find_first_not_of(lower[0]) == std::wstring::npos;
+	}
+}
+
 void odf_number_styles_context::create_time_style(number_format_state & state, office_element_ptr & root_elm)
 {
 	create_element(L"number", L"time-style", root_elm, odf_context_);
 	
 	// state.language_code == L"F400")//System time format
-	// GetLower returns the lower-case copy: HH:MM:SS and AM/PM are time parts too
-	std::wstring s = XmlUtils::GetLower(state.format_code[0]);
+	std::wstring s = state.format_code[0];
 
 	boost::wregex re(L"([a-zA-Z]+)(\\W+)");//(L"(\\w+)");
 	std::list<std::wstring> result;
@@ -865,7 +877,9 @@ void odf_number_styles_context::create_time_style(number_format_state & state, o
 	for (std::list<std::wstring>::iterator it = result.begin(); it != result.end(); ++it)
 	{
 		office_element_ptr elm;
-		s = *it;
+		// HH:MM:SS and AM/PM are time parts too (GetLower returns the lower-case copy); other letters stay as they are
+		const std::wstring lower = XmlUtils::GetLower(*it);
+		s = is_time_code(lower) ? lower : *it;
 		sz = s.length();
 		if (std::wstring::npos != s.find(L"h"))
 		{
@@ -886,7 +900,7 @@ void odf_number_styles_context::create_time_style(number_format_state & state, o
 			if (++slash != result.end() && *slash == L"/")
 			{
 				std::list<std::wstring>::iterator pm = slash;
-				if (++pm != result.end() && *pm == L"pm")
+				if (++pm != result.end() && XmlUtils::GetLower(*pm) == L"pm")
 					it = pm;
 			}
 		}
