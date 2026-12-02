@@ -116,6 +116,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/time_style_am_pm.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/time_style_literal.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/time_style_literal_lead.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/time_style_literal_gap.xlsx",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
