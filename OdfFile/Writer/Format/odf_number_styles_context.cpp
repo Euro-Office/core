@@ -870,9 +870,10 @@ void odf_number_styles_context::create_time_style(number_format_state & state, o
 
 	// Tokens: each match of re gives a run of letters and the run of separators after it. The text between two matches
 	// (before the first one, or a letter run followed by a digit or '_') is a gap: it is still read for quotes and
-	// backslashes, so "UTC+1 "hh:mm:ss or [$-F400]"x"hh:mm:ss close their quotes, but only its quoted or escaped
-	// characters are shown; the rest of it (a locale prefix like [$-407]) stays out. The text after the last match is
-	// split into runs of letters and runs of other characters.
+	// backslashes, so "UTC+1 "hh:mm:ss or [$-F400]"x"hh:mm:ss close their quotes. Its quoted or escaped characters are
+	// shown, and so is its unquoted text outside [...] except ASCII letters, digits and '*' ("10" h:mm keeps its space,
+	// a leading - or CJK text stays); a locale prefix like [$-407] stays out. The text after the last match is split into
+	// runs of letters and runs of other characters.
 	struct time_token
 	{
 		std::wstring text;
@@ -903,13 +904,24 @@ void odf_number_styles_context::create_time_style(number_format_state & state, o
 	size_t sz=0;
 	bool in_quotes = false;	// inside "..." of the format code
 	bool escaped = false;	// the previous separator ended with an unescaped backslash
+	bool pad = false;		// the previous separator ended with an unquoted '_': the next character is shown as one space
 	for (std::list<time_token>::iterator it = result.begin(); it != result.end(); ++it)
 	{
 		office_element_ptr elm;
 		std::wstring& tok = it->text;
 		const bool gap = it->gap;
 		// the tokens are runs of letters and runs of separators; letters inside "..." or one letter after "\" are literal text
-		const bool letters = !gap && !tok.empty() && ((tok[0] >= L'a' && tok[0] <= L'z') || (tok[0] >= L'A' && tok[0] <= L'Z'));
+		bool letters = !gap && !tok.empty() && ((tok[0] >= L'a' && tok[0] <= L'z') || (tok[0] >= L'A' && tok[0] <= L'Z'));
+		// _x pads with the width of x (ss_)): a padded letter is no time part, it goes through the separator loop as one space
+		if (letters && pad && !in_quotes)
+		{
+			if (tok.length() > 1)
+			{
+				result.insert(std::next(it), time_token{tok.substr(1), false});
+				tok.erase(1);
+			}
+			letters = false;
+		}
 		// a backslash escapes one letter only (hh\hmm:ss): the rest of the run is read as usual in the next round
 		if (letters && escaped && !in_quotes && tok.length() > 1)
 		{
@@ -920,6 +932,7 @@ void odf_number_styles_context::create_time_style(number_format_state & state, o
 		std::wstring separator;	// a run of separators as shown: no quotes around a literal, no escaping backslash
 		if (!letters)
 		{
+			int brackets = 0;	// [...] of a gap ([$-407], a colour or a condition) stays out
 			for (wchar_t c : tok)
 			{
 				if (in_quotes)
@@ -934,15 +947,28 @@ void odf_number_styles_context::create_time_style(number_format_state & state, o
 					separator += c;
 					escaped = false;
 				}
+				else if (pad)
+				{
+					separator += L' ';
+					pad = false;
+				}
 				else if (c == L'\\')
 					escaped = true;
 				else if (c == L'"')
 					in_quotes = true;
-				else if (!gap)	// unquoted text of a gap stays out
+				else if (c == L'_')
+					pad = true;
+				else if (!gap)
 					separator += c;
+				else if (c == L'[')
+					++brackets;
+				else if (c == L']' && brackets > 0)
+					--brackets;
+				else if (brackets == 0 && c != L'*' && !((c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z') || (c >= L'0' && c <= L'9')))
+					separator += c;	// unquoted text of a gap outside [...]: no ASCII letter or digit (F400), no '*' fill
 			}
 			if (separator.empty())
-				continue;	// only quotes or a backslash, or unquoted text of a gap: nothing to show
+				continue;	// only quotes, a backslash or a '_', or a gap with nothing shown
 		}
 		else
 			escaped = false;
