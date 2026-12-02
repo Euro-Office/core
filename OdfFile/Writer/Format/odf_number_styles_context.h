@@ -104,6 +104,7 @@ private:
 //////////////////
 	void create_number_style	(number_format_state & state, office_element_ptr & root_elm);
 	void create_currency_style	(number_format_state & state, office_element_ptr & root_elm);
+	void create_currency_symbol	(const number_format_state & state, office_element_ptr & elm_symbol);
 	void create_date_style		(number_format_state & state, office_element_ptr & root_elm);
 	void create_time_style		(number_format_state & state, office_element_ptr & root_elm);
 	void create_boolean_style	(number_format_state & state, office_element_ptr & root_elm);
