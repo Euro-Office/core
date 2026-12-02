@@ -28,6 +28,7 @@
 #include <boost/make_shared.hpp>
 
 #include <algorithm>
+#include <limits>
 
 #include <xml/xmlchar.h>
 #include <xml/attributes.h>
@@ -102,7 +103,8 @@ void table_database_range::serialize(std::wostream & _Wostream)
 
 			size_t count_conditions = 0;
 			bool has_or = false;
-			int min_field = 0;
+			// the smallest field number of the filter (only read when there are conditions)
+			int min_field = (std::numeric_limits<int>::max)();
 			for (size_t i = 0; i < filter_columns_.size(); i++)
 			{
 				count_conditions += filter_columns_[i].conditions.size();
