@@ -123,6 +123,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/no_styles_part_paragraph_style.docx",
     "OdfFile/Test/test_odf/ExampleFiles/no_theme_part_theme_color.docx",
     "OdfFile/Test/test_odf/ExampleFiles/sheet_margins_no_header_footer.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/time_style_am_pm.xlsx",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"

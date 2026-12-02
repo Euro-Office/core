@@ -158,6 +158,7 @@ add_core_gtest(
             docx2odt_table_first_cell_page_break.cpp
             odf2ooxml_style_parent_cycle.cpp
             xlsx2ods_pivot_tables.cpp
+            xlsx2ods_time_style_am_pm.cpp
             ${CORE_ROOT_DIR}/Common/OfficeFileFormatChecker2.cpp
     WORKING_DIRECTORY "${_test_odf_run_dir}"
 )

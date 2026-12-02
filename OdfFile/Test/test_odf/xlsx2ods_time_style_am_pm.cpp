@@ -1,0 +1,90 @@
+// SPDX-FileCopyrightText: 2026 Euro-Office contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+// XLSX -> ODS: time formats in upper case (HH:MM:SS, h:mm:ss AM/PM, the built-in
+// formats 18 and 19) and the AM/PM marker. The time parts must become number:hours,
+// number:minutes, number:seconds and one number:am-pm, not number:text with the
+// letters of the format code.
+
+#include "gtest/gtest.h"
+
+#include "common.h"
+
+#include <string>
+#include <vector>
+
+namespace
+{
+	// Every number:time-style and number:date-style element of the part, from its start tag to its end tag.
+	std::vector<std::wstring> time_and_date_styles(const std::wstring& xml)
+	{
+		std::vector<std::wstring> styles;
+		for (const std::wstring kind : {L"time-style", L"date-style"})
+		{
+			size_t pos = 0;
+			while ((pos = xml.find(L"<number:" + kind + L" ", pos)) != std::wstring::npos)
+			{
+				const size_t end = xml.find(L"</number:" + kind + L">", pos);
+				if (end == std::wstring::npos)
+					break;
+				styles.push_back(xml.substr(pos, end - pos));
+				pos = end;
+			}
+		}
+		return styles;
+	}
+
+	// The texts of the number:text children, in order.
+	std::vector<std::wstring> texts(const std::wstring& style)
+	{
+		std::vector<std::wstring> result;
+		const std::wstring open = L"<number:text>";
+		size_t pos = 0;
+		while ((pos = style.find(open, pos)) != std::wstring::npos)
+		{
+			pos += open.size();
+			const size_t end = style.find(L"</number:text>", pos);
+			if (end == std::wstring::npos)
+				break;
+			result.push_back(style.substr(pos, end - pos));
+			pos = end;
+		}
+		return result;
+	}
+}
+
+TEST(XlsxToOds, TimeStyleUpperCaseAndAmPm)
+{
+	// A1 HH:MM:SS, A2 built-in 19 (h:mm:ss AM/PM), A3 h:mm am/pm (lower case: a time or a date style, with one am-pm either way)
+	const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/time_style_am_pm.xlsx");
+	ASSERT_FALSE(dir.empty()) << "XLSX -> ODS conversion failed";
+	const std::wstring xml = read_part(dir, L"styles.xml");
+	ASSERT_FALSE(xml.empty());
+
+	const std::vector<std::wstring> styles = time_and_date_styles(xml);
+	ASSERT_GE(styles.size(), 3u);
+
+	int am_pm = 0, long_seconds_24h = 0;
+	for (const std::wstring& style : styles)
+	{
+		const std::wstring tag = style.substr(0, style.find(L'>') + 1);
+
+		// only separators are text: no letters of the format code and no "/" of AM/PM
+		for (const std::wstring& text : texts(style))
+			EXPECT_TRUE(text == L":" || text == L" ") << "text '" << std::string(text.begin(), text.end()) << "' in "
+														<< std::string(tag.begin(), tag.end());
+		EXPECT_EQ(style.find(L"</number:text><number:text>"), std::wstring::npos)
+			<< "adjacent number:text in " << std::string(tag.begin(), tag.end());
+		EXPECT_NE(style.find(L"<number:hours"), std::wstring::npos) << std::string(tag.begin(), tag.end());
+		EXPECT_NE(style.find(L"<number:minutes"), std::wstring::npos) << std::string(tag.begin(), tag.end());
+
+		if (style.find(L"<number:am-pm") != std::wstring::npos)
+			++am_pm;
+		else if (style.find(L"<number:hours number:style=\"long\"") != std::wstring::npos &&
+				 style.find(L"<number:seconds number:style=\"long\"") != std::wstring::npos)
+			++long_seconds_24h;
+	}
+	// h:mm:ss AM/PM and h:mm am/pm keep their marker, HH:MM:SS is hours, minutes and seconds
+	EXPECT_EQ(am_pm, 2);
+	EXPECT_EQ(long_seconds_24h, 1);
+}
