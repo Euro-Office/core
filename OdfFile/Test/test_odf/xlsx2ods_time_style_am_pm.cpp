@@ -159,3 +159,55 @@ TEST(XlsxToOds, TimeStyleQuotedAndEscapedLetters)
 	EXPECT_EQ(m, 1);
 	EXPECT_EQ(h, 1);
 }
+
+TEST(XlsxToOds, TimeStyleLeadingQuotedLiteral)
+{
+	// A1 "Zeit: "hh:mm:ss, A2 [$-407]"Std "hh:mm:ss: a quoted literal before the first time part is text, the time parts
+	// after it stay time fields, and the locale prefix before the quote is not shown
+	const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/time_style_literal_lead.xlsx");
+	ASSERT_FALSE(dir.empty()) << "XLSX -> ODS conversion failed";
+	const std::wstring xml = read_part(dir, L"styles.xml");
+	ASSERT_FALSE(xml.empty());
+
+	const std::vector<std::wstring> styles = time_and_date_styles(xml);
+	ASSERT_GE(styles.size(), 2u);
+
+	auto count = [](const std::wstring& style, const std::wstring& field)
+	{
+		size_t n = 0;
+		for (size_t pos = style.find(field); pos != std::wstring::npos; pos = style.find(field, pos + 1))
+			++n;
+		return n;
+	};
+	int zeit = 0, std_hours = 0;
+	for (const std::wstring& style : styles)
+	{
+		const std::wstring tag = style.substr(0, style.find(L'>') + 1);
+		const std::string name(tag.begin(), tag.end());
+		const std::vector<std::wstring> text = texts(style);
+		auto has_text = [&text](const std::wstring& t) { return std::find(text.begin(), text.end(), t) != text.end(); };
+
+		// hh:mm:ss after the literal: one long hours, minutes and seconds field each, no am-pm
+		EXPECT_EQ(count(style, L"<number:hours number:style=\"long\""), 1u) << name;
+		EXPECT_EQ(count(style, L"<number:minutes number:style=\"long\""), 1u) << name;
+		EXPECT_EQ(count(style, L"<number:seconds number:style=\"long\""), 1u) << name;
+		EXPECT_EQ(count(style, L"<number:am-pm"), 0u) << name;
+		// no quote, backslash or locale prefix in the text, and no empty text
+		for (const std::wstring& t : text)
+		{
+			EXPECT_EQ(t.find_first_of(L"\"\\[$"), std::wstring::npos) << "text '" << std::string(t.begin(), t.end()) << "' in " << name;
+			EXPECT_FALSE(t.empty()) << "empty text in " << name;
+		}
+
+		for (const std::wstring literal : {L"Zeit", L"Std"})
+		{
+			if (!has_text(literal))
+				continue;
+			// the literal comes first, the hours after it
+			EXPECT_LT(style.find(L">" + std::wstring(literal) + L"<"), style.find(L"<number:hours")) << name;
+			++(literal == std::wstring(L"Zeit") ? zeit : std_hours);
+		}
+	}
+	EXPECT_EQ(zeit, 1);
+	EXPECT_EQ(std_hours, 1);
+}
