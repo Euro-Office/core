@@ -28,6 +28,7 @@ SOURCES += main.cpp\
            xlsb_array_constant.cpp\
            docx_flat_missing_elements.cpp\
            workbook_facts.cpp\
+           x2t_exit_code.cpp\
 
 HEADERS += common.h workbook_facts.h
 

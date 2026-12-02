@@ -117,6 +117,10 @@ _UINT32 ConvertODF2OOXml(const std::wstring & srcPath, const std::wstring & dstP
 		case 7:
 			nResult = ConvertOdp2Pptx(inputOdf, dstPath, fontsPath);
 			break;
+		default:
+			// Neither mimetype nor manifest says what kind of document this is: nothing gets converted
+			nResult = AVS_ERROR_FILEFORMAT;
+			break;
 		}
 	}
 	catch(...)
