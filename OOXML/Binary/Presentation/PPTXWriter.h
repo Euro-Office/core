@@ -78,6 +78,8 @@ namespace NSBinPptxRW
 		PPTX::NotesSlide					m_oDefaultNote;
 
         bool m_bIsDefaultNoteMaster;
+		// theme<N>.xml written for a notes master the binary has no theme for, 0 if none
+		int m_nDefaultNotesTheme;
 
 	public:
 		CPPTXWriter();
@@ -97,7 +99,8 @@ namespace NSBinPptxRW
 		void CreateDefaultViewProps();
 		void CreateDefaultTableStyles();
 		void CreateDefaultPresProps();
-		void CreateDefaultNotesMasters(int nIndexTheme);
+		int CreateDefaultNotesTheme();
+		void CreateDefaultNotesMasters();
 		void CreateDefaultHandoutMasters(int nIndexTheme);
 		void CreateDefaultNote();
 	};
