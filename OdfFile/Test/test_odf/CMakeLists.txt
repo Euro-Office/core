@@ -170,6 +170,7 @@ add_core_gtest(
             xlsx2ods_column_width.cpp
             odt2docx_page_background_first_style.cpp
             odt2docx_embedded_text_object.cpp
+            xlsx2ods_time_style_am_pm.cpp
             ${CORE_ROOT_DIR}/Common/OfficeFileFormatChecker2.cpp
     WORKING_DIRECTORY "${_test_odf_run_dir}"
 )
