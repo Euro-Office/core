@@ -2511,7 +2511,7 @@ void XlsxConverter::convert(double oox_size,  _CP_OPT(odf_types::length) & odf_s
 	//???
 	odf_size = odf_types::length(oox_size, odf_types::length::pt);
 }
-void XlsxConverter::convert(OOX::Spreadsheet::CFill * fill, odf_writer::style_table_cell_properties * cell_properties)
+void XlsxConverter::convert(OOX::Spreadsheet::CFill * fill, odf_writer::style_table_cell_properties * cell_properties, bool dxf)
 {
 	if (fill == nullptr)return;
  	if (cell_properties == nullptr)return;
@@ -2521,12 +2521,30 @@ void XlsxConverter::convert(OOX::Spreadsheet::CFill * fill, odf_writer::style_ta
 	}
 	if (fill->m_oPatternFill.IsInit())
 	{//solid, gradient, none
-		if (fill->m_oPatternFill->m_oFgColor.IsInit())
+		// The system colours (indexed 64 and 65) are also Excel's automatic pattern colours: Excel writes them next
+		// to every fill, including fills without a pattern. As the foreground colour they paint the cell only in a
+		// solid fill. Differential formats (conditional formatting) keep the fill colour in bgColor: there any
+		// bgColor wins over a system foreground colour, and a system bgColor paints the cell too.
+		const bool solid = fill->m_oPatternFill->m_oPatternType.IsInit() &&
+			fill->m_oPatternFill->m_oPatternType->GetValue() == SimpleTypes::Spreadsheet::patterntypeSolid;
+		auto is_system = [](const OOX::Spreadsheet::CColor* c)
+		{
+			return c && c->m_oIndexed.IsInit() && (c->m_oIndexed->GetValue() == 64 || c->m_oIndexed->GetValue() == 65);
+		};
+		const OOX::Spreadsheet::CColor* bg = fill->m_oPatternFill->m_oBgColor.GetPointer();
+		const bool fg_system = is_system(fill->m_oPatternFill->m_oFgColor.GetPointer());
+		const bool bg_system = is_system(bg);
+		const bool none = fill->m_oPatternFill->m_oPatternType.IsInit() &&
+			fill->m_oPatternFill->m_oPatternType->GetValue() == SimpleTypes::Spreadsheet::patterntypeNone;
+		const bool bg_other = dxf && bg && !none &&
+			(bg->m_oRgb.IsInit() || bg->m_oThemeColor.IsInit() || bg->m_oIndexed.IsInit());
+		if (fill->m_oPatternFill->m_oFgColor.IsInit() && (!fg_system || (solid && !bg_other)))
 		{
 			convert(fill->m_oPatternFill->m_oFgColor.GetPointer(), 
 				cell_properties->content_.common_background_color_attlist_.fo_background_color_);
 		}
-		if (fill->m_oPatternFill->m_oBgColor.IsInit() && !cell_properties->content_.common_background_color_attlist_.fo_background_color_)
+		if (fill->m_oPatternFill->m_oBgColor.IsInit() && (!bg_system || (dxf && !none)) &&
+			!cell_properties->content_.common_background_color_attlist_.fo_background_color_)
 		{
 			convert(fill->m_oPatternFill->m_oBgColor.GetPointer(), 
 				cell_properties->content_.common_background_color_attlist_.fo_background_color_);
@@ -2832,26 +2850,43 @@ void XlsxConverter::convert(OOX::Spreadsheet::CColor *color, _CP_OPT(odf_types::
 
 	if(color->m_oIndexed.IsInit())
 	{
-		OOX::Spreadsheet::CStyles * xlsx_styles = xlsx_document->m_pStyles;
-	
+		OOX::Spreadsheet::CStyles * xlsx_styles = nullptr;
+
+		if (xlsx_document)		xlsx_styles = xlsx_document->m_pStyles;
+		if (xlsx_flat_document) xlsx_styles = xlsx_flat_document->m_pStyles.GetPointer();
+
 		int ind = color->m_oIndexed->GetValue();
 
-		if(xlsx_styles->m_oColors.IsInit() && xlsx_styles->m_oColors->m_oIndexedColors.IsInit() )
+		if(xlsx_styles && xlsx_styles->m_oColors.IsInit() && xlsx_styles->m_oColors->m_oIndexedColors.IsInit() )
 		{
 			std::map<int, OOX::Spreadsheet::CRgbColor*>::iterator pFind = xlsx_styles->m_oColors->m_oIndexedColors->mapIndexedColors.find(ind);
-			
+
 			if (pFind != xlsx_styles->m_oColors->m_oIndexedColors->mapIndexedColors.end())
-			{			
-				ucR = pFind->second->m_oRgb->Get_R(); 
-				ucB = pFind->second->m_oRgb->Get_B(); 
-				ucG = pFind->second->m_oRgb->Get_G(); 
-				ucA = pFind->second->m_oRgb->Get_A(); 
+			{
+				if (pFind->second && pFind->second->m_oRgb.IsInit())
+				{
+					ucR = pFind->second->m_oRgb->Get_R();
+					ucB = pFind->second->m_oRgb->Get_B();
+					ucG = pFind->second->m_oRgb->Get_G();
+					ucA = pFind->second->m_oRgb->Get_A();
+				}
+				else
+				{
+					// a palette entry without a colour is white, as LibreOffice reads it
+					ucR = ucG = ucB = ucA = 0xFF;
+				}
 				result = true;
+			}
+			else if (ind == 64 || ind == 65)
+			{
+				// a custom palette replaces only the colours 0-63
+				result = OOX::Spreadsheet::CIndexedColors::GetDefaultRGBAByIndex(ind, ucR, ucG, ucB, ucA);
 			}
 		}
 		else
 		{
-			result = ind < 64 ? OOX::Spreadsheet::CIndexedColors::GetDefaultRGBAByIndex(ind, ucR, ucG, ucB, ucA) : false;
+			// 64 and 65 are the system foreground and background colours (window text black, window white)
+			result = OOX::Spreadsheet::CIndexedColors::GetDefaultRGBAByIndex(ind, ucR, ucG, ucB, ucA);
 		}
 	}
 	if (result)
@@ -2933,7 +2968,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CDxf *dxFmt, int oox_dx_id)
 	odf_writer::style_table_cell_properties	* table_cell_properties = ods_context->styles_context()->last_state()->get_table_cell_properties();
 
 	convert(dxFmt->m_oBorder.GetPointer()	, table_cell_properties); 
-	convert(dxFmt->m_oFill.GetPointer()		, table_cell_properties); 
+	convert(dxFmt->m_oFill.GetPointer()		, table_cell_properties, true); 
 	convert(dxFmt->m_oFont.GetPointer()		, text_properties); 
 	
 	if (dxFmt->m_oNumFmt.IsInit())	
