@@ -986,6 +986,14 @@ void odf_number_styles_context::create_time_style(number_format_state & state, o
 	bool b = boost::regex_split(std::back_inserter(result),s, re);
 	if (b)result.push_back(s);//the last one ..is taken out - that's how boost.regex_split works
 
+	// regex_split drops what comes before the first letter. A quote or backslash there changes how the rest is read
+	// ("Zeit: "hh:mm:ss), so keep the leading run from its first quote or backslash; a locale prefix before it stays out.
+	const std::wstring& code = state.format_code[0];
+	const size_t first_letter = code.find_first_of(L"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ");
+	const size_t lead = code.find_first_of(L"\"\\");
+	if (b && lead != std::wstring::npos && lead < first_letter)
+		result.push_front(code.substr(lead, first_letter - lead));
+
 	size_t sz=0;
 	bool in_quotes = false;	// inside "..." of the format code
 	bool escaped = false;	// the previous separator ended with an unescaped backslash
