@@ -2459,7 +2459,8 @@ bool CConditionalFormattingRule::isExtended()
 }
 void CConditionalFormattingRule::toXML2(NSStringUtils::CStringBuilder& writer, bool bExtendedWrite) const
 {
-	if (!isValid()) return;
+	// an x14 rule that extends a sheet rule has no priority of its own
+	if (!m_oType.IsInit() || (!bExtendedWrite && !m_oPriority.IsInit())) return;
 
 	std::wstring node_name = bExtendedWrite ? L"x14:cfRule" : L"cfRule";
 
@@ -3617,11 +3618,7 @@ const CConditionalFormattingRule CConditionalFormattingRule::Merge(const CCondit
 	oRule.m_oEqualAverage	= Merge( oPrev.m_oEqualAverage,	oCurrent.m_oEqualAverage );
 	oRule.m_oOperator		= Merge( oPrev.m_oOperator,		oCurrent.m_oOperator );
 	oRule.m_oPercent		= Merge( oPrev.m_oPercent,		oCurrent.m_oPercent );
-	// xlsb gives the x14 part of a sheet rule priority -1: it has no priority of its own, the sheet rule's applies
-	if (oCurrent.m_oPriority.IsInit() && oCurrent.m_oPriority->GetValue() == -1 && oPrev.m_oPriority.IsInit())
-		oRule.m_oPriority	= oPrev.m_oPriority;
-	else
-		oRule.m_oPriority	= Merge( oPrev.m_oPriority,		oCurrent.m_oPriority );
+	oRule.m_oPriority		= Merge( oPrev.m_oPriority,		oCurrent.m_oPriority );
 	oRule.m_oRank			= Merge( oPrev.m_oRank,			oCurrent.m_oRank );
 	oRule.m_oStdDev			= Merge( oPrev.m_oStdDev,		oCurrent.m_oStdDev );
 	oRule.m_oStopIfTrue		= Merge( oPrev.m_oStopIfTrue,	oCurrent.m_oStopIfTrue );
@@ -4117,7 +4114,9 @@ void CConditionalFormattingRule::ReadAttributes(XLS::BaseObjectPtr& obj)
             {
                 m_oDxfId           = ptr->dxfId;
             }
-            m_oPriority        = ptr->iPri;
+            // -1: the rule extends a sheet rule and has no priority of its own, the sheet rule's applies
+            if(ptr->iPri != -1)
+                m_oPriority    = ptr->iPri;
             m_oStopIfTrue      = ptr->fStopTrue;
             m_oAboveAverage    = ptr->fAbove;
             m_oBottom          = ptr->fBottom;

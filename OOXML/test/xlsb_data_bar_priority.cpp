@@ -4,7 +4,8 @@
  */
 // Data bars as Excel stores them: a sheet rule with the priority, linked to an x14 rule that has none. xlsb marks that
 // x14 rule with priority -1. Opening such an xlsb file in the editor merged the two rules with the x14 priority, so
-// every data bar got priority -1: it ranked above all other rules and was saved with priority -1.
+// every data bar got priority -1: it ranked above all other rules and was saved with priority -1. A direct conversion
+// to xlsx wrote priority -1 into the x14 rule.
 #include "common.h"
 
 #include "../../Common/OfficeFileFormats.h"
@@ -104,4 +105,33 @@ TEST(XlsbDataBarPriority, KeepsTheSheetRulePriorityInTheEditor)
 
 	EXPECT_NE(sheet.find("type=\"dataBar\" priority=\"2\""), std::string::npos) << sheet;
 	EXPECT_EQ(sheet.find("priority=\"-1\""), std::string::npos) << sheet;
+}
+
+// The same xlsb file converted to xlsx directly: the sheet rule keeps its priority, and the x14 rule is still written,
+// without a priority of its own (as Excel writes it).
+TEST(XlsbDataBarPriority, KeepsTheSheetRulePriorityInDirectConversion)
+{
+	std::wstring edited;
+	ASSERT_TRUE(TransformXlsxPart(kSimple, L"xl/worksheets/sheet1.xml", AddExcelDataBar, edited));
+
+	const std::wstring dir = GetWorkDir();
+	const std::wstring xlsb = dir + FILE_SEPARATOR_STR + L"direct.xlsb";
+	const std::wstring result = dir + FILE_SEPARATOR_STR + L"direct.xlsx";
+	ASSERT_TRUE(Convert(edited, xlsb, 0, AVS_OFFICESTUDIO_FILE_SPREADSHEET_XLSB, dir + FILE_SEPARATOR_STR + L"d1"));
+	ASSERT_TRUE(Convert(xlsb, result, 0, AVS_OFFICESTUDIO_FILE_SPREADSHEET_XLSX, dir + FILE_SEPARATOR_STR + L"d2"));
+
+	std::string error;
+	const std::wstring unpacked = dir + FILE_SEPARATOR_STR + L"direct";
+	ASSERT_TRUE(Unpack(result, unpacked, error)) << error;
+	const std::string sheet = ReadAll(unpacked + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR L"worksheets"
+									  FILE_SEPARATOR_STR L"sheet1.xml");
+	ASSERT_NE(sheet.find("type=\"dataBar\""), std::string::npos) << "the data bar is missing";
+
+	EXPECT_NE(sheet.find("type=\"dataBar\" priority=\"2\""), std::string::npos) << sheet;
+	EXPECT_EQ(sheet.find("priority=\"-1\""), std::string::npos) << sheet;
+	const size_t x14 = sheet.find("<x14:cfRule type=\"dataBar\"");
+	ASSERT_NE(x14, std::string::npos) << sheet;
+	const std::string x14Tag = sheet.substr(x14, sheet.find('>', x14) - x14);
+	EXPECT_EQ(x14Tag.find("priority="), std::string::npos) << x14Tag;
+	EXPECT_NE(x14Tag.find("id=\"" + kId + "\""), std::string::npos) << x14Tag;
 }
