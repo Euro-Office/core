@@ -1428,14 +1428,15 @@ namespace OOX
                 *record << flags;
             }
             {
-                BYTE rowCol = 0;;
-                if (m_oOutlineLevelCol.IsInit())
-                    rowCol =  m_oOutlineLevelCol.get();
-                *record << rowCol;
+                // The record stores the row outline level first, then the column outline level.
+                BYTE rowCol = 0;
                 if (m_oOutlineLevelRow.IsInit())
                     rowCol = m_oOutlineLevelRow.get();
+                *record << rowCol;
+                if (m_oOutlineLevelCol.IsInit())
+                    rowCol = m_oOutlineLevelCol.get();
                 else
-                     rowCol = 0;
+                    rowCol = 0;
                 *record << rowCol;
             }
             writer->storeNextRecord(record);

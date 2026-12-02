@@ -80,3 +80,14 @@ TEST(XlsbDefaultRowHeight, KeepsAHeightSetByHand)
 	EXPECT_EQ("13.5", XmlAttribute(result, "defaultRowHeight")) << result;
 	EXPECT_EQ("1", XmlAttribute(result, "customHeight")) << result;
 }
+
+// The same record carries the highest outline levels of rows and columns; the writer stored them in the wrong order,
+// so a sheet with grouped rows came back with grouped columns.
+TEST(XlsbDefaultRowHeight, KeepsTheOutlineLevelsOfRowsAndColumns)
+{
+	std::string result;
+	ASSERT_TRUE(RoundTrip("<sheetFormatPr defaultRowHeight=\"15\" outlineLevelRow=\"2\" outlineLevelCol=\"1\"/>", result));
+
+	EXPECT_EQ("2", XmlAttribute(result, "outlineLevelRow")) << result;
+	EXPECT_EQ("1", XmlAttribute(result, "outlineLevelCol")) << result;
+}
