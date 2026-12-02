@@ -53,6 +53,7 @@ add_core_gtest(
             docx2odt_contextual_spacing.cpp
             docx2odt_header_drawing_anchor.cpp
             xlsx2ods_date_cells.cpp
+            xlsx2ods_currency_literal_bracket.cpp
             xlsx2ods_inline_strings.cpp
             xlsx2ods_print_area.cpp
             docx2odt_outline_level.cpp
@@ -136,6 +137,7 @@ add_core_gtest(
             ods_formula_function_names.cpp
             ods2xlsx_optimal_row_height.cpp
             odf_font_family.cpp
+            odp2pptx_rotation.cpp
             docx2odt_line_break_after_text.cpp
             odt2docx_character_style_based_on.cpp
             odt2docx_ruby.cpp
@@ -148,6 +150,7 @@ add_core_gtest(
             xlsx2ods_chart_many_series.cpp
             docx2odt_endnote_page.cpp
             odt2docx_endnote_page.cpp
+            docx2odt_table_first_cell_page_break.cpp
             xlsx2ods_page_setup.cpp
             ods2xlsx_page_setup_size.cpp
             ${CORE_ROOT_DIR}/Common/OfficeFileFormatChecker2.cpp
