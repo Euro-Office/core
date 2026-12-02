@@ -74,6 +74,7 @@ else()
         add_subdirectory( "${CORE_ROOT_DIR}/MsBinaryFile/PptFile/test" pptfile_test )
         add_subdirectory( "${CORE_ROOT_DIR}/DesktopEditor/raster/test" raster_formats_test )
         add_subdirectory( "${CORE_ROOT_DIR}/DesktopEditor/fontengine/test" fontengine_test )
+        add_subdirectory( "${CORE_ROOT_DIR}/DesktopEditor/common/test" systemutils_test )
 
         # doctrenderer (V8) gtest suites. The V8 monolith is built in CI by
         # common.cmake (build_3rdparty.py) and is self-contained at run time:
@@ -92,6 +93,9 @@ else()
         add_subdirectory( "${CORE_ROOT_DIR}/DjVuFile/test" djvu_test )
         add_subdirectory( "${CORE_ROOT_DIR}/DesktopEditor/xmlsec/src/osign/test" osign_test )
         add_subdirectory( "${CORE_ROOT_DIR}/Common/Network/tests" kernel_network_socketio_url_test )
+
+        # Python: binary format tool self-tests and template snapshots
+        add_subdirectory( "${CORE_ROOT_DIR}/Test/BinaryFormat" binformat_test )
     endif()
 
 endif()
