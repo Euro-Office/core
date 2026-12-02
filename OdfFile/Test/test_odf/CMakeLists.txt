@@ -150,6 +150,7 @@ add_core_gtest(
             xlsx2ods_chart_many_series.cpp
             docx2odt_endnote_page.cpp
             odt2docx_endnote_page.cpp
+            docx2odt_table_first_cell_page_break.cpp
             ${CORE_ROOT_DIR}/Common/OfficeFileFormatChecker2.cpp
     WORKING_DIRECTORY "${_test_odf_run_dir}"
 )
