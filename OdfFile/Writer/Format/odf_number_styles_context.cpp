@@ -853,9 +853,9 @@ void odf_number_styles_context::create_time_style(number_format_state & state, o
 	create_element(L"number", L"time-style", root_elm, odf_context_);
 	
 	// state.language_code == L"F400")//System time format
-	std::wstring s = state.format_code[0];
-	XmlUtils::GetLower(s);
-	
+	// GetLower returns the lower-case copy: HH:MM:SS and AM/PM are time parts too
+	std::wstring s = XmlUtils::GetLower(state.format_code[0]);
+
 	boost::wregex re(L"([a-zA-Z]+)(\\W+)");//(L"(\\w+)");
 	std::list<std::wstring> result;
 	bool b = boost::regex_split(std::back_inserter(result),s, re);
@@ -880,6 +880,15 @@ void odf_number_styles_context::create_time_style(number_format_state & state, o
 		else if (std::wstring::npos != s.find(L"am"))  //unnecessary..
 		{
 			create_element(L"number", L"am-pm", elm, odf_context_);
+
+			// am/pm is one marker: its "/" is no text of its own
+			std::list<std::wstring>::iterator slash = it;
+			if (++slash != result.end() && *slash == L"/")
+			{
+				std::list<std::wstring>::iterator pm = slash;
+				if (++pm != result.end() && *pm == L"pm")
+					it = pm;
+			}
 		}
 		else if (std::wstring::npos != s.find(L"m") && std::wstring::npos == s.find(L"am") && std::wstring::npos == s.find(L"pm")) 
 		{
