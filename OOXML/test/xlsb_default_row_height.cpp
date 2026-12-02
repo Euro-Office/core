@@ -1,0 +1,82 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Euro-Office contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+// xlsx -> xlsb -> xlsx: the default row height of a sheet (sheetFormatPr). In xlsb it is stored in twips, with a flag
+// for a height set by hand (customHeight). The writer never set the flag, and the reader used the stored height only
+// when the flag was set, and then without converting it from twips, so every default row height came back as 14.4.
+
+#include "common.h"
+
+#include "../../DesktopEditor/common/File.h"
+
+#include <gtest/gtest.h>
+
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <string>
+
+namespace
+{
+	const std::wstring kSimple =
+		L"ExampleFiles" FILE_SEPARATOR_STR L"xlsb2xlsx" FILE_SEPARATOR_STR L"simple1.xlsx";
+	const std::wstring kSheetXml = L"xl" FILE_SEPARATOR_STR L"worksheets" FILE_SEPARATOR_STR L"sheet1.xml";
+
+	std::string ReadAll(const std::wstring& path)
+	{
+		std::ifstream file(std::filesystem::path(path), std::ios::binary);
+		return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+	}
+
+	// The fixture with its sheetFormatPr replaced by `sheetFormatPr`, converted to xlsb and back; returns the
+	// sheetFormatPr element of the result.
+	bool RoundTrip(const std::string& sheetFormatPr, std::string& result)
+	{
+		std::wstring edited;
+		if (!EditXlsxPart(kSimple, kSheetXml, "<sheetFormatPr[^>]*/>", sheetFormatPr, edited))
+			return false;
+
+		// One work directory per conversion: x2t unpacks into a fixed folder below it.
+		const std::wstring toXlsbDir = GetWorkDir();
+		const std::wstring toXlsxDir = GetWorkDir();
+		const std::wstring xlsb = toXlsbDir + FILE_SEPARATOR_STR + L"source.xlsb";
+		const std::wstring xlsx = toXlsxDir + FILE_SEPARATOR_STR + L"result.xlsx";
+		std::string error;
+		if (!ConvertTo(edited, xlsb, toXlsbDir, error) || !ConvertTo(xlsb, xlsx, toXlsxDir, error))
+		{
+			ADD_FAILURE() << error;
+			return false;
+		}
+		const std::wstring unpacked = toXlsxDir + FILE_SEPARATOR_STR + L"unpacked";
+		if (!Unpack(xlsx, unpacked, error))
+		{
+			ADD_FAILURE() << error;
+			return false;
+		}
+		const std::string sheet = ReadAll(unpacked + FILE_SEPARATOR_STR + kSheetXml);
+		const size_t begin = sheet.find("<sheetFormatPr");
+		if (begin == std::string::npos)
+			return false;
+		result = sheet.substr(begin, sheet.find('>', begin) + 1 - begin);
+		return true;
+	}
+}
+
+TEST(XlsbDefaultRowHeight, KeepsAnAutomaticHeight)
+{
+	std::string result;
+	ASSERT_TRUE(RoundTrip("<sheetFormatPr defaultColWidth=\"8\" defaultRowHeight=\"12.75\"/>", result));
+
+	EXPECT_EQ("12.75", XmlAttribute(result, "defaultRowHeight")) << result;
+	EXPECT_EQ("", XmlAttribute(result, "customHeight")) << result;
+}
+
+TEST(XlsbDefaultRowHeight, KeepsAHeightSetByHand)
+{
+	std::string result;
+	ASSERT_TRUE(RoundTrip("<sheetFormatPr defaultColWidth=\"8\" defaultRowHeight=\"13.5\" customHeight=\"1\"/>", result));
+
+	EXPECT_EQ("13.5", XmlAttribute(result, "defaultRowHeight")) << result;
+	EXPECT_EQ("1", XmlAttribute(result, "customHeight")) << result;
+}

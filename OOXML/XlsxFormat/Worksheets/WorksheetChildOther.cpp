@@ -1387,7 +1387,8 @@ namespace OOX
 				else ptr->fExAsc = false;
 				if (m_oZeroHeight.IsInit()) ptr->fDyZero = m_oZeroHeight.get();
 				else ptr->fDyZero = false;
-                ptr->fUnsynced = false;
+				if (m_oCustomHeight.IsInit()) ptr->fUnsynced = m_oCustomHeight.get();
+				else ptr->fUnsynced = false;
 			return Castedptr;
 		}
         void CSheetFormatPr::toBin(XLS::StreamCacheWriterPtr& writer)
@@ -1416,6 +1417,8 @@ namespace OOX
             }
             {
                 _UINT16 flags = 0;
+                if (m_oCustomHeight.IsInit())
+                    SETBIT(flags, 0, m_oCustomHeight.get())
                 if (m_oZeroHeight.IsInit())
                     SETBIT(flags, 1, m_oZeroHeight.get())
                 if (m_oThickTop.IsInit())
@@ -1468,10 +1471,15 @@ namespace OOX
                 else
                     m_oDefaultColWidth = ptr->cchDefColWidth;
 
-				if (ptr->fUnsynced)
-					m_oDefaultRowHeight = ptr->miyDefRwHeight;
+				// miyDefRwHeight is in twips; fUnsynced = the default height was set by hand (customHeight).
+				// [MS-XLSB] lets a reader ignore the height when fUnsynced is 0 and compute it from the font;
+				// x2t cannot measure fonts, so like LibreOffice keep the height the writing application stored.
+				if (ptr->miyDefRwHeight > 0)
+					m_oDefaultRowHeight = ptr->miyDefRwHeight / 20.;
 				else
 					m_oDefaultRowHeight = 14.4;
+				if (ptr->fUnsynced)
+					m_oCustomHeight = true;
 
 				if (ptr->iOutLevelCol > 0) m_oOutlineLevelCol = ptr->iOutLevelCol;
 				if (ptr->iOutLevelRw > 0) m_oOutlineLevelRow = ptr->iOutLevelRw;
