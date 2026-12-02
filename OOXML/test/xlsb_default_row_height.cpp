@@ -135,3 +135,30 @@ TEST(XlsbDefaultRowHeight, ReadsTheBaseColumnWidthOfAnExcelFile)
 	EXPECT_EQ("", XmlAttribute(result, "baseColWidth")) << result;
 	EXPECT_EQ("", XmlAttribute(result, "defaultColWidth")) << result;
 }
+
+// The round trips above would also pass with both fields swapped the same way in writer and reader; this checks the
+// bytes the writer stores, which must match what Excel stores for such a sheet (simple1.xlsb).
+TEST(XlsbDefaultRowHeight, WritesTheColumnWidthFieldsLikeExcel)
+{
+	std::wstring edited;
+	ASSERT_TRUE(EditXlsxPart(kSimple, kSheetXml, "<sheetFormatPr[^>]*/>",
+		"<sheetFormatPr baseColWidth=\"10\" defaultColWidth=\"8.85546875\" defaultRowHeight=\"15\"/>", edited));
+	const std::wstring dir = GetWorkDir();
+	const std::wstring xlsb = dir + FILE_SEPARATOR_STR + L"source.xlsb";
+	const std::wstring unpacked = dir + FILE_SEPARATOR_STR + L"unpacked";
+	std::string error;
+	ASSERT_TRUE(ConvertTo(edited, xlsb, dir, error)) << error;
+	ASSERT_TRUE(Unpack(xlsb, unpacked, error)) << error;
+	const std::string sheet = ReadAll(unpacked + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR L"worksheets"
+		FILE_SEPARATOR_STR L"sheet1.bin");
+
+	// BrtWsFmtInfo: record type 0x01E5 (bytes E5 03), size 12, then dxGCol (4 bytes) and cchDefColWidth (2 bytes).
+	const size_t at = sheet.find(std::string("\xE5\x03\x0C", 3));
+	ASSERT_NE(std::string::npos, at);
+	ASSERT_LE(at + 3 + 6, sheet.size());
+	const unsigned char* field = reinterpret_cast<const unsigned char*>(sheet.data() + at + 3);
+	const unsigned dxGCol = field[0] | (field[1] << 8) | (field[2] << 16) | (unsigned(field[3]) << 24);
+	const unsigned cchDefColWidth = field[4] | (field[5] << 8);
+	EXPECT_EQ(2267u, dxGCol); // 8.85546875 * 256
+	EXPECT_EQ(10u, cchDefColWidth);
+}

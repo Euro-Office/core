@@ -1349,11 +1349,12 @@ namespace OOX
 		}
 		// The xlsb sheet format record stores the default column width (defaultColWidth) in 1/256 of a character, or
 		// 0xFFFFFFFF when the sheet has none, and then the base column width (baseColWidth, 8 when absent) in characters.
-		// Excel allows at most 255 characters for both; other values are not written.
+		// [MS-XLSB] rounds the default width down to 1/256; an invalid or out-of-range width (above Excel's limit of
+		// 255 characters) is written as none, an invalid base width as 8.
 		static _UINT32 DefaultColWidthToBin(const nullable_double& width)
 		{
 			if (width.IsInit() && *width >= 0 && *width <= 255)
-				return static_cast<_UINT32>(*width * 256. + 0.5);
+				return static_cast<_UINT32>(*width * 256.);
 			return 0xFFFFFFFF;
 		}
 		static _UINT16 BaseColWidthToBin(const nullable_uint& width)
@@ -1456,10 +1457,11 @@ namespace OOX
 			if (ptr != nullptr)
 			{
 				// dxGCol is the default column width in 1/256 of a character (none when 0xFFFFFFFF), cchDefColWidth
-				// the base column width; 8 is the default of baseColWidth, so it is left unset like in xlsx.
-				if (ptr->dxGCol != 0xFFFFFFFF)
+				// the base column width; 8 is the default of baseColWidth, so it is left unset like in xlsx. Values above
+				// the limits of [MS-XLSB] (65535 and 255) are ignored.
+				if (ptr->dxGCol <= 0xFFFF)
 					m_oDefaultColWidth = ptr->dxGCol / 256.;
-				if (ptr->cchDefColWidth != 8)
+				if (ptr->cchDefColWidth != 8 && ptr->cchDefColWidth <= 255)
 					m_oBaseColWidth = ptr->cchDefColWidth;
 
 				// miyDefRwHeight is in twips; fUnsynced = the default height was set by hand (customHeight).
