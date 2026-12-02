@@ -232,6 +232,14 @@ namespace OOX
 
                         if (workSheetStream->m_FRTWORKSHEET != nullptr)
                             m_oExtLst = workSheetStream->m_FRTWORKSHEET;
+
+                        // keep a sheet rule's link to an x14 rule only when the sheet has that x14 rule
+                        PrepareConditionalFormatting();
+                        for (auto conditionalFormatting : m_arrConditionalFormatting)
+                            for (auto rule : conditionalFormatting->m_arrItems)
+                                if (rule && rule->m_oExtId.IsInit() &&
+                                    0 == m_mapConditionalFormattingEx.count(rule->m_oExtId.get()))
+                                    rule->m_oExtId.reset();
                     }
 
                     //workSheetStream.reset();

@@ -204,7 +204,7 @@ namespace OOX
 			XLS::BaseObjectPtr toBin();
 			XLS::BiffStructurePtr toXLS();
             void toBin(XLS::StreamCacheWriterPtr& writer);
-			XLS::BaseObjectPtr toBin14();
+			XLS::BaseObjectPtr toBin14(const bool bFillColor);
 
 			virtual EElementType getType () const;
 
