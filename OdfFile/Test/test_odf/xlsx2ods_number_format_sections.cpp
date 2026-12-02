@@ -109,8 +109,10 @@ TEST(XlsxToOdsNumberFormatSections, RedNegativeSection)
 	int found = 0;
 	for (const DataStyle& style : styles)
 	{
+		// negatives in parentheses: the format of BareCurrencySignIsText
 		if (style.xml.find(kRed) == std::wstring::npos || style.xml.find(L"number:decimal-places=\"2\"") == std::wstring::npos ||
-			map_target(style, L"value()&gt;=0").empty() || style.xml.find(L"<number:percentage-style") == 0)
+			map_target(style, L"value()&gt;=0").empty() || style.xml.find(L"<number:percentage-style") == 0 ||
+			style.xml.find(L"<number:text>)</number:text>") != std::wstring::npos)
 			continue;
 		++found;
 		EXPECT_NE(style.xml.find(kMinus), std::wstring::npos) << style.xml;
@@ -278,6 +280,32 @@ TEST(XlsxToOdsNumberFormatSections, SpaceBetweenNumberAndText)
 	}
 }
 
+// The built-in format 8 written with a bare '$', $#,##0.00_);[Red]\($#,##0.00\): a '$' without quotes or [$...] is
+// text, shown as written in each section ("$1,234.00", red "($1,234.00)"), not an empty currency symbol.
+TEST(XlsxToOdsNumberFormatSections, BareCurrencySignIsText)
+{
+	const std::vector<DataStyle> styles = converted_styles();
+	ASSERT_FALSE(styles.empty()) << "XLSX -> ODS conversion failed";
+
+	const std::wstring open = L"<number:text>($</number:text>";
+	const DataStyle* main = find_mapped(styles, L"value()&gt;=0", {kRed, open});
+	ASSERT_NE(main, nullptr) << "$#,##0.00_);[Red]\\($#,##0.00\\)";
+	EXPECT_EQ(main->xml.find(L"<number:number-style"), 0u) << main->xml;
+	EXPECT_EQ(main->xml.find(L"currency-symbol"), std::wstring::npos) << main->xml;
+	const size_t number = main->xml.find(L"<number:number ");
+	ASSERT_NE(number, std::wstring::npos) << main->xml;
+	EXPECT_LT(main->xml.find(open), number) << main->xml;
+	const size_t close = main->xml.find(L"<number:text>)</number:text>");
+	ASSERT_NE(close, std::wstring::npos) << main->xml;
+	EXPECT_GT(close, number) << main->xml;
+
+	const DataStyle* positive = find_style(styles, map_target(*main, L"value()&gt;=0"));
+	ASSERT_NE(positive, nullptr) << main->xml;
+	EXPECT_EQ(positive->xml.find(L"<number:number-style"), 0u) << positive->xml;
+	EXPECT_EQ(positive->xml.find(L"currency-symbol"), std::wstring::npos) << positive->xml;
+	EXPECT_LT(positive->xml.find(L"<number:text>$</number:text>"), positive->xml.find(L"<number:number ")) << positive->xml;
+}
+
 // [>1-2]0.0000;-0.0000: a condition whose limit is no number is not written; the format keeps its default conditions.
 TEST(XlsxToOdsNumberFormatSections, ConditionLimitIsNoNumber)
 {
@@ -294,6 +322,84 @@ TEST(XlsxToOdsNumberFormatSections, ConditionLimitIsNoNumber)
 		EXPECT_NE(style.xml.find(kMinus), std::wstring::npos) << style.xml;
 	}
 	EXPECT_TRUE(found) << "[>1-2]0.0000;-0.0000";
+}
+
+// _-* #,##0.00\ [$€-407]_-;...;_-* "-"??\ [$€-407]_-;_-@_-: the accounting zero section shows "- €", not "- ".
+TEST(XlsxToOdsNumberFormatSections, CurrencySymbolInZeroSection)
+{
+	const std::vector<DataStyle> styles = converted_styles();
+	ASSERT_FALSE(styles.empty()) << "XLSX -> ODS conversion failed";
+
+	const std::wstring euro = L">€</number:currency-symbol>";
+	const DataStyle* main = nullptr;
+	for (const DataStyle& style : styles)
+	{
+		const DataStyle* positive = find_style(styles, map_target(style, L"value()&gt;0"));
+		if (positive && positive->xml.find(euro) != std::wstring::npos &&
+			positive->xml.find(L"number:decimal-places=\"2\"") != std::wstring::npos)
+			main = &style;
+	}
+	ASSERT_NE(main, nullptr);
+	EXPECT_EQ(main->xml.find(L"<number:currency-style"), 0u) << main->xml;
+	EXPECT_EQ(main->xml.find(L"<number:number "), std::wstring::npos) << main->xml;
+	const size_t symbol = main->xml.find(euro);
+	ASSERT_NE(symbol, std::wstring::npos) << main->xml;
+	EXPECT_LT(main->xml.find(L"<number:text>- </number:text>"), symbol) << main->xml;
+
+	const DataStyle* negative = find_style(styles, map_target(*main, L"value()&lt;0"));
+	ASSERT_NE(negative, nullptr);
+	EXPECT_NE(negative->xml.find(euro), std::wstring::npos) << negative->xml;
+}
+
+// [$€-407]#,##0.0;[Red]-#,##0.0: a section without its own currency code shows no symbol (-1,234.5), so it is a number
+// style; [$$-409]#,##0.0;[Red]\-[$€-407]#,##0.0: each section shows its own symbol.
+TEST(XlsxToOdsNumberFormatSections, EachSectionItsOwnCurrency)
+{
+	const std::vector<DataStyle> styles = converted_styles();
+	ASSERT_FALSE(styles.empty()) << "XLSX -> ODS conversion failed";
+
+	const std::wstring euro = L">€</number:currency-symbol>";
+	const std::wstring dollar = L">$</number:currency-symbol>";
+	const DataStyle* none = nullptr;
+	const DataStyle* own = nullptr;
+	for (const DataStyle& style : styles)
+	{
+		if (style.xml.find(kRed) == std::wstring::npos || style.xml.find(kMinus) == std::wstring::npos ||
+			style.xml.find(L"number:decimal-places=\"1\"") == std::wstring::npos)
+			continue;
+		const DataStyle* positive = find_style(styles, map_target(style, L"value()&gt;=0"));
+		if (!positive || positive->xml.find(L"<number:currency-style") != 0)
+			continue;
+		if (positive->xml.find(euro) != std::wstring::npos)
+			none = &style;
+		else if (positive->xml.find(dollar) != std::wstring::npos)
+			own = &style;
+	}
+	ASSERT_NE(none, nullptr) << "[$€-407]#,##0.0;[Red]-#,##0.0";
+	EXPECT_EQ(none->xml.find(L"<number:number-style"), 0u) << none->xml;
+	EXPECT_EQ(none->xml.find(L"currency-symbol"), std::wstring::npos) << none->xml;
+	EXPECT_LT(none->xml.find(kMinus), none->xml.find(L"<number:number ")) << none->xml;
+
+	ASSERT_NE(own, nullptr) << "[$$-409]#,##0.0;[Red]\\-[$€-407]#,##0.0";
+	EXPECT_EQ(own->xml.find(L"<number:currency-style"), 0u) << own->xml;
+	EXPECT_NE(own->xml.find(euro), std::wstring::npos) << own->xml;
+	EXPECT_EQ(own->xml.find(dollar), std::wstring::npos) << own->xml;
+	EXPECT_LT(own->xml.find(kMinus), own->xml.find(euro)) << own->xml;
+}
+
+// 0.00%;[Red](0.00%): the ')' after the '%' goes into the same number:text; the schema allows no two adjacent ones.
+TEST(XlsxToOdsNumberFormatSections, NoAdjacentTexts)
+{
+	const std::vector<DataStyle> styles = converted_styles();
+	ASSERT_FALSE(styles.empty()) << "XLSX -> ODS conversion failed";
+
+	for (const DataStyle& style : styles)
+		EXPECT_EQ(style.xml.find(L"</number:text><number:text"), std::wstring::npos) << style.xml;
+
+	const DataStyle* main =
+		find_mapped(styles, L"value()&gt;=0", {L"<number:percentage-style", kRed, L"<number:text>%)</number:text>"});
+	ASSERT_NE(main, nullptr);
+	EXPECT_LT(main->xml.find(L"<number:text>(</number:text>"), main->xml.find(L"<number:number ")) << main->xml;
 }
 
 // [>111...(1100 digits)x]0;-0, a crafted format code far above Excel's limit of 255 characters: the limit is no number,
