@@ -55,19 +55,35 @@ namespace
 
 TEST(XlsxToOds, TimeStyleUpperCaseAndAmPm)
 {
-	// A1 HH:MM:SS, A2 built-in 19 (h:mm:ss AM/PM), A3 h:mm am/pm (lower case: a time or a date style, with one am-pm either way)
+	// A1 HH:MM:SS, A2 built-in 19 (h:mm:ss AM/PM), A3 h:mm am/pm (lower case: a time or a date style, with one am-pm either way),
+	// A4 HH:MM:SS "Std UTC"
 	const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/time_style_am_pm.xlsx");
 	ASSERT_FALSE(dir.empty()) << "XLSX -> ODS conversion failed";
 	const std::wstring xml = read_part(dir, L"styles.xml");
 	ASSERT_FALSE(xml.empty());
 
 	const std::vector<std::wstring> styles = time_and_date_styles(xml);
-	ASSERT_GE(styles.size(), 3u);
+	ASSERT_GE(styles.size(), 4u);
 
-	int am_pm = 0, long_seconds_24h = 0;
+	int am_pm = 0, long_seconds_24h = 0, literal = 0;
 	for (const std::wstring& style : styles)
 	{
 		const std::wstring tag = style.substr(0, style.find(L'>') + 1);
+
+		if (style.find(L"UTC") != std::wstring::npos || style.find(L"utc") != std::wstring::npos)
+		{
+			// the letters of a literal stay text as they are: "Std" is no seconds field, "UTC" keeps its case
+			++literal;
+			const std::string name(tag.begin(), tag.end());
+			EXPECT_NE(style.find(L"<number:text>Std</number:text>"), std::wstring::npos) << name;
+			EXPECT_NE(style.find(L"<number:text>UTC</number:text>"), std::wstring::npos) << name;
+			size_t seconds = 0;
+			const std::wstring field = L"<number:seconds";
+			for (size_t pos = style.find(field); pos != std::wstring::npos; pos = style.find(field, pos + 1))
+				++seconds;
+			EXPECT_EQ(seconds, 1u) << name;
+			continue;
+		}
 
 		// only separators are text: no letters of the format code and no "/" of AM/PM
 		for (const std::wstring& text : texts(style))
@@ -87,4 +103,5 @@ TEST(XlsxToOds, TimeStyleUpperCaseAndAmPm)
 	// h:mm:ss AM/PM and h:mm am/pm keep their marker, HH:MM:SS is hours, minutes and seconds
 	EXPECT_EQ(am_pm, 2);
 	EXPECT_EQ(long_seconds_24h, 1);
+	EXPECT_EQ(literal, 1);
 }
