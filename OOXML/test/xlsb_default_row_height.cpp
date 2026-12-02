@@ -5,6 +5,7 @@
 // xlsx -> xlsb -> xlsx: the default row height of a sheet (sheetFormatPr). In xlsb it is stored in twips, with a flag
 // for a height set by hand (customHeight). The writer never set the flag, and the reader used the stored height only
 // when the flag was set, and then without converting it from twips, so every default row height came back as 14.4.
+// The tests below cover the other fields of the same record (outline levels, column widths).
 
 #include "common.h"
 
@@ -29,21 +30,14 @@ namespace
 		return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
 	}
 
-	// The fixture with its sheetFormatPr replaced by `sheetFormatPr`, converted to xlsb and back; returns the
-	// sheetFormatPr element of the result.
-	bool RoundTrip(const std::string& sheetFormatPr, std::string& result)
+	// `xlsb` converted to xlsx; returns the sheetFormatPr element of its first sheet.
+	bool ToXlsx(const std::wstring& xlsb, std::string& result)
 	{
-		std::wstring edited;
-		if (!EditXlsxPart(kSimple, kSheetXml, "<sheetFormatPr[^>]*/>", sheetFormatPr, edited))
-			return false;
-
 		// One work directory per conversion: x2t unpacks into a fixed folder below it.
-		const std::wstring toXlsbDir = GetWorkDir();
 		const std::wstring toXlsxDir = GetWorkDir();
-		const std::wstring xlsb = toXlsbDir + FILE_SEPARATOR_STR + L"source.xlsb";
 		const std::wstring xlsx = toXlsxDir + FILE_SEPARATOR_STR + L"result.xlsx";
 		std::string error;
-		if (!ConvertTo(edited, xlsb, toXlsbDir, error) || !ConvertTo(xlsb, xlsx, toXlsxDir, error))
+		if (!ConvertTo(xlsb, xlsx, toXlsxDir, error))
 		{
 			ADD_FAILURE() << error;
 			return false;
@@ -60,6 +54,25 @@ namespace
 			return false;
 		result = sheet.substr(begin, sheet.find('>', begin) + 1 - begin);
 		return true;
+	}
+
+	// The fixture with its sheetFormatPr replaced by `sheetFormatPr`, converted to xlsb and back; returns the
+	// sheetFormatPr element of the result.
+	bool RoundTrip(const std::string& sheetFormatPr, std::string& result)
+	{
+		std::wstring edited;
+		if (!EditXlsxPart(kSimple, kSheetXml, "<sheetFormatPr[^>]*/>", sheetFormatPr, edited))
+			return false;
+
+		const std::wstring toXlsbDir = GetWorkDir();
+		const std::wstring xlsb = toXlsbDir + FILE_SEPARATOR_STR + L"source.xlsb";
+		std::string error;
+		if (!ConvertTo(edited, xlsb, toXlsbDir, error))
+		{
+			ADD_FAILURE() << error;
+			return false;
+		}
+		return ToXlsx(xlsb, result);
 	}
 }
 
@@ -90,4 +103,35 @@ TEST(XlsbDefaultRowHeight, KeepsTheOutlineLevelsOfRowsAndColumns)
 
 	EXPECT_EQ("2", XmlAttribute(result, "outlineLevelRow")) << result;
 	EXPECT_EQ("1", XmlAttribute(result, "outlineLevelCol")) << result;
+}
+
+// The record also carries the default column width (defaultColWidth, in 1/256 of a character) and the base column
+// width (baseColWidth). Both were swapped, so the base width came back as the default width and a sheet without
+// a default width got one of 9 characters.
+TEST(XlsbDefaultRowHeight, KeepsTheDefaultAndBaseColumnWidths)
+{
+	std::string result;
+	ASSERT_TRUE(RoundTrip("<sheetFormatPr baseColWidth=\"10\" defaultColWidth=\"8.85546875\" defaultRowHeight=\"15\"/>", result));
+
+	EXPECT_EQ("10", XmlAttribute(result, "baseColWidth")) << result;
+	EXPECT_EQ("8.85546875", XmlAttribute(result, "defaultColWidth")) << result;
+}
+
+TEST(XlsbDefaultRowHeight, KeepsASheetWithoutAColumnWidth)
+{
+	std::string result;
+	ASSERT_TRUE(RoundTrip("<sheetFormatPr defaultRowHeight=\"15\"/>", result));
+
+	EXPECT_EQ("", XmlAttribute(result, "baseColWidth")) << result;
+	EXPECT_EQ("", XmlAttribute(result, "defaultColWidth")) << result;
+}
+
+// simple1.xlsb was saved by Excel without a default column width: dxGCol 0xFFFFFFFF, base width 8.
+TEST(XlsbDefaultRowHeight, ReadsTheBaseColumnWidthOfAnExcelFile)
+{
+	std::string result;
+	ASSERT_TRUE(ToXlsx(L"ExampleFiles" FILE_SEPARATOR_STR L"xlsb2xlsx" FILE_SEPARATOR_STR L"simple1.xlsb", result));
+
+	EXPECT_EQ("", XmlAttribute(result, "baseColWidth")) << result;
+	EXPECT_EQ("", XmlAttribute(result, "defaultColWidth")) << result;
 }

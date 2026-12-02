@@ -1347,26 +1347,27 @@ namespace OOX
 		{
 			ReadAttributes(obj);
 		}
+		// The xlsb sheet format record stores the default column width (defaultColWidth) in 1/256 of a character, or
+		// 0xFFFFFFFF when the sheet has none, and then the base column width (baseColWidth, 8 when absent) in characters.
+		// Excel allows at most 255 characters for both; other values are not written.
+		static _UINT32 DefaultColWidthToBin(const nullable_double& width)
+		{
+			if (width.IsInit() && *width >= 0 && *width <= 255)
+				return static_cast<_UINT32>(*width * 256. + 0.5);
+			return 0xFFFFFFFF;
+		}
+		static _UINT16 BaseColWidthToBin(const nullable_uint& width)
+		{
+			if (width.IsInit() && *width <= 255)
+				return static_cast<_UINT16>(*width);
+			return 8;
+		}
 		XLS::BaseObjectPtr CSheetFormatPr::toBin()
 		{
 			auto ptr(new XLSB::WsFmtInfo);
 			XLS::BaseObjectPtr Castedptr(ptr);
-			if(m_oBaseColWidth.IsInit())
-				ptr->dxGCol = m_oBaseColWidth.get() * 256.;
-            else
-                ptr->dxGCol = 2304;
-			if(m_oDefaultColWidth.IsInit())
-			{
-				ptr->cchDefColWidth = m_oDefaultColWidth.get();
-				if(!m_oBaseColWidth.IsInit())
-				{
-                    ptr->dxGCol = m_oDefaultColWidth.get() * 256;
-				}
-			}
-            else
-            {
-                ptr->cchDefColWidth = 9;
-            }
+			ptr->dxGCol = DefaultColWidthToBin(m_oDefaultColWidth);
+			ptr->cchDefColWidth = BaseColWidthToBin(m_oBaseColWidth);
 				if (m_oDefaultRowHeight.IsInit())
 					ptr->miyDefRwHeight = m_oDefaultRowHeight.get() * 20;
 				else
@@ -1395,19 +1396,9 @@ namespace OOX
         {
             auto record = writer->getNextRecord(XLSB::rt_WsFmtInfo);
             {
-                _UINT32 dxGCol =  0xFFFFFFFF;
-                if(m_oBaseColWidth.IsInit())
-                    dxGCol = m_oBaseColWidth.get() * 256.;
-                *record << dxGCol;
-            }
-            {
-                _UINT16 cchDefColWidth = 9;
-                if(m_oDefaultColWidth.IsInit())
-                {
-                    cchDefColWidth = m_oDefaultColWidth.get();
-
-                }
-                *record << cchDefColWidth;
+                _UINT32 dxGCol = DefaultColWidthToBin(m_oDefaultColWidth);
+                _UINT16 cchDefColWidth = BaseColWidthToBin(m_oBaseColWidth);
+                *record << dxGCol << cchDefColWidth;
             }
             {
                 _UINT16 miyDefRwHeight =  290;
@@ -1464,13 +1455,12 @@ namespace OOX
 			auto ptr = static_cast<XLSB::WsFmtInfo*>(obj.get());
 			if (ptr != nullptr)
 			{
+				// dxGCol is the default column width in 1/256 of a character (none when 0xFFFFFFFF), cchDefColWidth
+				// the base column width; 8 is the default of baseColWidth, so it is left unset like in xlsx.
 				if (ptr->dxGCol != 0xFFFFFFFF)
-                {
-					m_oDefaultColWidth =  ptr->dxGCol / 256.;
-					m_oBaseColWidth = m_oDefaultColWidth.get();
-                }
-                else
-                    m_oDefaultColWidth = ptr->cchDefColWidth;
+					m_oDefaultColWidth = ptr->dxGCol / 256.;
+				if (ptr->cchDefColWidth != 8)
+					m_oBaseColWidth = ptr->cchDefColWidth;
 
 				// miyDefRwHeight is in twips; fUnsynced = the default height was set by hand (customHeight).
 				// [MS-XLSB] lets a reader ignore the height when fUnsynced is 0 and compute it from the font;
