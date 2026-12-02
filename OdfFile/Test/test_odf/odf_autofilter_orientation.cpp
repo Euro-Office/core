@@ -20,6 +20,8 @@ namespace
 	// 2 TopHex:  A1:C5, field 2 top "0x10" values
 	// 3 TopFrac: A1:C5, field 2 top "12.7" percent
 	// 4 TwoSorts: named ranges with sorts at A1:C5, D1:E5 and G1:H5
+	// 5 HugeUp:   A3:D9 with table:orientation="column" and field 2147483647 (shift +2)
+	// 6 HugeDown: D1:G7 with table:orientation="column" and field 2147483648 (shift -3)
 	// Sheets 1-3 become table parts (xl/tables/table1-3.xml).
 	const std::wstring& xlsx_dir()
 	{
@@ -52,6 +54,18 @@ namespace
 			return dir.empty() ? std::wstring() : read_part(dir, L"content.xml");
 		}();
 		return xml;
+	}
+
+	// The autoFilter of the table part whose autoFilter has the given range.
+	std::wstring auto_filter_with_ref(const std::wstring& ref)
+	{
+		for (int i = 1; i <= 10; ++i)
+		{
+			const std::wstring filter = auto_filter(L"xl/tables/table" + std::to_wstring(i) + L".xml");
+			if (filter.find(L"<autoFilter ref=\"" + ref + L"\"") == 0)
+				return filter;
+		}
+		return L"(none)";
 	}
 
 	// The table:database-range element whose range is on the given sheet.
@@ -121,4 +135,17 @@ TEST(OdsToXlsx, OneSortStatePerWorksheet)
 		count++;
 	EXPECT_EQ(count, 1u) << sheet;
 	EXPECT_NE(sheet.find(L"<sortState ref=\"D1:E5\""), std::wstring::npos) << sheet;
+}
+
+// A field number far beyond the range, shifted by the first row of a column-oriented range,
+// names no column of the range: the autoFilter stays, without a filterColumn.
+TEST(OdsToXlsx, AutoFilterHugeFieldNumberIgnored)
+{
+	ASSERT_FALSE(xlsx_dir().empty()) << "ODS -> XLSX conversion failed";
+	const std::wstring up = auto_filter_with_ref(L"A3:D9");
+	EXPECT_NE(up, L"(none)");
+	EXPECT_EQ(up.find(L"filterColumn"), std::wstring::npos) << up;
+	const std::wstring down = auto_filter_with_ref(L"D1:G7");
+	EXPECT_NE(down, L"(none)");
+	EXPECT_EQ(down.find(L"filterColumn"), std::wstring::npos) << down;
 }

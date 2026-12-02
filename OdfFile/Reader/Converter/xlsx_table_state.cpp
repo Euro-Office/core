@@ -181,19 +181,20 @@ void xlsx_data_range::serialize_filterColumns(std::wostream& _Wostream, int colO
 	// from the first ROW of the range (ScXMLConditionContext adds nRow1, its export subtracts it).
 	const int field_shift = byRow ? 0 : cell_start.second - cell_start.first;
 	std::map<int, std::vector<const filter_condition*>> fields;
-	std::map<int, std::set<int>> or_group_fields;
+	std::map<int, std::set<long long>> or_group_fields;
 	const int width = cell_end.first - cell_start.first;
 	for (size_t i = 0; i < filter_conditions.size(); ++i)
 	{
-		const int field = filter_conditions[i].field_number + field_shift;
+		// The field number comes from the file: add in 64 bits, so a huge one cannot overflow.
+		const long long field = static_cast<long long>(filter_conditions[i].field_number) + field_shift;
 		if (filter_conditions[i].or_group >= 0)
 			or_group_fields[filter_conditions[i].or_group].insert(field);
 		if (field < 0 || field > width) continue; // not a column of the range
-		fields[field].push_back(&filter_conditions[i]);
+		fields[static_cast<int>(field)].push_back(&filter_conditions[i]);
 	}
 	// The filterColumns of an autoFilter are ANDed: an OR of conditions on more than one field
 	// has no OOXML form, and LibreOffice does not export such a filter to XLSX either.
-	for (std::map<int, std::set<int>>::iterator it = or_group_fields.begin(); it != or_group_fields.end(); ++it)
+	for (std::map<int, std::set<long long>>::iterator it = or_group_fields.begin(); it != or_group_fields.end(); ++it)
 	{
 		if (it->second.size() > 1) return;
 	}
