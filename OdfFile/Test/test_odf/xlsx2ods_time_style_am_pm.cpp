@@ -160,17 +160,18 @@ TEST(XlsxToOds, TimeStyleQuotedAndEscapedLetters)
 	EXPECT_EQ(h, 1);
 }
 
-TEST(XlsxToOds, TimeStyleLeadingQuotedLiteral)
+TEST(XlsxToOds, TimeStyleLeadingQuoteAndEscapedRun)
 {
 	// A1 "Zeit: "hh:mm:ss, A2 [$-407]"Std "hh:mm:ss: a quoted literal before the first time part is text, the time parts
-	// after it stay time fields, and the locale prefix before the quote is not shown
+	// after it stay time fields, and the locale prefix before the quote is not shown. A3 hh\hmm:ss: the backslash makes
+	// only the first "h" of "hmm" text, the "mm" after it stays minutes
 	const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/time_style_literal_lead.xlsx");
 	ASSERT_FALSE(dir.empty()) << "XLSX -> ODS conversion failed";
 	const std::wstring xml = read_part(dir, L"styles.xml");
 	ASSERT_FALSE(xml.empty());
 
 	const std::vector<std::wstring> styles = time_and_date_styles(xml);
-	ASSERT_GE(styles.size(), 2u);
+	ASSERT_GE(styles.size(), 3u);
 
 	auto count = [](const std::wstring& style, const std::wstring& field)
 	{
@@ -179,7 +180,7 @@ TEST(XlsxToOds, TimeStyleLeadingQuotedLiteral)
 			++n;
 		return n;
 	};
-	int zeit = 0, std_hours = 0;
+	int zeit = 0, std_hours = 0, escaped_h = 0;
 	for (const std::wstring& style : styles)
 	{
 		const std::wstring tag = style.substr(0, style.find(L'>') + 1);
@@ -207,7 +208,16 @@ TEST(XlsxToOds, TimeStyleLeadingQuotedLiteral)
 			EXPECT_LT(style.find(L">" + std::wstring(literal) + L"<"), style.find(L"<number:hours")) << name;
 			++(literal == std::wstring(L"Zeit") ? zeit : std_hours);
 		}
+		if (has_text(L"h"))
+		{
+			// hours, the escaped "h", then minutes
+			const size_t h = style.find(L">h<");
+			EXPECT_LT(style.find(L"<number:hours"), h) << name;
+			EXPECT_LT(h, style.find(L"<number:minutes")) << name;
+			++escaped_h;
+		}
 	}
 	EXPECT_EQ(zeit, 1);
 	EXPECT_EQ(std_hours, 1);
+	EXPECT_EQ(escaped_h, 1);
 }
