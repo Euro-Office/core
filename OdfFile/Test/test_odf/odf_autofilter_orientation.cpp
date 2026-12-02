@@ -120,4 +120,5 @@ TEST(OdsToXlsx, OneSortStatePerWorksheet)
 	for (size_t pos = sheet.find(L"<sortState"); pos != std::wstring::npos; pos = sheet.find(L"<sortState", pos + 1))
 		count++;
 	EXPECT_EQ(count, 1u) << sheet;
+	EXPECT_NE(sheet.find(L"<sortState ref=\"D1:E5\""), std::wstring::npos) << sheet;
 }
