@@ -10,6 +10,7 @@
 
 #include "common.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -82,6 +83,8 @@ TEST(XlsxToOds, TimeStyleUpperCaseAndAmPm)
 			for (size_t pos = style.find(field); pos != std::wstring::npos; pos = style.find(field, pos + 1))
 				++seconds;
 			EXPECT_EQ(seconds, 1u) << name;
+			for (const std::wstring& text : texts(style))
+				EXPECT_EQ(text.find(L'"'), std::wstring::npos) << "text '" << std::string(text.begin(), text.end()) << "' in " << name;
 			continue;
 		}
 
@@ -104,4 +107,52 @@ TEST(XlsxToOds, TimeStyleUpperCaseAndAmPm)
 	EXPECT_EQ(am_pm, 2);
 	EXPECT_EQ(long_seconds_24h, 1);
 	EXPECT_EQ(literal, 1);
+}
+
+TEST(XlsxToOds, TimeStyleQuotedAndEscapedLetters)
+{
+	// A1 HH:MM "Uhr", A2 HH:MM \M, A3 HH:MM "H": letters inside quotes or after a backslash are text,
+	// never a time field, whatever their case
+	const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/time_style_literal.xlsx");
+	ASSERT_FALSE(dir.empty()) << "XLSX -> ODS conversion failed";
+	const std::wstring xml = read_part(dir, L"styles.xml");
+	ASSERT_FALSE(xml.empty());
+
+	const std::vector<std::wstring> styles = time_and_date_styles(xml);
+	ASSERT_GE(styles.size(), 3u);
+
+	auto count = [](const std::wstring& style, const std::wstring& field)
+	{
+		size_t n = 0;
+		for (size_t pos = style.find(field); pos != std::wstring::npos; pos = style.find(field, pos + 1))
+			++n;
+		return n;
+	};
+	int uhr = 0, m = 0, h = 0;
+	for (const std::wstring& style : styles)
+	{
+		const std::wstring tag = style.substr(0, style.find(L'>') + 1);
+		const std::string name(tag.begin(), tag.end());
+		const std::vector<std::wstring> text = texts(style);
+		auto has_text = [&text](const std::wstring& t) { return std::find(text.begin(), text.end(), t) != text.end(); };
+
+		// one hours and one minutes field each, no seconds or am-pm made of the literal
+		EXPECT_EQ(count(style, L"<number:hours"), 1u) << name;
+		EXPECT_EQ(count(style, L"<number:minutes"), 1u) << name;
+		EXPECT_EQ(count(style, L"<number:seconds"), 0u) << name;
+		EXPECT_EQ(count(style, L"<number:am-pm"), 0u) << name;
+		// the quotes around a literal are not shown
+		for (const std::wstring& t : text)
+			EXPECT_EQ(t.find(L'"'), std::wstring::npos) << "text '" << std::string(t.begin(), t.end()) << "' in " << name;
+
+		if (has_text(L"Uhr"))
+			++uhr;
+		else if (has_text(L"M"))
+			++m;
+		else if (has_text(L"H"))
+			++h;
+	}
+	EXPECT_EQ(uhr, 1);
+	EXPECT_EQ(m, 1);
+	EXPECT_EQ(h, 1);
 }
