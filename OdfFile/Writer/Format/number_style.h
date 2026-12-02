@@ -183,6 +183,7 @@ public:
 	virtual void create_child_element( const std::wstring & Ns, const std::wstring & Name){}
     virtual void serialize(std::wostream & strm);
     virtual void add_text(const std::wstring & Text);
+	void add_text_front(const std::wstring & Text);
 
 private:
     office_element_ptr_array text_;

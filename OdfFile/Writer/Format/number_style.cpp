@@ -181,6 +181,10 @@ void number_text::add_text(const std::wstring & Text)
     office_element_ptr elm = text_text::create(Text) ;
     text_.push_back( elm );
 }
+void number_text::add_text_front(const std::wstring & Text)
+{
+	text_.insert(text_.begin(), text_text::create(Text));
+}
 
 // number:embedded-text
 //////////////////////////////////////////////////////////////////////////////////////////////////
