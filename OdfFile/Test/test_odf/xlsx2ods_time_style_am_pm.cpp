@@ -222,6 +222,42 @@ TEST(XlsxToOds, TimeStyleLeadingQuoteAndEscapedRun)
 	EXPECT_EQ(escaped_h, 1);
 }
 
+// The children of a style in order: hh/h, mm/m, ss/s for long/short fields, AM for am-pm, 'text' for the texts
+// (adjacent texts joined)
+static std::wstring time_style_shape(const std::wstring& style)
+{
+	std::wstring out;
+	bool in_text = false;
+	for (size_t pos = style.find(L"<number:", 1); pos != std::wstring::npos; pos = style.find(L"<number:", pos + 1))
+	{
+		const size_t name_end = style.find_first_of(L" />", pos);
+		const std::wstring name = style.substr(pos + 8, name_end - pos - 8);
+		const std::wstring tag = style.substr(pos, style.find(L'>', pos) - pos);
+		const bool is_long = tag.find(L"number:style=\"long\"") != std::wstring::npos;
+		if (name == L"text")
+		{
+			const size_t begin = style.find(L'>', pos) + 1;
+			out += (in_text ? L"" : L"'") + style.substr(begin, style.find(L'<', begin) - begin);
+			in_text = true;
+			continue;
+		}
+		if (in_text)
+			out += L"'";
+		in_text = false;
+		if (name == L"hours")
+			out += is_long ? L"hh" : L"h";
+		else if (name == L"minutes")
+			out += is_long ? L"mm" : L"m";
+		else if (name == L"seconds")
+			out += is_long ? L"ss" : L"s";
+		else if (name == L"am-pm")
+			out += L"AM";
+	}
+	if (in_text)
+		out += L"'";
+	return out;
+}
+
 TEST(XlsxToOds, TimeStyleQuoteAcrossDroppedGap)
 {
 	// Quotes in text that is not a run of letters followed by separators: A1 "UTC+1 "hh:mm:ss (a digit after the letters),
@@ -235,45 +271,29 @@ TEST(XlsxToOds, TimeStyleQuoteAcrossDroppedGap)
 	const std::vector<std::wstring> styles = time_and_date_styles(xml);
 	ASSERT_GE(styles.size(), 3u);
 
-	// The children of a style in order: hh/h, mm/m, ss/s for long/short fields, AM for am-pm, 'text' for the texts
-	// (adjacent texts joined)
-	auto shape = [](const std::wstring& style)
-	{
-		std::wstring out;
-		bool in_text = false;
-		for (size_t pos = style.find(L"<number:", 1); pos != std::wstring::npos; pos = style.find(L"<number:", pos + 1))
-		{
-			const size_t name_end = style.find_first_of(L" />", pos);
-			const std::wstring name = style.substr(pos + 8, name_end - pos - 8);
-			const std::wstring tag = style.substr(pos, style.find(L'>', pos) - pos);
-			const bool is_long = tag.find(L"number:style=\"long\"") != std::wstring::npos;
-			if (name == L"text")
-			{
-				const size_t begin = style.find(L'>', pos) + 1;
-				out += (in_text ? L"" : L"'") + style.substr(begin, style.find(L'<', begin) - begin);
-				in_text = true;
-				continue;
-			}
-			if (in_text)
-				out += L"'";
-			in_text = false;
-			if (name == L"hours")
-				out += is_long ? L"hh" : L"h";
-			else if (name == L"minutes")
-				out += is_long ? L"mm" : L"m";
-			else if (name == L"seconds")
-				out += is_long ? L"ss" : L"s";
-			else if (name == L"am-pm")
-				out += L"AM";
-		}
-		if (in_text)
-			out += L"'";
-		return out;
-	};
+	std::vector<std::wstring> found;
+	for (const std::wstring& style : styles)
+		found.push_back(time_style_shape(style));
+	for (const std::wstring expected : {L"'UTC+1 'hh':'mm':'ss", L"'x'hh':'mm':'ss", L"hh':'mm' (UTC1) 'ss"})
+		EXPECT_EQ(std::count(found.begin(), found.end(), expected), 1) << std::string(expected.begin(), expected.end());
+}
+
+TEST(XlsxToOds, TimeStyleUnquotedGapTextAndPadding)
+{
+	// Text outside the runs of letters and separators: A1 "10" h:mm (an unquoted space after a quoted number), A2 h:mm:ss_)
+	// (_x pads with the width of x: one space, no '_' or ')' text), A3 [$-F400]\Xhh:mm (an escaped letter after a locale
+	// prefix with digits), A4 -hh:mm (an unquoted minus before the first time part)
+	const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/time_style_gap_text.xlsx");
+	ASSERT_FALSE(dir.empty()) << "XLSX -> ODS conversion failed";
+	const std::wstring xml = read_part(dir, L"styles.xml");
+	ASSERT_FALSE(xml.empty());
+
+	const std::vector<std::wstring> styles = time_and_date_styles(xml);
+	ASSERT_GE(styles.size(), 4u);
 
 	std::vector<std::wstring> found;
 	for (const std::wstring& style : styles)
-		found.push_back(shape(style));
-	for (const std::wstring expected : {L"'UTC+1 'hh':'mm':'ss", L"'x'hh':'mm':'ss", L"hh':'mm' (UTC1) 'ss"})
+		found.push_back(time_style_shape(style));
+	for (const std::wstring expected : {L"'10 'h':'mm", L"h':'mm':'ss' '", L"'X'hh':'mm", L"'-'hh':'mm"})
 		EXPECT_EQ(std::count(found.begin(), found.end(), expected), 1) << std::string(expected.begin(), expected.end());
 }
