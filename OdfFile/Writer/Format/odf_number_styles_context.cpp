@@ -889,6 +889,12 @@ void odf_number_styles_context::create_time_style(number_format_state & state, o
 		office_element_ptr elm;
 		// the tokens are runs of letters and runs of separators; letters inside "..." or one letter after "\" are literal text
 		const bool letters = !it->empty() && (((*it)[0] >= L'a' && (*it)[0] <= L'z') || ((*it)[0] >= L'A' && (*it)[0] <= L'Z'));
+		// a backslash escapes one letter only (hh\hmm:ss): the rest of the run is read as usual in the next round
+		if (letters && escaped && !in_quotes && it->length() > 1)
+		{
+			result.insert(std::next(it), it->substr(1));
+			it->erase(1);
+		}
 		const bool literal = letters && (in_quotes || (escaped && it->length() == 1));
 		std::wstring separator;	// a run of separators as shown: no quotes around a literal, no escaping backslash
 		if (!letters)
