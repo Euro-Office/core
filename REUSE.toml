@@ -24,12 +24,22 @@ SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
+path = "OdfFile/Test/test_odf/ExampleFiles/empty_row_height.ods"
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
 path = "OdfFile/Test/test_odf/ExampleFiles/empty_custom_shape_formula.odp"
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
 path = "OdfFile/Test/test_odf/ExampleFiles/cell_ruby.ods"
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
+path = "Test/Applications/x2tTester/out_*_snap/**/*.txt"
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
 
@@ -91,6 +101,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/list_label_followed_by.docx",
     "OdfFile/Test/test_odf/ExampleFiles/cell_type_d_date.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/cell_type_d_datetime.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/currency_literal_bracket.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/sheet_margins_first_header.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/sheet_margins_header_footer.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/style_parent_cycle_character.docx",
@@ -207,6 +218,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/line_break_after_text.docx",
     "OdfFile/Test/test_odf/ExampleFiles/page_background_image_no_page_size.docx",
     "OdfFile/Test/test_odf/ExampleFiles/page_break_after_text.docx",
+    "OdfFile/Test/test_odf/ExampleFiles/table_first_cell_page_break.docx",
     "OdfFile/Test/test_odf/ExampleFiles/custom_props_typed.docx",
     "OdfFile/Test/test_odf/ExampleFiles/doc_props.odp",
     "OdfFile/Test/test_odf/ExampleFiles/doc_props.ods",
@@ -462,6 +474,7 @@ path = [
     "OOXML/test/ExampleFiles/ods2bin/plain.ods",
     "OOXML/test/ExampleFiles/ods2bin/plain.fods",
     "OOXML/test/ExampleFiles/ods2bin/plain.ots",
+    "OOXML/test/ExampleFiles/ods2bin/page_numbers.fods",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
@@ -583,6 +596,8 @@ path = [
     "OOXML/test/ExampleFiles/docxflat/version_with_compatibility_mode.xml",
     "OOXML/test/ExampleFiles/docxflat/version_without_compat.xml",
     "OOXML/test/ExampleFiles/docxflat/version_without_settings.xml",
+    "OOXML/test/ExampleFiles/odp2bin/notes-bareframe.odp",
+    "OOXML/test/ExampleFiles/odp2bin/notesmaster-bareframe.odp",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
@@ -622,11 +637,17 @@ SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
+path = "OdfFile/Test/test_odf/ExampleFiles/rotate_range.odp"
 path = "Test/Applications/x2tTester/input_sheets_macro/**"
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
 path = "Test/Applications/x2tTester/out_sheets_macro_snap/**"
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
+path = "Test/BinaryFormat/snapshots/**"
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"

@@ -46,6 +46,7 @@ namespace NSBinPptxRW
 		{
 			m_oPresentation.m_bMacroEnabled = false;
 			m_bIsDefaultNoteMaster = true;
+			m_nDefaultNotesTheme = 0;
 			m_oDocument.main = &m_oPresentation;
 		}
 		CPPTXWriter::~CPPTXWriter()
@@ -603,12 +604,18 @@ namespace NSBinPptxRW
 					PPTX::NotesMaster elm(&m_oDocument);
 					m_arNotesMasters.push_back(elm);
 
-					m_oReader.m_pRels->Clear();
-					m_oReader.m_pRels->StartThemeNotesMaster(m_arNotesMasters_Theme[0]);
-
 					bNotesMasterPresent = true;
 					if (lCount > 0)
 					{
+						// The notes master's theme, an index into the themes. Without
+						// NotesMastersRels (or with a bad index) give it a default theme.
+						LONG nNotesTheme = m_arNotesMasters_Theme.empty() ? -1 : m_arNotesMasters_Theme[0];
+						if (nNotesTheme < 0 || nNotesTheme >= (LONG)m_arThemes.size())
+							nNotesTheme = CreateDefaultNotesTheme();
+
+						m_oReader.m_pRels->Clear();
+						m_oReader.m_pRels->StartThemeNotesMaster(nNotesTheme);
+
 						try
 						{
 							m_arNotesMasters.back().fromPPTY(&m_oReader);
@@ -633,7 +640,9 @@ namespace NSBinPptxRW
 					}
 					else
 					{
-						CreateDefaultNotesMasters(m_arNotesMasters_Theme[0]);
+						// Notes slides but no notes master, e.g. from an ODP whose master
+						// pages have no notes: there is no NotesMastersRels either
+						CreateDefaultNotesMasters();
 					}
 				}
 			}
@@ -1088,6 +1097,10 @@ namespace NSBinPptxRW
 			{
 				pContentTypes->Registration(L"application/vnd.openxmlformats-officedocument.theme+xml", L"/ppt/theme", L"theme" + std::to_wstring((int)i + 1) + L".xml");
 			}
+			if (m_nDefaultNotesTheme > 0)
+			{
+				pContentTypes->Registration(L"application/vnd.openxmlformats-officedocument.theme+xml", L"/ppt/theme", L"theme" + std::to_wstring(m_nDefaultNotesTheme) + L".xml");
+			}
 	// notes master
 			if (!m_arNotesMasters.empty())
 			{
@@ -1335,13 +1348,20 @@ namespace NSBinPptxRW
 		{
 			// nothing
 		}
-		void CPPTXWriter::CreateDefaultNotesMasters(int nIndexTheme)
+		int CPPTXWriter::CreateDefaultNotesTheme()
 		{
-			std::wstring strThemeNotes = L"theme" + std::to_wstring(nIndexTheme) + L".xml";
+			// The next free theme part: the themes of the binary are theme1.xml .. themeN.xml
+			m_nDefaultNotesTheme = (int)m_arThemes.size() + 1;
 
-			OOX::CPath pathNotesTheme = m_oReader.m_strFolderThemes + FILE_SEPARATOR_STR + strThemeNotes;
+			OOX::CPath pathNotesTheme = m_oReader.m_strFolderThemes + FILE_SEPARATOR_STR + L"theme" + std::to_wstring(m_nDefaultNotesTheme) + L".xml";
 			Writers::DefaultNotesThemeWriter notesTheme;
 			notesTheme.Write(pathNotesTheme.GetPath());
+
+			return m_nDefaultNotesTheme - 1;
+		}
+		void CPPTXWriter::CreateDefaultNotesMasters()
+		{
+			int nIndexTheme = CreateDefaultNotesTheme() + 1;
 			/////////////////////
 			OOX::CPath pathNotesMasters = m_strDstFolder + FILE_SEPARATOR_STR + L"ppt" + FILE_SEPARATOR_STR + L"notesMasters";
 			NSDirectory::CreateDirectory(pathNotesMasters.GetPath());
