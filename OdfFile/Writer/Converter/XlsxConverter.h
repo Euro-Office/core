@@ -154,7 +154,12 @@ namespace Oox2Odf
 		virtual NSCommon::smart_ptr<OOX::File>		find_file_by_id (const std::wstring & sId);
 
 		void convert(OOX::Spreadsheet::WritingElement	*oox_unknown);
+
+		// The file type (AVS_OFFICESTUDIO_FILE_*) the workbook was first opened from; 0 = not known
+		void set_source_file_type(int nFileType) { source_file_type_ = nFileType; }
     private:		
+		int										source_file_type_ = 0;
+
 		OOX::Spreadsheet::CXlsxFlat				*xlsx_flat_document;
 		OOX::Spreadsheet::CXlsx					*xlsx_document;
 		OOX::IFileContainer						*xlsx_current_container; 
@@ -203,7 +208,7 @@ namespace Oox2Odf
 
 		void convert(OOX::Spreadsheet::CFont				*font,		odf_writer::text_format_properties		*text_properties);
 		void convert(OOX::Spreadsheet::CBorder				*border,	odf_writer::style_table_cell_properties *cell_properties);
-		void convert(OOX::Spreadsheet::CFill				*fill,		odf_writer::style_table_cell_properties *cell_properties);
+		void convert(OOX::Spreadsheet::CFill				*fill,		odf_writer::style_table_cell_properties *cell_properties, bool dxf = false);
 		void convert(OOX::Spreadsheet::CProtection			*protection,odf_writer::style_table_cell_properties *cell_properties);
 		
 		void convert(OOX::Spreadsheet::CColor				*color,		_CP_OPT(odf_types::color) & odf_color);
