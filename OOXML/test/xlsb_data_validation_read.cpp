@@ -64,8 +64,8 @@ namespace
 		return sheet.substr(begin, end - begin);
 	}
 
-	// The fixture with kValidations added to its sheet, converted to xlsb and back; returns the sheet.
-	bool RoundTrip(std::string& sheet)
+	// The fixture with kValidations added to its sheet, converted to xlsb.
+	bool ToXlsb(std::wstring& xlsb)
 	{
 		std::wstring edited;
 		if (!TransformXlsxPart(kSimple, L"xl/worksheets/sheet1.xml",
@@ -81,11 +81,23 @@ namespace
 
 		// One work directory per conversion: x2t unpacks into a fixed folder below it.
 		const std::wstring toXlsbDir = GetWorkDir();
+		xlsb = toXlsbDir + FILE_SEPARATOR_STR + L"source.xlsb";
+		std::string error;
+		if (!ConvertTo(edited, xlsb, toXlsbDir, error))
+		{
+			ADD_FAILURE() << error;
+			return false;
+		}
+		return true;
+	}
+
+	// `xlsb` converted to xlsx; returns the sheet.
+	bool ToXlsxSheet(const std::wstring& xlsb, std::string& sheet)
+	{
 		const std::wstring toXlsxDir = GetWorkDir();
-		const std::wstring xlsb = toXlsbDir + FILE_SEPARATOR_STR + L"source.xlsb";
 		const std::wstring result = toXlsxDir + FILE_SEPARATOR_STR + L"result.xlsx";
 		std::string error;
-		if (!ConvertTo(edited, xlsb, toXlsbDir, error) || !ConvertTo(xlsb, result, toXlsxDir, error))
+		if (!ConvertTo(xlsb, result, toXlsxDir, error))
 		{
 			ADD_FAILURE() << error;
 			return false;
@@ -98,6 +110,13 @@ namespace
 		}
 		sheet = ReadAll(unpacked + FILE_SEPARATOR_STR + kSheetXml);
 		return !sheet.empty();
+	}
+
+	// The fixture with kValidations added to its sheet, converted to xlsb and back; returns the sheet.
+	bool RoundTrip(std::string& sheet)
+	{
+		std::wstring xlsb;
+		return ToXlsb(xlsb) && ToXlsxSheet(xlsb, sheet);
 	}
 }
 
@@ -166,4 +185,37 @@ TEST(XlsbDataValidation, KeepsBooleansInArrayConstants)
 	EXPECT_TRUE(mixed.find(";\"x\",#N/A}") != std::string::npos ||
 				mixed.find(";&quot;x&quot;,#N/A}") != std::string::npos) << mixed;
 	EXPECT_NE(std::string::npos, mixed.find(",#N/A})</formula1>")) << mixed;
+}
+
+TEST(XlsbDataValidation, ReadsNoMoreArrayElementsThanTheRecordHolds)
+{
+	std::wstring xlsb;
+	ASSERT_TRUE(ToXlsb(xlsb));
+
+	// OR(K1={1,2,3}) in xlsb: 1 row, 3 columns, then the numbers (a type byte 0 and a double each), 1 first.
+	const std::string counts("\x01\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xF0\x3F", 17);
+	// The same record claiming 1000 rows and 1000 columns.
+	const std::string large("\xE8\x03\x00\x00\xE8\x03\x00\x00", 8);
+	std::wstring patched;
+	bool applied = false;
+	ASSERT_TRUE(TransformXlsxPart(xlsb, L"xl/worksheets/sheet1.bin",
+								  [&](const std::string& bin)
+								  {
+									  const size_t at = bin.find(counts);
+									  if (at == std::string::npos || bin.find(counts, at + 1) != std::string::npos)
+										  return bin;
+									  applied = true;
+									  return bin.substr(0, at) + large + bin.substr(at + large.size());
+								  },
+								  patched));
+	ASSERT_TRUE(applied) << "the counts of OR(K1={1,2,3}) were not found exactly once in sheet1.bin";
+	const std::wstring patchedXlsb = GetWorkDir() + FILE_SEPARATOR_STR + L"patched.xlsb";
+	ASSERT_TRUE(NSFile::CFileBinary::Copy(patched, patchedXlsb));
+
+	std::string sheet;
+	ASSERT_TRUE(ToXlsxSheet(patchedXlsb, sheet));
+	// The record has room for a few dozen elements, not for a million.
+	const std::string row = Validation(sheet, "K1:K5");
+	EXPECT_NE(std::string::npos, row.find("<formula1>OR(K1={1,2,3,")) << row.substr(0, 300);
+	EXPECT_LT(row.size(), 2000u) << row.substr(0, 300);
 }
