@@ -987,14 +987,44 @@ void odf_number_styles_context::create_time_style(number_format_state & state, o
 	if (b)result.push_back(s);//the last one ..is taken out - that's how boost.regex_split works
 
 	size_t sz=0;
+	bool in_quotes = false;	// inside "..." of the format code
+	bool escaped = false;	// the previous separator ended with an unescaped backslash
 	for (std::list<std::wstring>::iterator it = result.begin(); it != result.end(); ++it)
 	{
 		office_element_ptr elm;
+		// the tokens are runs of letters and runs of separators; letters inside "..." or one letter after "\" are literal text
+		const bool letters = !it->empty() && (((*it)[0] >= L'a' && (*it)[0] <= L'z') || ((*it)[0] >= L'A' && (*it)[0] <= L'Z'));
+		const bool literal = letters && (in_quotes || (escaped && it->length() == 1));
+		std::wstring separator;	// a run of separators without the quotes that open or close a literal
+		if (!letters)
+		{
+			size_t backslashes = 0;
+			for (wchar_t c : *it)
+			{
+				if (c == L'"' && (in_quotes || backslashes % 2 == 0))
+					in_quotes = !in_quotes;
+				else
+					separator += c;
+				backslashes = (c == L'\\' && !in_quotes) ? backslashes + 1 : 0;
+			}
+			escaped = backslashes % 2 == 1;
+			if (separator.empty() && !it->empty())
+				continue;	// only quotes: nothing to show
+		}
+		else
+			escaped = false;
+
 		// HH:MM:SS and AM/PM are time parts too (GetLower returns the lower-case copy); other letters stay as they are
 		const std::wstring lower = XmlUtils::GetLower(*it);
-		s = is_time_code(lower) ? lower : *it;
+		s = letters ? ((!literal && is_time_code(lower)) ? lower : *it) : separator;
 		sz = s.length();
-		if (std::wstring::npos != s.find(L"h"))
+		if (literal)
+		{
+			create_element(L"number", L"text", elm, odf_context_);
+			number_text* number_text_ = dynamic_cast<number_text*>(elm.get());
+			if (number_text_)number_text_->add_text(s);
+		}
+		else if (std::wstring::npos != s.find(L"h"))
 		{
 			create_element(L"number", L"hours", elm, odf_context_);
 			number_hours* number_hours_ = dynamic_cast<number_hours*>(elm.get());		
