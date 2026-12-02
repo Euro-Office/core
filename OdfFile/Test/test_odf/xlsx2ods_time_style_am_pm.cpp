@@ -111,8 +111,8 @@ TEST(XlsxToOds, TimeStyleUpperCaseAndAmPm)
 
 TEST(XlsxToOds, TimeStyleQuotedAndEscapedLetters)
 {
-	// A1 HH:MM "Uhr", A2 HH:MM \M, A3 HH:MM "H": letters inside quotes or after a backslash are text,
-	// never a time field, whatever their case
+	// A1 HH:MM "Uhr", A2 HH:MM:SS\M, A3 HH:MM "H": letters inside quotes or after a backslash are text,
+	// never a time field, whatever their case; the quotes and the escaping backslash are not shown
 	const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/time_style_literal.xlsx");
 	ASSERT_FALSE(dir.empty()) << "XLSX -> ODS conversion failed";
 	const std::wstring xml = read_part(dir, L"styles.xml");
@@ -136,14 +136,17 @@ TEST(XlsxToOds, TimeStyleQuotedAndEscapedLetters)
 		const std::vector<std::wstring> text = texts(style);
 		auto has_text = [&text](const std::wstring& t) { return std::find(text.begin(), text.end(), t) != text.end(); };
 
-		// one hours and one minutes field each, no seconds or am-pm made of the literal
+		// one hours and one minutes field each (seconds only in HH:MM:SS\M), no am-pm made of the literal
 		EXPECT_EQ(count(style, L"<number:hours"), 1u) << name;
 		EXPECT_EQ(count(style, L"<number:minutes"), 1u) << name;
-		EXPECT_EQ(count(style, L"<number:seconds"), 0u) << name;
+		EXPECT_EQ(count(style, L"<number:seconds"), has_text(L"M") ? 1u : 0u) << name;
 		EXPECT_EQ(count(style, L"<number:am-pm"), 0u) << name;
-		// the quotes around a literal are not shown
+		// neither the quotes around a literal nor the backslash before it are shown, and no empty text
 		for (const std::wstring& t : text)
-			EXPECT_EQ(t.find(L'"'), std::wstring::npos) << "text '" << std::string(t.begin(), t.end()) << "' in " << name;
+		{
+			EXPECT_EQ(t.find_first_of(L"\"\\"), std::wstring::npos) << "text '" << std::string(t.begin(), t.end()) << "' in " << name;
+			EXPECT_FALSE(t.empty()) << "empty text in " << name;
+		}
 
 		if (has_text(L"Uhr"))
 			++uhr;

@@ -882,21 +882,32 @@ void odf_number_styles_context::create_time_style(number_format_state & state, o
 		// the tokens are runs of letters and runs of separators; letters inside "..." or one letter after "\" are literal text
 		const bool letters = !it->empty() && (((*it)[0] >= L'a' && (*it)[0] <= L'z') || ((*it)[0] >= L'A' && (*it)[0] <= L'Z'));
 		const bool literal = letters && (in_quotes || (escaped && it->length() == 1));
-		std::wstring separator;	// a run of separators without the quotes that open or close a literal
+		std::wstring separator;	// a run of separators as shown: no quotes around a literal, no escaping backslash
 		if (!letters)
 		{
-			size_t backslashes = 0;
 			for (wchar_t c : *it)
 			{
-				if (c == L'"' && (in_quotes || backslashes % 2 == 0))
-					in_quotes = !in_quotes;
+				if (in_quotes)
+				{
+					if (c == L'"')
+						in_quotes = false;
+					else
+						separator += c;
+				}
+				else if (escaped)	// the character after a backslash is text as it is, a quote or a backslash too
+				{
+					separator += c;
+					escaped = false;
+				}
+				else if (c == L'\\')
+					escaped = true;
+				else if (c == L'"')
+					in_quotes = true;
 				else
 					separator += c;
-				backslashes = (c == L'\\' && !in_quotes) ? backslashes + 1 : 0;
 			}
-			escaped = backslashes % 2 == 1;
-			if (separator.empty() && !it->empty())
-				continue;	// only quotes: nothing to show
+			if (separator.empty())
+				continue;	// only quotes or a backslash (or the empty rest of the split): nothing to show
 		}
 		else
 			escaped = false;
@@ -958,11 +969,7 @@ void odf_number_styles_context::create_time_style(number_format_state & state, o
 		else if (std::wstring::npos == s.find(L"pm"))//that's how the format is divided .. and we don't need this text
 		{
 		//////////////////// divider ////////////////////
-			if(sz > 1) 
-			{
-				//Remove the "extra" slashes
-				XmlUtils::replace_all( s, L"\\", L"");
-			}
+			// escaping backslashes are already gone: a backslash left here is text
 			create_element(L"number", L"text", elm, odf_context_);
 			number_text* number_text_ = dynamic_cast<number_text*>(elm.get());
 			if (number_text_)number_text_->add_text(s); 
