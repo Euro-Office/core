@@ -848,26 +848,172 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 	}
 }
 
+namespace
+{
+	// h, hh, M, SS, AM, pm ...: a part of a time format code in any case, as opposed to literal text
+	bool is_time_code(const std::wstring& lower)
+	{
+		if (lower == L"am" || lower == L"pm")
+			return true;
+		if (lower.empty() || (lower[0] != L'h' && lower[0] != L'm' && lower[0] != L's'))
+			return false;
+		return lower.find_first_not_of(lower[0]) == std::wstring::npos;
+	}
+
+	// U+4E0A U+5348 / U+4E0B U+5348 outside "..." is Excel's Chinese AM/PM marker (the built-in formats 55 and 56 for
+	// zh-cn start with it). It becomes ""AM/PM"": the empty quotes keep AM and PM apart from letters next to them
+	// (PMh would be one run of letters) and show nothing. The character after '\\', '_' or '*' is copied as it is.
+	std::wstring cjk_am_pm_marker(const std::wstring& code)
+	{
+		static const std::wstring marker = L"\u4e0a\u5348/\u4e0b\u5348";
+		std::wstring out;
+		bool in_quotes = false;
+		for (size_t i = 0; i < code.size(); ++i)
+		{
+			const wchar_t c = code[i];
+			if (c == L'"')
+				in_quotes = !in_quotes;
+			else if (!in_quotes && (c == L'\\' || c == L'_' || c == L'*') && i + 1 < code.size())
+			{
+				out += c;
+				out += code[++i];
+				continue;
+			}
+			else if (!in_quotes && code.compare(i, marker.size(), marker) == 0)
+			{
+				out += L"\"\"AM/PM\"\"";
+				i += marker.size() - 1;
+				continue;
+			}
+			out += c;
+		}
+		return out;
+	}
+}
+
 void odf_number_styles_context::create_time_style(number_format_state & state, office_element_ptr & root_elm)
 {
 	create_element(L"number", L"time-style", root_elm, odf_context_);
 	
 	// state.language_code == L"F400")//System time format
-	std::wstring s = state.format_code[0];
-	XmlUtils::GetLower(s);
-	
-	boost::wregex re(L"([a-zA-Z]+)(\\W+)");//(L"(\\w+)");
-	std::list<std::wstring> result;
-	bool b = boost::regex_split(std::back_inserter(result),s, re);
-	if (b)result.push_back(s);//the last one ..is taken out - that's how boost.regex_split works
+	std::wstring s = cjk_am_pm_marker(state.format_code[0]);
+
+	// Tokens: each match of re gives a run of letters and the run of separators after it ('_' is a separator: Excel's
+	// padding, ss_)). The text between two matches (before the first one, or a letter run followed by a digit) is a
+	// gap: it is still read for quotes and backslashes, so "UTC+1 "hh:mm:ss or [$-F400]"x"hh:mm:ss close their quotes.
+	// Its quoted or escaped characters are shown, and so is its unquoted text outside [...] except ASCII letters, digits
+	// and '*' ("10" h:mm keeps its space, a leading - or other CJK text stays); a locale prefix like [$-407] stays out. The
+	// text after the last match is split into runs of letters and runs of other characters.
+	struct time_token
+	{
+		std::wstring text;
+		bool gap;
+	};
+	boost::wregex re(L"([a-zA-Z]+)([\\W_]+)");
+	std::list<time_token> result;
+	std::wstring::const_iterator last = s.begin();
+	for (boost::wsregex_iterator m(s.begin(), s.end(), re), end; m != end; ++m)
+	{
+		if ((*m)[0].first != last)
+			result.push_back({std::wstring(last, (*m)[0].first), true});
+		result.push_back({(*m)[1].str(), false});
+		result.push_back({(*m)[2].str(), false});
+		last = (*m)[0].second;
+	}
+	const bool b = !result.empty();	// no match at all: no time parts (as before)
+	for (std::wstring::const_iterator run = last; b && run != s.end(); )
+	{
+		const bool alpha = (*run >= L'a' && *run <= L'z') || (*run >= L'A' && *run <= L'Z');
+		std::wstring::const_iterator next = run;
+		while (next != s.end() && alpha == ((*next >= L'a' && *next <= L'z') || (*next >= L'A' && *next <= L'Z')))
+			++next;
+		result.push_back({std::wstring(run, next), false});
+		run = next;
+	}
 
 	size_t sz=0;
-	for (std::list<std::wstring>::iterator it = result.begin(); it != result.end(); ++it)
+	bool in_quotes = false;	// inside "..." of the format code
+	bool escaped = false;	// the previous separator ended with an unescaped backslash
+	bool pad = false;		// the previous separator ended with an unquoted '_': the next character is shown as one space
+	for (std::list<time_token>::iterator it = result.begin(); it != result.end(); ++it)
 	{
 		office_element_ptr elm;
-		s = *it;
+		std::wstring& tok = it->text;
+		const bool gap = it->gap;
+		// the tokens are runs of letters and runs of separators; letters inside "..." or one letter after "\" are literal text
+		bool letters = !gap && !tok.empty() && ((tok[0] >= L'a' && tok[0] <= L'z') || (tok[0] >= L'A' && tok[0] <= L'Z'));
+		// _x pads with the width of x (ss_)): a padded letter is no time part, it goes through the separator loop as one space
+		if (letters && pad && !in_quotes)
+		{
+			if (tok.length() > 1)
+			{
+				result.insert(std::next(it), time_token{tok.substr(1), false});
+				tok.erase(1);
+			}
+			letters = false;
+		}
+		// a backslash escapes one letter only (hh\hmm:ss): the rest of the run is read as usual in the next round
+		if (letters && escaped && !in_quotes && tok.length() > 1)
+		{
+			result.insert(std::next(it), time_token{tok.substr(1), false});
+			tok.erase(1);
+		}
+		const bool literal = gap || (letters && (in_quotes || (escaped && tok.length() == 1)));
+		std::wstring separator;	// a run of separators as shown: no quotes around a literal, no escaping backslash
+		if (!letters)
+		{
+			int brackets = 0;	// [...] of a gap ([$-407], a colour or a condition) stays out
+			for (wchar_t c : tok)
+			{
+				if (in_quotes)
+				{
+					if (c == L'"')
+						in_quotes = false;
+					else
+						separator += c;
+				}
+				else if (escaped)	// the character after a backslash is text as it is, a quote or a backslash too
+				{
+					separator += c;
+					escaped = false;
+				}
+				else if (pad)
+				{
+					separator += L' ';
+					pad = false;
+				}
+				else if (c == L'\\')
+					escaped = true;
+				else if (c == L'"')
+					in_quotes = true;
+				else if (c == L'_')
+					pad = true;
+				else if (!gap)
+					separator += c;
+				else if (c == L'[')
+					++brackets;
+				else if (c == L']' && brackets > 0)
+					--brackets;
+				else if (brackets == 0 && c != L'*' && !((c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z') || (c >= L'0' && c <= L'9')))
+					separator += c;	// unquoted text of a gap outside [...]: no ASCII letter or digit (F400), no '*' fill
+			}
+			if (separator.empty())
+				continue;	// only quotes, a backslash or a '_', or a gap with nothing shown
+		}
+		else
+			escaped = false;
+
+		// HH:MM:SS and AM/PM are time parts too (GetLower returns the lower-case copy); other letters stay as they are
+		const std::wstring lower = XmlUtils::GetLower(tok);
+		s = letters ? ((!literal && is_time_code(lower)) ? lower : tok) : separator;
 		sz = s.length();
-		if (std::wstring::npos != s.find(L"h"))
+		if (literal)
+		{
+			create_element(L"number", L"text", elm, odf_context_);
+			number_text* number_text_ = dynamic_cast<number_text*>(elm.get());
+			if (number_text_)number_text_->add_text(s);
+		}
+		else if (std::wstring::npos != s.find(L"h"))
 		{
 			create_element(L"number", L"hours", elm, odf_context_);
 			number_hours* number_hours_ = dynamic_cast<number_hours*>(elm.get());		
@@ -880,6 +1026,15 @@ void odf_number_styles_context::create_time_style(number_format_state & state, o
 		else if (std::wstring::npos != s.find(L"am"))  //unnecessary..
 		{
 			create_element(L"number", L"am-pm", elm, odf_context_);
+
+			// am/pm is one marker: its "/" is no text of its own
+			std::list<time_token>::iterator slash = it;
+			if (++slash != result.end() && slash->text == L"/")
+			{
+				std::list<time_token>::iterator pm = slash;
+				if (++pm != result.end() && XmlUtils::GetLower(pm->text) == L"pm")
+					it = pm;
+			}
 		}
 		else if (std::wstring::npos != s.find(L"m") && std::wstring::npos == s.find(L"am") && std::wstring::npos == s.find(L"pm")) 
 		{
@@ -905,11 +1060,7 @@ void odf_number_styles_context::create_time_style(number_format_state & state, o
 		else if (std::wstring::npos == s.find(L"pm"))//that's how the format is divided .. and we don't need this text
 		{
 		//////////////////// divider ////////////////////
-			if(sz > 1) 
-			{
-				//Remove the "extra" slashes
-				XmlUtils::replace_all( s, L"\\", L"");
-			}
+			// escaping backslashes are already gone: a backslash left here is text
 			create_element(L"number", L"text", elm, odf_context_);
 			number_text* number_text_ = dynamic_cast<number_text*>(elm.get());
 			if (number_text_)number_text_->add_text(s); 
