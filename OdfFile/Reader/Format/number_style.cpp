@@ -107,6 +107,43 @@ std::wstring am_pm_text_code(const office_element_ptr_array & content, size_t i)
 		return std::wstring();
 	return am + slash + pm;
 }
+
+bool is_zeros(const std::wstring & s, size_t from)
+{
+	return from < s.size() && s.find_first_not_of(L'0', from) == std::wstring::npos;
+}
+
+bool is_decimal_separator(const std::wstring & s)
+{
+	return s == L"." || s == L",";
+}
+
+// Euro-Office's own ODS writer saves the fraction of a second of a time format as text after
+// number:seconds: hh:mm:ss.000 as seconds, '.', '000', and dd.mm.yyyy hh:mm:ss.00 as seconds, '.00'.
+// LibreOffice writes number:decimal-places on number:seconds instead and never such text. Returns
+// the text as code when content[i] is such a part (only zeros, after number:seconds directly, or
+// after a '.' or ',' part that follows number:seconds; or '.' or ',' and zeros in one part directly
+// after number:seconds), else an empty string.
+std::wstring seconds_fraction_text_code(const office_element_ptr_array & content, size_t i)
+{
+	const number_text * text = dynamic_cast<const number_text *>(content[i].get());
+	if (!text || i == 0)
+		return std::wstring();
+	const std::wstring s = text->get_text();
+	if (dynamic_cast<const number_seconds *>(content[i - 1].get()))
+	{
+		if (is_zeros(s, 0) || (!s.empty() && (s[0] == L'.' || s[0] == L',') && is_zeros(s, 1)))
+			return s;
+		return std::wstring();
+	}
+	if (i >= 2 && is_zeros(s, 0) && dynamic_cast<const number_seconds *>(content[i - 2].get()))
+	{
+		const number_text * separator = dynamic_cast<const number_text *>(content[i - 1].get());
+		if (separator && is_decimal_separator(separator->get_text()))
+			return s;
+	}
+	return std::wstring();
+}
 }
 
 void number_style_base::oox_convert_impl(oox::num_format_context & Context) 
@@ -164,6 +201,12 @@ void number_style_base::oox_convert_impl(oox::num_format_context & Context)
 				{
 					Context.output() << am_pm;
 					i += 2;
+					continue;
+				}
+				const std::wstring fraction = seconds_fraction_text_code(content_, i);
+				if (!fraction.empty())
+				{
+					Context.output() << fraction;
 					continue;
 				}
 			}
@@ -589,7 +632,8 @@ namespace
 // a run with any other ASCII character (a letter, a digit, # ? @ % * _ \ [ ] ; or a quote) is
 // quoted: d " de " mmm gives d" de "mmm, not d de mmm (the d of "de" is a day).
 // Date and time text that Euro-Office's own writer saved as quoted format code does not come
-// here (see date_text_is_code), nor do the AM/PM and A/P parts it saves (see am_pm_text_code).
+// here (see date_text_is_code), nor do the AM/PM and A/P parts (see am_pm_text_code) and the
+// fraction of a second (see seconds_fraction_text_code) it saves as text.
 // The text arrives XML-encoded (text_to_stream): an entity counts as the one character it stands
 // for and is written out unchanged; a quote inside quoted text is written as "\"" (close the
 // quote, an escaped quote, open again).
