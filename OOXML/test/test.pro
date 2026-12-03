@@ -18,6 +18,7 @@ SOURCES += main.cpp\
            checkbox.cpp\
            xlsb_pivot_field_without_items.cpp\
            richvalue.cpp\
+           xlsb_cfvo_formula.cpp\
            conversion.cpp\
            docx_vml_textbox_tracked_changes.cpp\
            editorbin_pivots.cpp\
