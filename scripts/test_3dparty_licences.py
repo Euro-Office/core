@@ -34,11 +34,12 @@ class ThirdPartyLicenceTexts(unittest.TestCase):
             version = sources[-1]
             icu = re.fullmatch(r"release-(\d+)-(\d+)", version)
             if icu:
-                pins = ['icu_major = "%s"' % icu.group(1), 'icu_minor = "%s"' % icu.group(2)]
+                pins = [r'icu_major = "%s"' % icu.group(1), r'icu_minor = "%s"' % icu.group(2)]
             else:
-                pins = [version if version in builds else version.removeprefix("v")]
+                # A whole quoted string: the version, a commit the short hash starts, or CEF's "+chromium-" suffix
+                pins = [r'"(%s|%s)([0-9a-f]*|\+[^"]*)"' % (re.escape(version), re.escape(version.removeprefix("v")))]
             for pin in pins:
-                self.assertTrue(pin in builds, "%s: no nc-build.py pins %s" % (entry.group(1), version))
+                self.assertTrue(re.search(pin, builds), "%s: no nc-build.py pins %s" % (entry.group(1), version))
 
 
 if __name__ == "__main__":
