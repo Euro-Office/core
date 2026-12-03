@@ -55,7 +55,6 @@ BaseObjectPtr FrtWrapper::clone()
 
 void FrtWrapper::readFields(CFRecord& record)
 {
-#pragma message("####################### FrtWrapper record is not implemented")
 	Log::error("FrtWrapper record is not implemented.");
 	
 	record.skipNunBytes(record.getDataSize() - record.getRdPtr());

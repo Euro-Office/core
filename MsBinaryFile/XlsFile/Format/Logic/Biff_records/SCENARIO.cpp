@@ -55,7 +55,6 @@ BaseObjectPtr SCENARIO::clone()
 
 void SCENARIO::readFields(CFRecord& record)
 {
-#pragma message("####################### SCENARIO record is not implemented")
 	Log::error("SCENARIO record is not implemented.");
 
 	record.skipNunBytes(record.getDataSize() - record.getRdPtr());

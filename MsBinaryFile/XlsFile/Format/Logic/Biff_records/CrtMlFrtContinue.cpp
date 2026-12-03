@@ -55,7 +55,6 @@ BaseObjectPtr CrtMlFrtContinue::clone()
 
 void CrtMlFrtContinue::readFields(CFRecord& record)
 {
-#pragma message("####################### CrtMlFrtContinue record is not implemented")
 	Log::error("CrtMlFrtContinue record is not implemented.");
 
 	record.skipNunBytes(record.getDataSize() - record.getRdPtr());
