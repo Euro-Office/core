@@ -45,8 +45,8 @@ public:
 	void load(CFRecord& record) override;
 	void save(CFRecord& record) override;
 
-	unsigned char type1;
-	unsigned short tabid;
+	unsigned char type1 = 0;
+	unsigned short tabid = 0;
 	XLUnicodeString sheet;
 };
 
