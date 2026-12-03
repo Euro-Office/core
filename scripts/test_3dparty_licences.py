@@ -24,6 +24,20 @@ class ThirdPartyLicenceTexts(unittest.TestCase):
             for text in texts:
                 self.assertTrue((ROOT / text).is_file(), "%s: %s is missing" % (entry.group(1), text))
 
+    def test_every_library_has_its_copyright_lines_or_says_it_has_none(self):
+        # A line that starts with the notice (after comment marks such as djvulibre's "//C-"), not the FSF's
+        # own line or the "how to apply" templates of the GPL/LGPL/Apache texts
+        copyright = re.compile(r"^(?!.*(Free Software Foundation|<year>|\[yyyy\]))(?:[^\w\n]|C-)*(copyright|\(c\)|©)[^\S\n]*(\(c\)|©|\d{4})",
+                               re.IGNORECASE | re.MULTILINE)
+        for line in (ROOT / "3DPARTY.md").read_text(encoding="utf-8").splitlines():
+            entry = ENTRY.match(line)
+            if not entry or re.search(r"\bno (project-wide )?copyright line\b", entry.group(2)):
+                continue
+            texts = [(ROOT / text).read_text(encoding="utf-8", errors="replace") for text in TEXT.findall(entry.group(2))]
+            self.assertTrue(any(copyright.search(text) for text in texts),
+                            "%s: no copyright line in its LICENSES/ text and no note that upstream has none"
+                            % entry.group(1))
+
     def test_every_linked_version_is_the_one_the_build_pins(self):
         builds = "\n".join(p.read_text(encoding="utf-8") for p in (ROOT / "Common" / "3dParty").glob("*/nc-build.py"))
         for line in (ROOT / "3DPARTY.md").read_text(encoding="utf-8").splitlines():

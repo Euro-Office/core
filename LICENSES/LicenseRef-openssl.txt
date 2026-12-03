@@ -1,3 +1,5 @@
+==> LICENSE.txt <==
+
 
                                  Apache License
                            Version 2.0, January 2004
@@ -175,3 +177,11 @@
       of your accepting any such warranty or additional liability.
 
    END OF TERMS AND CONDITIONS
+
+==> README.md (Copyright section) <==
+
+Copyright (c) 1998-2026 The OpenSSL Project Authors
+
+Copyright (c) 1995-1998 Eric A. Young, Tim J. Hudson
+
+All rights reserved.
