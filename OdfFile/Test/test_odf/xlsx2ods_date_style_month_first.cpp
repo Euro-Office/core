@@ -3,7 +3,8 @@
 
 // XLSX -> ODS: an m or mm in a date format is the month, unless hours come before it or seconds after it.
 // Formats that start with the month (the built-in formats 14 mm-dd-yy and 17 mmm-yy, m/d/yy, mmmm yyyy) must
-// become number:month, not number:minutes; h:mm and mm:ss keep their minutes.
+// become number:month, not number:minutes; h:mm and mm:ss keep their minutes. Letters in quoted text ("Stand: ")
+// and escaped letters (\h) are no hours or seconds and do not decide between the month and minutes.
 
 #include "gtest/gtest.h"
 
@@ -58,7 +59,8 @@ namespace
 TEST(XlsxToOds, DateStyleMonthFirst)
 {
 	// A1 built-in 14 (mm-dd-yy), A2 built-in 17 (mmm-yy), A3 mmmm yyyy, A4 mmm d, yyyy, A5 m/d/yy h:mm, A6 mm/dd/yyyy,
-	// A7 dd/mm/yyyy, A8 yyyy-mm-dd hh:mm:ss, A9 d/m/yy mm:ss
+	// A7 dd/mm/yyyy, A8 yyyy-mm-dd hh:mm:ss, A9 d/m/yy mm:ss, A10 "Stand: "dd.mm.yyyy, A11 dd/mm/yyyy hh\hmm,
+	// A12 "as of "dd/mm/yyyy
 	const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/date_style_month_first.xlsx");
 	ASSERT_FALSE(dir.empty()) << "XLSX -> ODS conversion failed";
 
@@ -85,11 +87,25 @@ TEST(XlsxToOds, DateStyleMonthFirst)
 	EXPECT_EQ(found["year month day hours minutes seconds"], 1) << all;
 	// A9: the month, then minutes before the seconds
 	EXPECT_EQ(found["day month year minutes seconds"], 1) << all;
+	// A10 and A12: the month after the day, whatever letters the quoted text before it holds; A7 too
+	int day_month_year = 0;
+	for (const auto& f : found)
+	{
+		const std::string end = "day month year";
+		if (f.first.size() >= end.size() && f.first.compare(f.first.size() - end.size(), end.size(), end) == 0)
+			day_month_year += f.second;
+	}
+	EXPECT_EQ(day_month_year, 3) << all;
+	// A11: hh\hmm holds minutes after the hours
+	EXPECT_EQ(found["day month year hours minutes"], 1) << all;
 
-	// no date style starts with minutes, and none shows a month between minutes and seconds
+	// no date style starts with minutes, none shows a month between minutes and seconds or right after the hours,
+	// and none shows minutes between the day and the year
 	for (const auto& f : found)
 	{
 		EXPECT_NE(f.first.rfind("minutes", 0), 0u) << all;
 		EXPECT_EQ(f.first.find("month seconds"), std::string::npos) << all;
+		EXPECT_EQ(f.first.find("hours month"), std::string::npos) << all;
+		EXPECT_EQ(f.first.find("day minutes year"), std::string::npos) << all;
 	}
 }
