@@ -126,8 +126,8 @@ TEST(OdsToXlsxDateText, OtherTextAfterSecondsStaysText)
     EXPECT_TRUE(has_format(L"hh:mm:ss&quot; 00&quot;")) << styles_xml();
 }
 
-// h:mm:ss.000 AM/PM as Euro-Office's ODS writer saves it: seconds, '.000 ', am-pm. The fraction is
-// code, the space after it is text.
+// The seconds, '.000 ' and am-pm, as Euro-Office's ODS writer saves m/d/yyyy h:mm:ss.000 AM/PM (here in a
+// time style; the reader treats date and time styles alike). The fraction is code, the space after it is text.
 TEST(OdsToXlsxDateText, SecondsFractionBeforeAmPmStaysCode)
 {
     ASSERT_FALSE(styles_xml().empty()) << "ODS -> XLSX conversion failed";
