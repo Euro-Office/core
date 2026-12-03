@@ -536,13 +536,16 @@ void CConditionalFormatValueObject::ReadAttributes(XLS::BaseObjectPtr& obj)
                         break;
                     default: break;
                 }
-                m_oVal = std::to_wstring(ptr1->numParam.data.value);
+                // A threshold given by a formula keeps only the formula: the number field is unused then, and a val
+                // written next to it would replace the formula when the rule is saved again.
                 if(ptr1->cbFmla)
                 {
                     m_oFormula.Init();
                     m_oFormula->m_sNodeName = L"formula";
                     m_oFormula->m_sText = ptr1->formula.getAssembledFormula();
                 }
+                else
+                    m_oVal = std::to_wstring(ptr1->numParam.data.value);
             }
 
         }
@@ -585,13 +588,15 @@ void CConditionalFormatValueObject::ReadAttributes(XLS::BaseObjectPtr& obj)
                         break;
                     default: break;
                 }
-                m_oVal = std::to_wstring(ptr1->numParam.data.value);
-                if(ptr1->cbFmla && ptr1->FRTheader.rgFormulas.array.size() > 1)
+                // The formula of a threshold is the only entry of the FRTHeader's formula list (see toBin14).
+                if(ptr1->cbFmla && !ptr1->FRTheader.rgFormulas.array.empty())
                 {
                     m_oFormula.Init();
                     m_oFormula->m_sNodeName = L"formula";
                     m_oFormula->m_sText = ptr1->FRTheader.rgFormulas.array[0].formula.getAssembledFormula();
                 }
+                else
+                    m_oVal = std::to_wstring(ptr1->numParam.data.value);
             }
 
         }

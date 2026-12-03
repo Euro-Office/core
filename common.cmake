@@ -187,6 +187,24 @@ if( EMSCRIPTEN )
         INTERFACE_INCLUDE_DIRECTORIES "${LEPTONICA_INSTALL_DIR_ABS}/include"
     )
 
+    # Setup hyphen (WASM)
+    set(HYPHEN_INSTALL_DIR "${EO_CORE_3RD_PARTY_INSTALL_DIR}/hyphen")
+    get_filename_component(HYPHEN_INSTALL_DIR_ABS "${HYPHEN_INSTALL_DIR}" ABSOLUTE)
+    add_library(hyphen STATIC IMPORTED GLOBAL)
+    set_target_properties(hyphen PROPERTIES
+        IMPORTED_LOCATION "${HYPHEN_INSTALL_DIR_ABS}/lib/libhyphen.a"
+        INTERFACE_INCLUDE_DIRECTORIES "${HYPHEN_INSTALL_DIR_ABS}/include"
+    )
+
+    # Setup harfbuzz (WASM)
+    set(HARFBUZZ_INSTALL_DIR "${EO_CORE_3RD_PARTY_INSTALL_DIR}/harfbuzz")
+    get_filename_component(HARFBUZZ_INSTALL_DIR_ABS "${HARFBUZZ_INSTALL_DIR}" ABSOLUTE)
+    add_library(harfbuzz STATIC IMPORTED GLOBAL)
+    set_target_properties(harfbuzz PROPERTIES
+        IMPORTED_LOCATION "${HARFBUZZ_INSTALL_DIR_ABS}/lib/libharfbuzz.a"
+        INTERFACE_INCLUDE_DIRECTORIES "${HARFBUZZ_INSTALL_DIR_ABS}/include/harfbuzz"
+    )
+
 else()
 
     if(NOT THIRD_PARTY_PREPARED)
@@ -210,7 +228,7 @@ else()
             )
         else()
             if(NOT BUILD_DESKTOP)
-                set(NO_DESKTOP_EXCLUDE ",cef,qt")
+                set(NO_DESKTOP_EXCLUDE ",cef,qt,sparkle,winsparkle")
             endif()
 
             set(PLATFORM_EXCLUDE "")
@@ -326,6 +344,19 @@ else()
         # everything here uses the DLL runtime (CMAKE_MSVC_RUNTIME_LIBRARY above).
         set(CEF_RUNTIME_LIBRARY_FLAG "/MD" CACHE STRING "MSVC runtime for CEF targets")
         find_package(CEF REQUIRED)
+
+        # Updaters, fetched only on their platform: desktop-apps embeds
+        # SPARKLE_ROOT/Sparkle.framework and links winsparkle.
+        set(SPARKLE_ROOT "${EO_CORE_3RD_PARTY_INSTALL_DIR}/sparkle")
+        set(WINSPARKLE_ROOT "${EO_CORE_3RD_PARTY_INSTALL_DIR}/winsparkle")
+        if(WIN32 AND NOT TARGET winsparkle)
+            add_library(winsparkle SHARED IMPORTED GLOBAL)
+            set_target_properties(winsparkle PROPERTIES
+                IMPORTED_LOCATION "${WINSPARKLE_ROOT}/bin/WinSparkle.dll"
+                IMPORTED_IMPLIB "${WINSPARKLE_ROOT}/lib/WinSparkle.lib"
+                INTERFACE_INCLUDE_DIRECTORIES "${WINSPARKLE_ROOT}/include"
+            )
+        endif()
 
     endif()
 
@@ -604,6 +635,38 @@ else()
         )
     endif()
 
+    # Setup hyphen
+    set(HYPHEN_INSTALL_DIR "${EO_CORE_3RD_PARTY_INSTALL_DIR}/hyphen")
+    get_filename_component(HYPHEN_INSTALL_DIR_ABS "${HYPHEN_INSTALL_DIR}" ABSOLUTE)
+    add_library(hyphen STATIC IMPORTED GLOBAL)
+    if( MSVC )
+        set_target_properties(hyphen PROPERTIES
+            IMPORTED_LOCATION "${HYPHEN_INSTALL_DIR_ABS}/lib/hyphen.lib"
+            INTERFACE_INCLUDE_DIRECTORIES "${HYPHEN_INSTALL_DIR_ABS}/include"
+        )
+    else()
+        set_target_properties(hyphen PROPERTIES
+            IMPORTED_LOCATION "${HYPHEN_INSTALL_DIR_ABS}/lib/libhyphen.a"
+            INTERFACE_INCLUDE_DIRECTORIES "${HYPHEN_INSTALL_DIR_ABS}/include"
+        )
+    endif()
+
+    # Setup harfbuzz
+    set(HARFBUZZ_INSTALL_DIR "${EO_CORE_3RD_PARTY_INSTALL_DIR}/harfbuzz")
+    get_filename_component(HARFBUZZ_INSTALL_DIR_ABS "${HARFBUZZ_INSTALL_DIR}" ABSOLUTE)
+    add_library(harfbuzz STATIC IMPORTED GLOBAL)
+    if( MSVC )
+        set_target_properties(harfbuzz PROPERTIES
+            IMPORTED_LOCATION "${HARFBUZZ_INSTALL_DIR_ABS}/lib/harfbuzz.lib"
+            INTERFACE_INCLUDE_DIRECTORIES "${HARFBUZZ_INSTALL_DIR_ABS}/include/harfbuzz"
+        )
+    else()
+        set_target_properties(harfbuzz PROPERTIES
+            IMPORTED_LOCATION "${HARFBUZZ_INSTALL_DIR_ABS}/lib/libharfbuzz.a"
+            INTERFACE_INCLUDE_DIRECTORIES "${HARFBUZZ_INSTALL_DIR_ABS}/include/harfbuzz"
+        )
+    endif()
+
 endif()
 
 # Crypto++ is fetched as sources and compiled by core (Common/3dParty/cryptopp).
@@ -611,14 +674,22 @@ endif()
 set(CRYPTOPP_INCLUDE_DIR "${EO_CORE_3RD_PARTY_INSTALL_DIR}/cryptopp")
 set(CRYPTOPP_SOURCES_DIR "${CRYPTOPP_INCLUDE_DIR}/cryptopp")
 
-# jbig2enc is compiled into the targets that use it (source-only dependency)
-set(JBIG2ENC_SOURCES_DIR "${EO_CORE_3RD_PARTY_INSTALL_DIR}/jbig2enc/src")
-set(JBIG2ENC_SOURCES
-    "${JBIG2ENC_SOURCES_DIR}/jbig2arith.cc"
-    "${JBIG2ENC_SOURCES_DIR}/jbig2comparator.cc"
-    "${JBIG2ENC_SOURCES_DIR}/jbig2enc.cc"
-    "${JBIG2ENC_SOURCES_DIR}/jbig2sym.cc"
-)
+set(JBIG2ENC_INSTALL_DIR "${EO_CORE_3RD_PARTY_INSTALL_DIR}/jbig2enc")
+get_filename_component(JBIG2ENC_INSTALL_DIR_ABS "${JBIG2ENC_INSTALL_DIR}" ABSOLUTE)
+add_library(libjbig2enc STATIC IMPORTED GLOBAL)
+if( MSVC )
+    set_target_properties(libjbig2enc PROPERTIES
+        IMPORTED_LOCATION "${JBIG2ENC_INSTALL_DIR_ABS}/lib/libjbig2enc.lib"
+        INTERFACE_INCLUDE_DIRECTORIES "${JBIG2ENC_INSTALL_DIR_ABS}/include"
+        INTERFACE_LINK_LIBRARIES leptonica
+    )
+else()
+    set_target_properties(libjbig2enc PROPERTIES
+        IMPORTED_LOCATION "${JBIG2ENC_INSTALL_DIR_ABS}/lib/liblibjbig2enc.a"
+        INTERFACE_INCLUDE_DIRECTORIES "${JBIG2ENC_INSTALL_DIR_ABS}/include"
+        INTERFACE_LINK_LIBRARIES leptonica
+    )
+endif()
 
 # DjVuLibre's libdjvu is compiled into the targets that use it (source-only
 # dependency). It only builds with autotools, so DJVULIBRE_DEFINITIONS sets
@@ -994,12 +1065,22 @@ function(add_core_gtest)
         # gtest_main library, whose versioned soname is not reliably resolvable
         # on the runtime library path.
         set(_eo_gtest_main "${CMAKE_CURRENT_BINARY_DIR}/${T_NAME}_gtest_main.cpp")
-        file(WRITE "${_eo_gtest_main}"
+        string(CONCAT _eo_gtest_main_src
             "#include \"gtest/gtest.h\"\n"
             "int main(int argc, char** argv) {\n"
             "    ::testing::InitGoogleTest(&argc, argv);\n"
             "    return RUN_ALL_TESTS();\n"
             "}\n")
+        # Write only when the content differs: rewriting the file on every
+        # configure bumps its mtime, so the build recompiles it and relinks the
+        # test binary even when nothing changed.
+        set(_eo_gtest_main_old "")
+        if(EXISTS "${_eo_gtest_main}")
+            file(READ "${_eo_gtest_main}" _eo_gtest_main_old)
+        endif()
+        if(NOT "${_eo_gtest_main_old}" STREQUAL "${_eo_gtest_main_src}")
+            file(WRITE "${_eo_gtest_main}" "${_eo_gtest_main_src}")
+        endif()
         target_sources(${T_NAME} PRIVATE "${_eo_gtest_main}")
     endif()
 

@@ -53,6 +53,7 @@ add_core_gtest(
             docx2odt_contextual_spacing.cpp
             docx2odt_header_drawing_anchor.cpp
             xlsx2ods_date_cells.cpp
+            xlsx2ods_currency_literal_bracket.cpp
             xlsx2ods_inline_strings.cpp
             xlsx2ods_print_area.cpp
             docx2odt_outline_level.cpp
@@ -60,7 +61,9 @@ add_core_gtest(
             odt2docx_fields.cpp
             chart_series_name.cpp
             xlsx2ods_sheet_background.cpp
+            xlsx2ods_system_colours.cpp
             docx2odt_style_parent_cycle.cpp
+            docx2odt_missing_parts.cpp
             xlsx2ods_header_footer_codes.cpp
             docx2odt_deletion_paragraphs.cpp
             docx2odt_page_background.cpp
@@ -77,6 +80,7 @@ add_core_gtest(
             odt2docx_contextual_spacing.cpp
             odt2docx_header_footer_spacing.cpp
             ods2xlsx_percentage_text.cpp
+            odt2docx_first_page_style_in_list.cpp
             odt2docx_links.cpp
             odp2pptx_line_height.cpp
             xlsx2ods_row_optimal_height.cpp
@@ -84,12 +88,14 @@ add_core_gtest(
             odp2pptx_transition_without_subtype.cpp
             odt2docx_default_tab_stop.cpp
             odt2docx_add_para_table_spacing.cpp
+            show_redline_changes.cpp
             ods2xlsx_cell_text_fields.cpp
             enhanced_path_quadratic_bezier.cpp
             pptx2odp_bullet_size.cpp
             xlsx2ods_page_margins.cpp
             chart_vary_colors.cpp
             odt2docx_first_body_element.cpp
+            odt2docx_master_page_break.cpp
             odt2docx_page_background_tile.cpp
             odt2docx_meta_template.cpp
             xlsx2ods_row_padding.cpp
@@ -111,6 +117,7 @@ add_core_gtest(
             ods2xlsx_trailing_cell_style.cpp
             ods2xlsx_header_footer_ampersand.cpp
             ods2xlsx_fit_to_page.cpp
+            ods2xlsx_tab_color.cpp
             ods2xlsx_page_margins.cpp
             odt2docx_heading_spaces.cpp
             odf2ooxml_white_space.cpp
@@ -131,6 +138,7 @@ add_core_gtest(
             ods_formula_function_names.cpp
             ods2xlsx_optimal_row_height.cpp
             odf_font_family.cpp
+            odp2pptx_rotation.cpp
             docx2odt_line_break_after_text.cpp
             odt2docx_character_style_based_on.cpp
             odt2docx_ruby.cpp
@@ -140,6 +148,10 @@ add_core_gtest(
             ods2xlsx_styles_auto_data_style.cpp
             ods2xlsx_text_style_map.cpp
             odt2docx_tracked_deleted_table.cpp
+            xlsx2ods_chart_many_series.cpp
+            docx2odt_endnote_page.cpp
+            odt2docx_endnote_page.cpp
+            docx2odt_table_first_cell_page_break.cpp
             ${CORE_ROOT_DIR}/Common/OfficeFileFormatChecker2.cpp
     WORKING_DIRECTORY "${_test_odf_run_dir}"
 )

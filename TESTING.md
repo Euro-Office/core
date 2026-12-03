@@ -31,6 +31,15 @@ ctest --test-dir build -R cfcpp_test --output-on-failure
 CI runs `ctest --test-dir build --output-on-failure` after the build step
 (`.github/workflows/build.yml`); a failing assertion fails the job.
 
+## Binary format (Editor.bin) guards
+
+The internal DOCY/XLSY/PPTY format that sdkjs reads is covered by the Python
+tools in [`Test/BinaryFormat/`](Test/BinaryFormat/README.md). One checks that
+the enum values in the `BinReaderWriterDefines.h` headers are only ever
+appended to. The other turns `Editor.bin` into a text dump; the conversion test
+compares the dumps of what x2t writes with `out_*_snap`. Both run in CI, and the
+tools' self-tests and the template snapshots also run in CTest.
+
 ## How a migrated suite is wired
 
 CMake already builds every core library these tests link against. To migrate a suite:
@@ -84,6 +93,14 @@ Done:
       round-trips `ExampleFiles/xlsx2bin/checkbox.xlsx` (Excel cell checkboxes) through
       Editor.bin and checks the regenerated `featurePropertyBag` part, its relationship and
       content type, and the `xfComplement` extLst on the checkbox xf only.
+      `rtf_formfield.cpp` converts RTF form fields (`\formfield`: text, check box,
+      `\ffdeftext` in the field instruction) to DOCX and checks the form field data,
+      the field result and the text after the field; every such RTF used to abort x2t.
+      `odp_notes_master.cpp` saves ODPs with speaker notes, with and without a notes master
+      (`ExampleFiles/odp2bin/`, built by `make_fixture.py`), from Editor.bin as PPTX and
+      ODP, and checks the notes slide, the notes master and its theme in the PPTX.
+      `docx_vml_textbox_tracked_changes.cpp` round-trips `ExampleFiles/docx/` through
+      Editor.bin and checks that tracked changes inside legacy VML text boxes are kept.
 - [x] `X2tConverter/test/TestOOOXml2Odf` (`ooxml2odf_math_test`) — 45 cases for
       `StarMath::COOXml2Odf`, which converts OOXML math (`m:oMath`) to StarMath/MathML when
       OdfFormatLib writes ODF. It has a `.pro` but was missed by the first migration. Links

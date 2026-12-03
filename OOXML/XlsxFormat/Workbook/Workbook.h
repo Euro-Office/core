@@ -33,6 +33,7 @@
 #include "BookViews.h"
 #include "CalcPr.h"
 #include "DefinedNames.h"
+#include "PreservedSheets.h"
 #include "Sheets.h"
 #include "WorkbookPr.h"
 #include "ExternalReferences.h"
@@ -185,6 +186,12 @@ namespace OOX
 
 			CPersonList*									m_pPersonList;
 			bool											m_bMacroEnabled;
+			// File type (AVS_OFFICESTUDIO_FILE_*) the workbook was converted from, read from the binary file
+			// (Editor.bin workbook record SourceFileType); 0 = not known. Not part of the XLSX file.
+			int												m_nSourceFileType = 0;
+
+			// sheets the editor cannot show (Excel 4.0 macro sheets, Excel 5.0 dialog sheets), carried through Editor.bin
+			std::vector<CPreservedSheet>					m_arPreservedSheets;
 		};
 
 	} //Spreadsheet
