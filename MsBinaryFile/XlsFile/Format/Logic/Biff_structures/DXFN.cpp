@@ -199,7 +199,8 @@ int DXFN::serialize(std::wostream & stream)
 	{
 		CP_XML_NODE(L"dxf")
 		{
-			if (ibitAtrFnt || (xfext && (xfext->mapRgExt.end() != xfext->mapRgExt.find(ExtProp::FontScheme))))
+			const bool hasExtFont = xfext && (xfext->mapRgExt.count(ExtProp::FontScheme) || xfext->mapRgExt.count(ExtProp::TextColor));
+			if (ibitAtrFnt || hasExtFont)
 			{
 				dxffntd.serialize(CP_XML_STREAM(), ibitAtrFnt == false);
 			}
