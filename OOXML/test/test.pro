@@ -27,6 +27,7 @@ SOURCES += main.cpp\
            vml_shape_size.cpp\
            vml_fill_relationship_id.cpp\
            xlsb_array_constant.cpp\
+           xlsb_style_init.cpp\
            docx_flat_missing_elements.cpp\
            workbook_facts.cpp\
 
