@@ -7,6 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ENTRY = re.compile(r"^- (\S+) \((.*)\)$")
 TEXT = re.compile(r"\]\((LICENSES/[^)]+)\)")
+SOURCE = re.compile(r"\[([^\]]+)\]\(https?://")
 
 
 class ThirdPartyLicenceTexts(unittest.TestCase):
@@ -22,6 +23,22 @@ class ThirdPartyLicenceTexts(unittest.TestCase):
             self.assertTrue(texts, "%s links no text in LICENSES/" % entry.group(1))
             for text in texts:
                 self.assertTrue((ROOT / text).is_file(), "%s: %s is missing" % (entry.group(1), text))
+
+    def test_every_linked_version_is_the_one_the_build_pins(self):
+        builds = "\n".join(p.read_text(encoding="utf-8") for p in (ROOT / "Common" / "3dParty").glob("*/nc-build.py"))
+        for line in (ROOT / "3DPARTY.md").read_text(encoding="utf-8").splitlines():
+            entry = ENTRY.match(line)
+            sources = SOURCE.findall(entry.group(2)) if entry else []
+            if not sources:
+                continue
+            version = sources[-1]
+            icu = re.fullmatch(r"release-(\d+)-(\d+)", version)
+            if icu:
+                pins = ['icu_major = "%s"' % icu.group(1), 'icu_minor = "%s"' % icu.group(2)]
+            else:
+                pins = [version if version in builds else version.removeprefix("v")]
+            for pin in pins:
+                self.assertTrue(pin in builds, "%s: no nc-build.py pins %s" % (entry.group(1), version))
 
 
 if __name__ == "__main__":
