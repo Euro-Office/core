@@ -2826,6 +2826,8 @@ void XlsxConverter::convert(OOX::Spreadsheet::CSheetFormatPr *oox_sheet_format_p
 				}
 				else if (oox_sheet_format_pr->m_oBaseColWidth.IsInit())
 				{
+					// baseColWidth counts characters without the cell padding (defaultColWidth includes it)
+					padding = true;
 					defaut_column_width_sym_ = *oox_sheet_format_pr->m_oBaseColWidth;
 				}
 				else

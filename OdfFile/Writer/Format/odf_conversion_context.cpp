@@ -124,7 +124,8 @@ double odf_conversion_context::convert_symbol_width(double val, bool add_padding
 	//width = ((int)((column_width * Digit_Width + 5) / Digit_Width * 256 )) / 256.;
 	//width = (int)(((256. * width + ((int)(128. / Digit_Width ))) / 256. ) * Digit_Width ); //in pixels	
 	
-	//if (add_padding)
+	// A spreadsheet column width already includes the 5 pixel cell padding; add it only to bare character counts.
+	if (add_padding)
 	{
 		val = ((int)((val * font_metrix_.approx_symbol_width + 5) / font_metrix_.approx_symbol_width * 256)) / 256.;
 	}
