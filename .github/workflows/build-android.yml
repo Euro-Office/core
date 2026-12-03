@@ -22,7 +22,8 @@ jobs:
     # The runners are ephemeral, so the Dockerfile's BuildKit cache mounts start
     # empty: third-party builds come from the remote cache, and ccache
     # (restored into, and saved from, ccache-seed) keeps the core objects.
-    runs-on: self-hosted
+    # A private copy has no free hosted minutes
+    runs-on: ${{ github.event.repository.private && 'self-hosted' || 'ubuntu-latest' }}
     # actions: write lets the leg delete its previous cache before saving
     permissions:
       actions: write
@@ -43,6 +44,13 @@ jobs:
       REMOTE_CACHE_S3_SECRET_KEY: ${{ secrets.S3_SECRET_KEY }}
 
     steps:
+    - name: Free disk space
+      if: ${{ !github.event.repository.private }}
+      run: |
+        sudo rm -rf /usr/share/dotnet /usr/local/lib/android /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+        docker image prune -af > /dev/null
+        df -h /
+
     # The Dockerfile copies core from its context's core/, as in MobileEditors
     - name: Checkout repository
       uses: actions/checkout@v4
