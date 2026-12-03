@@ -89,7 +89,7 @@ public:
 
  //xlsb
     XLSB::Color brtColor;
-    unsigned char bFontScheme;
+    unsigned char bFontScheme = 0; // none; a font without <scheme> is not a theme font
 	
 };
 class Font_BIFF34 : public Font
