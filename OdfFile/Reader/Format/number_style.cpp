@@ -121,7 +121,8 @@ size_t zeros_length(const std::wstring & s, size_t from)
 
 // Euro-Office's own ODS writer saves the fraction of a second of a time format as text after
 // number:seconds: hh:mm:ss.000 as seconds, '.', '000', dd.mm.yyyy hh:mm:ss.00 as seconds, '.00',
-// and h:mm:ss.000 AM/PM as seconds, '.000 ', am-pm (the text runs up to the next date or time part).
+// and m/d/yyyy h:mm:ss.000 AM/PM as seconds, '.000 ', am-pm (in a date style the text runs up to the
+// next date or time part).
 // LibreOffice writes number:decimal-places on number:seconds instead and never such text. Returns
 // how many characters at the start of content[i] are such a fraction and so format code: a '.' and
 // zeros at the start of a text part directly after number:seconds, or zeros at the start of a text
