@@ -376,7 +376,7 @@ namespace SimpleTypes
 			m_unG = g;
 			m_unB = b;
 		}
-		CHexColor::CHexColor(std::wstring & cwsValue)
+		CHexColor::CHexColor(std::wstring & cwsValue) : CHexColor()
 		{
 			CHexColor::FromString( cwsValue );
 		}
@@ -392,7 +392,7 @@ namespace SimpleTypes
 			}
 
 		}
-		CHexColor::CHexColor(const std::wstring& wsStr)
+		CHexColor::CHexColor(const std::wstring& wsStr) : CHexColor()
 		{
 			CHexColor::FromString( wsStr);
 		}
@@ -472,6 +472,7 @@ namespace SimpleTypes
 
 			if (3 == nValueLength)
 			{
+				m_unA = 255;
 				int nTempR = HexToInt( (int)sValue[0], bResult);
 				int nTempG = HexToInt( (int)sValue[1], bResult);
 				int nTempB = HexToInt( (int)sValue[2], bResult);
@@ -482,6 +483,7 @@ namespace SimpleTypes
 			}
 			else if (6 == nValueLength)
 			{
+				m_unA = 255;
 				m_unR = HexToInt( (int)sValue[1], bResult) + (unsigned char)(HexToInt( (int)sValue[0], bResult) << 4);
 				m_unG = HexToInt( (int)sValue[3], bResult) + (unsigned char)(HexToInt( (int)sValue[2], bResult) << 4);
 				m_unB = HexToInt( (int)sValue[5], bResult) + (unsigned char)(HexToInt( (int)sValue[4], bResult) << 4);
