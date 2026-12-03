@@ -110,3 +110,13 @@ TEST(XlsxToOds, HiddenColumnWidthStaysPositive)
 	EXPECT_GT(widths[2], 0.) << "zero-width column C";
 	EXPECT_GT(widths[3], 0.) << "default column (defaultColWidth 0)";
 }
+
+// baseColWidth="0" counts as not set, as in LibreOffice: the default columns
+// get the default width, not the bare 5 pixel padding.
+TEST(XlsxToOds, ZeroBaseColumnWidthIsIgnored)
+{
+	const std::vector<double> widths = converted_column_widths(L"ExampleFiles/column_width_base_zero.xlsx");
+	ASSERT_EQ(widths.size(), 2u) << "no well-formed content.xml with column A and the default columns";
+	ASSERT_GT(widths[0], 0.) << "column A has no width in cm";
+	EXPECT_GT(widths[1], 0.5 * widths[0]) << "default column (baseColWidth 0) against column A (width 10)";
+}
