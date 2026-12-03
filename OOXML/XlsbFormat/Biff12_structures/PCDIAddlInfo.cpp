@@ -51,7 +51,7 @@ namespace XLSB
     void PCDIAddlInfo::load(XLS::CFRecord& record)
     {
         _UINT16 flags = 0;
-        _INT32  value;
+        _INT32  value = 0;
         record >> flags;
 
         fGhost         = GETBIT(flags, 0);
@@ -61,13 +61,17 @@ namespace XLSB
         if(fCaption)
             record >> stCaption;
 
+        cIMemProps = 0;
         record >> cIMemProps;
 
-        for(size_t i = 0; i < cIMemProps; ++i)
+        // The count comes from the file: read at most the indexes that fit in the rest of the record (4 bytes each).
+        for(size_t i = 0; i < cIMemProps && record.getRdPtr() + 4 <= record.getDataSize(); ++i)
         {
             record >> value;
             rgIMemProps.push_back(value);
         }
+        // The item's cp attribute is taken from the count: keep it equal to the indexes read.
+        cIMemProps = static_cast<_UINT32>(rgIMemProps.size());
 
     }
 
