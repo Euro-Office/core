@@ -29,8 +29,6 @@
 #include "../../../PptFile/Reader/Records.h"
 #include "../../../PptFile/Reader/PPTFileDefines.h"
 
-#include "../../../PptFile/Records/Drawing/ArtBlip.h"
-
 // this is a class used to transfer properties of objects,
 // for example, a pointer to an image... (by PID)
 
@@ -109,28 +107,11 @@ void CProperty::ComplexFromStream(POLE::Stream* pStream)
 		{
 		case ODRAW::fillBlip:
 		{
-            PPT::SRecordHeader oHeader;
-			if (!oHeader.ReadFromStream(pStream))
-			{
-				return;
-			}
-			switch (oHeader.RecType)
-			{
-			case RECORD_TYPE_ESCHER_BLIP_EMF:
-			case RECORD_TYPE_ESCHER_BLIP_WMF:
-			case RECORD_TYPE_ESCHER_BLIP_PICT:
-			case RECORD_TYPE_ESCHER_BLIP_JPEG:
-			case RECORD_TYPE_ESCHER_BLIP_PNG:
-			case RECORD_TYPE_ESCHER_BLIP_DIB:
-			case RECORD_TYPE_ESCHER_BLIP_TIFF:
-			{
-                PPT::CRecordOfficeArtBlip art_blip;
-				art_blip.ReadFromStream(oHeader, pStream);
-			}
-			default:
-				break;
-			}
-
+			// A picture stored inside the property instead of in the picture store.
+			// The fill does not use it (ShapeContainer only looks pictures up in the
+			// store), and decoding it here had no reader context to write it with,
+			// so only step over its bytes to reach the next complex property.
+			pStream->seek(pStream->tell() + m_lValue);
 		}break;
 		default:
 		{
