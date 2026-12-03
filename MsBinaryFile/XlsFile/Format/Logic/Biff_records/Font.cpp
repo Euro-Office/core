@@ -29,8 +29,6 @@
 
 namespace XLS
 {
-	const static std::wstring shemeColor[17] = 
-	{L"accent1",L"accent2",L"accent3",L"accent4",L"accent5",L"accent6",L"bg1",L"bg2",L"dk1",L"dk2",L"folHlink",L"hlink",L"lt1",L"lt2",L"phClr",L"tx1",L"tx2"};
 
 	Font::Font()
 	{}
@@ -216,10 +214,6 @@ namespace XLS
 		return 0;
 	}
 
-	void Font::set_color_ext(FillInfoExt & color_ext_)
-	{
-		color_ext = color_ext_;
-	}
 	int Font::serialize_rPr(std::wostream & stream, bool rtl, bool defRPr, std::wstring namespace_)
 	{
 		CP_XML_WRITER(stream)
@@ -258,33 +252,15 @@ namespace XLS
 				{
 					if (color_ext.enabled)
 					{
-						CP_XML_NODE(namespace_ + L"solidFill")
+						// Chart text colours (ATTACHEDLABEL, AXS) only ever set an RGB colour here
+						if (color_ext.xclrType == 2)
 						{
-							switch (color_ext.xclrType)
+							CP_XML_NODE(namespace_ + L"solidFill")
 							{
-							case 0://auto
-								/*CP_XML_ATTR(L"auto");*/ break;
-							case 1://indexed
-								CP_XML_NODE(namespace_ + L"schemeClr")
-								{
-									CP_XML_ATTR(L"val", color_ext.icv);
-								}break;
-							case 2://rgb
 								CP_XML_NODE(namespace_ + L"srgbClr")
 								{
 									CP_XML_ATTR(L"val", STR::toRGB(color_ext.xclrValue));
-								}break;
-							case 3://theme color
-								CP_XML_NODE(namespace_ + L"schemeClr")
-								{
-									CP_XML_ATTR(L"val", color_ext.xclrValue + 1);
-									CP_XML_NODE(L"tint")
-									{
-										CP_XML_ATTR(L"val", color_ext.nTintShade / 32767.0);
-									}
-								}break;
-							case 4://not set
-								break;
+								}
 							}
 						}
 					}

@@ -82,8 +82,8 @@ void Dimensions::writeFields(CFRecord& record)
         rangeRef.fromString(ref_);
         rwMic = rangeRef.rowFirst;
         colMic = rangeRef.columnFirst;
-        rwMac = rangeRef.rowLast;
-        colMac = rangeRef.columnLast;
+        rwMac = rangeRef.rowLast + 1; // rwMac/colMac are one past the last used row/column
+        colMac = rangeRef.columnLast + 1;
     }
     record << rwMic << rwMac;
     record << colMic << colMac;
