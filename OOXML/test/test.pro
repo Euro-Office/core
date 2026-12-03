@@ -36,6 +36,7 @@ SOURCES += main.cpp\
            xlsb_array_constant.cpp\
            docx_flat_missing_elements.cpp\
            workbook_facts.cpp\
+           xlsb_default_column_width.cpp\
 
 HEADERS += common.h workbook_facts.h
 

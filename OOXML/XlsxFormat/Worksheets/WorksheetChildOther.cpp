@@ -1351,22 +1351,16 @@ namespace OOX
 		{
 			auto ptr(new XLSB::WsFmtInfo);
 			XLS::BaseObjectPtr Castedptr(ptr);
+			// dxGCol is defaultColWidth (with the cell padding), 0xFFFFFFFF if not set;
+			// cchDefColWidth is baseColWidth (characters without the padding, 8 by default).
+			if(m_oDefaultColWidth.IsInit() && m_oDefaultColWidth.get() > 0)
+				ptr->dxGCol = m_oDefaultColWidth.get() * 256.;
+			else
+				ptr->dxGCol = 0xFFFFFFFF;
 			if(m_oBaseColWidth.IsInit())
-				ptr->dxGCol = m_oBaseColWidth.get() * 256.;
-            else
-                ptr->dxGCol = 2304;
-			if(m_oDefaultColWidth.IsInit())
-			{
-				ptr->cchDefColWidth = m_oDefaultColWidth.get();
-				if(!m_oBaseColWidth.IsInit())
-				{
-                    ptr->dxGCol = m_oDefaultColWidth.get() * 256;
-				}
-			}
-            else
-            {
-                ptr->cchDefColWidth = 9;
-            }
+				ptr->cchDefColWidth = m_oBaseColWidth.get();
+			else
+				ptr->cchDefColWidth = 8;
 				if (m_oDefaultRowHeight.IsInit())
 					ptr->miyDefRwHeight = m_oDefaultRowHeight.get() * 20;
 				else
@@ -1394,18 +1388,17 @@ namespace OOX
         {
             auto record = writer->getNextRecord(XLSB::rt_WsFmtInfo);
             {
+                // defaultColWidth (with the cell padding), 0xFFFFFFFF if not set
                 _UINT32 dxGCol =  0xFFFFFFFF;
-                if(m_oBaseColWidth.IsInit())
-                    dxGCol = m_oBaseColWidth.get() * 256.;
+                if(m_oDefaultColWidth.IsInit() && m_oDefaultColWidth.get() > 0)
+                    dxGCol = m_oDefaultColWidth.get() * 256.;
                 *record << dxGCol;
             }
             {
-                _UINT16 cchDefColWidth = 9;
-                if(m_oDefaultColWidth.IsInit())
-                {
-                    cchDefColWidth = m_oDefaultColWidth.get();
-
-                }
+                // baseColWidth (characters without the padding)
+                _UINT16 cchDefColWidth = 8;
+                if(m_oBaseColWidth.IsInit())
+                    cchDefColWidth = m_oBaseColWidth.get();
                 *record << cchDefColWidth;
             }
             {
@@ -1460,13 +1453,12 @@ namespace OOX
 			auto ptr = static_cast<XLSB::WsFmtInfo*>(obj.get());
 			if (ptr != nullptr)
 			{
-				if (ptr->dxGCol != 0xFFFFFFFF)
-                {
-					m_oDefaultColWidth =  ptr->dxGCol / 256.;
-					m_oBaseColWidth = m_oDefaultColWidth.get();
-                }
-                else
-                    m_oDefaultColWidth = ptr->cchDefColWidth;
+				// dxGCol is the default width with the cell padding (defaultColWidth), 0xFFFFFFFF if not set;
+				// cchDefColWidth counts characters without the padding (baseColWidth).
+				if (ptr->dxGCol != 0xFFFFFFFF && ptr->dxGCol > 0)
+					m_oDefaultColWidth = ptr->dxGCol / 256.;
+				if (ptr->cchDefColWidth > 0)
+					m_oBaseColWidth = ptr->cchDefColWidth;
 
 				if (ptr->fUnsynced)
 					m_oDefaultRowHeight = ptr->miyDefRwHeight;
