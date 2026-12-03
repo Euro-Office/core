@@ -47,7 +47,7 @@ XLS::BiffStructurePtr MSOCR::clone()
 
 void MSOCR::load(XLS::CFRecord& record)
 {
-	unsigned char flags;
+	unsigned char flags = 0;
 	record >> red >> green >> blue >> flags;
 	fSchemeIndex = GETBIT(flags, 3);
 }

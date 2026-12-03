@@ -56,7 +56,7 @@ BaseObjectPtr Style::clone()
 
 void Style::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	
 	ixfe		= GETBITS(flags, 0, 11);

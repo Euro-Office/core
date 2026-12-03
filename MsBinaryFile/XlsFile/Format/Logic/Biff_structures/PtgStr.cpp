@@ -45,8 +45,8 @@ PtgStr::PtgStr(const unsigned short full_ptg_id) : OperandPtg(full_ptg_id)
 
 
 PtgStr::PtgStr(const std::wstring & str)
-:	string_(str),
-	OperandPtg(fixed_id)
+:	OperandPtg(fixed_id),
+	string_(str)
 {
 }
 
@@ -83,7 +83,7 @@ void PtgStr::loadFields(CFRecord& record)
 	int pos1 = string_.find(L"\"");
 	int pos2 = string_.rfind(L"\"");
 
-	if (pos1 == 0 && pos2 >= string_.length() - 1)
+	if (pos1 == 0 && static_cast<size_t>(pos2) >= string_.length() - 1)
 	{
 		string_ = string_.substr(1, string_.length() - 2);
 	}

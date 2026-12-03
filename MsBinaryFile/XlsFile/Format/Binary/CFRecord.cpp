@@ -195,7 +195,7 @@ CFRecord::CFRecord(NSBinPptxRW::CBinaryFileReader &reader, GlobalWorkbookInfoPtr
                 }
             }
         };*/
-    if (reader.GetPos() + length + size_< reader.GetSize())
+    if (reader.GetPos() + length + size_< static_cast<size_t>(reader.GetSize()))
     {
         size_ = size;
         data_ = new char[size_];
@@ -249,7 +249,7 @@ const CFRecordType::TypeString& CFRecord::getTypeString() const
 // File Pointer to the start of the record in file
 const unsigned int CFRecord::getStreamPointer() const
 {
-	if(-1 == file_ptr)
+	if(static_cast<unsigned int>(-1) == file_ptr)
 	{
 		throw;// EXCEPT::LE::WrongAPIUsage("Stream pointer was not initialized", __FUNCTION__);
 	}
@@ -333,13 +333,17 @@ void CFRecord::appendRawDataToStatic(const wchar_t *raw_data, const size_t size)
 {
     if(MAX_RECORD_SIZE - rdPtr > size)
     {
-        for(int i = 0; i < size; ++i)
+        for(size_t i = 0; i < size; ++i)
+        {
             storeAnyData(raw_data[i]);
+        }
     }
 	else if(global_info_ && (global_info_.get()->Version == 0x0800) && (MAX_RECORD_SIZE_XLSB - rdPtr > size))
 	{
-		for(int i = 0; i < size; ++i)
-		storeAnyData(raw_data[i]);
+		for(size_t i = 0; i < size; ++i)
+		{
+			storeAnyData(raw_data[i]);
+		}
 	}
 
 }

@@ -49,7 +49,7 @@ class TxO: public BiffRecordContinued
 	BIFF_RECORD_DEFINE_TYPE_INFO(TxO)
 	BASE_OBJECT_DEFINE_CLASS_NAME(TxO)
 public:
-	TxO(MsoDrawingPtr mso_drawing) : mso_drawing_(mso_drawing), fmla(false)
+	TxO(MsoDrawingPtr mso_drawing) : fmla(false), mso_drawing_(mso_drawing)
 	{
 		macrosSize			= 0;
 		nameLength			= 0;

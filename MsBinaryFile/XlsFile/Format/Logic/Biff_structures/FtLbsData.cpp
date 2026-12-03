@@ -45,7 +45,7 @@ BiffStructurePtr FtLbsData::clone()
 
 void FtLbsData::load(CFRecord& record, const unsigned short ot)
 {
-	unsigned short ft, cb;
+	unsigned short ft = 0, cb = 0;
 	const size_t startPtr = record.getRdPtr();
 	record >> ft >> cb;
 	const size_t bytesRead = record.getRdPtr() - startPtr;

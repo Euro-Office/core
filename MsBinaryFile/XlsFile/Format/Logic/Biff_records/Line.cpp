@@ -55,7 +55,7 @@ BaseObjectPtr Line::clone()
 
 void Line::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	fStacked = GETBIT(flags, 0);
 	f100 = GETBIT(flags, 1);

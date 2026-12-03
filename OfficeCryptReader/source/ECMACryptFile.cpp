@@ -58,7 +58,7 @@
 
 using namespace CRYPT;
 
-#define SETBIT(to, num, setorclear)		{(setorclear) ? (to) |= (1 << (num)) : (to) &= ~(1 << (num));}
+#include "../../DesktopEditor/common/BitMacros.h"
 
 #define WritingElement_ReadAttributes_Start(Reader) \
 	if ( (Reader).GetAttributesCount() <= 0 )\

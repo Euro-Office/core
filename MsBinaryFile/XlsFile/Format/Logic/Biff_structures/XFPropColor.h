@@ -63,6 +63,7 @@ public:
 
 	static const ElementType	type = typeXFPropColor;
 
+	using BiffStructure::serialize;
 	int serialize(std::wostream & stream, const std::wstring &sNode);
 	int deserialize(XmlUtils::CXmlLiteReader& oReader);
 

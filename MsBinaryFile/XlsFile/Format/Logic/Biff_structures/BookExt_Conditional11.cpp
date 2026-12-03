@@ -46,7 +46,7 @@ BiffStructurePtr BookExt_Conditional11::clone()
 
 void BookExt_Conditional11::load(CFRecord& record)
 {
-	unsigned char flags;
+	unsigned char flags = 0;
 	record >> flags;
 	fBuggedUserAboutSolution = GETBIT(flags, 0);
 	fShowInkAnnotation = GETBIT(flags, 1);

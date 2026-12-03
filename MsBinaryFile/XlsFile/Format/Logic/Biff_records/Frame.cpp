@@ -54,7 +54,7 @@ BaseObjectPtr Frame::clone()
 
 void Frame::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> frt >> flags;
 	
 	fAutoSize		= GETBIT(flags, 0);

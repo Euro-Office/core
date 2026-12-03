@@ -61,7 +61,7 @@ void DataLabExtContents::readFields(CFRecord& record)
 	FrtHeader frtHeader;
 	record >> frtHeader;
 
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags >> rgchSep;
 
 	fSerName	= GETBIT(flags, 0);

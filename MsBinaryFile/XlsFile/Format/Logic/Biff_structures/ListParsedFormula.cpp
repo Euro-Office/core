@@ -71,19 +71,19 @@ void ListParsedFormula::load(CFRecord& record)
 {
     if (record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
-        _UINT16 cce;
+        _UINT16 cce = 0;
         record >> cce;
         record.skipNunBytes(2); // unused
         rgce.load(record, cce);
     }
     else
     {
-        _UINT32 cce;
+        _UINT32 cce = 0;
         record >> cce;
 
         rgce.load(record, cce);
 
-        _UINT32 cb;
+        _UINT32 cb = 0;
         record >> cb;
 
         if(cb > 0)

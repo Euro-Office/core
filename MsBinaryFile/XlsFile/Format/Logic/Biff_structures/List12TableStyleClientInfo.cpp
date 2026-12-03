@@ -56,7 +56,7 @@ List12TableStyleClientInfo::~List12TableStyleClientInfo()
 
 void List12TableStyleClientInfo::load(CFRecord& record)
 {	
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 
 	fFirstColumn	= GETBIT(flags, 0);

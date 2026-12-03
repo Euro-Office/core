@@ -55,7 +55,7 @@ BaseObjectPtr LegendException::clone()
 
 void LegendException::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> iss >> flags;
 
 	fDelete = GETBIT(flags, 0);

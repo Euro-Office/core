@@ -91,7 +91,9 @@ void RC4EncryptionHeader::load(XLS::CFRecord& record)
 		int pos		= record.getRdPtr();
 		int size	= record.getDataSize();
 		if(pos + crypt_data_aes.saltSize > size)
+		{
 			return;
+		}
 		unsigned char *pDataRead = new unsigned char[crypt_data_aes.saltSize];		
 		memcpy(pDataRead, record.getCurData<unsigned char>(), crypt_data_aes.saltSize);
 		record.skipNunBytes(crypt_data_aes.saltSize);
@@ -109,7 +111,7 @@ void RC4EncryptionHeader::load(XLS::CFRecord& record)
 		if (pDataRead)
 		{
 			crypt_data_aes.encryptedVerifierInput = std::string((char*)pDataRead, 0x10);
-			delete pDataRead;
+			delete []pDataRead;
 		}
 
 		record >> crypt_data_aes.hashSize;

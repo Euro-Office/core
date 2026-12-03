@@ -57,7 +57,7 @@ XLS::BiffStructurePtr CompositeMoniker::clone()
 
 void CompositeMoniker::load(XLS::CFRecord& record)
 {
-	unsigned int cMonikers;
+	unsigned int cMonikers = 0;
 
 	record >> cMonikers;
 	for (size_t i = 0; i < cMonikers ; i++)

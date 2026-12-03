@@ -114,7 +114,7 @@ void Row::readFields(CFRecord& record)
         record >> rw >> ixfe_val >> miyRw;
 
         _UINT16 flags;
-        BYTE  flags2;
+        BYTE flags2 = 0;
 
         record >> flags >> flags2 >> ccolspan;
 
@@ -128,7 +128,7 @@ void Row::readFields(CFRecord& record)
 
         fPhonetic	= GETBIT(flags2, 0);
 
-        for(auto i = 0; i < ccolspan; i++)
+        for(_UINT32 i = 0; i < ccolspan; i++)
         {
             XLSB::ColSpan temp;
             record >> temp;
@@ -242,13 +242,13 @@ int Row::serialize(std::wostream &stream)
 			bool xf_set = true;
 			if (fGhostDirty == false) xf_set = false;
 			
-			if (colMic >= 0 && colMac > colMic)
+			if (colMac > colMic)
 			{
 				CP_XML_ATTR(L"spans", std::to_wstring(colMic + 1) + L":" + std::to_wstring(colMac));
 			}
 			if (xf_set && bValid)
 			{
-				int xf = ixfe_val >= global_info_->cellStyleXfs_count ? ixfe_val - global_info_->cellStyleXfs_count : -1/*ixfe_val*/;
+				int xf = ixfe_val >= static_cast<_UINT32>(global_info_->cellStyleXfs_count) ? ixfe_val - global_info_->cellStyleXfs_count : -1/*ixfe_val*/;
 				
 				if (xf < global_info_->cellXfs_count && xf >= 0)
 				{

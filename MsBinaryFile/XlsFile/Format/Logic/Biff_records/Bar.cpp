@@ -57,7 +57,7 @@ BaseObjectPtr Bar::clone()
 
 void Bar::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> pcOverlap >> pcGap >> flags;
 	
 	fTranspose	= GETBIT(flags, 0);

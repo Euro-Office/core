@@ -56,7 +56,7 @@ BaseObjectPtr AxcExt::clone()
 
 void AxcExt::readFields(CFRecord& record)
 {
-	unsigned char flags, reserved;
+	unsigned char flags = 0, reserved = 0;
 	record >> catMin >> catMax >> catMajor >> duMajor >> catMinor >> duMinor >> duBase >> catCrossDate >> flags >> reserved;
 
 	fAutoMin	= GETBIT(flags, 0);

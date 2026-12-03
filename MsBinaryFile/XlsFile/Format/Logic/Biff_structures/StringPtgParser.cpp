@@ -309,11 +309,7 @@ const bool StringPtgParser::parseToPtgs(const std::wstring& assembled_formula, R
                 }
                 else if(SyntaxPtg::extract_PtgRef(it, itEnd, operand_str))
                 {
-                    auto pos = std::find_if(XLS::GlobalWorkbookInfo::arXti_External_static.cbegin(), XLS::GlobalWorkbookInfo::arXti_External_static.cend(),
-                            [&](XLS::GlobalWorkbookInfo::_xti i) {
-                        return i.iSup == ixti;
-                    });
-                        rgce.addPtg(found_operand = OperandPtgPtr(new PtgRef3d(ixti, operand_str, OperandPtg::ptg_REFERENCE, rgce.getLocation())));
+                    rgce.addPtg(found_operand = OperandPtgPtr(new PtgRef3d(ixti, operand_str, OperandPtg::ptg_REFERENCE, rgce.getLocation())));
                 }
                 else if(SyntaxPtg::extract_PtgRefErr(it, itEnd))
                 {
@@ -486,8 +482,10 @@ const void StringPtgParser::parsePtgTypes(Rgce& rgce)
                 {
                     if(!functionStack.empty())
                     {
-                        if(refArgs.size() > j && refArgs.at(j))
-                        SetPtgType(functionStack.back(), 3);
+                        if(refArgs.size() > static_cast<size_t>(j) && refArgs.at(j))
+                        {
+                            SetPtgType(functionStack.back(), 3);
+                        }
                         functionStack.pop_back();
                     }
                 }
@@ -511,8 +509,10 @@ const void StringPtgParser::parsePtgTypes(Rgce& rgce)
                 {
                     if(!functionStack.empty())
                     {
-                        if(refArgs.size() > j && refArgs.at(j))
-                        SetPtgType(functionStack.back(), 3);
+                        if(refArgs.size() > static_cast<size_t>(j) && refArgs.at(j))
+                        {
+                            SetPtgType(functionStack.back(), 3);
+                        }
                         functionStack.pop_back();
                     }
                 }

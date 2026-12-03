@@ -50,7 +50,7 @@ XLS::BiffStructurePtr OfficeArtRecordHeader::clone()
 
 void OfficeArtRecordHeader::load(XLS::CFRecord& record)
 {
-	unsigned short ver_inst;
+	unsigned short ver_inst = 0;
 	record >> ver_inst >> recType >> recLen;
 	recVer		= GETBITS(ver_inst, 0, 3);
 	recInstance = GETBITS(ver_inst, 4, 15);

@@ -89,7 +89,7 @@ void Qsi::readFields(CFRecord& record)
 
     else
     {
-        _UINT32            flags;
+        _UINT32 flags = 0;
         XLSB::XLWideString irstName;
         record >> flags >> itblAutoFmt >> dwConnID >> irstName;
 

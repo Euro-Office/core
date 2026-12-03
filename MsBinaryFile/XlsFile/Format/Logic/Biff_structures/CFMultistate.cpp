@@ -50,7 +50,7 @@ void CFMultistate::load(CFRecord& record)
 	record.skipNunBytes(1); // reserved
 	record >> cStates >> iIconSet;
 	
-	unsigned char flags;
+	unsigned char flags = 0;
 	record >> flags;
 	fIconOnly = GETBIT(flags, 0);
 	fReverse = GETBIT(flags, 2);

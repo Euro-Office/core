@@ -58,7 +58,7 @@ BiffStructurePtr PtgExtraElf::clone()
 
 void PtgExtraElf::load(CFRecord& record)
 {
-	_UINT32 flags;
+	_UINT32 flags = 0;
 	record >> flags;
 	
 	_UINT32 count = flags & 0x3fffffff;

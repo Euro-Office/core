@@ -361,15 +361,15 @@ std::wstring CRT::getOoxChartType()
 	case typeBar:		return (m_bIs3D ? L"c:bar3DChart"		: L"c:barChart");
 	case typeLine:
 	{
-		if (m_bIs3D) return  L"c:line3DChart";
+		if (m_bIs3D) { return  L"c:line3DChart"; }
 
 		DROPBAR* Dr1 = dynamic_cast<DROPBAR*>(m_DROPBAR[0].get());
 		DROPBAR* Dr2 = dynamic_cast<DROPBAR*>(m_DROPBAR[1].get());
 		if (Dr1 || Dr2)
 		{
 			DropBar  *dropBar = NULL;
-			if		(Dr1) dropBar = dynamic_cast<DropBar*>(Dr1->m_DropBar.get()); 
-			else if (Dr2) dropBar = dynamic_cast<DropBar*>(Dr2->m_DropBar.get());
+			if		(Dr1) { dropBar = dynamic_cast<DropBar*>(Dr1->m_DropBar.get()); }
+			else if (Dr2) { dropBar = dynamic_cast<DropBar*>(Dr2->m_DropBar.get()); }
 
 			if ((dropBar) && (dropBar->pcGap != (short)1)) 
 			{
@@ -387,7 +387,7 @@ std::wstring CRT::getOoxChartType()
 			m_iChartType = CHART_TYPE_Doughnut;
 						return L"c:doughnutChart";
 		}
-		else 			return (m_bIs3D ? L"c:pie3DChart"		: L"c:pieChart");
+		else 			{ return (m_bIs3D ? L"c:pie3DChart"		: L"c:pieChart"); }
 	}break;
 	case typeArea:		return (m_bIs3D ? L"c:area3DChart"		: L"c:areaChart");
 	case typeSurf:		
@@ -406,11 +406,12 @@ std::wstring CRT::getOoxChartType()
 			m_iChartType = CHART_TYPE_Bubble;
 			return L"c:bubbleChart";
 		}
-		else			return L"c:scatterChart";
+		else			{ return L"c:scatterChart"; }
 	}break;
 	case typeRadar:		return L"c:radarChart";
 	case typeRadarArea:	return L"c:radarChart";
-	case typeBopPop:	return L"c:ofPieChart";		
+	case typeBopPop:	return L"c:ofPieChart";
+	default:			break;
 	}
 	return L"c:barChart";
 

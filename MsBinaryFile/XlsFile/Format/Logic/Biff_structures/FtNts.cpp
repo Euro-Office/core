@@ -45,7 +45,7 @@ BiffStructurePtr FtNts::clone()
 
 void FtNts::load(CFRecord& record)
 {
-	unsigned short ft, cb;
+	unsigned short ft = 0, cb = 0;
 	record >> ft >> cb;
 
 	if ( ft != 0x000d && cb != 0x0016)

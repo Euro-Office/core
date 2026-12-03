@@ -93,7 +93,7 @@ void Window1::readFields(CFRecord& record)
 
     else
     {
-        BYTE flags1;
+        BYTE flags1 = 0;
         record >> xWn >> yWn >> dxWn >> dyWn >> wTabRatio >> itabFirst >> itabCur >> flags1;
 
         fHidden			= GETBIT(flags1, 0);

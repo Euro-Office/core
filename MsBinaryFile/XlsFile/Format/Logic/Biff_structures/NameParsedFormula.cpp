@@ -39,8 +39,8 @@ namespace XLS
 {
 
 NameParsedFormula::NameParsedFormula(const bool is_part_of_a_revision)
-:	is_part_of_a_revision_(is_part_of_a_revision),
-	ParsedFormula(CellRef())
+:	ParsedFormula(CellRef()),
+	is_part_of_a_revision_(is_part_of_a_revision)
 {
 
 }
@@ -63,7 +63,7 @@ void NameParsedFormula::load(CFRecord& record, const size_t cce)
 void NameParsedFormula::load(CFRecord& record)
 {
     //biff 12
-    _UINT32 _cce, _cb;
+    _UINT32 _cce = 0, _cb = 0;
     record >> _cce;
     rgce.load(record, _cce);
     record >> _cb;

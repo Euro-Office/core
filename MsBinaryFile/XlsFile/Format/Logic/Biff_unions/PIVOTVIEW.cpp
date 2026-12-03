@@ -103,7 +103,7 @@ const bool PIVOTVIEW::loadContent(BinProcessor& proc)
 		elements_.pop_back();
 	}
 //-------------------------------------------------------------------------------------------------
-	PIVOTCACHEDEFINITION* pivot_cache = view->iCache < global_info_->arPIVOTCACHEDEFINITION.size() ? 
+	PIVOTCACHEDEFINITION* pivot_cache = static_cast<size_t>(view->iCache) < global_info_->arPIVOTCACHEDEFINITION.size() ? 
 										dynamic_cast<PIVOTCACHEDEFINITION*>(global_info_->arPIVOTCACHEDEFINITION[view->iCache].get()) : NULL;
 	if (pivot_cache)
 	{

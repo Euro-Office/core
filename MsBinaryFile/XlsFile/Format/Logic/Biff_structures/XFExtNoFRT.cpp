@@ -61,7 +61,7 @@ void XFExtNoFRT::load(CFRecord& record)
 	if (record.isEOF()) return;
 
 	record.skipNunBytes(6); // reserved
-	unsigned short cexts;
+	unsigned short cexts = 0;
 	record >> cexts;
 	
 	for(unsigned short i = 0; i < cexts; ++i)

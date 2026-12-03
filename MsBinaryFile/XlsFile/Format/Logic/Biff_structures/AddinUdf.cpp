@@ -49,7 +49,7 @@ void AddinUdf::load(CFRecord& record)
 	record.skipNunBytes(4); // reserved
 	record >> udfName;
 
-	unsigned short cb;
+	unsigned short cb = 0;
 	record >> cb;
 	record.skipNunBytes(cb); // unused
 }

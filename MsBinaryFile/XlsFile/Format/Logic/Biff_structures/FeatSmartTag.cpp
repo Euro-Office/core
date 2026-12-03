@@ -57,7 +57,7 @@ BiffStructurePtr FeatSmartTag::clone()
 
 void FeatSmartTag::load(CFRecord& record)
 {
-	unsigned char cSmartTags;
+	unsigned char cSmartTags = 0;
 	record >> hashValue >> cSmartTags;
 	for (int i = 0; i < cSmartTags ; ++i)
 	{

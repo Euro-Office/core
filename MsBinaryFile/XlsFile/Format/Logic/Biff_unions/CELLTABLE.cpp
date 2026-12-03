@@ -163,7 +163,7 @@ const bool CELL_GROUP::saveContent(BinProcessor& proc)
 }
 //-----------------------------------------------------------------------------------------------------------------
 CELLTABLE::CELLTABLE(std::vector<CellRangeRef>& shared_formulas_locations_ref) : 
-											isConcatinate_(false), shared_formulas_locations_ref_(shared_formulas_locations_ref)
+											shared_formulas_locations_ref_(shared_formulas_locations_ref), isConcatinate_(false)
 {
 }
 
@@ -185,7 +185,7 @@ const bool CELLTABLE::loadContent(BinProcessor& proc)
 	index_sheet_info_ = global_info_->current_sheet - 1;
 
 	GlobalWorkbookInfo::_sheet_info zero;
-	while (index_sheet_info_ >= global_info_->sheets_info.size())
+	while (static_cast<size_t>(index_sheet_info_) >= global_info_->sheets_info.size())
 	{
 		global_info_->sheets_info.push_back(zero);
 	}
@@ -249,13 +249,13 @@ int CELLTABLE::serialize(std::wostream & stream)
 						bool xf_set = true;
 						if (row->fGhostDirty == false) xf_set = false;
 						
-						if (row->colMic >= 0 && row->colMac > row->colMic)
+						if (row->colMac > row->colMic)
 						{
 							CP_XML_ATTR(L"spans", std::to_wstring(row->colMic + 1) + L":" + std::to_wstring(row->colMac));  //zero based & one based
 						}
 						if (xf_set)
 						{
-							int xf = row->ixfe_val >= global_info_->cellStyleXfs_count ? row->ixfe_val - global_info_->cellStyleXfs_count : -1/*row->ixfe_val*/;
+							int xf = row->ixfe_val >= static_cast<_UINT32>(global_info_->cellStyleXfs_count) ? row->ixfe_val - global_info_->cellStyleXfs_count : -1/*row->ixfe_val*/;
 							
 							if (xf < global_info_->cellXfs_count && xf >= 0)
 							{

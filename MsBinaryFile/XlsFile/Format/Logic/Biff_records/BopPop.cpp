@@ -57,7 +57,7 @@ BaseObjectPtr BopPop::clone()
 
 void BopPop::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> pst >> fAutoSplit >> split >> iSplitPos >> pcSplitPercent >> pcPie2Size >> pcGap >> numSplitValue >> flags;
 	
 	fHasShadow = GETBIT(flags, 0);

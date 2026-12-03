@@ -61,55 +61,55 @@ static int __wstrlen(const wchar_t* str)
 
 static int		g_guide_max_len	= 80;
 
-static wchar_t*	g_guide_string1			= L"<a:gd name=\"gd";
+static const wchar_t*	g_guide_string1			= L"<a:gd name=\"gd";
 static int		g_guide_string1_len		= __wstrlen(g_guide_string1);
 
-static wchar_t*	g_guide_string2			= L"\"/>";
+static const wchar_t*	g_guide_string2			= L"\"/>";
 static int		g_guide_string2_len		= __wstrlen(g_guide_string2);
 
-static wchar_t*	g_guide_string_val		= L"\" fmla=\"val ";
+static const wchar_t*	g_guide_string_val		= L"\" fmla=\"val ";
 static int		g_guide_string_val_len	= __wstrlen(g_guide_string_val);
 
-static wchar_t*	g_guide_string_sum		= L"\" fmla=\"+- ";
+static const wchar_t*	g_guide_string_sum		= L"\" fmla=\"+- ";
 static int		g_guide_string_sum_len	= __wstrlen(g_guide_string_sum);
 
-static wchar_t*	g_guide_string_prod		= L"\" fmla=\"*/ ";
+static const wchar_t*	g_guide_string_prod		= L"\" fmla=\"*/ ";
 static int		g_guide_string_prod_len	= __wstrlen(g_guide_string_prod);
 
-static wchar_t*	g_guide_string_abs		= L"\" fmla=\"abs ";
+static const wchar_t*	g_guide_string_abs		= L"\" fmla=\"abs ";
 static int		g_guide_string_abs_len	= __wstrlen(g_guide_string_abs);
 
-static wchar_t*	g_guide_string_min		= L"\" fmla=\"min ";
+static const wchar_t*	g_guide_string_min		= L"\" fmla=\"min ";
 static int		g_guide_string_min_len	= __wstrlen(g_guide_string_min);
 
-static wchar_t*	g_guide_string_max		= L"\" fmla=\"max ";
+static const wchar_t*	g_guide_string_max		= L"\" fmla=\"max ";
 static int		g_guide_string_max_len	= __wstrlen(g_guide_string_max);
 
-static wchar_t*	g_guide_string__if		= L"\" fmla=\"?: ";
+static const wchar_t*	g_guide_string__if		= L"\" fmla=\"?: ";
 static int		g_guide_string__if_len	= __wstrlen(g_guide_string__if);
 
-static wchar_t*	g_guide_string_sqrt		= L"\" fmla=\"sqrt ";
+static const wchar_t*	g_guide_string_sqrt		= L"\" fmla=\"sqrt ";
 static int		g_guide_string_sqrt_len	= __wstrlen(g_guide_string_sqrt);
 
-static wchar_t*	g_guide_string_at2		= L"\" fmla=\"at2 ";
+static const wchar_t*	g_guide_string_at2		= L"\" fmla=\"at2 ";
 static int		g_guide_string_at2_len	= __wstrlen(g_guide_string_at2);
 
-static wchar_t*	g_guide_string_sin		= L"\" fmla=\"sin ";
+static const wchar_t*	g_guide_string_sin		= L"\" fmla=\"sin ";
 static int		g_guide_string_sin_len	= __wstrlen(g_guide_string_sin);
 
-static wchar_t*	g_guide_string_cos		= L"\" fmla=\"cos ";
+static const wchar_t*	g_guide_string_cos		= L"\" fmla=\"cos ";
 static int		g_guide_string_cos_len	= __wstrlen(g_guide_string_cos);
 
-static wchar_t*	g_guide_string_cat2		= L"\" fmla=\"cat2 ";
+static const wchar_t*	g_guide_string_cat2		= L"\" fmla=\"cat2 ";
 static int		g_guide_string_cat2_len	= __wstrlen(g_guide_string_cat2);
 
-static wchar_t*	g_guide_string_sat2		= L"\" fmla=\"sat2 ";
+static const wchar_t*	g_guide_string_sat2		= L"\" fmla=\"sat2 ";
 static int		g_guide_string_sat2_len	= __wstrlen(g_guide_string_sat2);
 
-static wchar_t*	g_guide_string_mod		= L"\" fmla=\"mod ";
+static const wchar_t*	g_guide_string_mod		= L"\" fmla=\"mod ";
 static int		g_guide_string_mod_len	= __wstrlen(g_guide_string_mod);
 
-static wchar_t*	g_guide_string_tag		= L"\" fmla=\"tag ";
+static const wchar_t*	g_guide_string_tag		= L"\" fmla=\"tag ";
 static int		g_guide_string_tag_len	= __wstrlen(g_guide_string_tag);
 
 #define GUIDE_PARAM_1(name)																		\

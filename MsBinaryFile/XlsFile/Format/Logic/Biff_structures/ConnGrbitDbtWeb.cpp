@@ -43,7 +43,7 @@ BiffStructurePtr ConnGrbitDbtWeb::clone()
 
 void ConnGrbitDbtWeb::load(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record 	>> flags;
 
 	fParsePreFormatted	= GETBIT(flags, 0);

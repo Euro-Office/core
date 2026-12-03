@@ -72,7 +72,7 @@ void Palette::readFields(CFRecord& record)
 {
 	GlobalWorkbookInfoPtr global_info = record.getGlobalWorkbookInfo();
 	
-	unsigned short ccv;
+	unsigned short ccv = 0;
 	record >> ccv;
 	
 	for(int i = 0; i < 8; ++i)

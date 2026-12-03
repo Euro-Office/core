@@ -66,7 +66,7 @@ void UserSViewBegin::readFields(CFRecord& record)
 	record >> pnnSel;
 	record.skipNunBytes(3); // reserved
 	
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 
 	fShowBrks	= GETBIT(flags, 0);

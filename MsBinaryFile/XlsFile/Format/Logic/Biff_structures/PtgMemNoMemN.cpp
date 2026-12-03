@@ -47,7 +47,7 @@ BiffStructurePtr PtgMemNoMemN::clone()
 
 void PtgMemNoMemN::load(CFRecord& record)
 {
-	unsigned char rec_type;
+	unsigned char rec_type = 0;
 	record >> rec_type;
 	type1 = GETBITS(rec_type, 5, 6);
 	record >> cce;

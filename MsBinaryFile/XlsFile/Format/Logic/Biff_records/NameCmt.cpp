@@ -64,8 +64,8 @@ void NameCmt::readFields(CFRecord& record)
 {
 	FrtHeader frtHeader(rt_HeaderFooter);
 	record >> frtHeader;
-	unsigned short cchName;
-	unsigned short cchComment;
+	unsigned short cchName = 0;
+	unsigned short cchComment = 0;
 	record >> cchName >> cchComment;
 	name.setSize(cchName);
 	comment.setSize(cchComment);

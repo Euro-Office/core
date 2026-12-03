@@ -47,7 +47,7 @@ BiffStructurePtr SqRef::clone()
 
 void SqRef::load(CFRecord& record)
 {
-	unsigned short cref;
+	unsigned short cref = 0;
 	record >> cref;
 	for(int i = 0; i < cref; ++i)
 	{

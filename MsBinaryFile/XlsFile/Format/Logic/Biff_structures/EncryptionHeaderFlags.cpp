@@ -48,7 +48,7 @@ XLS::BiffStructurePtr EncryptionHeaderFlags::clone()
 
 void EncryptionHeaderFlags::load(XLS::CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	fCryptoAPI = GETBIT(flags, 2);
 	fDocProps = GETBIT(flags, 3);

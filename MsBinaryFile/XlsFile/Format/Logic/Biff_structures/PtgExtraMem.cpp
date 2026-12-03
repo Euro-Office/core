@@ -72,9 +72,9 @@ void PtgExtraMem::load(CFRecord& record)
     }
     else
     {
-        unsigned int count;
+        unsigned int count = 0;
         record >> count;
-        for(int i = 0; i < count; ++i)
+        for(unsigned int i = 0; i < count; ++i)
         {
             XLSB::UncheckedRfX uncheckedRfX;
             record >> uncheckedRfX;

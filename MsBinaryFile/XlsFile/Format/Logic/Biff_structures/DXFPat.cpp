@@ -46,7 +46,7 @@ BiffStructurePtr DXFPat::clone()
 
 void DXFPat::load(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	
 	fls = GETBITS(flags, 10, 15);

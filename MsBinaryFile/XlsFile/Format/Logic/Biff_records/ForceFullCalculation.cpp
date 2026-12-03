@@ -55,7 +55,7 @@ BaseObjectPtr ForceFullCalculation::clone()
 
 void ForceFullCalculation::readFields(CFRecord& record)
 {
-	_UINT32 temp;
+	_UINT32 temp = 0;
 	record >> frtHeader >> temp;
 	
 	fNoDeps = (temp != 0);

@@ -54,7 +54,7 @@ BaseObjectPtr SxRule::clone()
 
 void SxRule::readFields(CFRecord& record)
 {
-	unsigned short flags, reserved;
+	unsigned short flags = 0, reserved = 0;
 	record >> iDim >> isxvd >> flags >> reserved >> csxFilt >> irwFirst >> irwLast >> icolFirst >> icolLast;
 
 	sxaxisRw		= GETBIT(flags, 0);

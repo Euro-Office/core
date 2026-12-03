@@ -46,7 +46,7 @@ BiffStructurePtr ControlInfo::clone()
 
 void ControlInfo::load(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 
 	fDefault	= GETBIT(flags, 0);

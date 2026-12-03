@@ -55,7 +55,7 @@ BaseObjectPtr ValueRange::clone()
 
 void ValueRange::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> numMin >> numMax >> numMajor >> numMinor >> numCross >> flags;
 
 	fAutoMin = GETBIT(flags, 0);

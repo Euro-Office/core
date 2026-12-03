@@ -59,7 +59,7 @@ BaseObjectPtr Text::clone()
 
 void Text::readFields(CFRecord& record)
 {
-	unsigned short flags1;
+	unsigned short flags1 = 0;
 	unsigned short flags2;
 	record >> at  >> vat >> wBkgMode >> rgbText >> x >> y >> dx >> dy >> flags1;
 	

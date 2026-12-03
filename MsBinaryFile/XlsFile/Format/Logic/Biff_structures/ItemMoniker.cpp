@@ -57,7 +57,7 @@ XLS::BiffStructurePtr ItemMoniker::clone()
 
 void ItemMoniker::load(XLS::CFRecord& record)
 {
-	_UINT32 delimiterLength;
+	_UINT32 delimiterLength = 0;
 	record >> delimiterLength >> delimiterAnsi;
 	
 	int sizeof_delimiterUnicode = delimiterLength - (delimiterAnsi.length() + 1);
@@ -72,7 +72,7 @@ void ItemMoniker::load(XLS::CFRecord& record)
         record.skipNunBytes(sizeof_delimiterUnicode);
 	}
 
-	_UINT32 itemLength;
+	_UINT32 itemLength = 0;
 	record >> itemLength >> itemAnsi;
 	
 	int sizeof_itemUnicode = itemLength - (itemAnsi.length() + 1);

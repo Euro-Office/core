@@ -45,7 +45,7 @@ BaseObjectPtr SxView::clone()
 
 void SxView::readFields(CFRecord& record)
 {
-	short reserved, flags;
+	short reserved = 0, flags = 0;
 	record >> ref >> rwFirstHead >> rwFirstData >> colFirstData >> iCache >> reserved;
 	record >> sxaxis4Data >> ipos4Data;
 	record >> cDim >> cDimRw >> cDimCol >> cDimPg >> cDimData >> cRw >> cCol;

@@ -53,7 +53,7 @@ BaseObjectPtr OleDbConn::clone()
 
 void OleDbConn::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 
 	record >> frtHeaderOld >> flags >> cst;
 	

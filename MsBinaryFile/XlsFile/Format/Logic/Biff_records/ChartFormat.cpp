@@ -57,7 +57,7 @@ BaseObjectPtr ChartFormat::clone()
 void ChartFormat::readFields(CFRecord& record)
 {
 	record.skipNunBytes(16); // reserved
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags >> icrt;
 	
 	fVaried = GETBIT(flags, 0);

@@ -54,7 +54,7 @@ DConnParameter::~DConnParameter()
 
 void DConnParameter::load(CFRecord& record)
 {
-	unsigned short flags1, flags2;
+	unsigned short flags1 = 0, flags2 = 0;
 	record 	>> rgchName >> flags1 >> wTypeSql >> flags2;
 
 	pbt				= GETBITS(flags1, 0, 2);

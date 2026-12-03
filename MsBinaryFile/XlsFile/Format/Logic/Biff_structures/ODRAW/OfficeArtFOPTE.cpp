@@ -137,7 +137,7 @@ void OfficeArtFOPTE::save(XLS::CFRecord& record)
 }
 void OfficeArtFOPTE::load(XLS::CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags >> op;
 
 	opid		= GETBITS(flags, 0, 13);
@@ -785,7 +785,7 @@ void AnyString::ReadComplexData(IBinaryReader* reader)
 }
 void AnyString::ReadComplexData(XLS::CFRecord& record)
 {	
-	if (op > record.getDataSize() - record.getRdPtr()) return;
+	if (static_cast<size_t>(op) > record.getDataSize() - record.getRdPtr()) { return; }
 
 	std::wstring tmp;
 #if defined(_WIN32) || defined(_WIN64)
@@ -1034,7 +1034,7 @@ void XmlString::ReadComplexData(IBinaryReader* reader)
 }
 void XmlString::ReadComplexData(XLS::CFRecord& record)
 {
-	if (op > record.getDataSize() - record.getRdPtr()) return;
+	if (static_cast<size_t>(op) > record.getDataSize() - record.getRdPtr()) { return; }
 
 	boost::shared_array<char> buffer(new char[op]);
 	memcpy(buffer.get(), record.getCurData<char>(), op);
@@ -1051,7 +1051,7 @@ void MetroBlob::ReadComplexData(IBinaryReader* reader)
 }
 void MetroBlob::ReadComplexData(XLS::CFRecord& record)
 {
-	if (op > record.getDataSize() - record.getRdPtr()) return;
+	if (static_cast<size_t>(op) > record.getDataSize() - record.getRdPtr()) { return; }
 
 	data = std::make_pair(boost::shared_array<unsigned char>(new unsigned char[op]), op);
 
@@ -1138,7 +1138,7 @@ void MSOPOINT::load(XLS::CFRecord& record)
 	}
 	else
 	{
-		unsigned short x_, y_;
+		unsigned short x_ = 0, y_ = 0;
 		record >> x_ >> y_;
 		
 		x = x_;
@@ -1197,7 +1197,7 @@ void MSORECT::load(XLS::CFRecord& record)
 	}
 	else
 	{
-		unsigned short l_, t_, r_, b_;
+		unsigned short l_ = 0, t_ = 0, r_ = 0, b_ = 0;
 		record >> l_ >> t_ >> r_ >> b_;
 		
 		l = l_;
@@ -1493,7 +1493,7 @@ void MSOSG::load(IBinaryReader* reader)
 
 void MSOSG::load(XLS::CFRecord& record)
 {
-	_UINT16 ftType;
+	_UINT16 ftType = 0;
 	record >> ftType;
 
 	m_eType = NSGuidesVML::FormulaType(ftType & 0x1FFF);
@@ -1576,7 +1576,7 @@ void ADJH::load(IBinaryReader* reader)
 
 void ADJH::load(XLS::CFRecord& record)
 {
-	_UINT32 flag;
+	_UINT32 flag = 0;
 	record >> flag;
 
 	fahInverseX			= GETBIT(flag, 31);
@@ -1597,7 +1597,7 @@ void ADJH::load(XLS::CFRecord& record)
 
 	if (cbElement == 4)
 	{
-		_UINT16 x, y;
+		_UINT16 x = 0, y = 0;
 		record >> x >> y;
 		
 		apX	= x;

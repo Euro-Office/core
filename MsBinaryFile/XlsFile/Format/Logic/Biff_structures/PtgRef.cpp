@@ -62,8 +62,8 @@ void PtgRef::loadFields(CFRecord& record)
     global_info = record.getGlobalWorkbookInfo();
     if (global_info->Version < 0x0600)
     {
-        unsigned char	col;
-        _UINT16			rw;
+        unsigned char	col = 0;
+        _UINT16	rw = 0;
         record >> rw >> col;
 
         loc.rowRelative	= GETBIT(rw, 15);

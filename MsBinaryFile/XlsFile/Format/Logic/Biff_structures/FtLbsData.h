@@ -56,7 +56,9 @@ public:
 
 	static const ElementType type = typeFtLbsData;
 
+	using BiffStructure::load;
 	virtual void load(CFRecord& record, const unsigned short ot);
+	using BiffStructure::save;
 	virtual void save(CFRecord& record, const unsigned short ot);
 
 	virtual void load(CFRecord& record){}

@@ -57,7 +57,7 @@ BaseObjectPtr SxSelect::clone()
 
 void SxSelect::readFields(CFRecord& record)
 {
-	short reserved1, flags;
+	short reserved1 = 0, flags = 0;
 	unsigned char reserved2;
 	
 	record >> reserved1 >> pnn >> reserved2 >> sxaxisAct >> iDimAct >> iLiStart >> iLiAct >> iLiMin >> iLiMax;

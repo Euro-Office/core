@@ -48,7 +48,7 @@ void DXFN::load(CFRecord& record)
 {
 	dxfnum.parent = dxffntd.parent = dxfalc.parent = dxfbdr.parent = dxfpat.parent = dxfprot.parent = this;
 //---------------------------------------------------
-	_UINT32 flags;
+	_UINT32 flags = 0;
 	record >> flags;
 
 	alchNinch		= GETBIT(flags, 0);
@@ -86,7 +86,7 @@ void DXFN::load(CFRecord& record)
 	
 	iReadingOrderNinch = GETBIT(flags, 31);
 	
-	unsigned short flags2;
+	unsigned short flags2 = 0;
 	record >> flags2;
 	
 	fIfmtUser	= GETBIT(flags2, 0);

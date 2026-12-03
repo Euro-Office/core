@@ -48,7 +48,7 @@ BiffStructurePtr CondFmtStructure::clone()
 void CondFmtStructure::load(CFRecord& record)
 {
 	record >> ccf;
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	fToughRecalc = GETBIT(flags, 0);
 	nID = GETBITS(flags, 1, 15);

@@ -206,6 +206,7 @@ namespace SimpleTypes
 			CHexColor();
 			CHexColor(unsigned char r, unsigned char g, unsigned char b, unsigned char a = 255);
 			CHexColor(std::wstring & cwsValue);
+			virtual ~CHexColor() = default;
 
 			virtual void FromString(const std::wstring &sValue);
 

@@ -55,7 +55,7 @@ BaseObjectPtr BoundSheet8::clone()
 
 void BoundSheet8::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> lbPlyPos >> flags;
 	
 	if (record.getGlobalWorkbookInfo()->Version < 0x0600)

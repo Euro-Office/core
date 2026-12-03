@@ -81,11 +81,11 @@ const bool THEME::saveContent(BinProcessor& proc)
 	if(castedPtr->nThemeDataSize > maxSize)
 	{
 		auto currentPos = maxSize;
-		while(currentPos+1 < castedPtr->nThemeDataSize)
+		while(static_cast<_UINT32>(currentPos+1) < castedPtr->nThemeDataSize)
 		{
 			auto fragmentSize = 0;
 			ContinueFrt12 continueRecord;
-			if(currentPos + maxSize >= castedPtr->nThemeDataSize)
+			if(static_cast<_UINT32>(currentPos + maxSize) >= castedPtr->nThemeDataSize)
 			{
 				fragmentSize = castedPtr->nThemeDataSize - currentPos;
 			}
@@ -96,7 +96,7 @@ const bool THEME::saveContent(BinProcessor& proc)
 			continueRecord.rgb.reserve(fragmentSize);
 			memcpy(continueRecord.rgb.data(), (castedPtr->pThemeData.get() + currentPos), fragmentSize);
 			proc.mandatory(continueRecord);
-			if(currentPos + maxSize >= castedPtr->nThemeDataSize)
+			if(static_cast<_UINT32>(currentPos + maxSize) >= castedPtr->nThemeDataSize)
 			{
 				break;
 			}
