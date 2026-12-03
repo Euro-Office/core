@@ -23,6 +23,11 @@
  *
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 // BASE FILE FOR GENERATION
 
 function onLoadFontsModule(window, undefined)

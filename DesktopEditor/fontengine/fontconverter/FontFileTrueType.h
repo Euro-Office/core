@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #ifndef _ASC_FONTCONVERTER_FONT_FILE_TRUETYPE_H
 #define _ASC_FONTCONVERTER_FONT_FILE_TRUETYPE_H
 

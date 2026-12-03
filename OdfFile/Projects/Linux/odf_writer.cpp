@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 // Amalgamation translation unit: each .cpp below is intentionally included.
 // NOLINTBEGIN(bugprone-suspicious-include)
 #include "../../Writer/Format/office_document.cpp"

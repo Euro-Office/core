@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #ifndef _PDF_READER_MEMORY_UTILS_H
 #define _PDF_READER_MEMORY_UTILS_H
 

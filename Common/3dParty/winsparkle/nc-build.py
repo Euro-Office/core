@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: Euro-Office contributors
+
 # WinSparkle (https://winsparkle.org), the Windows desktop app's updater.
 # Fetches the pinned prebuilt release and installs include/, lib/WinSparkle.lib
 # and bin/WinSparkle.dll for the target arch.

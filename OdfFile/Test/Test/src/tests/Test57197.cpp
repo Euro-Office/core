@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Test57197.h"
 
 TestEnv57197* g_TestEnv57197 = (TestEnv57197*)testing::AddGlobalTestEnvironment(new TestEnv57197);

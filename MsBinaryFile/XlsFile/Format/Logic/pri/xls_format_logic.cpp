@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 // This is the unity-build translation unit of the XLS BIFF logic layer: every
 // record/union implementation is compiled through the .cpp includes below.
 // NOLINTBEGIN(bugprone-suspicious-include)

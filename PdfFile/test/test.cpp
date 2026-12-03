@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 // CPdfFile: writing, reading, editing, splitting, merging, passwords,
 // metadata and signatures. Every test builds the PDFs it needs with CPdfFile's
 // own writer, so there are no fixtures. A page is recognised by its size and
