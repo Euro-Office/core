@@ -167,6 +167,7 @@ add_core_gtest(
             docx2odt_run_position.cpp
             odf2ooxml_style_parent_cycle.cpp
             xlsx2ods_pivot_tables.cpp
+            xlsx2ods_column_width.cpp
             odt2docx_page_background_first_style.cpp
             odt2docx_embedded_text_object.cpp
             ${CORE_ROOT_DIR}/Common/OfficeFileFormatChecker2.cpp
