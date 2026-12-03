@@ -31,6 +31,9 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-only
 
+# SPDX-FileCopyrightText: Euro-Office contributors
+# Modified by Euro-Office contributors, see MODIFICATIONS.txt
+
 # Sources are fetched by Common/3dParty/openjpeg; OPENJPEG_SOURCES_DIR is set as in common.cmake
 OPENJPEG_LIB_JP2 = $$OPENJPEG_SOURCES_DIR/src/lib/openjp2
 

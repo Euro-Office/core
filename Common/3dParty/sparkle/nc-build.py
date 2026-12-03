@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: Euro-Office contributors
+
 # Sparkle (https://sparkle-project.org), the macOS desktop app's updater.
 # Fetches the pinned prebuilt release; desktop-apps links SPARKLE_ROOT/Sparkle.framework
 # and release CI signs updates with SPARKLE_ROOT/bin/sign_update.

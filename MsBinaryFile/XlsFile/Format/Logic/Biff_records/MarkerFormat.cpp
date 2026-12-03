@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "MarkerFormat.h"
 #include "../../../Converter/XlsConverter.h"
 #include "../../../Converter/xlsx_conversion_context.h"

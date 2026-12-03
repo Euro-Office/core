@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #include "Theme.h"
 
 PPT::CTheme::CTheme(_typeMaster type) : m_eType(type), m_arColorScheme(), m_arFonts(), m_arBrushes(),

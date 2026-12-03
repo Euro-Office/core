@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "../../Common/3dParty/misc/proclimits.h"
 #include "../../DesktopEditor/common/StringExt.h"
 #include "../../DesktopEditor/common/SystemUtils.h"

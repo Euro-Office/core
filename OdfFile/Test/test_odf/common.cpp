@@ -30,6 +30,9 @@
 // *
 // */
 //
+
+// SPDX-FileCopyrightText: Euro-Office contributors
+// Modified by Euro-Office contributors, see MODIFICATIONS.txt
 #include "common.h"
 
 #include "OfficeUtils/src/OfficeUtils.h"

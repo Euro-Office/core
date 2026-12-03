@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "NativeBuilderEmbed.h"
 #include "NativeBuilderDocumentEmbed.h"
 #include "./../docbuilder_p.h"

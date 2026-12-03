@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #pragma once
 // The functions in this file are designed to read/write various parts of the JPEG2000-codestream: markers and data
 //-------------------------------------------------------------------------------------------------------------------------------
