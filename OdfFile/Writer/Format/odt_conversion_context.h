@@ -161,7 +161,7 @@ public:
 		void end_note_content	();
 	void end_note				();
 
-	bool start_change			(int id, int type, std::wstring &author, std::wstring &userId, std::wstring &date, std::wstring style_name = L"");
+	bool start_change			(int &id, int type, std::wstring &author, std::wstring &userId, std::wstring &date, std::wstring style_name = L"");
 	void end_change				(int id, int type);
 	//bool is_delete_changes		();
 
@@ -271,6 +271,7 @@ private:
 		};
 		// the last text:deletion by text context depth and change id, for the paragraph open at that depth
 		std::map<std::pair<size_t, std::wstring>, _deletion> deletions;
+		int format_change_id = 0;
 		size_t repeated_ids = 0;		// suffix for the id of a deletion that reuses an id elsewhere in its paragraph
 	}text_changes_state_;
 

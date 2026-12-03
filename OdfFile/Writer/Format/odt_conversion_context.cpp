@@ -1570,7 +1570,7 @@ namespace
 		return (content && !content->empty()) ? content->back() : office_element_ptr();
 	}
 }
-bool odt_conversion_context::start_change (int id, int type, std::wstring &author, std::wstring &userId, std::wstring &date, std::wstring style_name)
+bool odt_conversion_context::start_change (int &id, int type, std::wstring &author, std::wstring &userId, std::wstring &date, std::wstring style_name)
 {
 	if (id < 0) return false;
 
@@ -1582,7 +1582,9 @@ bool odt_conversion_context::start_change (int id, int type, std::wstring &autho
 	//}
 	//if (!text_changes_state_.main_text_context) return;
 	
-	std::wstring strId = L"ct" + boost::lexical_cast<std::wstring>(id);
+	// A format revision can be repeated on several runs with the same source id.
+	if (type == 3) id = ++text_changes_state_.format_change_id;
+	std::wstring strId = (type == 3 ? L"ctfmt" : L"ct") + std::to_wstring(id);
 	const std::wstring deletion_key = strId;
 
 	if (type == 2)
@@ -1689,7 +1691,7 @@ void odt_conversion_context::end_change (int id, int type)
 {
 	//if (!text_changes_state_.main_text_context) return;
 	
-	std::wstring strId = L"ct" + boost::lexical_cast<std::wstring>(id);
+	std::wstring strId = (type == 3 ? L"ctfmt" : L"ct") + std::to_wstring(id);
 
 	if (type == 2)//delete
 	{
