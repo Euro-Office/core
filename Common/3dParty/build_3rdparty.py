@@ -49,7 +49,9 @@ subfolders = [
     'openssl',
     'qt',
     'sioxx',
+    'sparkle',
     'v8',
+    'winsparkle',
     'zlib-ng-wasm',
     'zlib-ng',
 ]
