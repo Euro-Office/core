@@ -9,8 +9,7 @@
 
 #include "common.h"
 
-#include <cmath>
-#include <cstdlib>
+#include <cwchar>
 #include <string>
 #include <vector>
 
@@ -99,4 +98,15 @@ TEST(XlsxToOds, BaseColumnWidthGetsPadding)
 	ASSERT_EQ(widths.size(), 2u) << "no well-formed content.xml with column A and the default columns";
 	ASSERT_GT(widths[0], 0.) << "column A has no width in cm";
 	EXPECT_NEAR(widths[1], widths[0] + 5., 1.) << "default column (baseColWidth 10) against column A (width 10)";
+}
+
+// Column B is hidden (15 characters), column C has width 0 and the sheet
+// default is 0: ODF column widths must be positive, so none is written as 0.
+TEST(XlsxToOds, HiddenColumnWidthStaysPositive)
+{
+	const std::vector<double> widths = converted_column_widths(L"ExampleFiles/column_width_hidden.xlsx");
+	ASSERT_EQ(widths.size(), 4u) << "no well-formed content.xml with columns A, B, C and the default columns";
+	EXPECT_GT(widths[1], 0.) << "hidden column B";
+	EXPECT_GT(widths[2], 0.) << "zero-width column C";
+	EXPECT_GT(widths[3], 0.) << "default column (defaultColWidth 0)";
 }
