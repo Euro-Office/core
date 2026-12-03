@@ -149,7 +149,7 @@ void PtgRef3d::assemble(AssemblerStack& ptg_stack, PtgQueue& extra_data, bool fu
 		if (ixals == 0xffff)
 		{
 			std::wstring strRange;
-			if(-1 == itabFirst)
+			if(0xFFFF == itabFirst)
 			{
 				strRange = L"#REF";
 			}

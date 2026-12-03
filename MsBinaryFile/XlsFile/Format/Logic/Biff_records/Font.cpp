@@ -267,8 +267,8 @@ namespace XLS
 							case 1://indexed
 								CP_XML_NODE(namespace_ + L"schemeClr")
 								{
-									CP_XML_ATTR(L"val", color_ext.icv); break;
-								}
+									CP_XML_ATTR(L"val", color_ext.icv);
+								}break;
 							case 2://rgb
 								CP_XML_NODE(namespace_ + L"srgbClr")
 								{

@@ -76,8 +76,8 @@ void FeatHdr::writeFields(CFRecord& record)
 	record << frtHeader << isf;
 	unsigned char reserved = 1;
 	record << reserved << cbHdrData;
-	if(cbHdrData = 0)
-		return;
+	if(cbHdrData == 0)
+    { return; }
 	switch(isf)
 	{
 	case 0x0002://ISFPROTECTION:
