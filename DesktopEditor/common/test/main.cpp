@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Euro-Office contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
 #include "gtest/gtest.h"
 
 #include "../Directory.h"
@@ -55,6 +60,13 @@ protected:
 	static bool Contains(const std::vector<std::wstring>& oArray, const std::wstring& wsName)
 	{
 		return std::any_of(oArray.begin(), oArray.end(),
+			[&wsName](const std::wstring& ws) { return ws.size() >= wsName.size() &&
+				0 == ws.compare(ws.size() - wsName.size(), wsName.size(), wsName); });
+	}
+
+	static size_t Count(const std::vector<std::wstring>& oArray, const std::wstring& wsName)
+	{
+		return std::count_if(oArray.begin(), oArray.end(),
 			[&wsName](const std::wstring& ws) { return ws.size() >= wsName.size() &&
 				0 == ws.compare(ws.size() - wsName.size(), wsName.size(), wsName); });
 	}
@@ -156,6 +168,8 @@ TEST_F(CDirectoryTest, self_referencing_symlink_does_not_recurse_forever)
 // TODO: update the guard when implemented for other OS
 #ifdef __linux__
 
+// A directory reachable both directly and through a link is scanned once;
+// which spelling wins depends on readdir() order.
 TEST_F(CDirectoryTest, follow_symlinks_lists_files_in_symlinked_subdirectory)
 {
 	if (!Symlink("sub", m_root + L"/sublink"))
@@ -165,9 +179,38 @@ TEST_F(CDirectoryTest, follow_symlinks_lists_files_in_symlinked_subdirectory)
 	NSDirectory::GetFilesFollowSymlinks(m_root, oFiles, true);
 
 	EXPECT_TRUE(Contains(oFiles, L"/real.bin"));
-	EXPECT_TRUE(Contains(oFiles, L"/sub/nested.bin"));
-	EXPECT_TRUE(Contains(oFiles, L"/sublink/nested.bin"));
-	EXPECT_EQ(oFiles.size(), (size_t)3);
+	EXPECT_TRUE(Contains(oFiles, L"/sub/nested.bin") || Contains(oFiles, L"/sublink/nested.bin"));
+	EXPECT_EQ(Count(oFiles, L"/nested.bin"), (size_t)1);
+	EXPECT_EQ(oFiles.size(), (size_t)2);
+}
+
+// Several links to the same directory do not multiply its files.
+TEST_F(CDirectoryTest, follow_symlinks_lists_directory_behind_several_links_once)
+{
+	if (!Symlink("sub", m_root + L"/l1") || !Symlink("sub", m_root + L"/l2"))
+		GTEST_SKIP() << "symlinks unavailable on this platform";
+
+	std::vector<std::wstring> oFiles;
+	NSDirectory::GetFilesFollowSymlinks(m_root, oFiles, true);
+
+	EXPECT_EQ(Count(oFiles, L"/nested.bin"), (size_t)1);
+	EXPECT_EQ(oFiles.size(), (size_t)2);
+}
+
+// Two links to the same directory outside the scanned tree: it is walked once.
+TEST_F(CDirectoryTest, follow_symlinks_lists_outside_directory_behind_two_links_once)
+{
+	ASSERT_TRUE(NSDirectory::CreateDirectory(m_root + L"/outside"));
+	ASSERT_TRUE(NSFile::CFileBinary::SaveToFile(m_root + L"/outside/linked.bin", L"x"));
+	ASSERT_TRUE(NSDirectory::CreateDirectory(m_root + L"/scan"));
+	if (!Symlink("../outside", m_root + L"/scan/l1") || !Symlink("../outside", m_root + L"/scan/l2"))
+		GTEST_SKIP() << "symlinks unavailable on this platform";
+
+	std::vector<std::wstring> oFiles;
+	NSDirectory::GetFilesFollowSymlinks(m_root + L"/scan", oFiles, true);
+
+	EXPECT_EQ(Count(oFiles, L"/linked.bin"), (size_t)1);
+	EXPECT_EQ(oFiles.size(), (size_t)1);
 }
 
 // The target may live outside the scanned tree: the link decides what is
@@ -193,6 +236,25 @@ TEST_F(CDirectoryTest, follow_symlinks_reaches_directory_outside_the_root)
 // another symlinked directory is walked too.
 TEST_F(CDirectoryTest, follow_symlinks_follows_nested_symlinked_directories)
 {
+	ASSERT_TRUE(NSDirectory::CreateDirectory(m_root + L"/outside"));
+	ASSERT_TRUE(NSDirectory::CreateDirectory(m_root + L"/outside/mid"));
+	ASSERT_TRUE(NSDirectory::CreateDirectory(m_root + L"/outside/deep"));
+	ASSERT_TRUE(NSFile::CFileBinary::SaveToFile(m_root + L"/outside/deep/deep.bin", L"x"));
+	ASSERT_TRUE(NSDirectory::CreateDirectory(m_root + L"/scan"));
+	if (!Symlink("../deep", m_root + L"/outside/mid/deeplink") || !Symlink("../outside/mid", m_root + L"/scan/midlink"))
+		GTEST_SKIP() << "symlinks unavailable on this platform";
+
+	std::vector<std::wstring> oFiles;
+	NSDirectory::GetFilesFollowSymlinks(m_root + L"/scan", oFiles, true);
+
+	EXPECT_TRUE(Contains(oFiles, L"/scan/midlink/deeplink/deep.bin"));
+	EXPECT_EQ(oFiles.size(), (size_t)1);
+}
+
+// Many paths into one directory (directly, through a link, through a link
+// inside a link) still list its files once.
+TEST_F(CDirectoryTest, follow_symlinks_lists_nested_shared_directory_once)
+{
 	ASSERT_TRUE(NSDirectory::CreateDirectory(m_root + L"/deep"));
 	ASSERT_TRUE(NSFile::CFileBinary::SaveToFile(m_root + L"/deep/deep.bin", L"x"));
 	if (!Symlink("../deep", m_root + L"/sub/deeplink") || !Symlink("sub", m_root + L"/sublink"))
@@ -201,9 +263,9 @@ TEST_F(CDirectoryTest, follow_symlinks_follows_nested_symlinked_directories)
 	std::vector<std::wstring> oFiles;
 	NSDirectory::GetFilesFollowSymlinks(m_root, oFiles, true);
 
-	EXPECT_TRUE(Contains(oFiles, L"/sublink/deeplink/deep.bin"));
-	EXPECT_TRUE(Contains(oFiles, L"/sub/deeplink/deep.bin"));
-	EXPECT_TRUE(Contains(oFiles, L"/deep/deep.bin"));
+	EXPECT_EQ(Count(oFiles, L"/deep.bin"), (size_t)1);
+	EXPECT_EQ(Count(oFiles, L"/nested.bin"), (size_t)1);
+	EXPECT_EQ(oFiles.size(), (size_t)3);
 }
 
 // Self-reference ("loop -> ."): the link resolves to the directory being scanned,
@@ -257,8 +319,8 @@ TEST_F(CDirectoryTest, follow_symlinks_skips_link_to_an_ancestor)
 }
 
 // Two links pointing into each other's directories: neither targets the
-// directory it sits in, yet together they form a cycle. Each link is followed
-// once; the link back into a directory already on the walk is not.
+// directory it sits in, yet together they form a cycle. Both directories are
+// also reachable directly, so every file is listed exactly once.
 TEST_F(CDirectoryTest, follow_symlinks_skips_mutual_links_between_directories)
 {
 	ASSERT_TRUE(NSDirectory::CreateDirectory(m_root + L"/a"));
@@ -271,14 +333,12 @@ TEST_F(CDirectoryTest, follow_symlinks_skips_mutual_links_between_directories)
 	std::vector<std::wstring> oFiles;
 	NSDirectory::GetFilesFollowSymlinks(m_root, oFiles, true);
 
-	EXPECT_TRUE(Contains(oFiles, L"/a/a.bin"));
-	EXPECT_TRUE(Contains(oFiles, L"/b/b.bin"));
-	EXPECT_TRUE(Contains(oFiles, L"/a/to_b/b.bin"));
-	EXPECT_TRUE(Contains(oFiles, L"/b/to_a/a.bin"));
+	EXPECT_EQ(Count(oFiles, L"/a.bin"), (size_t)1);
+	EXPECT_EQ(Count(oFiles, L"/b.bin"), (size_t)1);
 	EXPECT_FALSE(Contains(oFiles, L"/to_b/to_a/a.bin"));
 	EXPECT_FALSE(Contains(oFiles, L"/to_a/to_b/b.bin"));
-	// real.bin, sub/nested.bin and the four above
-	EXPECT_EQ(oFiles.size(), (size_t)6);
+	// real.bin, sub/nested.bin, a.bin, b.bin
+	EXPECT_EQ(oFiles.size(), (size_t)4);
 }
 
 TEST_F(CDirectoryTest, follow_symlinks_skips_dangling_directory_link)

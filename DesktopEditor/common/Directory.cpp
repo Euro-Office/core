@@ -46,7 +46,7 @@
 #endif
 
 #include <string.h>
-#include <algorithm>
+#include <set>
 #include <utility>
 #include "Directory.h"
 
@@ -94,13 +94,13 @@ namespace NSDirectory
 #endif
 
 #ifdef __linux__
-	// Vector contains a pair (st_dev, st_ino) for every directory from the scan root
-	// down to the one being read. Entries are popped on the way out, so a directory
-	// reached again through an unrelated link is still listed. 
-	// This is used to avoid recursion through symlinked directories
-	typedef std::vector<std::pair<dev_t, ino_t>> CDirectoryChain;
+	// Set of (st_dev, st_ino) for every directory scanned so far in one walk.
+	// Entries are never removed: each directory is read only once, whichever
+	// path (real or through a symlink) reaches it first. This both breaks
+	// symlink cycles and keeps files from being listed once per link.
+	typedef std::set<std::pair<dev_t, ino_t>> CVisitedDirs;
 
-	static void GetFilesLinux(const std::wstring& strDirectory, std::vector<std::wstring>& oArray, bool bIsRecursion, bool bFollowSymlinkDirs, CDirectoryChain& oChain)
+	static void GetFilesLinux(const std::wstring& strDirectory, std::vector<std::wstring>& oArray, bool bIsRecursion, bool bFollowSymlinkDirs, CVisitedDirs& oVisited)
 	{
 		BYTE* pUtf8 = nullptr;
 		LONG lLen = 0;
@@ -113,20 +113,25 @@ namespace NSDirectory
 		}
 
 		struct stat stSelf;
-		bool bOnChain = bFollowSymlinkDirs && (0 == fstat(dirfd(pDir), &stSelf));
-		if (bOnChain)
-			oChain.emplace_back(stSelf.st_dev, stSelf.st_ino);
+		if (bFollowSymlinkDirs && (0 == fstat(dirfd(pDir), &stSelf)) &&
+			!oVisited.emplace(stSelf.st_dev, stSelf.st_ino).second)
+		{
+			// already scanned through another path
+			closedir(pDir);
+			delete [] pUtf8;
+			return;
+		}
 
 		auto doRecursiveCall = [&](const char* name) {
 			if (name[0] != '.')
 			{
 				std::wstring sName = NSFile::CUtf8Converter::GetUnicodeStringFromUTF8((BYTE*)name, strlen(name));
-				GetFilesLinux(strDirectory + L"/" + sName, oArray, true, bFollowSymlinkDirs, oChain);
+				GetFilesLinux(strDirectory + L"/" + sName, oArray, true, bFollowSymlinkDirs, oVisited);
 			}
 		};
 
-		auto isOnChain = [&oChain](const struct stat& st) {
-			return std::find(oChain.begin(), oChain.end(), std::make_pair(st.st_dev, st.st_ino)) != oChain.end();
+		auto isVisited = [&oVisited](const struct stat& st) {
+			return oVisited.count(std::make_pair(st.st_dev, st.st_ino)) != 0;
 		};
 
 		struct dirent* pEntry;
@@ -166,7 +171,7 @@ namespace NSDirectory
 				{
 					if (S_ISREG(buff.st_mode))
 						nType = 2;
-					else if (bFollowSymlinkDirs && bIsRecursion && S_ISDIR(buff.st_mode) && !isOnChain(buff))
+					else if (bFollowSymlinkDirs && bIsRecursion && S_ISDIR(buff.st_mode) && !isVisited(buff))
 						doRecursiveCall(pEntry->d_name);
 				}
 			}
@@ -181,8 +186,6 @@ namespace NSDirectory
 				doRecursiveCall(pEntry->d_name);
 		}
 
-		if (bOnChain)
-			oChain.pop_back();
 		closedir(pDir);
 		delete [] pUtf8;
 	}
@@ -222,8 +225,8 @@ namespace NSDirectory
 #endif
 
 #ifdef __linux__
-		CDirectoryChain oChain;
-		GetFilesLinux(strDirectory, oArray, bIsRecursion, bFollowSymlinkDirs, oChain);
+		CVisitedDirs oVisited;
+		GetFilesLinux(strDirectory, oArray, bIsRecursion, bFollowSymlinkDirs, oVisited);
 #endif
 
 #if defined(MAC) || defined (_IOS)
