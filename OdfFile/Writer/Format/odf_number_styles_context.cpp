@@ -859,6 +859,36 @@ namespace
 			return false;
 		return lower.find_first_not_of(lower[0]) == std::wstring::npos;
 	}
+
+	// U+4E0A U+5348 / U+4E0B U+5348 outside "..." is Excel's Chinese AM/PM marker (the built-in formats 55 and 56 for
+	// zh-cn start with it). It becomes ""AM/PM"": the empty quotes keep AM and PM apart from letters next to them
+	// (PMh would be one run of letters) and show nothing. The character after '\\', '_' or '*' is copied as it is.
+	std::wstring cjk_am_pm_marker(const std::wstring& code)
+	{
+		static const std::wstring marker = L"\u4e0a\u5348/\u4e0b\u5348";
+		std::wstring out;
+		bool in_quotes = false;
+		for (size_t i = 0; i < code.size(); ++i)
+		{
+			const wchar_t c = code[i];
+			if (c == L'"')
+				in_quotes = !in_quotes;
+			else if (!in_quotes && (c == L'\\' || c == L'_' || c == L'*') && i + 1 < code.size())
+			{
+				out += c;
+				out += code[++i];
+				continue;
+			}
+			else if (!in_quotes && code.compare(i, marker.size(), marker) == 0)
+			{
+				out += L"\"\"AM/PM\"\"";
+				i += marker.size() - 1;
+				continue;
+			}
+			out += c;
+		}
+		return out;
+	}
 }
 
 void odf_number_styles_context::create_time_style(number_format_state & state, office_element_ptr & root_elm)
@@ -866,13 +896,13 @@ void odf_number_styles_context::create_time_style(number_format_state & state, o
 	create_element(L"number", L"time-style", root_elm, odf_context_);
 	
 	// state.language_code == L"F400")//System time format
-	std::wstring s = state.format_code[0];
+	std::wstring s = cjk_am_pm_marker(state.format_code[0]);
 
 	// Tokens: each match of re gives a run of letters and the run of separators after it ('_' is a separator: Excel's
 	// padding, ss_)). The text between two matches (before the first one, or a letter run followed by a digit) is a
 	// gap: it is still read for quotes and backslashes, so "UTC+1 "hh:mm:ss or [$-F400]"x"hh:mm:ss close their quotes.
 	// Its quoted or escaped characters are shown, and so is its unquoted text outside [...] except ASCII letters, digits
-	// and '*' ("10" h:mm keeps its space, a leading - or CJK text stays); a locale prefix like [$-407] stays out. The
+	// and '*' ("10" h:mm keeps its space, a leading - or other CJK text stays); a locale prefix like [$-407] stays out. The
 	// text after the last match is split into runs of letters and runs of other characters.
 	struct time_token
 	{
