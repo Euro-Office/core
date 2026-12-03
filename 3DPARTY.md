@@ -1,9 +1,9 @@
 
 ## Third-party
 
-Each entry names the licence, its text in `LICENSES/` (taken from the library's source at the version the build uses) and that source.
+Each entry names the licence, its text in `LICENSES/` (taken from the library's source at the version the build uses) and that source. Copyright lines the licence file lacks are appended from the source file named in the `==>` line; projects without a project-wide copyright line say so.
 
-- boost ([BSL-1.0](LICENSES/LicenseRef-boost.txt), [boost-1.83.0](https://github.com/boostorg/boost/blob/boost-1.83.0/LICENSE_1_0.txt))
+- boost ([BSL-1.0](LICENSES/LicenseRef-boost.txt), [boost-1.83.0](https://github.com/boostorg/boost/blob/boost-1.83.0/LICENSE_1_0.txt), no project-wide copyright line, each source file carries its own notice)
 - icu ([Unicode-3.0](LICENSES/LicenseRef-icu.txt), [release-74-2](https://github.com/unicode-org/icu/blob/release-74-2/LICENSE))
 - freetype ([FTL](LICENSES/FTL.txt) or [GPL-2.0-or-later](LICENSES/GPL-2.0-or-later.txt), [37515cf](https://github.com/freetype/freetype/blob/37515cf56ba3349656049edbed89ffc6f6466f2d/docs/FTL.TXT))
 - harfbuzz ([MIT](LICENSES/LicenseRef-harfbuzz.txt), [8.5.0](https://github.com/harfbuzz/harfbuzz/blob/8.5.0/COPYING))
@@ -26,9 +26,9 @@ Each entry names the licence, its text in `LICENSES/` (taken from the library's 
 - pole ([BSD-3-Clause](LICENSES/LicenseRef-pole.txt), bundled in `Common/3dParty/pole`)
 - glm ([MIT](LICENSES/LicenseRef-glm.txt), [33b4a62](https://github.com/g-truc/glm/blob/33b4a621a697a305bc3a7610d290677b96beb181/copying.txt))
 - mdds ([MIT](LICENSES/LicenseRef-mdds.txt), [0783158](https://github.com/kohei-us/mdds/blob/0783158939c6ce4b0b1b89e345ab983ccb0f0ad0/LICENSE))
-- librevenge ([MPL-2.0](LICENSES/LicenseRef-librevenge.txt), [becd044](https://github.com/Distrotech/librevenge/blob/becd044b519ab83893ad6398e3cbb499a7f0aaf4/COPYING.MPL))
-- libodfgen ([MPL-2.0](LICENSES/LicenseRef-libodfgen.txt), [8ef8c17](https://github.com/Distrotech/libodfgen/blob/8ef8c171ebe3c5daebdce80ee422cf7bb96aa3bc/COPYING.MPL))
-- libetonyek ([MPL-2.0](LICENSES/LicenseRef-libetonyek.txt), [cb396b4](https://github.com/LibreOffice/libetonyek/blob/cb396b4a9453a457469b62a740d8fb933c9442c3/COPYING))
+- librevenge ([MPL-2.0](LICENSES/LicenseRef-librevenge.txt), [becd044](https://github.com/Distrotech/librevenge/blob/becd044b519ab83893ad6398e3cbb499a7f0aaf4/COPYING.MPL), no project-wide copyright line, authors in its AUTHORS file, notices per source file)
+- libodfgen ([MPL-2.0](LICENSES/LicenseRef-libodfgen.txt), [8ef8c17](https://github.com/Distrotech/libodfgen/blob/8ef8c171ebe3c5daebdce80ee422cf7bb96aa3bc/COPYING.MPL), no project-wide copyright line, authors in its AUTHORS file, notices per source file)
+- libetonyek ([MPL-2.0](LICENSES/LicenseRef-libetonyek.txt), [cb396b4](https://github.com/LibreOffice/libetonyek/blob/cb396b4a9453a457469b62a740d8fb933c9442c3/COPYING), no copyright line, authors in its AUTHORS file)
 - minizip-ng ([Zlib](LICENSES/LicenseRef-minizip-ng.txt), [4.2.2](https://github.com/zlib-ng/minizip-ng/blob/4.2.2/LICENSE))
 - zlib-ng ([Zlib](LICENSES/LicenseRef-zlib-ng.txt), [2.3.3](https://github.com/zlib-ng/zlib-ng/blob/2.3.3/LICENSE.md))
 - libxml2 ([MIT](LICENSES/LicenseRef-libxml2.txt), [v2.15.4](https://gitlab.gnome.org/GNOME/libxml2/-/blob/v2.15.4/Copyright))
