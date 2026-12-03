@@ -730,66 +730,95 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 	bool b = boost::regex_split(std::back_inserter(result),s, re);
 	result.push_back(s);
 
-	// The date or time part of a token: 'm' (month or minutes), 'h', 's', 'd', 'y', or 0 for text and AM/PM;
-	// checked in the same order as in the loop below.
-	auto date_time_part = [](const std::wstring & token) -> wchar_t
-	{
-		if (token.empty()) return 0;
-		if (std::wstring::npos != token.find(L"AM") || std::wstring::npos != token.find(L"am") ||
-			std::wstring::npos != token.find(L"PM") || std::wstring::npos != token.find(L"pm")) return 0;
-		if (std::wstring::npos != token.find_first_of(L"mM")) return L'm';
-		if (std::wstring::npos != token.find_first_of(L"hH")) return L'h';
-		if (std::wstring::npos != token.find_first_of(L"sS")) return L's';
-		if (std::wstring::npos != token.find_first_of(L"dD")) return L'd';
-		if (std::wstring::npos != token.find_first_of(L"yY")) return L'y';
-		return 0;
-	};
 	// m and mm are minutes when the next date or time part is seconds, or when hours come before them (or seconds that
-	// follow no minutes); otherwise, and always for mmm and longer, they are the month. Spreadsheet applications read
-	// format codes the same way: mm-dd-yy and mmm-yy start with the month, h:mm and mm:ss hold minutes.
-	const std::vector<std::wstring> tokens(result.begin(), result.end());
-	std::vector<wchar_t> parts;
-	for (size_t n = 0; n < tokens.size(); ++n)
-		parts.push_back(date_time_part(tokens[n]));
+	// follow no minutes); otherwise, and always for mmm and longer, they are the month. The editor (sdkjs) reads format
+	// codes the same way: mm-dd-yy and mmm-yy start with the month, h:mm and mm:ss hold minutes.
+	// The parts are runs of the same format letter, so hhmm holds hours and minutes. Quoted text ("Stand: ") and
+	// backslash-escaped characters (\h) are literal and have no part. The regex above drops the text before its first
+	// match; it is read here only to know whether the first token starts inside quotes.
+	const std::wstring & code = state.format_code[0];
+	size_t tokens_length = 0;
+	for (const std::wstring & token : result)
+		tokens_length += token.length();
 
-	for (size_t n = 0; n < tokens.size(); ++n)
+	bool quoted = false, escaped = false;
+	auto format_letters = [&quoted, &escaped](const std::wstring & text) -> std::wstring
 	{
-		if (parts[n] != L'm') continue;
+		std::wstring letters;
+		for (const wchar_t c : text)
+		{
+			if (escaped)			escaped = false;
+			else if (quoted)		quoted = (c != L'"');
+			else if (c == L'\\')	escaped = true;
+			else if (c == L'"')	quoted = true;
+			else					letters += c;
+		}
+		return letters;
+	};
+	if (tokens_length <= code.length())
+		format_letters(code.substr(0, code.length() - tokens_length));
+
+	auto lower = [](const wchar_t c) -> wchar_t { return (c >= L'A' && c <= L'Z') ? c - L'A' + L'a' : c; };
+	std::vector<wchar_t> runs;		// 'm' (month or minutes), 'h', 's', 'd' or 'y'; 'm' becomes 'M' (month) or 'n' (minutes)
+	std::vector<size_t> run_lengths;
+	std::vector<size_t> token_month_run; // the first m run of each token, or npos
+	for (const std::wstring & token : result)
+	{
+		const std::wstring letters = format_letters(token);
+		size_t month_run = std::wstring::npos;
+		if (std::wstring::npos == letters.find(L"AM") && std::wstring::npos == letters.find(L"am") &&
+			std::wstring::npos == letters.find(L"PM") && std::wstring::npos == letters.find(L"pm"))
+		{
+			for (size_t i = 0, j = 0; i < letters.length(); i = j)
+			{
+				const wchar_t letter = lower(letters[i]);
+				for (j = i + 1; j < letters.length() && lower(letters[j]) == letter; ++j);
+
+				if (letter != L'm' && letter != L'h' && letter != L's' && letter != L'd' && letter != L'y') continue;
+
+				if (letter == L'm' && month_run == std::wstring::npos) month_run = runs.size();
+				runs.push_back(letter);
+				run_lengths.push_back(j - i);
+			}
+		}
+		token_month_run.push_back(month_run);
+	}
+
+	for (size_t n = 0; n < runs.size(); ++n)
+	{
+		if (runs[n] != L'm') continue;
 
 		bool minutes = false;
-		if (tokens[n].length() <= 2)
+		if (run_lengths[n] <= 2)
 		{
-			for (size_t j = n + 1; j < parts.size(); ++j)
-			{
-				if (parts[j] == 0) continue;
-				minutes = parts[j] == L's';
-				break;
-			}
+			if (n + 1 < runs.size())
+				minutes = runs[n + 1] == L's';
+
 			bool seconds_before = false;
 			for (size_t j = n; false == minutes && j-- > 0;)
 			{
-				if (parts[j] == L'h')
+				if (runs[j] == L'h')
 				{
 					minutes = true;
 					break;
 				}
-				if (parts[j] == L's')
+				if (runs[j] == L's')
 				{
 					seconds_before = true;
 				}
-				else if (parts[j] == L'n' || parts[j] == L'M') // minutes or month resolved before
+				else if (runs[j] == L'n' || runs[j] == L'M') // minutes or month resolved before
 				{
-					if (parts[j] == L'n') seconds_before = false;
+					if (runs[j] == L'n') seconds_before = false;
 					break;
 				}
-				else if (parts[j] != 0 && seconds_before)
+				else if (seconds_before)
 				{
 					break;
 				}
 			}
 			minutes = minutes || seconds_before;
 		}
-		parts[n] = minutes ? L'n' : L'M';
+		runs[n] = minutes ? L'n' : L'M';
 	}
 
 	size_t sz = 0;
@@ -802,7 +831,8 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 	{
 		office_element_ptr elm;
 		s = *i;
-		const wchar_t part = parts[n++];
+		const bool month = token_month_run[n] != std::wstring::npos && runs[token_month_run[n]] == L'M';
+		++n;
 		if (s.empty()) continue;
 
 		sz = s.length();
@@ -821,7 +851,7 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 		}
 		else if (std::wstring::npos != s.find(L"m") || std::wstring::npos != s.find(L"M"))
 		{
-			if (part == L'M')
+			if (month)
 			{
 				create_element(L"number", L"month", elm, odf_context_);
 				number_month* number_month_ = dynamic_cast<number_month*>(elm.get());
