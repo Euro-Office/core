@@ -7,8 +7,8 @@
 // Each test reads a font, a differential format (dxf) or a cell style from XML and lets the XLSB writer build the
 // record (toBin). While the record is built, this file's operator new fills every new block with 0xA5, so a field
 // that nothing sets reads 0xA5 instead of whatever the heap held before. The converter library only uses this
-// operator new where the executable's definition replaces the library's (ELF platforms); elsewhere the tests still
-// run but cannot see an unset field.
+// operator new where the executable's definition replaces the library's (ELF platforms); where it does not, no block
+// is filled while the record is built and the tests are skipped.
 
 #include "../../OOXML/XlsxFormat/Styles/CellStyles.h"
 #include "../../OOXML/XlsxFormat/Styles/Fonts.h"
@@ -33,6 +33,7 @@
 namespace
 {
 	std::atomic<bool> g_fillNewBlocks{false};
+	std::atomic<unsigned> g_filledBlocks{0};
 
 	// Fills the blocks allocated during its lifetime.
 	struct FilledHeap
@@ -48,7 +49,10 @@ void* operator new(std::size_t size)
 	if (!block)
 		throw std::bad_alloc();
 	if (g_fillNewBlocks)
+	{
 		std::memset(block, 0xA5, size);
+		++g_filledBlocks;
+	}
 	return block;
 }
 
@@ -72,8 +76,15 @@ namespace
 			return XLS::BaseObjectPtr();
 		T item;
 		item.fromXML(reader);
+		g_filledBlocks = 0;
 		FilledHeap filled;
 		return item.toBin();
+	}
+
+	// True when the library allocated the last record through this file's operator new.
+	bool RecordWasFilled()
+	{
+		return g_filledBlocks > 0;
 	}
 
 	// The colour of the dxf property of the given type: 0x0002 fill background, 0x0005 font, 0x0006 to 0x000C border
@@ -103,6 +114,8 @@ namespace
 TEST(XlsbStyleInit, FontWithoutSchemeIsNotAThemeFont)
 {
 	auto record = ToBin<OOX::Spreadsheet::CFont>(L"<font><sz val=\"11\"/><name val=\"Courier New\"/></font>");
+	if (!RecordWasFilled())
+		GTEST_SKIP() << "operator new is not replaced inside the converter library";
 	ASSERT_TRUE(record);
 	EXPECT_EQ(0, static_cast<XLS::Font*>(record.get())->bFontScheme);
 }
@@ -111,6 +124,8 @@ TEST(XlsbStyleInit, FontSchemeIsKept)
 {
 	auto record = ToBin<OOX::Spreadsheet::CFont>(
 		L"<font><sz val=\"11\"/><name val=\"Calibri\"/><scheme val=\"minor\"/></font>");
+	if (!RecordWasFilled())
+		GTEST_SKIP() << "operator new is not replaced inside the converter library";
 	ASSERT_TRUE(record);
 	EXPECT_EQ(2, static_cast<XLS::Font*>(record.get())->bFontScheme);
 }
@@ -121,6 +136,8 @@ TEST(XlsbStyleInit, RgbColorHasNoIndex)
 {
 	auto record = ToBin<OOX::Spreadsheet::CDxf>(
 		L"<dxf><fill><patternFill><bgColor rgb=\"FF123456\"/></patternFill></fill></dxf>");
+	if (!RecordWasFilled())
+		GTEST_SKIP() << "operator new is not replaced inside the converter library";
 	const auto* color = ColorOf(record, 0x0002);
 	ASSERT_NE(nullptr, color);
 	EXPECT_EQ(2, color->xclrType);
@@ -131,6 +148,8 @@ TEST(XlsbStyleInit, RgbColorHasNoIndex)
 TEST(XlsbStyleInit, ColorWithOnlyATintIsAutomatic)
 {
 	auto record = ToBin<OOX::Spreadsheet::CDxf>(L"<dxf><font><color tint=\"0.5\"/></font></dxf>");
+	if (!RecordWasFilled())
+		GTEST_SKIP() << "operator new is not replaced inside the converter library";
 	const auto* color = ColorOf(record, 0x0005);
 	ASSERT_NE(nullptr, color);
 	EXPECT_EQ(0, color->xclrType);
@@ -140,6 +159,8 @@ TEST(XlsbStyleInit, ColorWithOnlyATintIsAutomatic)
 TEST(XlsbStyleInit, ThemeColorKeepsItsIndex)
 {
 	auto record = ToBin<OOX::Spreadsheet::CDxf>(L"<dxf><font><color theme=\"4\" tint=\"0.5\"/></font></dxf>");
+	if (!RecordWasFilled())
+		GTEST_SKIP() << "operator new is not replaced inside the converter library";
 	const auto* color = ColorOf(record, 0x0005);
 	ASSERT_NE(nullptr, color);
 	EXPECT_EQ(3, color->xclrType);
@@ -151,6 +172,8 @@ TEST(XlsbStyleInit, ThemeColorKeepsItsIndex)
 TEST(XlsbStyleInit, BorderWithoutColorIsAutomatic)
 {
 	auto record = ToBin<OOX::Spreadsheet::CDxf>(L"<dxf><border><left style=\"thin\"/></border></dxf>");
+	if (!RecordWasFilled())
+		GTEST_SKIP() << "operator new is not replaced inside the converter library";
 	const auto* color = ColorOf(record, 0x0008);
 	ASSERT_NE(nullptr, color);
 	EXPECT_EQ(0, color->xclrType);
@@ -161,6 +184,8 @@ TEST(XlsbStyleInit, BorderWithoutColorIsAutomatic)
 TEST(XlsbStyleInit, CustomCellStyleHasNoBuiltInId)
 {
 	auto record = ToBin<OOX::Spreadsheet::CCellStyle>(L"<cellStyle name=\"Mine\" xfId=\"0\"/>");
+	if (!RecordWasFilled())
+		GTEST_SKIP() << "operator new is not replaced inside the converter library";
 	ASSERT_TRUE(record);
 	auto style = static_cast<XLSB::Style*>(record.get());
 	EXPECT_FALSE(style->fBuiltIn);
@@ -170,6 +195,8 @@ TEST(XlsbStyleInit, CustomCellStyleHasNoBuiltInId)
 TEST(XlsbStyleInit, BuiltInCellStyleKeepsItsId)
 {
 	auto record = ToBin<OOX::Spreadsheet::CCellStyle>(L"<cellStyle name=\"Comma\" xfId=\"0\" builtinId=\"3\"/>");
+	if (!RecordWasFilled())
+		GTEST_SKIP() << "operator new is not replaced inside the converter library";
 	ASSERT_TRUE(record);
 	auto style = static_cast<XLSB::Style*>(record.get());
 	EXPECT_TRUE(style->fBuiltIn);
