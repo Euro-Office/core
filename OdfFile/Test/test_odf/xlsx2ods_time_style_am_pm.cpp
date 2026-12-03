@@ -73,11 +73,11 @@ TEST(XlsxToOds, TimeStyleUpperCaseAndAmPm)
 
 		if (style.find(L"UTC") != std::wstring::npos || style.find(L"utc") != std::wstring::npos)
 		{
-			// the letters of a literal stay text as they are: "Std" is no seconds field, "UTC" keeps its case
+			// the letters of a literal stay text as they are: "Std" is no seconds field, "UTC" keeps its case, and the
+			// quoted run is one text
 			++literal;
 			const std::string name(tag.begin(), tag.end());
-			EXPECT_NE(style.find(L"<number:text>Std</number:text>"), std::wstring::npos) << name;
-			EXPECT_NE(style.find(L"<number:text>UTC</number:text>"), std::wstring::npos) << name;
+			EXPECT_NE(style.find(L"<number:text>Std UTC</number:text>"), std::wstring::npos) << name;
 			size_t seconds = 0;
 			const std::wstring field = L"<number:seconds";
 			for (size_t pos = style.find(field); pos != std::wstring::npos; pos = style.find(field, pos + 1))
@@ -200,13 +200,14 @@ TEST(XlsxToOds, TimeStyleLeadingQuoteAndEscapedRun)
 			EXPECT_FALSE(t.empty()) << "empty text in " << name;
 		}
 
-		for (const std::wstring literal : {L"Zeit", L"Std"})
+		// each quoted literal is one text, with its colon and spaces
+		for (const std::wstring literal : {L"Zeit: ", L"Std "})
 		{
 			if (!has_text(literal))
 				continue;
 			// the literal comes first, the hours after it
 			EXPECT_LT(style.find(L">" + std::wstring(literal) + L"<"), style.find(L"<number:hours")) << name;
-			++(literal == std::wstring(L"Zeit") ? zeit : std_hours);
+			++(literal == std::wstring(L"Zeit: ") ? zeit : std_hours);
 		}
 		if (has_text(L"h"))
 		{
@@ -301,4 +302,35 @@ TEST(XlsxToOds, TimeStyleUnquotedGapTextAndPadding)
 										L"hh':'mm':'ss'  Uhr'", L"AMh':'mm':'ss",
 										L"'\u4e0a\u5348/\u4e0b\u5348'h':'mm':'ss"})
 		EXPECT_EQ(std::count(found.begin(), found.end(), expected), 1) << std::string(expected.begin(), expected.end());
+}
+
+TEST(XlsxToOds, TimeStyleQuotedRunIsOneText)
+{
+	// A1 hh:mm:ss "AM/PM", A2 hh:mm:ss "A/P", A3 hh:mm:ss\A\/\P: one quoted or escaped run is one number:text, so a reader
+	// cannot take its letters and its "/" for the AM/PM marker. A4 hh:mm:ss A/P (unquoted) is Excel's A/P marker and is
+	// still written as the three texts 'A', '/', 'P', as before
+	const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/time_style_quoted_run.xlsx");
+	ASSERT_FALSE(dir.empty()) << "XLSX -> ODS conversion failed";
+	const std::wstring xml = read_part(dir, L"styles.xml");
+	ASSERT_FALSE(xml.empty());
+
+	const std::vector<std::wstring> styles = time_and_date_styles(xml);
+	ASSERT_GE(styles.size(), 4u);
+
+	std::vector<std::vector<std::wstring>> found;
+	for (const std::wstring& style : styles)
+	{
+		const std::wstring tag = style.substr(0, style.find(L'>') + 1);
+		EXPECT_EQ(style.find(L"<number:am-pm"), std::wstring::npos) << std::string(tag.begin(), tag.end());
+		found.push_back(texts(style));
+	}
+	const std::vector<std::vector<std::wstring>> expected = {
+		{L":", L":", L" ", L"AM/PM"}, {L":", L":", L" ", L"A/P"}, {L":", L":", L"A/P"}, {L":", L":", L" ", L"A", L"/", L"P"}};
+	for (const std::vector<std::wstring>& e : expected)
+	{
+		std::string shown;
+		for (const std::wstring& t : e)
+			shown += "'" + std::string(t.begin(), t.end()) + "' ";
+		EXPECT_EQ(std::count(found.begin(), found.end(), e), 1) << shown;
+	}
 }

@@ -1048,9 +1048,15 @@ void odf_number_styles_context::create_time_style(number_format_state & state, o
 	bool in_quotes = false;	// inside "..." of the format code
 	bool escaped = false;	// the previous separator ended with an unescaped backslash
 	bool pad = false;		// the previous separator ended with an unquoted '_': the next character is shown as one space
+	// The last number:text written, while its last character came from "..." or after a backslash: text that goes on
+	// with a quoted or escaped character is added to it, so one quoted or escaped run ("AM/PM", \A\/\P) is one
+	// number:text, as ODF readers expect for literal text. Unquoted text (A/P) is not joined: it stays the code it was.
+	number_text* literal_text = NULL;
 	for (std::list<time_token>::iterator it = result.begin(); it != result.end(); ++it)
 	{
 		office_element_ptr elm;
+		bool first_literal = false;	// the first and the last character shown come from "..." or after a backslash
+		bool last_literal = false;
 		std::wstring& tok = it->text;
 		const bool gap = it->gap;
 		// the tokens are runs of letters and runs of separators; letters inside "..." or one letter after "\" are literal text
@@ -1078,6 +1084,8 @@ void odf_number_styles_context::create_time_style(number_format_state & state, o
 			int brackets = 0;	// [...] of a gap ([$-407], a colour or a condition) stays out
 			for (wchar_t c : tok)
 			{
+				const size_t shown = separator.size();
+				const bool quoted_or_escaped = in_quotes || escaped;
 				if (in_quotes)
 				{
 					if (c == L'"')
@@ -1109,22 +1117,39 @@ void odf_number_styles_context::create_time_style(number_format_state & state, o
 					--brackets;
 				else if (brackets == 0 && c != L'*' && !((c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z') || (c >= L'0' && c <= L'9')))
 					separator += c;	// unquoted text of a gap outside [...]: no ASCII letter or digit (F400), no '*' fill
+				if (separator.size() > shown)
+				{
+					if (shown == 0)
+						first_literal = quoted_or_escaped;
+					last_literal = quoted_or_escaped;
+				}
 			}
 			if (separator.empty())
 				continue;	// only quotes, a backslash or a '_', or a gap with nothing shown
 		}
 		else
+		{
 			escaped = false;
+			first_literal = last_literal = literal;
+		}
 
 		// HH:MM:SS and AM/PM are time parts too (GetLower returns the lower-case copy); other letters stay as they are
 		const std::wstring lower = XmlUtils::GetLower(tok);
 		s = letters ? ((!literal && is_time_code(lower)) ? lower : tok) : separator;
 		sz = s.length();
+		if (literal_text && first_literal)	// only text starts with a quoted or escaped character
+		{
+			literal_text->add_text(s);	// goes on with the quoted or escaped run before it
+			if (!last_literal)
+				literal_text = NULL;
+			continue;
+		}
 		if (literal)
 		{
 			create_element(L"number", L"text", elm, odf_context_);
 			number_text* number_text_ = dynamic_cast<number_text*>(elm.get());
 			if (number_text_)number_text_->add_text(s);
+			literal_text = last_literal ? number_text_ : NULL;
 		}
 		else if (std::wstring::npos != s.find(L"h"))
 		{
@@ -1177,12 +1202,15 @@ void odf_number_styles_context::create_time_style(number_format_state & state, o
 			create_element(L"number", L"text", elm, odf_context_);
 			number_text* number_text_ = dynamic_cast<number_text*>(elm.get());
 			if (number_text_)number_text_->add_text(s); 
+			literal_text = last_literal ? number_text_ : NULL;
 		}
 		if (elm)
 		{
 			root_elm->add_child_element(elm);
 			styles_elments.push_back(elm);
 		}
+		if (!dynamic_cast<number_text*>(elm.get()))
+			literal_text = NULL;	// a time part (or nothing) in between: the next text starts a new number:text
 	}
 }
 
