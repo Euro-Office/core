@@ -16,15 +16,22 @@ SOURCES += main.cpp\
            activex_groupname.cpp\
            common.cpp\
            checkbox.cpp\
+           xlsb_pivot_field_without_items.cpp\
            richvalue.cpp\
+           xlsb_cfvo_formula.cpp\
            conversion.cpp\
+           docx_vml_textbox_tracked_changes.cpp\
            editorbin_pivots.cpp\
            parameter_type.cpp\
+           xlsb_array_constant_read.cpp\
            editorbin_source_file_type.cpp\
            pivot_show_data_as.cpp\
            xlsb_range_list_count.cpp\
+           xlsb_sort_conditions.cpp\
            vml_shape_size.cpp\
            vml_fill_relationship_id.cpp\
+           xlsb_array_constant.cpp\
+           docx_flat_missing_elements.cpp\
            workbook_facts.cpp\
 
 HEADERS += common.h workbook_facts.h

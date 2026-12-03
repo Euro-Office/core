@@ -56,7 +56,7 @@ HRESULT GetTestEnvConvertResult();
 // ConvertODF2OOXml(). Returns the directory, or an empty string on failure.
 std::wstring convert_odf_to_ooxml_dir(const std::wstring& srcFileName);
 
-// OOXML (.docx/.xlsx/.pptx) -> unpacked ODF directory, via
+// OOXML (.docx/.xlsx/.pptx, or a flat Word 2003 XML document) -> unpacked ODF directory, via
 // Oox2Odf::Converter::convert() + write(), the calls x2t makes. Returns the
 // directory, or an empty string on failure.
 std::wstring convert_ooxml_to_odf_dir(const std::wstring& srcFileName);
@@ -72,6 +72,9 @@ bool is_well_formed(const std::wstring& xml);
 // not well-formed. convert_odf_to_ooxml_dir() and convert_ooxml_to_odf_dir()
 // fail the running test for each of them.
 std::vector<std::wstring> malformed_xml_parts(const std::wstring& packageDir);
+
+// The bytes of one file of a converted package, empty if it has none
+std::string read_package_file(const std::wstring& package, const std::wstring& path);
 
 #define CH_DIR(x) FILE_SEPARATOR_STR + _T(x)
 

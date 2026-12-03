@@ -2541,9 +2541,13 @@ bool RtfFieldInstReader::ExecuteCommand(RtfDocument& oDocument, RtfReader& oRead
 		{
 			m_oFieldInst.m_pFormField = oNewFormField;
 		}
+		return true;
 	}
 	else if ("ffdeftext" == sCommand)
+	{
 		Skip(oDocument, oReader);
+		return true;
+	}
 	else
 	{
 		RtfCharPropsCommand::ExecuteCommand( oDocument, oReader, sCommand, hasParameter, parameter, &m_oFieldInst.m_oCharProperty );
@@ -2552,7 +2556,7 @@ bool RtfFieldInstReader::ExecuteCommand(RtfDocument& oDocument, RtfReader& oRead
 	}
 }
 
-RtfFormFieldReader::RtfFormFieldReader(RtfFormField& oFormField) : m_oFormField(oFormField)
+RtfFormFieldReader::RtfFormFieldReader(RtfFormField& oFormField) : m_eInternalState(is_none), m_oFormField(oFormField)
 {
 }
 void RtfFormFieldReader::ExecuteText(RtfDocument&  /*oDocument*/, RtfReader&  /*oReader*/, std::wstring sText)
@@ -2587,7 +2591,7 @@ bool RtfFormFieldReader::ExecuteCommand(RtfDocument&  /*oDocument*/, RtfReader& 
 	COMMAND_RTF_INT("ffownstat", m_oFormField.ownstat, sCommand, hasParameter, parameter)
 	COMMAND_RTF_INT("ffprot", m_oFormField.prot, sCommand, hasParameter, parameter)
 	COMMAND_RTF_INT("ffsize", m_oFormField.sizeCheckBox, sCommand, hasParameter, parameter)
-	COMMAND_RTF_INT("fftypetx", m_oFormField.typetx, sCommand, hasParameter, parameter)
+	COMMAND_RTF_INT("fftypetxt", m_oFormField.typetx, sCommand, hasParameter, parameter)
 	COMMAND_RTF_INT("ffrecalc", m_oFormField.recalc, sCommand, hasParameter, parameter)
 	COMMAND_RTF_INT("ffhaslistbox", m_oFormField.haslistbox, sCommand, hasParameter, parameter)
 	COMMAND_RTF_INT("ffmaxlen", m_oFormField.maxlen, sCommand, hasParameter, parameter)

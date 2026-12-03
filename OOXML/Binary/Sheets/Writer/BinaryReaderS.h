@@ -215,6 +215,10 @@ namespace BinXlsxRW
 		int ReadExternalReference(BYTE type, long length, void* poResult);
 		int ReadDefinedNames(BYTE type, long length, void* poResult);
 		int ReadDefinedName(BYTE type, long length, void* poResult);
+		int ReadPreservedSheets(BYTE type, long length, void* poResult);
+		int ReadPreservedSheet(BYTE type, long length, void* poResult);
+		int ReadPreservedPart(BYTE type, long length, void* poResult);
+		int ReadPreservedDefinedName(BYTE type, long length, void* poResult);
 		int ReadCalcPr(BYTE type, long length, void* poResult);
 		
 		int ReadExternalBook(BYTE type, long length, void* poResult);
@@ -475,5 +479,9 @@ namespace BinXlsxRW
 		void initWorkbook(OOX::Spreadsheet::CWorkbook* pWorkbook);
 		
 		int Xml2Xlsx(const std::wstring& sSrcFileName, std::wstring sDstPath, NSBinPptxRW::CDrawingConverter* pOfficeDrawingConverter, const std::wstring& sXMLOptions, bool bMacro = false);
+
+		// File type (AVS_OFFICESTUDIO_FILE_*) the workbook was converted from, as ReadFile found it in the
+		// binary file (workbook record SourceFileType); 0 = not recorded
+		int m_nSourceFileType = 0;
 	};
 }
