@@ -33,10 +33,6 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-// SPDX-FileCopyrightText: 2010-2023 Ascensio System SIA
-// SPDX-FileCopyrightText: 2026 Euro-Office contributors
-// SPDX-License-Identifier: AGPL-3.0-only
-
 #ifndef _IO_WEB_SOCKET_H_
 #define _IO_WEB_SOCKET_H_
 
