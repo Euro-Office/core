@@ -164,6 +164,7 @@ namespace Oox2Odf
 		bool current_bidi_set = false;
 		size_t converted_endnotes = 0;
 		bool paragraph_page_break_before_ = false;	// w:pageBreakBefore of the paragraph that is converted
+		double paragraph_font_size_ = 0;			// pt, size of the paragraph's runs that set none (0 = unknown)
 		// w:pPr of a first cell paragraph whose w:pageBreakBefore was written as fo:break-before of its table
 		OOX::Logic::CParagraphProperty *table_page_break_paragraph_pr_ = nullptr;
 		struct _section
