@@ -43,7 +43,9 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(MathParaWrapper)
 
-			MathParaWrapper() {}
+			// Defined out of line: COMathPara/COMath are only forward-declared here, and an
+			// inline constructor would instantiate ~nullable<> on the incomplete types
+			MathParaWrapper();
 			virtual ~MathParaWrapper();
 
 			MathParaWrapper& operator=(const MathParaWrapper& oSrc);

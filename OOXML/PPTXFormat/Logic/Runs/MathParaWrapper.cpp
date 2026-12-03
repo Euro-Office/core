@@ -35,6 +35,9 @@ namespace PPTX
 {
 	namespace Logic
 	{
+		MathParaWrapper::MathParaWrapper()
+		{
+		}
 		MathParaWrapper::~MathParaWrapper()
 		{
 			m_oMathPara.reset();
