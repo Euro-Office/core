@@ -509,6 +509,7 @@ namespace OOX
             ptr.bRed = 0;
             ptr.fValidRGB = false;
 			ptr.index = 0;
+			ptr.xColorType = 0; // automatic unless set below (auto="0" sets nothing)
 
 			if(m_oAuto.IsInit())
 			{
