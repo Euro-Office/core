@@ -163,7 +163,7 @@ public:
     CFRecord& operator >> (_GUID_& val)			{ loadAnyData(val);	return *this; }
     CFRecord& operator >> (short& val)			{ loadAnyData(val);	return *this; }
     CFRecord& operator >> (char& val)			{ loadAnyData(val);	return *this; }
-	CFRecord& operator >> (bool& val);
+	CFRecord& operator >> (bool& val) = delete; // BIFF has no bool type: read/write an explicit integer and convert
 
 
 	CFRecord& operator << (unsigned char& val)  { storeAnyData(val);	return *this; }
@@ -174,7 +174,7 @@ public:
 	CFRecord& operator << (_GUID_& val)			{ storeAnyData(val);	return *this; }
 	CFRecord& operator << (short& val)			{ storeAnyData(val);	return *this; }
 	CFRecord& operator << (char& val)			{ storeAnyData(val);	return *this; }
-	CFRecord& operator << (bool& val);
+	CFRecord& operator << (bool& val) = delete; // BIFF has no bool type: read/write an explicit integer and convert
 
 private:
     static const size_t MAX_RECORD_SIZE = 8224;
