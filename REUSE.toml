@@ -157,6 +157,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/column_width_padding.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/column_width_base.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/column_width_hidden.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/column_width_base_zero.xlsx",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"

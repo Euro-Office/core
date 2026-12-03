@@ -1353,12 +1353,13 @@ namespace OOX
 			XLS::BaseObjectPtr Castedptr(ptr);
 			// dxGCol is defaultColWidth (with the cell padding), 0xFFFFFFFF if not set;
 			// cchDefColWidth is baseColWidth (characters without the padding, 8 by default).
+			// Both are at most 255 characters, the widest column Excel allows.
 			if(m_oDefaultColWidth.IsInit() && m_oDefaultColWidth.get() > 0)
-				ptr->dxGCol = m_oDefaultColWidth.get() * 256.;
+				ptr->dxGCol = (m_oDefaultColWidth.get() < 255. ? m_oDefaultColWidth.get() : 255.) * 256.;
 			else
 				ptr->dxGCol = 0xFFFFFFFF;
 			if(m_oBaseColWidth.IsInit())
-				ptr->cchDefColWidth = m_oBaseColWidth.get();
+				ptr->cchDefColWidth = m_oBaseColWidth.get() < 255 ? m_oBaseColWidth.get() : 255;
 			else
 				ptr->cchDefColWidth = 8;
 				if (m_oDefaultRowHeight.IsInit())
@@ -1388,17 +1389,17 @@ namespace OOX
         {
             auto record = writer->getNextRecord(XLSB::rt_WsFmtInfo);
             {
-                // defaultColWidth (with the cell padding), 0xFFFFFFFF if not set
+                // defaultColWidth (with the cell padding), 0xFFFFFFFF if not set, at most 255 characters
                 _UINT32 dxGCol =  0xFFFFFFFF;
                 if(m_oDefaultColWidth.IsInit() && m_oDefaultColWidth.get() > 0)
-                    dxGCol = m_oDefaultColWidth.get() * 256.;
+                    dxGCol = (m_oDefaultColWidth.get() < 255. ? m_oDefaultColWidth.get() : 255.) * 256.;
                 *record << dxGCol;
             }
             {
-                // baseColWidth (characters without the padding)
+                // baseColWidth (characters without the padding), at most 255
                 _UINT16 cchDefColWidth = 8;
                 if(m_oBaseColWidth.IsInit())
-                    cchDefColWidth = m_oBaseColWidth.get();
+                    cchDefColWidth = m_oBaseColWidth.get() < 255 ? m_oBaseColWidth.get() : 255;
                 *record << cchDefColWidth;
             }
             {
@@ -1455,10 +1456,11 @@ namespace OOX
 			{
 				// dxGCol is the default width with the cell padding (defaultColWidth), 0xFFFFFFFF if not set;
 				// cchDefColWidth counts characters without the padding (baseColWidth).
+				// Excel allows at most 255 characters.
 				if (ptr->dxGCol != 0xFFFFFFFF && ptr->dxGCol > 0)
-					m_oDefaultColWidth = ptr->dxGCol / 256.;
+					m_oDefaultColWidth = (ptr->dxGCol < 255 * 256 ? ptr->dxGCol : 255 * 256) / 256.;
 				if (ptr->cchDefColWidth > 0)
-					m_oBaseColWidth = ptr->cchDefColWidth;
+					m_oBaseColWidth = ptr->cchDefColWidth < 255 ? ptr->cchDefColWidth : 255;
 
 				if (ptr->fUnsynced)
 					m_oDefaultRowHeight = ptr->miyDefRwHeight;
