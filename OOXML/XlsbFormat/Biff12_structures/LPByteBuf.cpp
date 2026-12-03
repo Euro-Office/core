@@ -65,14 +65,25 @@ namespace XLSB
 	}
 	void LPByteBuf::load(XLS::CFRecord& record)
     {
+        cbLength = 0;
+        rgbData.clear();
         record >> cbLength;
 
-        BYTE val;
-
-        for(int i = 0; i < cbLength; ++i)
+        // The length comes from the file. If it runs past the end of the record, the data cannot be read:
+        // keep none of it and skip the rest of the record, so the fields after it are not read from the
+        // wrong place either.
+        const size_t left = record.getDataSize() - record.getRdPtr();
+        if (cbLength > left)
         {
-            record >> val;
-            rgbData.push_back(val);
+            cbLength = 0;
+            record.skipNunBytes(left);
+            return;
+        }
+        if (cbLength > 0)
+        {
+            const BYTE* data = record.getCurData<BYTE>();
+            rgbData.assign(data, data + cbLength);
+            record.skipNunBytes(cbLength);
         }
     }
     void LPByteBuf::save(XLS::CFRecord& record)
