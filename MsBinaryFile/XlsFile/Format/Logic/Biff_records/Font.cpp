@@ -72,7 +72,7 @@ namespace XLS
 
 		global_info = record.getGlobalWorkbookInfo();
 
-		_UINT16 flags;
+		_UINT16 flags = 0;
 		record >> dyHeight >> flags;		
 
 		fItalic = GETBIT(flags, 1);

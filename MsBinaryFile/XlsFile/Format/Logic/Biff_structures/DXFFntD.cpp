@@ -45,7 +45,7 @@ void DXFFntD::load(CFRecord& record)
 {
 	global_info = record.getGlobalWorkbookInfo();
 
-	unsigned char cchFont;
+	unsigned char cchFont = 0;
 	record >> cchFont;
 	if(cchFont)
 	{

@@ -425,7 +425,7 @@ CFRecordTypeValues[] =
 // Called only once per process
 CFRecordType::CFRecordType()
 {
-	for(int i = 0; i < sizeof(CFRecordTypeValues) / sizeof(CFRecordTypeValue); ++i)
+	for(size_t i = 0; i < sizeof(CFRecordTypeValues) / sizeof(CFRecordTypeValue); ++i)
 	{
 		CFRecordTypeValue val(CFRecordTypeValues[i]);
 		all_types_id.insert(std::make_pair(val.id, val.name));

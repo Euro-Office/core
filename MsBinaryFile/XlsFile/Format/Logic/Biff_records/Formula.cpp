@@ -46,7 +46,7 @@ BaseObjectPtr Formula::clone()
 
 void Formula::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> cell >> val >> flags;
 	
 	fAlwaysCalc		= GETBIT(flags, 0);

@@ -48,7 +48,7 @@ namespace XLS
 	{
 		GlobalWorkbookInfoPtr global_info = record.getGlobalWorkbookInfo();
 
-		unsigned short flags;
+		unsigned short flags = 0;
 		record >> flags;
 
 		if (global_info->Version == 0x0200)

@@ -43,7 +43,7 @@ XLS::BiffStructurePtr OfficeArtFDGGBlock::clone()
 
 void OfficeArtFDGGBlock::loadFields(XLS::CFRecord& record)
 {
-	_UINT32 cidcl;
+	_UINT32 cidcl = 0;
 	record >> spidMax >> cidcl >> cspSaved >> cdgSaved;
 
 	for(size_t i = 0; i < cidcl - 1; ++i)

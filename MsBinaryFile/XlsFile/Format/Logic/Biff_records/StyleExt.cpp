@@ -46,7 +46,7 @@ BaseObjectPtr StyleExt::clone()
 
 void StyleExt::readFields(CFRecord& record)
 {
-	unsigned char flags;
+	unsigned char flags = 0;
 	record >> frtHeader >> flags;
 	
 	fBuiltIn	= GETBIT(flags, 0);

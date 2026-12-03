@@ -50,7 +50,7 @@ BiffStructurePtr FeatProtection::clone()
 
 void FeatProtection::load(CFRecord& record)
 {
-	_UINT32 flags;
+	_UINT32 flags = 0;
 	record >> flags;
 	fSD = GETBIT(flags, 0);
 	record >> wPassword >> stTitle;

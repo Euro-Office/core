@@ -36,7 +36,7 @@ BiffStructurePtr FtPioGrbit::clone()
 
 void FtPioGrbit::load(CFRecord& record)
 {
-	unsigned short ft, cb;
+	unsigned short ft = 0, cb = 0;
 	record >> ft >> cb;
 
 	if ( ft != 0x0008 || cb != 2)
@@ -46,7 +46,7 @@ void FtPioGrbit::load(CFRecord& record)
 	}
 	fExist = true;
 
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 
 	fAutoPict	= GETBIT(flags, 0);

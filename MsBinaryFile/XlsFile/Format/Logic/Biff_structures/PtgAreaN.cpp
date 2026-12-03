@@ -35,9 +35,9 @@ PtgAreaN::PtgAreaN(const unsigned short full_ptg_id, const CellRef cell_base_ref
 
 PtgAreaN::PtgAreaN(const std::wstring& word, const PtgDataType data_type, const CellRef cell_base_ref_init)
 :	OperandPtg(fixed_id | (static_cast<unsigned char>(data_type) << 5)),
-	area(word),
-    areaXlsb(word),
-	cell_base_ref(cell_base_ref_init)
+	cell_base_ref(cell_base_ref_init),
+    area(word),
+	areaXlsb(word)
 {
 	area -= cell_base_ref;
     areaXlsb -= cell_base_ref;

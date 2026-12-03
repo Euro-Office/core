@@ -24,8 +24,7 @@
  */
 #include "EncryptionHeader.h"
 
-#undef GETBIT
-#define GETBIT(from, num) (((from) & (1 << (num))) != 0)
+#include "../../DesktopEditor/common/BitMacros.h"
 
 namespace DocFileFormat
 {

@@ -61,7 +61,7 @@ void PtgNameX::loadFields(CFRecord& record)
 	{
 		record.skipNunBytes(8);
 		
-		_UINT16 val;
+		_UINT16 val = 0;
 		record >> val;
 
 		nameindex = val;
@@ -107,11 +107,11 @@ void PtgNameX::assemble(AssemblerStack& ptg_stack, PtgQueue& extra_data, bool fu
 	}
 	std::wstring link;
 	std::wstring name;
-	if(ixti >= 0 && ixti < global_info->arXti_External.size())
+	if(ixti >= 0 && static_cast<size_t>(ixti) < global_info->arXti_External.size())
 	{
 		link = global_info->arXti_External[ixti].link;
 
-		if ((global_info->arXti_External[ixti].pNames) && (nameindex > 0 && nameindex <= global_info->arXti_External[ixti].pNames->size()))
+		if ((global_info->arXti_External[ixti].pNames) && (nameindex > 0 && static_cast<size_t>(nameindex) <= global_info->arXti_External[ixti].pNames->size()))
 		{
 			name = global_info->arXti_External[ixti].pNames->at(nameindex - 1);
 		}
@@ -119,14 +119,14 @@ void PtgNameX::assemble(AssemblerStack& ptg_stack, PtgQueue& extra_data, bool fu
 	}
 	if (name.empty())
 	{
-        if (global_info && nameindex && nameindex <= global_info->arDefineNames.size())
+        if (global_info && nameindex && static_cast<size_t>(nameindex) <= global_info->arDefineNames.size())
 		{
 			name = global_info->arDefineNames[nameindex - 1];
 
 			std::map<std::wstring, std::vector<std::wstring>>::iterator pFind = global_info->mapDefineNames.find(name);
 			if (link.empty() && full_ref && pFind != global_info->mapDefineNames.end())
 			{
-				if (ixti < pFind->second.size() && ixti >= 0)
+				if (static_cast<size_t>(ixti) < pFind->second.size() && ixti >= 0)
 				{
 					if (!pFind->second[ixti].empty())
 						name = pFind->second[ixti]; //value

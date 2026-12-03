@@ -42,6 +42,7 @@ public:
 	void readFields(CFRecord& record);
 	void writeFields(CFRecord& record);
 
+	using BiffRecord::serialize;
 	int serialize(std::wostream & _stream, int sz);
 
 	static const ElementType	type = typeLegend;

@@ -44,7 +44,7 @@ BaseObjectPtr SXFDB::clone()
 
 void SXFDB::readFields(CFRecord& record)
 {
-	unsigned short	flags;
+	unsigned short	flags = 0;
 	record >> flags >> ifdbParent >> ifdbBase >> citmUnq >> csxoper >> cisxoper >> catm;
 	record >> stFieldName;
 

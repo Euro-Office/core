@@ -479,8 +479,10 @@ const int HexChar2Int(const char value)
 const size_t hex_str2int(const std::wstring& hex)
 {
 	size_t  summa = 0;
-	for (int i = 0; i != hex.length(); ++i)
+	for (size_t i = 0; i != hex.length(); ++i)
+	{
 		summa += HexChar2Int((char)hex[i]) << (4 * (hex.length() - i - 1));
+	}
 	return summa;
 }
 

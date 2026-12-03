@@ -45,7 +45,7 @@ BaseObjectPtr LineFormat::clone()
 
 void LineFormat::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> rgb >> lns >> we >> flags >> icv;
 	
 	fAuto = GETBIT(flags, 0);

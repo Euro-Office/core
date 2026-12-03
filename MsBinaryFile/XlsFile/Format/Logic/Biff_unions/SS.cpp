@@ -298,7 +298,7 @@ int SS::serialize_default(std::wostream & _stream, int series_type, int ind )
 				if ((line) && (line->lns == (_UINT16)5)) ind = -1;
 			}
 
-			if (ind >= 0 && default_series_line_color->size() > ind &&  m_isAutoLine)
+			if (ind >= 0 && default_series_line_color->size() > static_cast<size_t>(ind) &&  m_isAutoLine)
 			{
 				CP_XML_NODE(L"a:ln")
 				{
@@ -437,8 +437,10 @@ int SS::serialize(std::wostream & _stream, int series_type, int indPt)
 						{
 							CP_XML_NODE(L"a:srgbClr")
 							{
-								if(default_series_line_color->size() > ind)
+								if(default_series_line_color->size() > static_cast<size_t>(ind))
+								{
 									CP_XML_ATTR(L"val",  default_series_line_color[ind]);
+								}
 							}
 						}
 						CP_XML_NODE(L"a:prstDash")

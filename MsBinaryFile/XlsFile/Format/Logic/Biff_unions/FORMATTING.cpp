@@ -199,7 +199,6 @@ void FORMATTING::update_xfs()
 		{
 			if (styleExt->fBuiltIn && styleExt->xfProps.cprops > 0)
 			{
-				bool bFound = false;
 				for (size_t i = 0; i < xfs->m_arCellStyles.size(); i++)
 				{
 					XF* xf = dynamic_cast<XF*>(xfs->m_arCellStyles[i].get());
@@ -207,7 +206,6 @@ void FORMATTING::update_xfs()
 					if (xf->ind_xf == style->ixfe)
 					{
 						xf->xf_props = styleExt->xfProps.rgExt;
-						bFound = true;
 						break;
 					}
 				}

@@ -53,7 +53,7 @@ void PtgInt::loadFields(CFRecord& record)
 {
 	if (record.checkFitReadSafe(2))
 	{
-		unsigned short tmp;
+		unsigned short tmp = 0;
 		record >> tmp;
 		value_ = tmp;
 	}

@@ -54,7 +54,7 @@ void CRN::readFields(CFRecord& record)
 	
 	for(int i = 0; i < colLast - colFirst + 1; ++i)
 	{
-		unsigned char rec_type;
+		unsigned char rec_type = 0;
 		record >> rec_type;
 		
 		SerArPtr ser(SerAr::createSerAr(rec_type));

@@ -54,7 +54,7 @@ void NoteSh::load(CFRecord& record)
 {
 	global_info = record.getGlobalWorkbookInfo();
 
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> row >> col;
 	
 	if (global_info->Version < 0x0600)

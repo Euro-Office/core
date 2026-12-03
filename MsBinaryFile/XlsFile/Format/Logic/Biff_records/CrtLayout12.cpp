@@ -49,7 +49,7 @@ void CrtLayout12::readFields(CFRecord& record)
 	FrtHeader frtHeader;
 	record >> frtHeader;
 
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> dwCheckSum >> flags >> wXMode >> wYMode >> wWidthMode >> wHeightMode >> x >> y >> dx >> dy;
 	autolayouttype = GETBITS(flags, 1, 4);
 	record.skipNunBytes(2); // reserved2

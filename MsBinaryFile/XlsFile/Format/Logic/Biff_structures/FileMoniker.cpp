@@ -54,7 +54,7 @@ void FileMoniker::load(XLS::CFRecord& record)
 	record >> cbUnicodePathSize;
 	if(cbUnicodePathSize)
 	{
-		_UINT32 cbUnicodePathBytes;
+		_UINT32 cbUnicodePathBytes = 0;
 		record >> cbUnicodePathBytes >> usKeyValue;
 
 #if defined(_WIN32) || defined(_WIN64)

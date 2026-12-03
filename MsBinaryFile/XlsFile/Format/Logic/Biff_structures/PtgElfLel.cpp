@@ -36,7 +36,7 @@ BiffStructurePtr PtgElfLel::clone()
 
 void PtgElfLel::loadFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> ilel >> flags;
 	fQuoted = GETBIT(flags, 0);
 }

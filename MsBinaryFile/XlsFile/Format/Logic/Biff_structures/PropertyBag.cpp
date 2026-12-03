@@ -39,7 +39,7 @@ XLS::BiffStructurePtr PropertyBag::clone()
 
 void PropertyBag::load(XLS::CFRecord& record)
 {
-	unsigned short cProp;
+	unsigned short cProp = 0;
 	record >> id >> cProp;
 	record.skipNunBytes(2); // ignored
 	for (int i = 0; i < cProp ; i++)

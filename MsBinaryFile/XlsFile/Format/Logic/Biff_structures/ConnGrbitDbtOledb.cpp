@@ -34,7 +34,7 @@ BiffStructurePtr ConnGrbitDbtOledb::clone()
 
 void ConnGrbitDbtOledb::load(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record 	>> flags;
 
 	dbost					= GETBITS(flags, 0, 2);

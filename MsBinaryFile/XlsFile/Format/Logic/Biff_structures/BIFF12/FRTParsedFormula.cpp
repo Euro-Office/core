@@ -47,7 +47,7 @@ BiffStructurePtr FRTParsedFormula::clone()
 
 void FRTParsedFormula::load(XLS::CFRecord& record)
 {   
-    _UINT32 cce;
+    _UINT32 cce = 0;
 	_UINT32 cb;
 
     record >> cce;

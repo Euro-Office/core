@@ -46,11 +46,11 @@ public:
 
 	void load(IBinaryReader* reader)
 	{
-		unsigned short nElems, nElemsAlloc;
+		unsigned short nElems;
 		unsigned short cbElem;
-				
+
 		nElems		= reader->ReadUInt16();
-		nElemsAlloc = reader->ReadUInt16();
+		reader->ReadUInt16(); // nElemsAlloc, not needed
 		cbElem		= reader->ReadUInt16();
 		
 		for (unsigned short i = 0; i < nElems; i++)
@@ -64,8 +64,8 @@ public:
 
 	virtual void load(XLS::CFRecord& record)
 	{
-		unsigned short nElems, nElemsAlloc;
-		unsigned short cbElem;
+		unsigned short nElems = 0, nElemsAlloc = 0;
+		unsigned short cbElem = 0;
 		
 		size_t pos1 = record.getRdPtr();
 		

@@ -44,7 +44,7 @@ BaseObjectPtr WsBool::clone()
 
 void WsBool::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	
 	fShowAutoBreaks = GETBIT(flags, 0);

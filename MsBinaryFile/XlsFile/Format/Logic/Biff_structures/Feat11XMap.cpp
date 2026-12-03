@@ -58,7 +58,7 @@ BiffStructurePtr Feat11XMapEntry::clone()
 
 void Feat11XMapEntry::load(CFRecord& record)
 {
-	_UINT32 flags;
+	_UINT32 flags = 0;
 	record >> flags >> entry;
 
 	fLoadXMap		= GETBIT(flags, 1);
@@ -85,7 +85,7 @@ BiffStructurePtr Feat11XMap::clone()
 
 void Feat11XMap::load(CFRecord& record)
 {
-	_UINT16 cbFmla;
+	_UINT16 cbFmla = 0;
 	record >> cbFmla;
 
 	for (_UINT16 i = 0; i < cbFmla; i++)

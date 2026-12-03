@@ -50,6 +50,7 @@ subfolders = [
     'qt',
     'sioxx',
     'sparkle',
+    'utf8cpp',
     'v8',
     'winsparkle',
     'zlib-ng-wasm',

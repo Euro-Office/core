@@ -36,7 +36,7 @@ BiffStructurePtr DXFProt::clone()
 
 void DXFProt::load(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	
 	fLocked = GETBIT(flags, 0);

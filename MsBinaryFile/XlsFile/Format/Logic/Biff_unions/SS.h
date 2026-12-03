@@ -60,6 +60,7 @@ public:
 
 	void apply_crt_ss		(BaseObjectPtr crt_ss);
 
+	using CompositeObject::serialize;
 	int serialize			(std::wostream & _stream, int series_type, int indPt);
 	int serialize_default	(std::wostream & _stream, int series_type, int ind);
 	int serialize2			(std::wostream & _stream, int series_type);

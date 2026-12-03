@@ -34,7 +34,7 @@ BiffStructurePtr FrtFontInfo::clone()
 
 void FrtFontInfo::load(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record 	>> flags >> ifnt;
 
 	fScaled = GETBIT(flags, 0);

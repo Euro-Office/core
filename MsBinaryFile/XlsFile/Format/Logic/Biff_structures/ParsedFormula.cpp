@@ -30,9 +30,9 @@ namespace XLS
 {
 
 ParsedFormula::ParsedFormula(const CellRef& cell_base_ref)
-:	cce(0),
-	cce_is_set(false),
-	rgce(cell_base_ref)
+:	rgce(cell_base_ref),
+	cce(0),
+	cce_is_set(false)
 {
 }
 ParsedFormula& ParsedFormula::operator=(const std::wstring& value)

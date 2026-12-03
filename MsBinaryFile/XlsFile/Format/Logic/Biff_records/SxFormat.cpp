@@ -46,7 +46,7 @@ BaseObjectPtr SxFormat::clone()
 
 void SxFormat::readFields(CFRecord& record)
 {
-	unsigned short	flags;
+	unsigned short	flags = 0;
 	record >> flags >> cbData;
 
 	rlType = GETBITS(flags, 0, 3);

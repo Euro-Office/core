@@ -29,7 +29,7 @@ namespace XLS
 {
 
 ExternName::ExternName(const unsigned short supporting_link_type, bool bOle)
-:	supbook_cch(supporting_link_type), cf(-1), bOleVirtualPath(bOle)
+:	cf(-1), supbook_cch(supporting_link_type), bOleVirtualPath(bOle)
 {
 }
 
@@ -46,7 +46,7 @@ BaseObjectPtr ExternName::clone()
 
 void ExternName::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 
 	fBuiltIn	= GETBIT(flags, 0);

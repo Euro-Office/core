@@ -64,7 +64,7 @@
 #include "../Format/style_graphic_properties.h"
 #include "../Format/styles_list.h"
 
-#define GETBITS(from, numL, numH) (((from) & (((1 << ((numH) - (numL) + 1)) - 1) << (numL))) >> (numL))
+#include "../../../DesktopEditor/common/BitMacros.h"
 
 using namespace cpdoccore;
 

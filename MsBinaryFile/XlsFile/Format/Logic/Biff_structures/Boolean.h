@@ -32,8 +32,9 @@ namespace XLS
 template<class Type>
 struct Boolean : public BiffAttributeSimple<Type>
 {
-    Boolean<Type>() {}
-    Boolean<Type>(const Type& val) : BiffAttributeSimple<Type>(val) {}
+    Boolean() {}
+    Boolean(const Type& val) : BiffAttributeSimple<Type>(val) {}
+    Boolean(const Boolean<Type>&) = default;
 	BiffStructurePtr clone()
 	{
 		return BiffStructurePtr(new Boolean<Type>(*this));
@@ -51,7 +52,7 @@ struct Boolean : public BiffAttributeSimple<Type>
 	{
         return static_cast<Type>(1) == BiffAttributeSimple<Type>::val ? L"true" : L"false";
     }
-	Boolean<Type> operator=(const Boolean<Type>& other)
+	Boolean<Type>& operator=(const Boolean<Type>& other)
 	{
         BiffAttributeSimple<Type>::val = other.val;
 		return *this;

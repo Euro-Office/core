@@ -34,7 +34,7 @@ BiffStructurePtr PBT::clone()
 
 void PBT::load(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record 	>> flags;
 	
 	pbt				= GETBITS(flags, 0, 2);

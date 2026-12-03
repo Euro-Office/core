@@ -34,7 +34,7 @@ BiffStructurePtr ExtProp::clone()
 
 void ExtProp::load(CFRecord& record)
 {
-	unsigned short t;
+	unsigned short t = 0;
 	record >> t >> cb;
 
 	extType = (_type)t;

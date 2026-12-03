@@ -35,6 +35,7 @@ class IXFCellMulBlankSpecial : public BiffStructure
 public:
 	BiffStructurePtr clone();
 
+	using BiffStructure::load;
 	virtual void load(CFRecord& record, const size_t num_cells);
 //-----------------------------
 	virtual void load(CFRecord& record) {};

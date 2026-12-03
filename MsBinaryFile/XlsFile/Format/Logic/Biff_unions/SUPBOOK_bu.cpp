@@ -140,7 +140,7 @@ const bool SUPBOOK::loadContent(BinProcessor& proc)
 		arNames.push_back(name);
 	}
 
-	int count = proc.repeated<Parenthesis_SUPBOOK_1>(0, 0);
+	proc.repeated<Parenthesis_SUPBOOK_1>(0, 0);
 	while(!elements_.empty())
 	{
 		if ("XCT" == elements_.front()->getClassName())
@@ -148,7 +148,6 @@ const bool SUPBOOK::loadContent(BinProcessor& proc)
 			_xct xcf;
 
 			xcf.m_XCT = elements_.front();
-			count--;
 			m_arXCT.push_back(xcf);
 		}
 		else
@@ -228,8 +227,10 @@ int SUPBOOK::serialize_book(std::wostream & strm)
 {
 	SupBook *book = dynamic_cast<SupBook*>(m_SupBook.get());
 
-    if (book->virtPath.empty())
-        return 0;
+	if (book->virtPath.empty())
+	{
+		return 0;
+	}
 
 	CP_XML_WRITER(strm)
 	{
@@ -395,8 +396,10 @@ int SUPBOOK::serialize_dde(std::wostream & strm)
 {
 	SupBook *book = dynamic_cast<SupBook*>(m_SupBook.get());
 
-    if (book->virtPath.empty())
-        return 0;
+	if (book->virtPath.empty())
+	{
+		return 0;
+	}
 
 	CP_XML_WRITER(strm)
 	{

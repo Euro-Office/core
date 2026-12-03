@@ -48,7 +48,7 @@ BaseObjectPtr AreaFormat::clone()
 
 void AreaFormat::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	
 	record >> rgbFore >> rgbBack >> fls >> flags >> icvFore >> icvBack;
 	

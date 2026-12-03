@@ -47,7 +47,7 @@ void PtgList::loadFields(CFRecord& record)
     global_info = record.getGlobalWorkbookInfo();
     record >> ixti;
 
-    unsigned short flags;
+    unsigned short flags = 0;
     record >> flags;
 
     columns            = GETBITS(flags, 0, 1);

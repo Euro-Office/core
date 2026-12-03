@@ -48,7 +48,7 @@ BiffStructurePtr PtgExtraList::clone()
 
 void PtgExtraList::load(CFRecord& record)
 {
-    unsigned short flags;
+    unsigned short flags = 0;
     record >> hasColumns >> flags;
     rowType = GETBITS(flags, 8, 12);
     record >> cch;

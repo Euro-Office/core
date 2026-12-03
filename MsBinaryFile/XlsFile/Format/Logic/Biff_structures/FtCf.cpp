@@ -37,7 +37,7 @@ BiffStructurePtr FtCf::clone()
 void FtCf::load(CFRecord& record)
 {
 	//record.skipNunBytes(4); // reserved
-	unsigned short ft, cb;
+	unsigned short ft = 0, cb = 0;
 	record >> ft;
 	
 	// OpenOffice fuck!!!

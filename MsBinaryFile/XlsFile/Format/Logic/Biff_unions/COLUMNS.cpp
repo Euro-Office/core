@@ -72,7 +72,7 @@ const bool COLUMNS::loadContent(BinProcessor& proc)
 	{
 		ColInfo* column_info = dynamic_cast<ColInfo*>(it->get());
 
-		for (int i = column_info->colFirst; i <= column_info->colLast; i++)
+		for (int i = column_info->colFirst; static_cast<_UINT32>(i) <= column_info->colLast; i++)
 		{
 			global_info_->sheets_info[global_info_->current_sheet - 1].customColumnsWidth.insert(std::make_pair(i, column_info->coldx / 256.));
 			//else if (def_ok)

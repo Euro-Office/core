@@ -62,7 +62,7 @@ BiffStructurePtr RGISeriesListSpecial::clone()
 
 void RGISeriesListSpecial::load(CFRecord& record)
 {
-	unsigned short cser;
+	unsigned short cser = 0;
 	record >> cser;
 	for (size_t i = 0; i < cser; ++i)
 	{

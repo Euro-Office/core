@@ -94,7 +94,7 @@ void CFGradient::load(CFRecord& record)
 
 	record >> cGradientCurve;
 
-	unsigned char flags;
+	unsigned char flags = 0;
 	record >> flags;
 
 	fClamp		= GETBIT(flags, 0);

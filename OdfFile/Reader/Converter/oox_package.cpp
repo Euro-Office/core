@@ -27,7 +27,7 @@
 
 #include <boost/ref.hpp>
 
-#include "../../Common/utf8cpp/utf8.h"
+#include <utf8.h> // utf8cpp (3rdparty)
 
 #include "mediaitems.h"
 #include "../../../DesktopEditor/common/File.h"

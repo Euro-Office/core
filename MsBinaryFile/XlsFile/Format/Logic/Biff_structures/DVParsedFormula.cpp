@@ -28,7 +28,7 @@
 namespace XLS
 {
 
-DVParsedFormula::DVParsedFormula() : cce(0), ParsedFormula(CellRef())
+DVParsedFormula::DVParsedFormula() : ParsedFormula(CellRef()), cce(0)
 {
 }
 
@@ -47,7 +47,7 @@ void DVParsedFormula::load(CFRecord& record, bool bLoad)
 {
     if (record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
-        _UINT16 cce_;
+        _UINT16 cce_ = 0;
         record >> cce_;
         cce = cce_;
         record.skipNunBytes(2); // unused
@@ -71,7 +71,7 @@ void DVParsedFormula::load(CFRecord& record)
 
     if (record.getGlobalWorkbookInfo()->Version == 0x0800)
     {
-        _UINT32 cb;
+        _UINT32 cb = 0;
         record >> cb;
         record.skipNunBytes(cb);
 

@@ -37,8 +37,8 @@ namespace XLS
 	}
 	void ColWidth::readFields(CFRecord& record)
 	{
-		BYTE colLast_1b, colFirst_1b;
-		_UINT16 coldx_2b;
+		BYTE colLast_1b = 0, colFirst_1b = 0;
+		_UINT16 coldx_2b = 0;
 
 		record >> colFirst_1b >> colLast_1b >> coldx_2b;
 
@@ -61,11 +61,11 @@ namespace XLS
 	{
 		if (record.getGlobalWorkbookInfo()->Version < 0x0800)
 		{
-			_UINT16		colFirst_2b;
-			_UINT16		colLast_2b;
-			_UINT16		coldx_2b;
+			_UINT16	colFirst_2b = 0;
+			_UINT16	colLast_2b = 0;
+			_UINT16	coldx_2b = 0;
 
-			_UINT16		flags;
+			_UINT16	flags = 0;
 			record >> colFirst_2b >> colLast_2b >> coldx_2b >> ixfe >> flags;
 
 			fHidden = GETBIT(flags, 0);
@@ -83,7 +83,7 @@ namespace XLS
 		}
 		else
 		{
-			_UINT16		flags;
+			_UINT16	flags = 0;
 			record >> colFirst >> colLast >> coldx >> ixfeXLSB >> flags;
 
 			fHidden = GETBIT(flags, 0);

@@ -45,7 +45,7 @@ BaseObjectPtr Pie::clone()
 
 void Pie::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> anStart >> pcDonut >> flags;
 	
 	fHasShadow = GETBIT(flags, 0);

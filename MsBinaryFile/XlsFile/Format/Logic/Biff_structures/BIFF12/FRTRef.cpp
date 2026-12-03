@@ -50,7 +50,7 @@ namespace XLSB
 
     void FRTRef::load(XLS::CFRecord& record)
     {
-        _UINT32 flags;
+        _UINT32 flags = 0;
 
         record >> flags;
 
