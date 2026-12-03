@@ -51,9 +51,10 @@ namespace XLSB
     void FRTFormulas::load(XLS::CFRecord& record)
     {
         record >> cformula;
-        FRTFormula formula;
         for(size_t i = 0; i < cformula; ++i)
         {
+            // A new object per formula: loading a formula adds its tokens to the ones already there.
+            FRTFormula formula;
             record >> formula;
             array.push_back(formula);
         }
