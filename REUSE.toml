@@ -210,6 +210,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/continuous_sections_page_numbers.docx",
     "OdfFile/Test/test_odf/ExampleFiles/deletion_around_note.docx",
     "OdfFile/Test/test_odf/ExampleFiles/deletion_over_paragraph_break.docx",
+    "OdfFile/Test/test_odf/ExampleFiles/format_change_same_id.docx",
     "OdfFile/Test/test_odf/ExampleFiles/deletion_same_id_apart.docx",
     "OdfFile/Test/test_odf/ExampleFiles/column_break_after_text.docx",
     "OdfFile/Test/test_odf/ExampleFiles/cell_merged_without_covered_cells.xlsx",
