@@ -150,6 +150,33 @@ size_t seconds_fraction_code_length(const office_element_ptr_array & content, si
 	return 0;
 }
 
+// Euro-Office's own ODS writer saves the built-in date-time format 22 (m/d/yy h:mm) and codes like
+// d hh:mm:ss as number:time-style, which has no day or year part: their d and yy become number:text
+// without quotes (minutes, '/', 'd', '/', 'yy', ' ', hours, ':', minutes). Older versions also saved
+// upper-case time codes as text only: HH:MM:SS as 'HH', ':', 'MM', ':', 'SS'. Such text is format code,
+// as it was read before: in a time style, a text made only of the letters d and y; in a time style
+// without any time part, a text made only of the letters d, y, h, m and s (any case). A literal text
+// of only those letters in a time style with time parts (a quoted "d") is read as code too.
+bool legacy_time_text_is_code(const office_element_ptr & elm, bool time_parts)
+{
+	const number_text * text = dynamic_cast<const number_text *>(elm.get());
+	if (!text)
+		return false;
+	const std::wstring s = text->get_text();
+	return !s.empty() && s.find_first_not_of(time_parts ? L"dDyY" : L"dDyYhHmMsS") == std::wstring::npos;
+}
+
+bool has_time_part(const office_element_ptr_array & content)
+{
+	for (const office_element_ptr & elm : content)
+	{
+		if (dynamic_cast<const number_hours *>(elm.get()) || dynamic_cast<const number_minutes *>(elm.get()) ||
+			dynamic_cast<const number_seconds *>(elm.get()) || dynamic_cast<const number_am_pm *>(elm.get()))
+			return true;
+	}
+	return false;
+}
+
 std::wstring quote_format_text(const std::wstring & text, bool date_time);
 }
 
@@ -188,6 +215,7 @@ void number_style_base::oox_convert_impl(oox::num_format_context & Context)
 
 	if (type == typeNumberDataStyle || type == typeNumberTimeStyle)
 		Context.date_text_is_code(date_text_is_code(content_));
+	const bool time_parts = type == typeNumberTimeStyle && has_time_part(content_);
 
 	for (size_t i = 0; i < content_.size(); i++)
     {
@@ -219,6 +247,11 @@ void number_style_base::oox_convert_impl(oox::num_format_context & Context)
 						<< (Context.date_text_is_code() ? rest : quote_format_text(rest, true));
 					continue;
 				}
+			}
+			if (type == typeNumberTimeStyle && legacy_time_text_is_code(content_[i], time_parts))
+			{
+				Context.output() << static_cast<const number_text *>(content_[i].get())->get_text();
+				continue;
 			}
 			number_element_->oox_convert(Context);
 		}
