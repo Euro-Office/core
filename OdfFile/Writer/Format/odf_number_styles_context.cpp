@@ -730,16 +730,79 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 	bool b = boost::regex_split(std::back_inserter(result),s, re);
 	result.push_back(s);
 
+	// The date or time part of a token: 'm' (month or minutes), 'h', 's', 'd', 'y', or 0 for text and AM/PM;
+	// checked in the same order as in the loop below.
+	auto date_time_part = [](const std::wstring & token) -> wchar_t
+	{
+		if (token.empty()) return 0;
+		if (std::wstring::npos != token.find(L"AM") || std::wstring::npos != token.find(L"am") ||
+			std::wstring::npos != token.find(L"PM") || std::wstring::npos != token.find(L"pm")) return 0;
+		if (std::wstring::npos != token.find_first_of(L"mM")) return L'm';
+		if (std::wstring::npos != token.find_first_of(L"hH")) return L'h';
+		if (std::wstring::npos != token.find_first_of(L"sS")) return L's';
+		if (std::wstring::npos != token.find_first_of(L"dD")) return L'd';
+		if (std::wstring::npos != token.find_first_of(L"yY")) return L'y';
+		return 0;
+	};
+	// m and mm are minutes when the next date or time part is seconds, or when hours come before them (or seconds that
+	// follow no minutes); otherwise, and always for mmm and longer, they are the month. Spreadsheet applications read
+	// format codes the same way: mm-dd-yy and mmm-yy start with the month, h:mm and mm:ss hold minutes.
+	const std::vector<std::wstring> tokens(result.begin(), result.end());
+	std::vector<wchar_t> parts;
+	for (size_t n = 0; n < tokens.size(); ++n)
+		parts.push_back(date_time_part(tokens[n]));
+
+	for (size_t n = 0; n < tokens.size(); ++n)
+	{
+		if (parts[n] != L'm') continue;
+
+		bool minutes = false;
+		if (tokens[n].length() <= 2)
+		{
+			for (size_t j = n + 1; j < parts.size(); ++j)
+			{
+				if (parts[j] == 0) continue;
+				minutes = parts[j] == L's';
+				break;
+			}
+			bool seconds_before = false;
+			for (size_t j = n; false == minutes && j-- > 0;)
+			{
+				if (parts[j] == L'h')
+				{
+					minutes = true;
+					break;
+				}
+				if (parts[j] == L's')
+				{
+					seconds_before = true;
+				}
+				else if (parts[j] == L'n' || parts[j] == L'M') // minutes or month resolved before
+				{
+					if (parts[j] == L'n') seconds_before = false;
+					break;
+				}
+				else if (parts[j] != 0 && seconds_before)
+				{
+					break;
+				}
+			}
+			minutes = minutes || seconds_before;
+		}
+		parts[n] = minutes ? L'n' : L'M';
+	}
+
 	size_t sz = 0;
 	
-	bool bDate = false;
 	bool bTime = false;
 	bool bAM = false;
 
+	size_t n = 0;
 	for (std::list<std::wstring>::iterator i = result.begin(); i != result.end(); ++i)
 	{
 		office_element_ptr elm;
 		s = *i;
+		const wchar_t part = parts[n++];
 		if (s.empty()) continue;
 
 		sz = s.length();
@@ -758,7 +821,7 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 		}
 		else if (std::wstring::npos != s.find(L"m") || std::wstring::npos != s.find(L"M"))
 		{
-			if (bDate)
+			if (part == L'M')
 			{
 				create_element(L"number", L"month", elm, odf_context_);
 				number_month* number_month_ = dynamic_cast<number_month*>(elm.get());
@@ -775,21 +838,18 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 		else if (std::wstring::npos != s.find(L"h") || std::wstring::npos != s.find(L"H"))
 		{
 			bTime = true;
-			bDate = false;
 
 			create_element(L"number", L"hours", elm, odf_context_);
 		}
 		else if (std::wstring::npos != s.find(L"s") || std::wstring::npos != s.find(L"S"))
 		{
 			bTime = true;
-			bDate = false;
 
 			create_element(L"number", L"seconds", elm, odf_context_);
 		}
 		else if (std::wstring::npos != s.find(L"d") || std::wstring::npos != s.find(L"D"))
 		{
 			bTime = false;
-			bDate = true;
 			
 			if (sz < 3)
 			{
@@ -804,7 +864,6 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 			else
 			{
 				bTime = false;
-				bDate = true;
 				
 				create_element(L"number", L"day-of-week", elm, odf_context_);
 				number_day_of_week* number_day_of_week_ = dynamic_cast<number_day_of_week*>(elm.get());
@@ -818,7 +877,6 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 		else if (std::wstring::npos != s.find(L"y") || std::wstring::npos != s.find(L"Y"))
 		{
 			bTime = false;
-			bDate = true;
 
 			create_element(L"number", L"year", elm, odf_context_);
 			number_year* number_year_ = dynamic_cast<number_year*>(elm.get());

@@ -99,6 +99,7 @@ add_core_gtest(
             odt2docx_page_background_tile.cpp
             odt2docx_meta_template.cpp
             xlsx2ods_row_padding.cpp
+            xlsx2ods_date_style_month_first.cpp
             chart_subtitle.cpp
             xlsx2ods_empty_cells.cpp
             odf_text_meta.cpp
