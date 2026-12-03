@@ -6038,7 +6038,7 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 			else
 				ptr->st.setSize(0); 
 			for(auto i:m_arrItems)
-				ptr->info.rgIMemProps.push_back(i->m_oV.get());
+				ptr->info.rgIMemProps.push_back(i->m_oV.IsInit() ? i->m_oV.get() : 0); // <x> without v: default 0
 			return objectPtr;
 		}
 		else
@@ -6215,7 +6215,7 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 			else
 				ptr->info.cIMemProps = m_arrItems.size();
 			for(auto i:m_arrItems)
-				ptr->info.rgIMemProps.push_back(i->m_oV.get());
+				ptr->info.rgIMemProps.push_back(i->m_oV.IsInit() ? i->m_oV.get() : 0); // <x> without v: default 0
 			return objectPtr;
 		}
 		else
@@ -6434,7 +6434,7 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 			if(m_oValue.IsInit())
 				ptr->xnum.data.value = m_oValue.get();
 			for(auto i:m_arrItems)
-				ptr->info.rgIMemProps.push_back(i->m_oV.get());
+				ptr->info.rgIMemProps.push_back(i->m_oV.IsInit() ? i->m_oV.get() : 0); // <x> without v: default 0
 			return objectPtr;
 		}
 		else
@@ -6589,7 +6589,7 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
             ptr->datetime.yr += 1900;
             ptr->datetime.mon += 1;
 			for(auto i:m_arrItems)
-				ptr->info.rgIMemProps.push_back(i->m_oV.get());
+				ptr->info.rgIMemProps.push_back(i->m_oV.IsInit() ? i->m_oV.get() : 0); // <x> without v: default 0
 			return objectPtr;
 		}
 		else
@@ -6726,7 +6726,7 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 			else
 				ptr->info.cIMemProps = m_arrItems.size();
 			for(auto i:m_arrItems)
-				ptr->info.rgIMemProps.push_back(i->m_oV.get());
+				ptr->info.rgIMemProps.push_back(i->m_oV.IsInit() ? i->m_oV.get() : 0); // <x> without v: default 0
 			return objectPtr;
 		}
 		else
@@ -6875,7 +6875,7 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 			if(m_oCount.IsInit())
 				ptr->info.cIMemProps = m_oCount->GetValue();
 			for(auto i:m_arrItems)
-				ptr->info.rgIMemProps.push_back(i->m_oV.get());
+				ptr->info.rgIMemProps.push_back(i->m_oV.IsInit() ? i->m_oV.get() : 0); // <x> without v: default 0
 			return objectPtr;
 		}
 	}

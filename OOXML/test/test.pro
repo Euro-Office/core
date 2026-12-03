@@ -22,6 +22,7 @@ SOURCES += main.cpp\
            conversion.cpp\
            docx_vml_textbox_tracked_changes.cpp\
            editorbin_pivots.cpp\
+           xlsb_pivot_member_property_index.cpp\
            parameter_type.cpp\
            xlsb_array_constant_read.cpp\
            editorbin_source_file_type.cpp\
