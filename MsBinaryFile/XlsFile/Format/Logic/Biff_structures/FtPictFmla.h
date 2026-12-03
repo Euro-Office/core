@@ -48,16 +48,18 @@ class FtPictFmla : public BiffStructure
 {
 	BASE_STRUCTURE_DEFINE_CLASS_NAME(FtPictFmla)
 public:
-	FtPictFmla() : fmla(true), cbBufInCtlStm(0xffffffff), lPosInCtlStm(0xffffffff), fExist(false)
+	FtPictFmla() : lPosInCtlStm(0xffffffff), cbBufInCtlStm(0xffffffff), fmla(true), fExist(false)
 	{
 	}
 
 	BiffStructurePtr clone();
+	using BiffStructure::load;
 	virtual void load(CFRecord& record){}
 //biff5
 	virtual void load(CFRecord& record, int linkSize);
 //biff8
 	virtual void load(CFRecord& record, FtPioGrbit& pictFlags);
+	using BiffStructure::save;
 	virtual void save(CFRecord& record, FtPioGrbit& pictFlags);
 
 	static const ElementType	type = typeFtPictFmla;

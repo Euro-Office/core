@@ -79,13 +79,17 @@ const bool MDTINFO::saveContent(BinProcessor& proc)
 	if(castedPtr->stName.getSize() > maxStNameLen)
 	{	auto NameSize = castedPtr->stName.getSize();
 		auto Stpos = maxStNameLen;
-		while(Stpos+1 < NameSize)
+		while(static_cast<size_t>(Stpos+1) < NameSize)
 		{
 			auto tempLen = 0;
-			if(NameSize < Stpos + maxStNameLen)
+			if(NameSize < static_cast<size_t>(Stpos + maxStNameLen))
+			{
 				tempLen = NameSize - Stpos;
+			}
 			else
+			{
 				tempLen = maxStNameLen;
+			}
 			{
 				ContinueFrt12 continueRecord;
 				continueRecord.rgb.reserve(tempLen*2);

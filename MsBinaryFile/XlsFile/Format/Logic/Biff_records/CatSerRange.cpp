@@ -55,7 +55,7 @@ BaseObjectPtr CatSerRange::clone()
 
 void CatSerRange::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> catCross >> catLabel >> catMark >> flags;
 
 	fBetween = GETBIT(flags, 0);

@@ -57,7 +57,7 @@ BaseObjectPtr AttachedLabel::clone()
 
 void AttachedLabel::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	
 	fShowValue			= GETBIT(flags, 0);

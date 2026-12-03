@@ -47,7 +47,7 @@ BiffStructurePtr RPHSSub::clone()
 
 void RPHSSub::load(CFRecord& record)
 {
-	unsigned short cch;
+	unsigned short cch = 0;
 	record >> crun >> cch;
 	
 	st.setSize(cch);

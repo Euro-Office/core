@@ -58,7 +58,7 @@ void SXEx::readFields(CFRecord& record)
 {
 	record >> csxformat >> cchErrorString >> cchNullString >> cchTag >> csxselect;
 
-	_UINT32 flags;
+	_UINT32 flags = 0;
 	record >> crwPage >> ccolPage >> flags;
 
 	fAcrossPageLay				= GETBIT(flags, 0);

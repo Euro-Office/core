@@ -45,7 +45,7 @@ BiffStructurePtr DXFBdr::clone()
 
 void DXFBdr::load(CFRecord& record)
 {
-	_UINT32 flags;
+	_UINT32 flags = 0;
 	record >> flags;
 	
 	dgLeft		= static_cast<unsigned char>(GETBITS(flags, 0, 3));

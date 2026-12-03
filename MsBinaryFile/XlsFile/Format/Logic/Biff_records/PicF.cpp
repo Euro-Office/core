@@ -48,7 +48,7 @@ namespace XLS
 
 	void PicF::readFields(CFRecord& record)
 	{
-		unsigned short unused, flags;
+		unsigned short unused = 0, flags = 0;
 		record >> ptyp >> unused >> flags >> numScale;
 		
 		fTopBottom = GETBIT(flags, 9);

@@ -60,7 +60,7 @@ void Dimensions::readFields(CFRecord& record)
 {
 	if (record.getGlobalWorkbookInfo()->Version < 0x0600)
 	{
-		_UINT16	Mic, Mac;
+		_UINT16	Mic = 0, Mac = 0;
 		record >> Mic >> Mac;
 		
 		rwMic = Mic;

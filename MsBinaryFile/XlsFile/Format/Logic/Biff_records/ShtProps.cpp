@@ -55,7 +55,7 @@ BaseObjectPtr ShtProps::clone()
 
 void ShtProps::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags >> mdBlank;
 	
 	fManSerAlloc		= GETBIT(flags, 0);

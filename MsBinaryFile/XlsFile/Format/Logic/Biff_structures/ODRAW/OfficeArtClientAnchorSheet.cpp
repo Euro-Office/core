@@ -56,14 +56,14 @@ void OfficeArtClientAnchorSheet::loadFields(XLS::CFRecord& record)
 	
 	if (record.getGlobalWorkbookInfo()->Version < 0x0600)
 	{
-		unsigned char flags;
+		unsigned char flags = 0;
 		record >> flags;
 		fMove = GETBIT(flags, 0);
 		fSize = GETBIT(flags, 1);
 	}
 	else
 	{
-		unsigned short flags;
+		unsigned short flags = 0;
 		record >> flags;
 		
 		fMove = GETBIT(flags, 0);

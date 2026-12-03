@@ -60,7 +60,7 @@ namespace XLSB
 
     void FRTHeader::load(XLS::CFRecord& record)
     {
-        _UINT32 flags;
+        _UINT32 flags = 0;
         record >> flags;
 
         fRef        = GETBIT(flags, 0);

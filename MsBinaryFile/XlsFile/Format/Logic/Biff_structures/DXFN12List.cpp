@@ -62,7 +62,7 @@ void DXFN12List::load(CFRecord& record)
 
 	size_t pos_record = record.getRdPtr();
 	
-	if (size == 0xffffffff) size = record.getDataSize() - pos_record;
+	if (static_cast<_UINT32>(size) == 0xffffffff) { size = record.getDataSize() - pos_record; }
 
 	if (size > 0)
 	{

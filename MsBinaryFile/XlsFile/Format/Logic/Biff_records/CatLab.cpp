@@ -57,7 +57,7 @@ BaseObjectPtr CatLab::clone()
 void CatLab::readFields(CFRecord& record)
 {
 	FrtHeaderOld frtHeaderOld;
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> frtHeaderOld >> wOffset >> at >> flags;
 	cAutoCatLabelReal = GETBIT(flags, 0);
 	record.skipNunBytes(2); // reserved

@@ -94,7 +94,7 @@ void OfficeArtBStoreContainerFileBlock::load(XLS::CFRecord& record)
 		record >> foDelay;
 		record.skipNunBytes(1);
 		
-		char cbName;
+		char cbName = 0;
 		record >> cbName;
 		record.skipNunBytes(2);
 		record.skipNunBytes(cbName);		

@@ -59,7 +59,7 @@ XLS::BiffStructurePtr URLMoniker::clone()
 
 void URLMoniker::load(XLS::CFRecord& record)
 {
-	_UINT32 length;
+	_UINT32 length = 0;
 	record >> length;
 	try
 	{

@@ -62,7 +62,7 @@ void SheetExt::readFields(CFRecord& record)
 
 	record >> cb;
 	
-	_UINT32 flags;
+	_UINT32 flags = 0;
 	record >> flags;
 	
 	icvPlain = GETBITS(flags, 0, 6);

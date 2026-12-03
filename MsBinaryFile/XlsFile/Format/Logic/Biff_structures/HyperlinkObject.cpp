@@ -45,7 +45,7 @@ XLS::BiffStructurePtr HyperlinkObject::clone()
 }
 void HyperlinkObject::load(XLS::CFRecord& record)
 {
-	_UINT32 flags;
+	_UINT32 flags = 0;
 	
 	record >> streamVersion >> flags;
 	

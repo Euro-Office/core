@@ -47,6 +47,7 @@ public:
 	DVParsedFormula& operator=(const std::wstring& value);
 	BiffStructurePtr clone();
 
+	using ParsedFormula::load;
 	void load(CFRecord& record, bool bLoad);
 	void load(CFRecord& record) override;
 	void save(CFRecord& record) override;

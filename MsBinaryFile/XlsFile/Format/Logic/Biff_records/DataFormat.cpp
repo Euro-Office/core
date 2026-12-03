@@ -55,7 +55,7 @@ BaseObjectPtr DataFormat::clone()
 
 void DataFormat::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> xi >> yi >> iss >> flags;
 	fUnknown = GETBIT(flags, 0);
 	if(iss > 1000)

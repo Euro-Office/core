@@ -330,7 +330,7 @@ public:
 	};
 	struct _line
 	{
-		_line() : join(-1), endcap(-1), miter(0), width(0) { fill.color.SetRGB(0, 0, 0);  }
+		_line() : width(0), miter(0), join(-1), endcap(-1) { fill.color.SetRGB(0, 0, 0);  }
 		std::wstring	style;
         int             width;
 		_line_typeDash	typeDash;

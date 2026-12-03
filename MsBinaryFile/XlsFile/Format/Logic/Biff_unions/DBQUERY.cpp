@@ -214,7 +214,7 @@ const bool DBQUERY::saveContent(BinProcessor& proc)
         cstSQLSav = castedPtr->query.cstSQLSav;
     }
     proc.mandatory(*m_DbQry);
-    for(auto i = 0; i < m_arSXString.size(); i++)
+    for(size_t i = 0; i < m_arSXString.size(); i++)
     {
         if(i== m_arSXString.size() -1 - cstSQLSav)
             break;
@@ -245,8 +245,6 @@ const bool DBQUERY::saveContent(BinProcessor& proc)
     }
     for(auto i = (m_arSXString.size() -1 - cstSQLSav); i < m_arSXString.size(); i++)
     {
-        if(i < 0)
-            break;
         SXString str;
         str.segment = m_arSXString.at(i);
         str.cch = m_arSXString.at(i).size();

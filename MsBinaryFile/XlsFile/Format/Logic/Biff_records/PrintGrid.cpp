@@ -55,7 +55,7 @@ BaseObjectPtr PrintGrid::clone()
 
 void PrintGrid::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	fPrintGrid = GETBIT(flags, 0);
 }

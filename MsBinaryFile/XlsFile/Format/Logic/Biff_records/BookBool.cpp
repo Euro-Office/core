@@ -55,7 +55,7 @@ BaseObjectPtr BookBool::clone()
 
 void BookBool::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	
 	fNoSaveSup			= GETBIT(flags, 0);

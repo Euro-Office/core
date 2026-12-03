@@ -47,7 +47,7 @@ void FtEdoData::load(CFRecord& record)
 {
 	//ft(2 bytes) : Reserved.MUST be 0x0010.
 	//cb(2 bytes) : Reserved.MUST be 0x0008.
-	unsigned short ft, cb;
+	unsigned short ft = 0, cb = 0;
 	const size_t startPtr = record.getRdPtr();
 	record >> ft >> cb;
 	const size_t bytesRead = record.getRdPtr() - startPtr;

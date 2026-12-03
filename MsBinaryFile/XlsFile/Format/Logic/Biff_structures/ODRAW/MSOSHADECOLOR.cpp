@@ -64,7 +64,7 @@ void MSOSHADECOLOR::load(IBinaryReader* reader)
 }
 void MSOSHADECOLOR::load(XLS::CFRecord& record)
 {
-    _UINT32 raw_color;
+    _UINT32 raw_color = 0;
 	record >> raw_color >> position;
 	color = OfficeArtCOLORREF(raw_color);
 

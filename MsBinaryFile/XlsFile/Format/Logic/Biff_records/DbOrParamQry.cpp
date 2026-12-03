@@ -61,7 +61,7 @@ void DbOrParamQry::readFields(CFRecord& record)
 
 	if (typeRecord == 1)
 	{
-		unsigned short	flags;
+		unsigned short	flags = 0;
 
 		record >> param.wTypeSql >> flags >> param.grbit >> param.fVal;
 		
@@ -71,7 +71,7 @@ void DbOrParamQry::readFields(CFRecord& record)
 	}
 	else
 	{
-		unsigned short	flags;
+		unsigned short	flags = 0;
 
 		record >> flags >> query.cparams >> query.cstQuery >> query.cstWebPost >> query.cstSQLSav >> query.cstOdbcConn;	
 			

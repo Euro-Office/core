@@ -51,6 +51,7 @@ public:
 	virtual const bool loadContent(BinProcessor& proc);
 	virtual const bool saveContent(BinProcessor& proc);
 
+	using CompositeObject::serialize;
 	int serialize(std::wostream & strm, bool bSql, bool bDBB);
 	int serialize_record(std::wostream & strm); 
 

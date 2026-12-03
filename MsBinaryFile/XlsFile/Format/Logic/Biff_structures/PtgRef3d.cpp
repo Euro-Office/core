@@ -49,10 +49,10 @@ PtgRef3d::PtgRef3d(const unsigned short full_ptg_id, const CellRef& cell_base_re
 
 PtgRef3d::PtgRef3d(const unsigned short ixti_init, const std::wstring& ref_str, const PtgDataType data_type, const CellRef& cell_base_ref_init)
 :	OperandPtg(fixed_id | (static_cast<unsigned char>(data_type) << 5)),
-	rgce_loc(boost::algorithm::to_upper_copy(ref_str)),
-    rgce_loc_xlsb(boost::algorithm::to_upper_copy(ref_str)),
 	ixti(ixti_init),
-	cell_base_ref(cell_base_ref_init)
+    rgce_loc(boost::algorithm::to_upper_copy(ref_str)),
+	cell_base_ref(cell_base_ref_init),
+	rgce_loc_xlsb(boost::algorithm::to_upper_copy(ref_str))
 {
 }
 
@@ -74,7 +74,7 @@ void PtgRef3d::loadFields(CFRecord& record)
 	if (global_info->Version < 0x0600)
 	{
 		_UINT16			rw;
-		unsigned char	col;		
+		unsigned char	col = 0;		
 		record >> ixals;
 		record.skipNunBytes(8);
 

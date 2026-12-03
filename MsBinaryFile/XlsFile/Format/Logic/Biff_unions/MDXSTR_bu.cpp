@@ -77,16 +77,20 @@ const bool MDXSTR::saveContent(BinProcessor& proc)
 	proc.mandatory(*m_MDXStr);
 	auto maxStNameLen = 4104;
 	auto castedPtr = static_cast<MDXStr*>(m_MDXStr.get());
-	if(castedPtr->st.getSize() > maxStNameLen)
+	if(castedPtr->st.getSize() > static_cast<size_t>(maxStNameLen))
 	{	auto StSize = castedPtr->st.getSize();
 		auto Stpos = maxStNameLen;
-		while(Stpos+1 < StSize)
+		while(static_cast<size_t>(Stpos+1) < StSize)
 		{
 			auto tempLen = 0;
-			if(StSize < Stpos + maxStNameLen)
+			if(StSize < static_cast<size_t>(Stpos + maxStNameLen))
+			{
 				tempLen = StSize - Stpos;
+			}
 			else
+			{
 				tempLen = maxStNameLen;
+			}
 			{
 				ContinueFrt12 continueRecord;
 				continueRecord.rgb.reserve(tempLen*2);

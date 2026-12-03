@@ -59,6 +59,7 @@ public:
 	virtual void load(CFRecord& record);
     virtual void save(CFRecord& record);
 
+	using BiffStructure::serialize;
 	int serialize(std::wostream & stream, bool extOnly = false);
 
     XLUnicodeStringNoCch stFontName;

@@ -55,8 +55,8 @@ BaseObjectPtr SXViewEx9::clone()
 
 void SXViewEx9::readFields(CFRecord& record)
 {
-	unsigned short		flags;
-	_UINT32				reserved3, flags2;
+	unsigned short	flags = 0;
+	_UINT32	reserved3 = 0, flags2 = 0;
 
 	record >> rt >> flags >> reserved3 >> flags2 >> itblAutoFmt >> chGrand;
 

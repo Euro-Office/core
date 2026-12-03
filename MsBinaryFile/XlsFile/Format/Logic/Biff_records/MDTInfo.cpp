@@ -55,7 +55,7 @@ BaseObjectPtr MDTInfo::clone()
 
 void MDTInfo::readFields(CFRecord& record)
 {
-	_UINT32 flags;
+	_UINT32 flags = 0;
 
 	record >> frtHeader >> flags;
 	

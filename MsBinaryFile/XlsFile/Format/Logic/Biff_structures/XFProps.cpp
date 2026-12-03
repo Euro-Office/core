@@ -66,7 +66,7 @@ void XFProps::load(CFRecord& record)
 		prop->load(record);
 		rgExt.push_back(prop);
 
-		if	(prop->xfPropType >=  0 && prop->xfPropType <=  3)
+		if	(prop->xfPropType <=  3)
 		{
 			arXFPropFill.push_back(prop);
 		}
@@ -87,11 +87,11 @@ void XFProps::load(CFRecord& record)
 					arXFPropBorder.other.push_back(prop);
 			}
 		}
-		else if (prop->xfPropType >= 15 && prop->xfPropType <= 22 || prop->xfPropType == 42)	
+		else if ((prop->xfPropType >= 15 && prop->xfPropType <= 22) || prop->xfPropType == 42)
 		{
 			arXFPropAlignment.push_back(prop);
 		}
-		else if	(prop->xfPropType >= 24 && prop->xfPropType <= 37 || prop->xfPropType ==  5)	
+		else if	((prop->xfPropType >= 24 && prop->xfPropType <= 37) || prop->xfPropType ==  5)
 		{
 			arXFPropFont.push_back(prop);
 		}

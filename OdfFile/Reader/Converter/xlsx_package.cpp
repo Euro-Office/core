@@ -44,7 +44,6 @@
 
 #include <boost/ref.hpp>
 
-#include "../../Common/utf8cpp/utf8.h"
 
 #include "../../../DesktopEditor/common/Directory.h"
 

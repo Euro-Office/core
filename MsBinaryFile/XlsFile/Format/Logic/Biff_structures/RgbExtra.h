@@ -50,6 +50,7 @@ public:
 
 	static const ElementType	type = typeRgbExtra;
 	
+	using BiffStructure::load;
 	void load(CFRecord& record, const PtgVector& records_from_rgce, bool is_part_of_a_revision);
 	void load(CFRecord& record, unsigned short rgce_record_type, bool is_part_of_a_revision);
 

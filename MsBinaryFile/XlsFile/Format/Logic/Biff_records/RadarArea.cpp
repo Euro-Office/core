@@ -56,7 +56,7 @@ BaseObjectPtr RadarArea::clone()
 
 void RadarArea::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	
 	fRdrAxLab	= GETBIT(flags, 0); //in tick

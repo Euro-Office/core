@@ -60,7 +60,7 @@ BaseObjectPtr Scatter::clone()
 
 void Scatter::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> pcBubbleSizeRatio >> wBubbleSize >> flags;
 	
 	fBubbles		= GETBIT(flags, 0);

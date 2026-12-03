@@ -56,8 +56,8 @@ void RK::readFields(CFRecord& record)
 {
 	global_info_ = record.getGlobalWorkbookInfo();
 
-	Rw rw;
-	Col col;
+	Rw rw = 0;
+	Col col = 0;
 	
 	record >> rw >> col;
 	record >> rkrec;

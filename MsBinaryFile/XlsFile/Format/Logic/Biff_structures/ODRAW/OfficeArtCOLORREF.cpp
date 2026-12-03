@@ -39,11 +39,11 @@ namespace ODRAW
 {
 
 
-OfficeArtCOLORREF::OfficeArtCOLORREF() : index(-1), nColorRGB(-1)
+OfficeArtCOLORREF::OfficeArtCOLORREF() : nColorRGB(-1), index(-1)
 {
 }
 
-OfficeArtCOLORREF::OfficeArtCOLORREF(const _UINT32 raw_data) : index(-1), nColorRGB(-1)
+OfficeArtCOLORREF::OfficeArtCOLORREF(const _UINT32 raw_data) : nColorRGB(-1), index(-1)
 {
 	red		= GETBITS(raw_data, 0, 7);
 	green	= GETBITS(raw_data, 8, 15);

@@ -99,10 +99,12 @@ void BkHim::writeFields(CFRecord& record)
     auto maxRecordSize = 8224;
     if(pData)
     {
-        if(lcb < maxRecordSize)
+        if(lcb < static_cast<_UINT32>(maxRecordSize))
         {
-            for(auto i = 0; i < lcb; i++)
+            for(_UINT32 i = 0; i < lcb; i++)
+            {
                 record << pData[i];
+            }
         }
         else
         {

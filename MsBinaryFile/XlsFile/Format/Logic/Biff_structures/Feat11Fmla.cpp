@@ -51,7 +51,7 @@ BiffStructurePtr Feat11Fmla::clone()
 
 void Feat11Fmla::load(CFRecord& record)
 {
-	unsigned short cbFmla;
+	unsigned short cbFmla = 0;
 	record >> cbFmla;
 
 	if(0 != cbFmla)

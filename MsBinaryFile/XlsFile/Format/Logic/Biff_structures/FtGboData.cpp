@@ -47,7 +47,7 @@ void FtGboData::load(CFRecord& record)
 {
 	//ft(2 bytes) : Reserved.MUST be 0x000F.
 	//cb(2 bytes) : Reserved.MUST be 0x0006
-	unsigned short ft, cb;
+	unsigned short ft = 0, cb = 0;
 	const size_t startPtr = record.getRdPtr();
 	record >> ft >> cb;
 	const size_t bytesRead = record.getRdPtr() - startPtr;
@@ -60,7 +60,7 @@ void FtGboData::load(CFRecord& record)
 
 	record >> accel;
 	record.skipNunBytes(2); // reserved
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	fNo3d = GETBIT(flags, 0);
 }

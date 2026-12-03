@@ -264,9 +264,6 @@ CFRecord& operator<<(CFRecord & record,	_CP_OPT(T)& val)
 }
 
 #define DET_TYPE(num_bits) num_bits <= 8 ? unsigned char : num_bits <=16 ? unsigned short : unsigned int 
-#define GETBIT(from, num) ((from & (1 << num)) != 0)
-#define GETBITS(from, numL, numH) ((from & (((1 << (numH - numL + 1)) - 1) << numL)) >> numL)
-#define SETBIT(to, num, setorclear) {setorclear ? to |= (1 << num) : to &= ~(1 << num);}
-#define SETBITS(to, numL, numH, val) {to &= ~(((1 << (numH - numL + 1)) - 1) << numL); to |= ((val & ((1 << (numH - numL + 1)) - 1)) << numL);}
+#include "../../../../DesktopEditor/common/BitMacros.h"
 
 } // namespace XLS

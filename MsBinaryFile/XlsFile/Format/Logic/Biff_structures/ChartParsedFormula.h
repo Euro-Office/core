@@ -47,6 +47,7 @@ public:
 	ChartParsedFormula();
 
 	BiffStructurePtr clone();
+	using ParsedFormula::operator=;
 	void load(CFRecord& record);
 	void save(CFRecord& record);
 

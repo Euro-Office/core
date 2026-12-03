@@ -55,7 +55,7 @@ BaseObjectPtr Dat::clone()
 
 void Dat::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	
 	fHasBordHorz = GETBIT(flags, 0);

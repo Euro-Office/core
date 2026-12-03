@@ -39,6 +39,8 @@
 
 #include "../../../../Common/Utils/simple_xml_writer.h"
 
+#include <tuple>
+
 namespace XLS
 {
 	std::size_t hash_value(FillInfoExt const & val)
@@ -127,17 +129,10 @@ namespace XLS
 }
 bool BorderInfo::operator < (const BorderInfo& right) const
 {
-	return  (dgLeft < right.dgLeft || dgLeft == right.dgLeft && 
-			(dgRight < right.dgRight || dgRight == right.dgRight &&
-			(dgTop < right.dgTop || dgTop == right.dgTop &&
-			(dgBottom < right.dgBottom || dgBottom == right.dgBottom &&
-			(dgDiag < right.dgDiag || dgDiag == right.dgDiag &&
-			(grbitDiag < right.grbitDiag || grbitDiag == right.grbitDiag &&
-			(icvLeft < right.icvLeft || icvLeft == right.icvLeft &&
-			(icvRight < right.icvRight || icvRight == right.icvRight &&
-			(icvTop < right.icvTop || icvTop == right.icvTop &&
-			(icvBottom < right.icvBottom || icvBottom == right.icvBottom &&
-			(icvDiag < right.icvDiag)))))))))));
+	return	std::tie(dgLeft, dgRight, dgTop, dgBottom, dgDiag, grbitDiag,
+					 icvLeft, icvRight, icvTop, icvBottom, icvDiag)
+		  < std::tie(right.dgLeft, right.dgRight, right.dgTop, right.dgBottom, right.dgDiag, right.grbitDiag,
+					 right.icvLeft, right.icvRight, right.icvTop, right.icvBottom, right.icvDiag);
 }
 bool FontInfo::operator == (const FontInfo & rVal) const
 {
@@ -201,8 +196,11 @@ int FontInfo::serialize(std::wostream & stream)
 						case 0://auto
 							/*CP_XML_ATTR(L"auto");*/ break;
 						case 1://indexed
-							if (color.icv < 64) 
-								CP_XML_ATTR(L"indexed",  color.icv); break;
+							if (color.icv < 64)
+							{
+								CP_XML_ATTR(L"indexed",  color.icv);
+							}
+							break;
 						case 2://rgb
 							CP_XML_ATTR(L"rgb", STR::toARGB(color.xclrValue)); break;
 						case 3://theme color
@@ -212,7 +210,9 @@ int FontInfo::serialize(std::wostream & stream)
 							break;
 						}
 					}else
+					{
 						CP_XML_ATTR(L"indexed", icv);
+					}
 				}
 			}
 
@@ -388,8 +388,10 @@ int FillInfo::serialize(std::wostream & stream)
 			{
 				CP_XML_NODE(L"patternFill")
 				{
-					if (fls < 0 || fls > 18) 
+					if (fls > 18)
+					{
 						fls = 1;
+					}
 
 					CP_XML_ATTR(L"patternType", PatternType[fls]);
 
@@ -404,8 +406,11 @@ int FillInfo::serialize(std::wostream & stream)
 								case 0://auto
 									/*CP_XML_ATTR(L"auto");*/ break;
 								case 1://indexed
-									if (foreFillInfo_.icv < 64) 
-										CP_XML_ATTR(L"indexed",  foreFillInfo_.icv); break;
+									if (foreFillInfo_.icv < 64)
+									{
+										CP_XML_ATTR(L"indexed",  foreFillInfo_.icv);
+									}
+									break;
 								case 2://rgb
 									CP_XML_ATTR(L"rgb", STR::toARGB(foreFillInfo_.xclrValue)); break;
 								case 3://theme color
@@ -415,7 +420,9 @@ int FillInfo::serialize(std::wostream & stream)
 									break;
 								}
 							}else
+							{
 								CP_XML_ATTR(L"indexed", icvFore);
+							}
 
 						}
 						CP_XML_NODE(L"bgColor")
@@ -428,7 +435,10 @@ int FillInfo::serialize(std::wostream & stream)
 									/*CP_XML_ATTR(L"auto");*/ break;
 								case 1://indexed
 									if (backFillInfo_.icv < 64)
-										CP_XML_ATTR(L"indexed",  backFillInfo_.icv); break;
+									{
+										CP_XML_ATTR(L"indexed",  backFillInfo_.icv);
+									}
+									break;
 								case 2://rgb
 									CP_XML_ATTR(L"rgb", STR::toARGB(backFillInfo_.xclrValue)); break;
 								case 3://theme color
@@ -439,7 +449,9 @@ int FillInfo::serialize(std::wostream & stream)
 								}
 							}
 							else
+							{
 								CP_XML_ATTR(L"indexed", icvBack);
+							}
 
 						}
 					}
@@ -494,7 +506,7 @@ static std::wstring border_type[]=
 
 void serialize1(std::wostream & _stream, unsigned char type, unsigned color, const std::wstring & name)
 {
-    if (type < 0 || type > 13) return;
+    if (type > 13) { return; }
     
 	CP_XML_WRITER(_stream)
     {
@@ -514,7 +526,7 @@ void serialize1(std::wostream & _stream, unsigned char type, unsigned color, con
 }
 void serialize1(std::wostream & _stream, unsigned char type, FillInfoExt & color, const std::wstring & name)
 {
-    if (type < 0 || type > 13) return;
+    if (type > 13) { return; }
     
 	CP_XML_WRITER(_stream)
     {

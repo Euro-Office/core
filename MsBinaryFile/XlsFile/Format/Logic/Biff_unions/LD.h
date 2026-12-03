@@ -50,6 +50,7 @@ public:
 
 	virtual const bool loadContent(BinProcessor& proc);
 	virtual const bool saveContent(BinProcessor& proc);
+	using CompositeObject::serialize;
 	int serialize (std::wostream & _stream, const std::wstring & entries);
 
 	static const ElementType type = typeLD;

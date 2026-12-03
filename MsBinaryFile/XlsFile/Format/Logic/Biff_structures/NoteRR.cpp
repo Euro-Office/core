@@ -59,7 +59,7 @@ BiffStructurePtr NoteRR::clone()
 void NoteRR::load(CFRecord& record)
 {
 	record >> rrd;
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	bitfDelNote = GETBIT(flags, 0);
 	bitfAddNote = GETBIT(flags, 1);

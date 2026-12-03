@@ -78,12 +78,12 @@ void Ptg::assemble(AssemblerStack& ptg_stack, PtgQueue& extra_data, bool full_re
 void Ptg::load(CFRecord& record)
 {
 	offset_in_record = record.getRdPtr();
-	unsigned char short_type;
+	unsigned char short_type = 0;
 	record >> short_type;
 	ptg_id = short_type;
 	if(0x18 == short_type || 0x19 == short_type)
 	{
-		unsigned char high_part;
+		unsigned char high_part = 0;
 		record >> high_part;
 		ptg_id = static_cast<unsigned short>(short_type) + (static_cast<unsigned short>(high_part) << 8);
 	}

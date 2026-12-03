@@ -57,7 +57,7 @@ BiffStructurePtr FactoidData::clone()
 
 void FactoidData::load(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	fDelete = GETBIT(flags, 0);
 	fXMLBased = GETBIT(flags, 0);

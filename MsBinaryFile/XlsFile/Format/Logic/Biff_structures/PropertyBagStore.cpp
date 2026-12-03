@@ -46,7 +46,7 @@ XLS::BiffStructurePtr PropertyBagStore::clone()
 
 void PropertyBagStore::load(XLS::CFRecord& record)
 {
-	_UINT32 cFactoidType;
+	_UINT32 cFactoidType = 0;
 	record >> cFactoidType;
 	
 	for(size_t i = 0; i < cFactoidType; ++i)
@@ -57,7 +57,7 @@ void PropertyBagStore::load(XLS::CFRecord& record)
 	}
 	record >> cbHdr >> sVer;
 	record.skipNunBytes(4); // ignored
-	_UINT32 cste;
+	_UINT32 cste = 0;
 	record >> cste;
 	for(size_t i = 0; i < cste; ++i)
 	{

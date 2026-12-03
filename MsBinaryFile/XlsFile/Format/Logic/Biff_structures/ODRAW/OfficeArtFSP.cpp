@@ -52,7 +52,7 @@ XLS::BiffStructurePtr OfficeArtFSP::clone()
 
 void OfficeArtFSP::loadFields(XLS::CFRecord& record)
 {
-	_UINT32 flags;
+	_UINT32 flags = 0;
 	record >> spid >> flags;
 
 	fGroup = GETBIT(flags, 0);
