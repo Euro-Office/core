@@ -377,7 +377,7 @@ jobs:
   # not core. Catches output that core's own reader accepts but others reject.
   office-smoke:
     needs: build
-    runs-on: ubuntu-24.04
+    runs-on: ${{ github.event.repository.private && 'self-hosted' || 'ubuntu-latest' }}
     permissions:
       contents: read
     steps:
@@ -405,7 +405,7 @@ jobs:
   # Known failures are listed in scripts/schema_allowlist.conf, a new one fails the job.
   schema-validate:
     needs: build
-    runs-on: ubuntu-24.04
+    runs-on: ${{ github.event.repository.private && 'self-hosted' || 'ubuntu-latest' }}
     permissions:
       contents: read
     steps:
