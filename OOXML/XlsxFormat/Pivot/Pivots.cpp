@@ -4850,7 +4850,7 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 		XLS::BaseObjectPtr objectPtr(ptr);
 
 		ptr->m_BrtBeginPCDField = writeAttributes();
-        if(m_oSharedItems.IsInit() && !m_oSharedItems->m_arrItems.empty())
+        if(m_oSharedItems.IsInit())
 			ptr->m_PCDFATBL = m_oSharedItems->toBin();
 		if(m_oFieldGroup.IsInit())
 			ptr->m_PCDFGROUP = m_oFieldGroup->toBin();
@@ -5253,6 +5253,9 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 	{
 		auto ptr(new XLSB::BeginPCDFAtbl);
 		XLS::BaseObjectPtr objectPtr(ptr);
+		// A field without items (a numeric data field, for example) has only these attributes to describe its values;
+		// a missing one takes its schema default.
+		const bool noItems = m_arrItems.empty();
 
 		if(m_oContainsBlank.IsInit())
 		  	ptr->fHasBlankItem = m_oContainsBlank.get();
@@ -5273,7 +5276,7 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 		if(m_oContainsNonDate.IsInit())
 			ptr->fNonDates = m_oContainsNonDate.get();
         else
-            ptr->fNonDates = false;
+            ptr->fNonDates = noItems;
 		if(m_oContainsNumber.IsInit())
 			ptr->fNumField = m_oContainsNumber.get();
         else
@@ -5281,11 +5284,11 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 		if(m_oContainsSemiMixedTypes.IsInit())
 			ptr->fTextEtcField = m_oContainsSemiMixedTypes.get();
         else
-            ptr->fTextEtcField = false;
+            ptr->fTextEtcField = noItems;
         if(m_oContainsString.IsInit())
 			ptr->fHasTextItem = m_oContainsString.get();
         else
-            ptr->fHasTextItem = false;
+            ptr->fHasTextItem = noItems;
 		if(m_oLongText.IsInit())
 			ptr->fHasLongTextItem = m_oLongText.get();
         else
@@ -5316,7 +5319,7 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 		bool hasMissing = GETBIT(flags,3);
 		bool hasNumber = GETBIT(flags,4);
 		bool hasError = GETBIT(flags,5);
-		if(!hasDate)
+		if(!hasDate && !noItems)
 			ptr->fNonDates = true;
 		if(!hasDate && hasNumber)
 			ptr->fNumField = true;

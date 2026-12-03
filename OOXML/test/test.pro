@@ -16,6 +16,7 @@ SOURCES += main.cpp\
            activex_groupname.cpp\
            common.cpp\
            checkbox.cpp\
+           xlsb_pivot_field_without_items.cpp\
            richvalue.cpp\
            conversion.cpp\
            docx_vml_textbox_tracked_changes.cpp\
