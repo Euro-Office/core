@@ -46,7 +46,7 @@ public:
 
     unsigned short cb = 0;
 
-	enum _type
+	enum _type // MS-XLS 2.5.108 ExtProp extType (0x000C is not defined)
 	{
 		None = 0,
 		ForeColor = 4,
@@ -57,16 +57,16 @@ public:
 		LeftBorderColor = 9,
 		RightBorderColor = 10,
 		DiagonalBorderColor = 11,
-		TextColor = 12,
-		FontScheme = 13,
-		Indent = 14
+		TextColor = 13,
+		FontScheme = 14,
+		Indent = 15
 	}extType = None;
 	
 	struct extPropData_Tag
 	{
 		FullColorExt	color;
 		XFExtGradient	gradient_fill;
-		unsigned char	font_scheme = 0;
+		unsigned short	font_scheme = 0; // FontScheme: 0 none, 1 major, 2 minor, 0xFF nil
 		unsigned short	indent_level = 0;
 
 	} extPropData;

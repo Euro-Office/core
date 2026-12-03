@@ -84,20 +84,34 @@ void DXFFntD::save(CFRecord& record)
 
 int DXFFntD::serialize(std::wostream & stream, bool extOnly)
 {
-	std::map<ExtProp::_type, ExtProp>::iterator pFind;
-	
+	ExtProp* pFontScheme = nullptr;
+	ExtProp* pTextColor = nullptr;
+
 	if (parent && parent->xfext)
-		pFind = parent->xfext->mapRgExt.find(ExtProp::FontScheme);
-	
-	CP_XML_WRITER(stream)    
+	{
+		auto& mapRgExt = parent->xfext->mapRgExt;
+
+		auto pFind = mapRgExt.find(ExtProp::FontScheme);
+		if (pFind != mapRgExt.end())
+		{
+			pFontScheme = &pFind->second;
+		}
+		pFind = mapRgExt.find(ExtProp::TextColor);
+		if (pFind != mapRgExt.end())
+		{
+			pTextColor = &pFind->second;
+		}
+	}
+
+	CP_XML_WRITER(stream)
     {
 		CP_XML_NODE(L"font")
 		{
 			std::wstring name = stFontName.value();
 
-			if (parent && parent->xfext)
+			if (pFontScheme)
 			{
-				BYTE font_scheme = (pFind != parent->xfext->mapRgExt.end()) ? pFind->second.extPropData.font_scheme : 0;
+				const unsigned short font_scheme = pFontScheme->extPropData.font_scheme;
 
 				if (global_info && global_info->m_pTheme && font_scheme == 0x01)
 				{
@@ -124,12 +138,9 @@ int DXFFntD::serialize(std::wostream & stream, bool extOnly)
 					CP_XML_ATTR(L"val", stxp.twpHeight/20.f);
 				}
 			}
-			if ((parent && parent->xfext) && (pFind == parent->xfext->mapRgExt.end()))
-				pFind = parent->xfext->mapRgExt.find(ExtProp::ForeColor);
-
-			if ((parent && parent->xfext) && pFind != parent->xfext->mapRgExt.end())
+			if (pTextColor)
 			{
-				pFind->second.extPropData.color.serialize(CP_XML_STREAM(), L"color");
+				pTextColor->extPropData.color.serialize(CP_XML_STREAM(), L"color");
 			}
 			else if (icvFore < 0x7fff) 
 			{

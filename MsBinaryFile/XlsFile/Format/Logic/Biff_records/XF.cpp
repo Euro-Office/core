@@ -525,40 +525,39 @@ void XF::Update(ExtProp* ext_prop)
 	}
 	switch(ext_prop->extType)
 	{
-		case 0x0004:
+		case ExtProp::ForeColor:
 		{
 			fill.foreFillInfo_ = color_out;
 		}break;
-		case 0x0005:
+		case ExtProp::BackColor:
 		{
 			fill.backFillInfo_ = color_out;
 		}break;
-		case 0x0007:
+		case ExtProp::TopBorderColor:
 		{
 			border.topFillInfo_ = color_out;
 		}break;
-		case 0x0008:
+		case ExtProp::BottomBorderColor:
 		{
 			border.bottomFillInfo_ = color_out;
 		}break;
-		case 0x0009:
+		case ExtProp::LeftBorderColor:
 		{
 			border.leftFillInfo_ = color_out;
 		}break;
-		case 0x000A:
+		case ExtProp::RightBorderColor:
 		{
 			border.rightFillInfo_ = color_out;
 		}break;
-		//case 0x000B:	//diag color
-		//case 0x000C:	//diag color
-		case 0x000D:
+		//case ExtProp::DiagonalBorderColor:
+		case ExtProp::TextColor:
 		{
 			font.color = color_out;
 		}break;
-		//case 0x0006:
+		//case ExtProp::GradientColor:
 		//	extPropData.gradient_fill.toXML(own_tag);
 		//	break;
-		case 0x000E:
+		case ExtProp::FontScheme:
 		{
 			font.scheme = ext_prop->extPropData.font_scheme;
 			
@@ -571,7 +570,7 @@ void XF::Update(ExtProp* ext_prop)
 				font.name = global_info->m_pTheme->themeElements.fontScheme.minorFont.latin.typeface;
 			}
 		}break;
-		case 0x000F:
+		case ExtProp::Indent:
 		{
 			cIndent = ext_prop->extPropData.indent_level;
 		}break;
