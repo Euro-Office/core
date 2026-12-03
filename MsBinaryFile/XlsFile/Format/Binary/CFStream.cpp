@@ -26,8 +26,6 @@
 #include "CFStream.h"
 #include "CFRecordType.h"
 
-#include <boost/bind.hpp>
-
 #include <algorithm>
 #include <sstream>
 
@@ -220,7 +218,10 @@ void CFStream::applyDelayedItems()
 	for(ReceiverItems::iterator it = receiver_items.begin(); it != receiver_items.end();)
 	{
 		const CFRecordType::TypeId receiver_id = it->receiver_id;
-		SourceItems::iterator its = std::find_if(source_items.begin(), source_items.end(), boost::bind(&SourceItem::receiver_id, _1) == receiver_id || boost::bind(&SourceItem::receiver_id, _1) == rt_ANY_TYPE);
+		SourceItems::iterator its = std::find_if(source_items.begin(), source_items.end(), [receiver_id](const SourceItem& item)
+		{
+			return item.receiver_id == receiver_id || item.receiver_id == rt_ANY_TYPE;
+		});
 		if(its != source_items.end())
 		{
 			if(nullptr != it->fn)
@@ -232,7 +233,7 @@ void CFStream::applyDelayedItems()
 				seekFromBegin(it->data_place);
 				write(&its->data, it->data_size);
 			}
-			receiver_items.erase(++it);
+			it = receiver_items.erase(it);
 			source_items.erase(its);
 			continue;
 		}

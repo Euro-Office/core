@@ -54,7 +54,6 @@ const bool RTD::loadContent(BinProcessor& proc)
 	{
 		return false;
 	}
-#pragma message("####################### RTD union is not implemented")
 	Log::info("RTD union is not implemented!!!!!!!!!!!!!!!");
 
 	proc.repeated<ContinueFrt>(0, 0);

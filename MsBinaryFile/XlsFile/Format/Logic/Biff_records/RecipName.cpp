@@ -46,7 +46,6 @@ BaseObjectPtr RecipName::clone()
 
 void RecipName::readFields(CFRecord& record)
 {
-#pragma message("####################### RecipName record is not implemented")
 	Log::error("RecipName record is not implemented.");
 
 	record.skipNunBytes(record.getDataSize() - record.getRdPtr());
