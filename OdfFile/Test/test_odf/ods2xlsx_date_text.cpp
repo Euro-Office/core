@@ -148,3 +148,38 @@ TEST(OdsToXlsxDateText, OtherDigitsAfterSecondsStayText)
     EXPECT_TRUE(has_format(L"hh:mm:ss&quot;,000&quot;")) << styles_xml();
     EXPECT_TRUE(has_format(L"hh:mm:ss&quot;.5&quot;")) << styles_xml();
 }
+
+namespace
+{
+std::wstring legacy_styles_xml()
+{
+    static const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/number_time_legacy_text.ods");
+    return dir.empty() ? std::wstring() : read_part(dir, L"xl/styles.xml");
+}
+
+bool has_legacy_format(const std::wstring& code)
+{
+    return legacy_styles_xml().find(L"formatCode=\"" + code + L"\"") != std::wstring::npos;
+}
+}
+
+// Time styles as Euro-Office's ODS writer saved them: the built-in format 22 (m/d/yy h:mm) as minutes, '/', 'd',
+// '/', 'yy', ' ', hours, ':', minutes; d hh:mm:ss as 'd', ' ', hours, ...; HH:MM:SS as text only. The day and year
+// letters, and the letters of a time style without any time part, are format code as before, not quoted text.
+TEST(OdsToXlsxDateText, DateLettersSavedInTimeStyleStayCode)
+{
+    ASSERT_FALSE(legacy_styles_xml().empty()) << "ODS -> XLSX conversion failed";
+    EXPECT_TRUE(has_legacy_format(L"mm/d/yy hh:mm")) << legacy_styles_xml();
+    EXPECT_TRUE(has_legacy_format(L"d hh:mm:ss")) << legacy_styles_xml();
+    EXPECT_TRUE(has_legacy_format(L"HH:MM:SS")) << legacy_styles_xml();
+}
+
+// Other letters in a time style with time parts stay quoted text: hours, ':', minutes, ' ', 'H' is hh:mm "H", and
+// one text 'AM/PM' or 'A/P' (a quoted literal) is no AM/PM marker.
+TEST(OdsToXlsxDateText, TimeLettersNextToTimePartsStayText)
+{
+    ASSERT_FALSE(legacy_styles_xml().empty()) << "ODS -> XLSX conversion failed";
+    EXPECT_TRUE(has_legacy_format(L"hh:mm &quot;H&quot;")) << legacy_styles_xml();
+    EXPECT_TRUE(has_legacy_format(L"hh:mm:ss &quot;AM/PM&quot;")) << legacy_styles_xml();
+    EXPECT_TRUE(has_legacy_format(L"hh:mm:ss&quot;A/P&quot;")) << legacy_styles_xml();
+}
