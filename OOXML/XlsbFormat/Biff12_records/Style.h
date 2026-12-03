@@ -59,7 +59,7 @@ namespace XLSB
             bool            fBuiltIn;
             bool            fHidden;
             bool            fCustom;
-            BYTE            iStyBuiltIn;
+            BYTE            iStyBuiltIn = 0; // only meaningful when fBuiltIn is set
             BYTE            iLevel;
             std::wstring    stName; //XLNullableWideString
     };

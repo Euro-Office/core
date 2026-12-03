@@ -63,8 +63,8 @@ public:
 
 	bool			fValidRGBA = true;
 	
-	unsigned char	xclrType;
-	unsigned char	icv;
+	unsigned char	xclrType = 0; // automatic, until an attribute says otherwise
+	unsigned char	icv = 0;
 	short			nTintShade = 0;
 	LongRGBA		dwRgba;
 
