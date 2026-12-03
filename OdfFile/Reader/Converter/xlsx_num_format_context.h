@@ -55,6 +55,11 @@ public:
 	odf_types::office_value_type::type type() const;
 	void type(odf_types::office_value_type::type t);
 
+	// Date and time styles: the number:text parts of the current style are already format code
+	// with quoted text (see number_style_base::oox_convert_impl) and are written as they are.
+	bool date_text_is_code() const;
+	void date_text_is_code(bool value);
+
     void start_complex_format(std::wstring const & name);
     void add_format(std::wstring const & cond, std::wstring const & format);
     void end_complex_format();

@@ -1,0 +1,105 @@
+// SPDX-FileCopyrightText: 2026 Euro-Office contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+// ODS -> XLSX conversion of literal text in date and time styles: text with letters must be quoted in
+// the XLSX format code, or its letters are read as date and time tokens.
+
+#include "gtest/gtest.h"
+
+#include "common.h"
+
+#include <string>
+
+namespace
+{
+std::wstring styles_xml()
+{
+    static const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/number_date_text.ods");
+    return dir.empty() ? std::wstring() : read_part(dir, L"xl/styles.xml");
+}
+
+bool has_format(const std::wstring& code)
+{
+    return styles_xml().find(L"formatCode=\"" + code + L"\"") != std::wstring::npos;
+}
+}
+
+// d " de " mmm " de " yyyy (Spanish long date): unquoted, the d of "de" would be a day.
+TEST(OdsToXlsxDateText, LettersInDateTextAreQuoted)
+{
+    ASSERT_FALSE(styles_xml().empty()) << "ODS -> XLSX conversion failed";
+    EXPECT_TRUE(has_format(L"d&quot; de &quot;mmm&quot; de &quot;yyyy")) << styles_xml();
+}
+
+// hh:mm " Uhr": unquoted, the h of "Uhr" would be an hour.
+TEST(OdsToXlsxDateText, LettersInTimeTextAreQuoted)
+{
+    ASSERT_FALSE(styles_xml().empty()) << "ODS -> XLSX conversion failed";
+    EXPECT_TRUE(has_format(L"hh:mm&quot; Uhr&quot;")) << styles_xml();
+}
+
+// dd.mm.yyyy: separators need no quotes and stay as they were.
+TEST(OdsToXlsxDateText, SeparatorsStayUnquoted)
+{
+    ASSERT_FALSE(styles_xml().empty()) << "ODS -> XLSX conversion failed";
+    EXPECT_TRUE(has_format(L"dd.mm.yyyy")) << styles_xml();
+}
+
+// yyyy "년 " mm "월 " dd "일": text without ASCII letters is no format token and stays unquoted.
+TEST(OdsToXlsxDateText, NonAsciiTextStaysUnquoted)
+{
+    ASSERT_FALSE(styles_xml().empty()) << "ODS -> XLSX conversion failed";
+    EXPECT_TRUE(has_format(L"yyyy년 mm월 dd일")) << styles_xml();
+}
+
+// d ' a"b ' mm: a quote inside quoted text is closed, escaped and opened again ("\"").
+TEST(OdsToXlsxDateText, QuoteInTextIsEscaped)
+{
+    ASSERT_FALSE(styles_xml().empty()) << "ODS -> XLSX conversion failed";
+    EXPECT_TRUE(has_format(L"d&quot; a&quot;\\&quot;&quot;b &quot;mm")) << styles_xml();
+}
+
+// yyyy "\"年\"" m "\"月\"" d "\"日\"": Euro-Office's ODS writer saves the quoted text of yyyy"年"m"月"d"日"
+// with its quotes; such text is already a format code and stays as it is.
+TEST(OdsToXlsxDateText, QuotedTextFromOwnWriterStaysAsItIs)
+{
+    ASSERT_FALSE(styles_xml().empty()) << "ODS -> XLSX conversion failed";
+    EXPECT_TRUE(has_format(L"yyyy&quot;年&quot;m&quot;月&quot;d&quot;日&quot;")) << styles_xml();
+}
+
+// hh "\"時\" " mm "\"分\"": quoted parts next to plain characters stay as they are, too.
+TEST(OdsToXlsxDateText, QuotedTimeTextWithSpaceStaysAsItIs)
+{
+    ASSERT_FALSE(styles_xml().empty()) << "ODS -> XLSX conversion failed";
+    EXPECT_TRUE(has_format(L"hh&quot;時&quot; mm&quot;分&quot;")) << styles_xml();
+}
+
+// d" de "mmmm" de "yyyy as Euro-Office saves it: the quoted text is cut at the d of "de" into
+// '" ', day, 'e "'; put together again the parts are the original code.
+TEST(OdsToXlsxDateText, QuotedTextCutByOwnWriterStaysAsItIs)
+{
+    ASSERT_FALSE(styles_xml().empty()) << "ODS -> XLSX conversion failed";
+    EXPECT_TRUE(has_format(L"d&quot; de &quot;mmmm&quot; de &quot;yyyy")) << styles_xml();
+}
+
+// h:mm AM/PM as Euro-Office saves it: 'AM', '/' and 'PM' as three number:text parts. Put together
+// again they are the AM/PM code, not quoted text (the hours are read as hh).
+TEST(OdsToXlsxDateText, AmPmPartsFromOwnWriterStayCode)
+{
+    ASSERT_FALSE(styles_xml().empty()) << "ODS -> XLSX conversion failed";
+    EXPECT_TRUE(has_format(L"hh:mm AM/PM")) << styles_xml();
+}
+
+// hh:mm:ss a/p: the short marker, in lower case, saved the same way.
+TEST(OdsToXlsxDateText, APPartsFromOwnWriterStayCode)
+{
+    ASSERT_FALSE(styles_xml().empty()) << "ODS -> XLSX conversion failed";
+    EXPECT_TRUE(has_format(L"hh:mm:ss a/p")) << styles_xml();
+}
+
+// hh:mm " A/P": one number:text element, as LibreOffice writes literal text, stays quoted text.
+TEST(OdsToXlsxDateText, APInOneTextStaysText)
+{
+    ASSERT_FALSE(styles_xml().empty()) << "ODS -> XLSX conversion failed";
+    EXPECT_TRUE(has_format(L"hh:mm&quot; A/P&quot;")) << styles_xml();
+}
