@@ -125,3 +125,26 @@ TEST(OdsToXlsxDateText, OtherTextAfterSecondsStaysText)
     ASSERT_FALSE(styles_xml().empty()) << "ODS -> XLSX conversion failed";
     EXPECT_TRUE(has_format(L"hh:mm:ss&quot; 00&quot;")) << styles_xml();
 }
+
+// h:mm:ss.000 AM/PM as Euro-Office's ODS writer saves it: seconds, '.000 ', am-pm. The fraction is
+// code, the space after it is text.
+TEST(OdsToXlsxDateText, SecondsFractionBeforeAmPmStaysCode)
+{
+    ASSERT_FALSE(styles_xml().empty()) << "ODS -> XLSX conversion failed";
+    EXPECT_TRUE(has_format(L"hh:mm:ss.000 AM/PM")) << styles_xml();
+}
+
+// hh:mm:ss.000 dd.mm.yyyy as Euro-Office's ODS writer saves it: seconds, '.000 ', day.
+TEST(OdsToXlsxDateText, SecondsFractionBeforeDateStaysCode)
+{
+    ASSERT_FALSE(styles_xml().empty()) << "ODS -> XLSX conversion failed";
+    EXPECT_TRUE(has_format(L"hh:mm:ss.000 dd.mm.yyyy")) << styles_xml();
+}
+
+// hh:mm:ss ",000" and hh:mm:ss ".5": only a '.' and zeros are a fraction; other text stays quoted.
+TEST(OdsToXlsxDateText, OtherDigitsAfterSecondsStayText)
+{
+    ASSERT_FALSE(styles_xml().empty()) << "ODS -> XLSX conversion failed";
+    EXPECT_TRUE(has_format(L"hh:mm:ss&quot;,000&quot;")) << styles_xml();
+    EXPECT_TRUE(has_format(L"hh:mm:ss&quot;.5&quot;")) << styles_xml();
+}
