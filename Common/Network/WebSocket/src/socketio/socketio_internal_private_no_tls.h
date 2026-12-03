@@ -1,7 +1,3 @@
-// SPDX-FileCopyrightText: 2010-2023 Ascensio System SIA
-// SPDX-FileCopyrightText: 2026 Euro-Office contributors
-// SPDX-License-Identifier: AGPL-3.0-only
-
 /*
  * Copyright (C) Ascensio System SIA, 2009-2026
  *
@@ -36,6 +32,10 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+// SPDX-FileCopyrightText: 2010-2023 Ascensio System SIA
+// SPDX-FileCopyrightText: 2026 Euro-Office contributors
+// SPDX-License-Identifier: AGPL-3.0-only
 
 #pragma once
 #include "socketio_internal_private.h"
