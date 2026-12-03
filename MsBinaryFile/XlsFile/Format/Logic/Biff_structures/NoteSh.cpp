@@ -105,7 +105,7 @@ void NoteSh::save(CFRecord& record)
 void NoteSh::calculate()
 {
 	XLS::GlobalWorkbookInfo::_sheet_info zero;
-	XLS::GlobalWorkbookInfo::_sheet_info & sheet_info = global_info->current_sheet >= 0 ? 
+	XLS::GlobalWorkbookInfo::_sheet_info & sheet_info = global_info->current_sheet > 0 && global_info->current_sheet <= global_info->sheets_info.size() ? 
 										global_info->sheets_info[global_info->current_sheet - 1] : zero;
 
 	ref_ = CellRef(row, col, true, true).toString();

@@ -250,7 +250,7 @@ const bool ChartSheetSubstream::loadContent(BinProcessor& proc)
 					elements_.pop_back();
 					count--;
 				}
-			}
+			}break;
 
 			case rt_ClrtClient:			proc.optional<ClrtClient>();		break;
 			
