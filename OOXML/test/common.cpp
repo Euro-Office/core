@@ -252,3 +252,9 @@ bool EditXlsxPart(const std::wstring& source, const std::wstring& part, const st
 	}, result);
 }
 
+
+std::string ReadFileBytes(const std::wstring& path)
+{
+	std::ifstream file(std::filesystem::path(path), std::ios::binary);
+	return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+}

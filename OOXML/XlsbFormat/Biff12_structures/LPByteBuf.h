@@ -45,8 +45,10 @@ namespace XLSB
         virtual void save(XLS::CFRecord& record);
 
 		std::wstring GetBase64();
+		// Replaces the bytes with the decoded base64 value; an empty or invalid value leaves the buffer empty.
+		void SetBase64(const std::wstring& value);
 
-        _UINT32             cbLength;
+        _UINT32             cbLength = 0;
         std::vector<BYTE>   rgbData;
 
     };
