@@ -2297,7 +2297,8 @@ void XlsxConverter::convert(OOX::Spreadsheet::CCol *oox_column)
 	
 	ods_context->current_table()->set_column_width_sym(width);
 	
-	width = ods_context->convert_symbol_width(width);
+	// A hidden or zero-width column keeps the padding as its width: ODF column widths must be positive.
+	width = ods_context->convert_symbol_width(width, width == 0);
 	ods_context->current_table()->set_column_width(width);
 
 	std::wstring style_cell_name;
@@ -2820,7 +2821,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CSheetFormatPr *oox_sheet_format_p
 			if (column_properties)
 			{		
 				column_properties->attlist_.common_break_attlist_.fo_break_before_ = odf_types::fo_break(odf_types::fo_break::Auto);
-				if (oox_sheet_format_pr->m_oDefaultColWidth.IsInit())
+				if (oox_sheet_format_pr->m_oDefaultColWidth.IsInit() && *oox_sheet_format_pr->m_oDefaultColWidth > 0)
 				{			
 					defaut_column_width_sym_ = *oox_sheet_format_pr->m_oDefaultColWidth;
 				}
