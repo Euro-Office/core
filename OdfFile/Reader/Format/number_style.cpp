@@ -108,42 +108,48 @@ std::wstring am_pm_text_code(const office_element_ptr_array & content, size_t i)
 	return am + slash + pm;
 }
 
-bool is_zeros(const std::wstring & s, size_t from)
+// Length of the run of '0' in s that starts at from, when the run is not followed by a digit; else 0.
+size_t zeros_length(const std::wstring & s, size_t from)
 {
-	return from < s.size() && s.find_first_not_of(L'0', from) == std::wstring::npos;
-}
-
-bool is_decimal_separator(const std::wstring & s)
-{
-	return s == L"." || s == L",";
+	size_t end = from;
+	while (end < s.size() && s[end] == L'0')
+		++end;
+	if (end < s.size() && s[end] >= L'0' && s[end] <= L'9')
+		return 0;
+	return end - from;
 }
 
 // Euro-Office's own ODS writer saves the fraction of a second of a time format as text after
-// number:seconds: hh:mm:ss.000 as seconds, '.', '000', and dd.mm.yyyy hh:mm:ss.00 as seconds, '.00'.
+// number:seconds: hh:mm:ss.000 as seconds, '.', '000', dd.mm.yyyy hh:mm:ss.00 as seconds, '.00',
+// and h:mm:ss.000 AM/PM as seconds, '.000 ', am-pm (the text runs up to the next date or time part).
 // LibreOffice writes number:decimal-places on number:seconds instead and never such text. Returns
-// the text as code when content[i] is such a part (only zeros, after number:seconds directly, or
-// after a '.' or ',' part that follows number:seconds; or '.' or ',' and zeros in one part directly
-// after number:seconds), else an empty string.
-std::wstring seconds_fraction_text_code(const office_element_ptr_array & content, size_t i)
+// how many characters at the start of content[i] are such a fraction and so format code: a '.' and
+// zeros at the start of a text part directly after number:seconds, or zeros at the start of a text
+// part after a '.' part that follows number:seconds; 0 if there are none. The rest of the text is
+// literal text as usual.
+size_t seconds_fraction_code_length(const office_element_ptr_array & content, size_t i)
 {
 	const number_text * text = dynamic_cast<const number_text *>(content[i].get());
 	if (!text || i == 0)
-		return std::wstring();
+		return 0;
 	const std::wstring s = text->get_text();
 	if (dynamic_cast<const number_seconds *>(content[i - 1].get()))
 	{
-		if (is_zeros(s, 0) || (!s.empty() && (s[0] == L'.' || s[0] == L',') && is_zeros(s, 1)))
-			return s;
-		return std::wstring();
+		if (s.empty() || s[0] != L'.')
+			return 0;
+		const size_t zeros = zeros_length(s, 1);
+		return zeros == 0 ? 0 : 1 + zeros;
 	}
-	if (i >= 2 && is_zeros(s, 0) && dynamic_cast<const number_seconds *>(content[i - 2].get()))
+	if (i >= 2 && dynamic_cast<const number_seconds *>(content[i - 2].get()))
 	{
 		const number_text * separator = dynamic_cast<const number_text *>(content[i - 1].get());
-		if (separator && is_decimal_separator(separator->get_text()))
-			return s;
+		if (separator && separator->get_text() == L".")
+			return zeros_length(s, 0);
 	}
-	return std::wstring();
+	return 0;
 }
+
+std::wstring quote_format_text(const std::wstring & text, bool date_time);
 }
 
 void number_style_base::oox_convert_impl(oox::num_format_context & Context) 
@@ -203,10 +209,13 @@ void number_style_base::oox_convert_impl(oox::num_format_context & Context)
 					i += 2;
 					continue;
 				}
-				const std::wstring fraction = seconds_fraction_text_code(content_, i);
-				if (!fraction.empty())
+				const size_t fraction = seconds_fraction_code_length(content_, i);
+				if (fraction > 0)
 				{
-					Context.output() << fraction;
+					const std::wstring text = static_cast<const number_text *>(content_[i].get())->get_text();
+					const std::wstring rest = text.substr(fraction);
+					Context.output() << text.substr(0, fraction)
+						<< (Context.date_text_is_code() ? rest : quote_format_text(rest, true));
 					continue;
 				}
 			}
@@ -633,7 +642,8 @@ namespace
 // quoted: d " de " mmm gives d" de "mmm, not d de mmm (the d of "de" is a day).
 // Date and time text that Euro-Office's own writer saved as quoted format code does not come
 // here (see date_text_is_code), nor do the AM/PM and A/P parts (see am_pm_text_code) and the
-// fraction of a second (see seconds_fraction_text_code) it saves as text.
+// fraction of a second it saves as text (see seconds_fraction_code_length); text after such a
+// fraction does.
 // The text arrives XML-encoded (text_to_stream): an entity counts as the one character it stands
 // for and is written out unchanged; a quote inside quoted text is written as "\"" (close the
 // quote, an escaped quote, open again).
