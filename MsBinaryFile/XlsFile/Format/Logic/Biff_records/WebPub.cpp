@@ -55,7 +55,6 @@ BaseObjectPtr WebPub::clone()
 
 void WebPub::readFields(CFRecord& record)
 {
-#pragma message("####################### WebPub record is not implemented")
 	Log::error("WebPub record is not implemented.");
 
 	record.skipNunBytes(record.getDataSize() - record.getRdPtr());
