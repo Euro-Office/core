@@ -237,7 +237,7 @@ void odf_number_styles_context::set_odf_context(odf_conversion_context * Context
 {
 	odf_context_ = Context;
 }
-void odf_number_styles_context::create(int oox_num_fmt, std::wstring formatCode)
+void odf_number_styles_context::create(int oox_num_fmt, std::wstring formatCode, bool field_picture)
 {
 	if (oox_num_fmt < 164) return create_default(oox_num_fmt, formatCode);
 
@@ -247,6 +247,7 @@ void odf_number_styles_context::create(int oox_num_fmt, std::wstring formatCode)
 	state.style_name = std::wstring(L"NF1000") + boost::lexical_cast<std::wstring>( number_format_array_.size() + 1);
 	state.ods_type = office_value_type::Custom;
 	state.language_code = 0;
+	state.field_picture = field_picture;
 
 //////////////////////////////
 
@@ -353,6 +354,7 @@ void odf_number_styles_context::create_default(int oox_num_fmt, std::wstring for
 }
 number_format_state & odf_number_styles_context::add_or_find(int oox_num_fmt, std::wstring formatCode)
 {
+	const bool field_picture = oox_num_fmt < 0;
 	if (oox_num_fmt < 0)
 	{
 		//not spreadsheet TODO - search by formatCode
@@ -365,7 +367,7 @@ number_format_state & odf_number_styles_context::add_or_find(int oox_num_fmt, st
 	}
 	else
 	{
-		create(oox_num_fmt, formatCode);
+		create(oox_num_fmt, formatCode, field_picture);
 		return number_format_array_.back();
 	}
 }
@@ -723,7 +725,19 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 	}
 //---------------------------------------------------------------------------------
 	std::wstring s = state.format_code[0];
-	
+
+	// The locale in front ([$-409]mmmm) is read in detect_format. The regex below drops it when a separator follows the
+	// first part, but a format with one part would keep it in that part and get the wrong length (mmmm as "Jun").
+	size_t locale_end = 0;
+	while (s.compare(locale_end, 2, L"[$") == 0)
+	{
+		const size_t close = s.find(L']', locale_end + 2);
+		if (close == std::wstring::npos)
+			break;
+		locale_end = close + 1;
+	}
+	s.erase(0, locale_end);
+
 	boost::wregex re(L"([mMdDyYhHsS^(AM)^(PM)^(am)^(pm)]+)([^m^M^d^D^y^Y^h^H^s^S^(AM)^(PM)^(am)^(pm)]+)");
 	
 	std::list<std::wstring> result;
@@ -1023,6 +1037,49 @@ static std::wstring replace_unwanted(boost::wsmatch const & what)
 {
 	return L"";
 }
+// mmmm, yyyy, dddd, m月: a date format with only one date part (a run of m, d or y). The rule in detect_format
+// needs two parts, so these formats got no data style and their cells showed the serial number. Only the first
+// section counts (mmmm;@). Any other format letter, a time part, elapsed time ([mm]) or a number placeholder means
+// it is no plain date.
+// create_date_style() cuts a leading locale ([$-409]), but it reads letters in other brackets ([Red]), in quoted
+// text and after a backslash as date or time parts, and it drops text in front of the first part. Formats like
+// [Blue]mmmm, "Month: "mmmm or \m yyyy would get a wrong style, so they keep none, as before: only leading locales,
+// the date part and text after it without Latin letters are accepted. Quotes are refused anywhere, also inside the
+// locale: the date writer copies quoted text with its quote marks (yyyy"年" would show 2022"年"), and a quote in the
+// locale ([$"-409]mmmm) makes it read the month as minutes.
+static bool single_date_part(const std::wstring & code)
+{
+	static const std::wstring rejected(L"0#?%@[]\\()^\"");
+	size_t parts = 0;
+	wchar_t part = 0;
+	for (size_t i = 0; i < code.size(); ++i)
+	{
+		const wchar_t c = code[i];
+		const wchar_t lower = (c >= L'A' && c <= L'Z') ? (wchar_t)(c - L'A' + L'a') : c;
+		const bool latin = lower >= L'a' && lower <= L'z';
+		if (c == L';')	break;
+
+		if (lower == L'm' || lower == L'd' || lower == L'y')
+		{
+			if (lower != part)
+				++parts;
+			part = lower;
+			continue;
+		}
+		part = 0;
+		if (parts == 0 && c == L'[' && i + 1 < code.size() && code[i + 1] == L'$')
+		{
+			const size_t close = code.find_first_of(L"]\"", i + 2);
+			if (close == std::wstring::npos || code[close] == L'"')
+				return false;
+			i = close;
+			continue;
+		}
+		if (parts == 0 || latin || std::wstring::npos != rejected.find(c))
+			return false;
+	}
+	return parts == 1;
+}
 void odf_number_styles_context::detect_format(number_format_state & state)
 {
 	if (state.ods_type != office_value_type::Custom) return;
@@ -1100,6 +1157,14 @@ void odf_number_styles_context::detect_format(number_format_state & state)
 			return;
 		}
 		if (b2 && result2.size() > 1)
+		{
+			state.ods_type = office_value_type::Date;
+			return;
+		}
+		// [$-F800] and [$-F400] stand for the system's long date and time format, which one date part does not show.
+		// A Word field picture (TIME \@ "mm") means minutes by a lower-case m, so the rule is for spreadsheets only.
+		if (!state.field_picture && state.language_code != 0xF800 && state.language_code != 0xF400 &&
+			single_date_part(state.format_code[0]))
 		{
 			state.ods_type = office_value_type::Date;
 			return;
