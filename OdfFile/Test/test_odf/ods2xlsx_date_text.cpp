@@ -103,3 +103,25 @@ TEST(OdsToXlsxDateText, APInOneTextStaysText)
     ASSERT_FALSE(styles_xml().empty()) << "ODS -> XLSX conversion failed";
     EXPECT_TRUE(has_format(L"hh:mm&quot; A/P&quot;")) << styles_xml();
 }
+
+// hh:mm:ss.000 as Euro-Office's ODS writer saves it: seconds, '.', '000'. The zeros are the fraction
+// of a second, not text.
+TEST(OdsToXlsxDateText, SecondsFractionPartsFromOwnWriterStayCode)
+{
+    ASSERT_FALSE(styles_xml().empty()) << "ODS -> XLSX conversion failed";
+    EXPECT_TRUE(has_format(L"hh:mm:ss.000")) << styles_xml();
+}
+
+// dd.mm.yyyy hh:mm:ss.00 as Euro-Office's ODS writer saves it in a date style: seconds, '.00'.
+TEST(OdsToXlsxDateText, SecondsFractionTextFromOwnWriterStaysCode)
+{
+    ASSERT_FALSE(styles_xml().empty()) << "ODS -> XLSX conversion failed";
+    EXPECT_TRUE(has_format(L"dd.mm.yyyy hh:mm:ss.00")) << styles_xml();
+}
+
+// hh:mm:ss " 00": other text after the seconds stays quoted text.
+TEST(OdsToXlsxDateText, OtherTextAfterSecondsStaysText)
+{
+    ASSERT_FALSE(styles_xml().empty()) << "ODS -> XLSX conversion failed";
+    EXPECT_TRUE(has_format(L"hh:mm:ss&quot; 00&quot;")) << styles_xml();
+}
