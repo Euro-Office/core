@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+ xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"
+ xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+ xmlns:xlink="http://www.w3.org/1999/xlink"
+ office:mimetype="application/vnd.oasis.opendocument.presentation" office:version="1.2">
+ <office:body><office:presentation>
+  <draw:page draw:name="One"><draw:frame><draw:text-box><text:p>Before <text:a xlink:type="simple" xlink:href="#Two"><text:span>Next slide</text:span></text:a> after</text:p></draw:text-box></draw:frame></draw:page>
+  <draw:page draw:name="Two"/>
+ </office:presentation></office:body>
+</office:document>
