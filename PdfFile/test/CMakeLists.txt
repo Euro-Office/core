@@ -68,3 +68,8 @@ target_include_directories(pdffile_test PRIVATE
     ${CORE_ROOT_DIR}/Common/3dParty/brotli/brotli/c/include
     ${CORE_ROOT_DIR}/third_party/install/brotli/c/include
 )
+
+# A small TrueType font (5 glyphs) for the text tests, read in place
+target_compile_definitions(pdffile_test PRIVATE
+    PDFFILE_TEST_TRUETYPE_FONT="${CORE_ROOT_DIR}/DesktopEditor/fontengine/test/fonts/EOTestTrueType.ttf"
+)

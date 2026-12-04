@@ -974,3 +974,32 @@ TEST_F(CPdfFileTest, DrawTextInsideRedaction)
 	for (int i = 0; i < 100; ++i)
 		ASSERT_EQ(S_OK, writer.CommandDrawText(wsText, 10, 10, 100, 20));
 }
+
+// A text command can name a glyph id the font doesn't have, for example when the
+// text was laid out with another font. Saving the PDF wrote a "used" mark for that
+// glyph past the end of the font's glyph array, which corrupted the heap and
+// crashed the conversion now and then. This case draws such a glyph and checks the
+// PDF is written and readable; it does not measure the heap (run it under valgrind
+// to see the out-of-bounds write without the fix).
+TEST_F(CPdfFileTest, GlyphIdOutsideTheFont)
+{
+	const std::wstring wsFont = UTF8_TO_U(std::string(PDFFILE_TEST_TRUETYPE_FONT));
+	ASSERT_TRUE(NSFile::CFileBinary::Exists(wsFont)) << PDFFILE_TEST_TRUETYPE_FONT;
+
+	const std::wstring wsPdf = wsTempDir + L"/glyphs.pdf";
+	pdfFile->CreatePdf();
+	pdfFile->NewPage();
+	pdfFile->put_Width(210.0);
+	pdfFile->put_Height(297.0);
+	pdfFile->put_FontPath(wsFont);
+	pdfFile->put_FontSize(12);
+	// The test font has 5 glyphs: 1 is in it, 4000 is not.
+	EXPECT_EQ(S_OK, pdfFile->CommandDrawTextExCHAR(L'A', 1, 10, 10, 10, 10));
+	EXPECT_EQ(S_OK, pdfFile->CommandDrawTextExCHAR(L'B', 4000, 20, 10, 10, 10));
+	ASSERT_EQ(0, pdfFile->SaveToFile(wsPdf));
+
+	CPdfFile oRead(pApplicationFonts);
+	oRead.SetTempDirectory(wsTempDir);
+	ASSERT_TRUE(oRead.LoadFromFile(wsPdf));
+	EXPECT_EQ(1, oRead.GetPagesCount());
+}
