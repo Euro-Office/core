@@ -122,8 +122,8 @@ TEST(XlsxToOds, ZeroBaseColumnWidthIsIgnored)
 }
 
 // A column is at most 255 characters wide: column B and the sheet default
-// (width 1e12) get 255 characters, column C (width "nan") counts as having no
-// width. None of them may get a negative width.
+// (width 1e12) get 255 characters, column C (width "nan") is treated like a
+// column without a width (hidden, as before). None of them may get a negative width.
 TEST(XlsxToOds, OutOfRangeColumnWidthIsLimited)
 {
 	const std::vector<double> widths = converted_column_widths(L"ExampleFiles/column_width_out_of_range.xlsx");
@@ -131,5 +131,15 @@ TEST(XlsxToOds, OutOfRangeColumnWidthIsLimited)
 	ASSERT_GT(widths[0], 0.) << "column A has no width in cm";
 	EXPECT_NEAR(widths[1], 25.5 * widths[0], 3.) << "column B (width 1e12) against column A (10 characters)";
 	EXPECT_GT(widths[2], 0.) << "column C (width nan)";
-	EXPECT_NEAR(widths[3], widths[1], 1.) << "default column (defaultColWidth 1e12) against column B";
+	EXPECT_NEAR(widths[3], 25.5 * widths[0], 3.) << "default column (defaultColWidth 1e12) against column A (10 characters)";
+}
+
+// A workbook without a styles part has no font to measure: the columns get the
+// digit width of the default font. Column A is 10 characters wide, column B 30.
+TEST(XlsxToOds, ColumnWidthWithoutStylesPart)
+{
+	const std::vector<double> widths = converted_column_widths(L"ExampleFiles/column_width_no_styles.xlsx");
+	ASSERT_EQ(widths.size(), 3u) << "no well-formed content.xml with columns A, B and the default columns";
+	ASSERT_GT(widths[0], 0.) << "column A (width 10)";
+	EXPECT_NEAR(widths[1], 3. * widths[0], 3.) << "column B (30 characters) against column A (10 characters)";
 }
