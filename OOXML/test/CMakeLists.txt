@@ -52,6 +52,7 @@ set(_ooxml_test_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/vml_fill_relationship_id.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_workbook_flags.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_array_constant.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_style_init.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/docx_flat_missing_elements.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/rtf_formfield.cpp
     ${CORE_ROOT_DIR}/X2tConverter/src/dylib/x2t.cpp
