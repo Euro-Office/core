@@ -113,6 +113,15 @@ void draw_shape::common_xlsx_convert(oox::xlsx_conversion_context & Context)
 		const double end_y_pt = common_draw_attlist_.common_shape_table_attlist_.table_end_y_.get_value_or(length(0)).get_value_unit(length::pt);
 
 		Context.get_drawing_context().set_anchor_end(end_Anchor, end_x_pt, end_y_pt);
+
+		if (Context.in_table_cell() && !connector_ && !common_draw_attlist_.common_shape_draw_attlist_.draw_transform_)
+		{
+			const double x_pt = common_draw_attlists_.position_.svg_x_.get_value_or(length(0)).get_value_unit(length::pt);
+			const double y_pt = common_draw_attlists_.position_.svg_y_.get_value_or(length(0)).get_value_unit(length::pt);
+
+			std::wstring Anchor = oox::getCellAddress(Context.current_table_column(), Context.current_table_row());
+			Context.get_drawing_context().set_anchor_start_cell(Anchor, x_pt, y_pt);
+		}
 	}
 	else if (Context.in_table_cell())
 	{

@@ -205,6 +205,9 @@ void xlsx_drawing_context::clear()
 	impl_->object_description_.anchor_rel_			= anchor_none;
 	impl_->object_description_.anchor_x_			= 0;
 	impl_->object_description_.anchor_y_			= 0;
+	impl_->object_description_.start_anchor_		= L"";
+	impl_->object_description_.start_anchor_x_		= 0;
+	impl_->object_description_.start_anchor_y_		= 0;
  	impl_->object_description_.svg_rect_			= boost::none;
  
 	impl_->object_description_.additional_.clear();
@@ -477,6 +480,17 @@ void xlsx_drawing_context::set_anchor_end(std::wstring anchor, double x_pt, doub
 
 }
 
+void xlsx_drawing_context::set_anchor_start_cell(std::wstring anchor, double x_pt, double y_pt)
+{
+	if (impl_->object_description_.anchor_rel_ != anchor_end)
+		return;
+
+	impl_->object_description_.anchor_rel_ = anchor_start_end;
+	impl_->object_description_.start_anchor_ = anchor;
+	impl_->object_description_.start_anchor_x_ = x_pt;
+	impl_->object_description_.start_anchor_y_ = y_pt;
+}
+
 void xlsx_drawing_context::set_anchor_start(std::wstring anchor, double x_pt, double y_pt, bool group)
 {
 	if (group)
@@ -548,7 +562,7 @@ void xlsx_drawing_context::process_common_properties(drawing_object_description 
 	{
 		xlsx_table_position from, to;
 		
-		process_position_properties	(obj, table_metrics, from, to, obj.anchor_rel_ == anchor_end);
+		process_position_properties	(obj, table_metrics, from, to, obj.anchor_rel_ == anchor_end || obj.anchor_rel_ == anchor_start_end);
 
 		drawing.from_.type				= xlsx_drawing_position::from;
 		drawing.from_.position.col		= from.col;
@@ -615,7 +629,19 @@ void xlsx_drawing_context::process_position_properties(drawing_object_descriptio
 		xlsx_table_position pos_anchor = table_metrics.calc(column_anchor, row_anchor, obj.anchor_x_, obj.anchor_y_);
 		table_metrics.update_pt(column_anchor, row_anchor, obj.anchor_x_, obj.anchor_y_);
 
-		if (byEnd)
+		size_t column_start = 0, row_start = 0;
+		if (obj.anchor_rel_ == anchor_start_end && getCellAddressInv(obj.start_anchor_, column_start, row_start))
+		{
+			// ODF gives the position of a shape in a cell as the offset from that cell, so the start does not
+			// depend on the size (which differs from the span when rows or columns between the cells are hidden)
+			to = pos_anchor;
+			from = table_metrics.calc(column_start, row_start, obj.start_anchor_x_, obj.start_anchor_y_);
+
+			x = obj.start_anchor_x_;
+			y = obj.start_anchor_y_;
+			table_metrics.update_pt(column_start, row_start, x, y);
+		}
+		else if (byEnd)
 		{
 			to = pos_anchor;
 			

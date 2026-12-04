@@ -58,7 +58,8 @@ enum _anchor_rel
 {
 	anchor_none = 0,
 	anchor_start = 1,
-	anchor_end = 2
+	anchor_end = 2,
+	anchor_start_end = 3	// end cell plus the cell that holds the shape
 };
 struct drawing_object_description
 {
@@ -77,6 +78,9 @@ struct drawing_object_description
 	std::wstring							anchor_;
     double									anchor_x_;
     double									anchor_y_;
+	std::wstring							start_anchor_;	// anchor_start_end only
+    double									start_anchor_x_;
+    double									start_anchor_y_;
 
 	_CP_OPT(_INT32)							owner_cx_;
 	_CP_OPT(_INT32)							owner_cy_;
