@@ -636,15 +636,45 @@ void xlsx_drawing_context::process_position_properties(drawing_object_descriptio
 			// depend on the size (which differs from the span when rows or columns between the cells are hidden)
 			to = pos_anchor;
 
-			// Search the absolute position: the offset can be negative or larger than the holding cell
-			x = obj.start_anchor_x_;
-			y = obj.start_anchor_y_;
-			table_metrics.update_pt(column_start, row_start, x, y);
+			// An offset that is negative or larger than the holding cell moves the start to another cell: search
+			// its absolute position, clamped at the sheet's top-left corner as the end-minus-size path does
+			double cell_x = 0, cell_y = 0, next_x = 0, next_y = 0;
+			table_metrics.update_pt(column_start, row_start, cell_x, cell_y);
+			table_metrics.update_pt(column_start + 1, row_start + 1, next_x, next_y);
+
+			x = cell_x + obj.start_anchor_x_;
+			y = cell_y + obj.start_anchor_y_;
 
 			if (x < 0) x = 0;
 			if (y < 0) y = 0;
 
 			from = table_metrics.calc(x, y);
+
+			// An offset inside the holding cell stays in that cell. So does any offset in a hidden row or column
+			// (no size here): the absolute search skips hidden cells and would start the shape after them
+			const double cell_cx = next_x - cell_x, cell_cy = next_y - cell_y;
+			if (obj.start_anchor_x_ >= 0 && (obj.start_anchor_x_ < cell_cx || cell_cx <= 0))
+			{
+				from.col	= column_start;
+				from.colOff	= obj.start_anchor_x_;
+			}
+			if (obj.start_anchor_y_ >= 0 && (obj.start_anchor_y_ < cell_cy || cell_cy <= 0))
+			{
+				from.row	= row_start;
+				from.rowOff	= obj.start_anchor_y_;
+			}
+
+			// Never start after the end (an end cell above or left of the start)
+			if (from.col > to.col || (from.col == to.col && from.colOff > to.colOff))
+			{
+				from.col	= to.col;
+				from.colOff	= to.colOff;
+			}
+			if (from.row > to.row || (from.row == to.row && from.rowOff > to.rowOff))
+			{
+				from.row	= to.row;
+				from.rowOff	= to.rowOff;
+			}
 		}
 		else if (byEnd)
 		{
