@@ -19,12 +19,15 @@ namespace
 	// C9  rectangle RectHidden at 1 cm / 0.2 cm, ends in C16 at 1.8 cm / 0.2 cm (hidden rows in between)
 	// E9  text frame FrameHidden at 0.5 cm / 0.1 cm, ends in E16 at 1.5 cm / 0.1 cm (hidden rows in between)
 	// G2  rectangle RectPlain at 0.5 cm / 0.1 cm, ends in G4 at 1.5 cm / 0.1 cm (no hidden rows)
-	std::wstring drawing_xml()
+	// I2  rectangle RectNegative at -1 cm / -0.3 cm, ends in I3 at 0 cm / 0.2 cm (offset left of and above its cell)
+	// J2  rectangle RectRoll at 0.5 cm / 0.7 cm, ends in J5 at 1.5 cm / 0.1 cm (offset below its 0.5 cm row)
+	// Sheet2 has no table:table-column: B2 rectangle RectNoColumns at -1 cm / 0.1 cm, ends in B4 at 0 cm / 0.1 cm
+	std::wstring drawing_xml(const std::wstring& part = L"xl/drawings/drawing1.xml")
 	{
 		static const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/sheet_cell_anchored_shape_start.ods");
 		if (dir.empty())
 			return std::wstring();
-		return read_part(dir, L"xl/drawings/drawing1.xml");
+		return read_part(dir, part);
 	}
 
 	// The anchor element that holds the shape with this name, empty if none.
@@ -99,4 +102,36 @@ TEST(OdsToXlsxCellAnchoredShapeStart, ShapeWithoutHiddenRowsKeepsItsAnchors)
 	ASSERT_FALSE(anchor.empty());
 	expect_position(anchor, L"from", 6, 0.5, 1, 0.1);
 	expect_position(anchor, L"to", 6, 1.5, 3, 0.1);
+}
+
+TEST(OdsToXlsxCellAnchoredShapeStart, NegativeOffsetStartsBeforeItsCell)
+{
+	const std::wstring xml = drawing_xml();
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+
+	const std::wstring anchor = anchor_of(xml, L"RectNegative");
+	ASSERT_FALSE(anchor.empty());
+	expect_position(anchor, L"from", 7, 1.0, 0, 0.2);
+	expect_position(anchor, L"to", 8, 0.0, 2, 0.2);
+}
+
+TEST(OdsToXlsxCellAnchoredShapeStart, OffsetBelowItsRowStartsInTheNextRow)
+{
+	const std::wstring xml = drawing_xml();
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+
+	const std::wstring anchor = anchor_of(xml, L"RectRoll");
+	ASSERT_FALSE(anchor.empty());
+	expect_position(anchor, L"from", 9, 0.5, 2, 0.2);
+	expect_position(anchor, L"to", 9, 1.5, 4, 0.1);
+}
+
+TEST(OdsToXlsxCellAnchoredShapeStart, SheetWithoutColumnsConverts)
+{
+	const std::wstring xml = drawing_xml(L"xl/drawings/drawing2.xml");
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+
+	const std::wstring anchor = anchor_of(xml, L"RectNoColumns");
+	ASSERT_FALSE(anchor.empty());
+	expect_position(anchor, L"from", 0, 0.0, 1, 0.1);
 }

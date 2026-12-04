@@ -635,11 +635,16 @@ void xlsx_drawing_context::process_position_properties(drawing_object_descriptio
 			// ODF gives the position of a shape in a cell as the offset from that cell, so the start does not
 			// depend on the size (which differs from the span when rows or columns between the cells are hidden)
 			to = pos_anchor;
-			from = table_metrics.calc(column_start, row_start, obj.start_anchor_x_, obj.start_anchor_y_);
 
+			// Search the absolute position: the offset can be negative or larger than the holding cell
 			x = obj.start_anchor_x_;
 			y = obj.start_anchor_y_;
 			table_metrics.update_pt(column_start, row_start, x, y);
+
+			if (x < 0) x = 0;
+			if (y < 0) y = 0;
+
+			from = table_metrics.calc(x, y);
 		}
 		else if (byEnd)
 		{
