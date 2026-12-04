@@ -81,7 +81,7 @@ void AutoFilter::readFields(CFRecord& record)
 
 	m_bAutoFilter12 = false;
 
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> iEntry >> flags;
 	
 	wJoin		= GETBITS(flags, 0, 1);

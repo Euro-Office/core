@@ -44,7 +44,7 @@ BaseObjectPtr SXDB::clone()
 
 void SXDB::readFields(CFRecord& record)
 {
-	unsigned short	flags, unused2;
+	unsigned short	flags = 0, unused2 = 0;
 	record >> crdbdb >> idstm >> flags >> unused2 >> cfdbdb >> cfdbTot >> crdbUsed >> vsType >> cchWho;	
 	
 	if (cchWho > 0 && cchWho < 0xffff)

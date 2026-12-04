@@ -37,6 +37,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(AnimVariant)
+			AnimVariant& operator=(const AnimVariant&) = default;
 
 		public:
 			virtual void fromXML(XmlUtils::CXmlNode& node);

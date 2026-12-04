@@ -37,7 +37,7 @@ BiffStructurePtr SXVIFlags::clone()
 
 void SXVIFlags::load(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 
 	fDrilledMember		= GETBIT(flags, 0);

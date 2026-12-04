@@ -53,13 +53,13 @@ public:
 
 	const bool loadContent(BinProcessor& proc)
 	{
-		if (m_count < 1) return false;
+		if (m_count < 1) { return false; }
 
-		int count = proc.repeated<SXOPER>(0, m_count);
-		
+		proc.repeated<SXOPER>(0, m_count);
+
 		if (!proc.optional<SXRANGE>())
 		{
-			count = proc.repeated<SxIsxoper>(0, 0);
+			proc.repeated<SxIsxoper>(0, 0);
 		}
 		return true;
 	};
@@ -228,7 +228,7 @@ int FDB::serialize(std::wostream & strm, bool bSql, bool bDBB)
 			if (m_SXVDTEx)
 			{
 				SXVDTEx *olap_info = dynamic_cast<SXVDTEx*>(m_SXVDTEx.get());
-				if ((olap_info) && (olap_info->isxth >= 0) && (olap_info->isxth < m_arPIVOTTH.size()))
+				if ((olap_info) && (olap_info->isxth >= 0) && (static_cast<size_t>(olap_info->isxth) < m_arPIVOTTH.size()))
 				{					
 					PIVOTTH* ht = dynamic_cast<PIVOTTH*>(m_arPIVOTTH[olap_info->isxth].get());
 					SXTH* sxTH = ht ? dynamic_cast<SXTH*>(ht->m_SXTH.get()) : NULL;
@@ -244,22 +244,6 @@ int FDB::serialize(std::wostream & strm, bool bSql, bool bDBB)
 			if (m_arSRCSXOPER.empty() && m_arGRPSXOPER.empty() == false)
 			{
 				CP_XML_ATTR(L"databaseField", 0);	
-			}
-			switch(fdb_type->wTypeSql)//format code
-			{
-			case 0x0000:
-			case 0x0001:
-			case 0x0003:
-			case 0x0004:
-			case 0x0005:
-			case 0x0006:
-			case 0x0007:
-			case 0x0008:
-			case 0x000B:
-			case 0x000C:
-			case 0xFFF9:
-			case 0xFFFE:
-				break;
 			}
 			if(m_SXFMLA)
 			{

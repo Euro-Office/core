@@ -101,10 +101,7 @@ namespace PPT
         CExFilesInfo()
         {
         }
-        CExFilesInfo(const CExFilesInfo& oSrc)
-        {
-            *this = oSrc;
-        }
+        CExFilesInfo(const CExFilesInfo&) = default;
 
         static int GetSlideNumber(const std::wstring& str)
         {
@@ -360,16 +357,8 @@ namespace ODRAW
         {
             (*this) = CreateColor(rgb);
         }
-        CColor& operator =(const CColor& oSrc)
-        {
-            R = oSrc.R;
-            G = oSrc.G;
-            B = oSrc.B;
-            A = oSrc.A;
-
-            m_lSchemeIndex = oSrc.m_lSchemeIndex;
-            return (*this);
-        }
+        CColor(const CColor&) = default;
+        CColor& operator =(const CColor&) = default;
         inline bool IsEqual(const CColor& oSrc)
         {
             return ((R == oSrc.R) && (G == oSrc.G) && (B == oSrc.B) && (m_lSchemeIndex == oSrc.m_lSchemeIndex));

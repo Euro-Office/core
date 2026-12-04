@@ -175,7 +175,7 @@ int AUTOFILTER::serialize(std::wostream & stream)
 	size_t ind = global_info_->current_sheet;
 	std::wstring ref;
 	
-	if (ind < it->second.size() && ind >= 0)
+	if (ind < it->second.size())
 	{
 		ref = it->second[ind];	//from current worksheet
 	}

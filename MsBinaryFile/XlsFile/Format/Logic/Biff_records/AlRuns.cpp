@@ -46,7 +46,7 @@ BaseObjectPtr AlRuns::clone()
 
 void AlRuns::readFields(CFRecord& record)
 {
-	unsigned short cRuns;
+	unsigned short cRuns = 0;
 	record >> cRuns;
 	for(int i = 0; i < cRuns; ++i)
 	{

@@ -36,7 +36,7 @@ BiffStructurePtr DXFPat::clone()
 
 void DXFPat::load(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	
 	fls = GETBITS(flags, 10, 15);
@@ -100,7 +100,7 @@ int DXFPat::serialize(std::wostream & stream)
 			{
 				pFindGradient = parent->xfext->mapRgExt.find(ExtProp::GradientColor);
 				pFindBack = parent->xfext->mapRgExt.find(ExtProp::BackColor);
-				pFindFore = parent->xfext->mapRgExt.find(ExtProp::GradientColor);
+				pFindFore = parent->xfext->mapRgExt.find(ExtProp::ForeColor);
 			}
 			if (parent->xfext && pFindGradient != parent->xfext->mapRgExt.end())
 			{

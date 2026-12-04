@@ -50,11 +50,11 @@ void utf8_encode( InIt in, const InIt end, OutIt out )
         }
 
         char c; int shift; 
-        if( wc < 0x800 )     { shift = 6;  c = ('\xFF' << 6); } else
-        if( wc < 0x10000 )   { shift = 12; c = ('\xFF' << 5); } else
-        if( wc < 0x200000 )  { shift = 18; c = ('\xFF' << 4); } else
-        if( wc < 0x4000000 ) { shift = 24; c = ('\xFF' << 3); } else 
-                             { shift = 30; c = ('\xFF' << 2); }
+        if( wc < 0x800 )     { shift = 6;  c = char(0xFFu << 6); } else
+        if( wc < 0x10000 )   { shift = 12; c = char(0xFFu << 5); } else
+        if( wc < 0x200000 )  { shift = 18; c = char(0xFFu << 4); } else
+        if( wc < 0x4000000 ) { shift = 24; c = char(0xFFu << 3); } else
+                             { shift = 30; c = char(0xFFu << 2); }
         do {
             c |= (wc >> shift) & 0x3f;
             *out = c; ++out;

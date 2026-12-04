@@ -29,8 +29,8 @@ namespace XLS
 {
 
 ArrayParsedFormula::ArrayParsedFormula(const bool is_part_of_a_revision, const CellRef& cell_base_ref)
-:	is_part_of_a_revision_(is_part_of_a_revision),
-	ParsedFormula(cell_base_ref)
+:	ParsedFormula(cell_base_ref),
+	is_part_of_a_revision_(is_part_of_a_revision)
 {
 
 }
@@ -51,7 +51,7 @@ void ArrayParsedFormula::load(CFRecord& record)
 {
     if (record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
-        _UINT16 cce;
+        _UINT16 cce = 0;
         record >> cce;
 
         rgce.load(record, cce);
@@ -59,12 +59,12 @@ void ArrayParsedFormula::load(CFRecord& record)
     }
     else
     {
-		_UINT32 cce;
+		_UINT32 cce = 0;
         record >> cce;
 
         rgce.load(record, cce);
 
-		_UINT32 cb;
+		_UINT32 cb = 0;
         record >> cb;
 
         if(cb > 0)

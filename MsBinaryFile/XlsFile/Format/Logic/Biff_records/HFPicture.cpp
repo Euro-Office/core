@@ -49,7 +49,7 @@ void HFPicture::readFields(CFRecord& record)
 	FrtHeader frtHeader(rt_HFPicture);
 	record >> frtHeader;
 
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	
 	fIsDrawing		= GETBIT(flags, 0);

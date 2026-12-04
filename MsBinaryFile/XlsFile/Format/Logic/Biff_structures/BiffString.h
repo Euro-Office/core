@@ -72,7 +72,8 @@ public:
 
 	virtual void load(CFRecord& record);
 	virtual void load(IBinaryReader* reader);
-	
+	using BiffStructure::save;
+
 	void load(IBinaryReader* reader, const size_t cch1, const bool is_wide1);
 	void load(CFRecord& record, const size_t cch, const bool is_wide);
 	void save(CFRecord& record, const size_t cch, const bool is_wide);
@@ -125,19 +126,23 @@ public:
 		size_t struct_size = 0;
 
 		if (record.getRdPtr() >= record.getDataSize())
+		{
 			return;
+		}
 
 		bool is_wide = false;
-		
+
 		switch(cch_where)
 		{
 			case cch_READ_FROM_RECORD:
-                cchType cch_l; // Just to conform size read.
+			{
+                cchType cch_l = 0; // Just to conform size read.
                 record >> cch_l;
 
                 cch = cch_l;
 				struct_size += sizeof(cchType);
 				break;
+			}
 			case cch_PASSED_AS_AN_ARGUMENT:
                 cch = getSize();
 				break;
@@ -145,14 +150,17 @@ public:
 		switch(det_id)
 		{
 			case aw_READ_FROM_RECORD_IF_CCH_NOT_ZERO:
-				if(0 == cch) break;
+				if(0 == cch) { break; }
+				[[fallthrough]];
 			case aw_READ_FROM_RECORD:
-                unsigned char fHighByte;
+			{
+                unsigned char fHighByte = 0;
                 record >> fHighByte;
                 fHighByte &= 1;
                 is_wide = fHighByte != 0;
                 struct_size += sizeof(fHighByte);
 				break;
+			}
 			case aw_WIDE:
 				is_wide = true;
 				break;
@@ -168,13 +176,17 @@ public:
             }
             case aw_NULLABLE_WIDE:
                 if(0xFFFFFFFF == cch)
+                {
                     cch = 0;
+                }
                 is_wide = true;
                 break;
             case aw_NAME_WIDE:
                 is_wide = true;
                 if(cch >= 255)
+                {
                     break;
+                }
 		}
 
 		
@@ -188,7 +200,9 @@ public:
 	{
 		size_t cch = 0;
 		if(cch_.is_initialized())
+		{
 			cch = cch_.get();
+		}
         size_t struct_size = 0;
 
         bool is_wide = false;
@@ -208,7 +222,8 @@ public:
         switch(det_id)
         {
             case aw_READ_FROM_RECORD_IF_CCH_NOT_ZERO:
-                if(0 == cch) break;
+                if(0 == cch) { break; }
+                [[fallthrough]];
             case aw_READ_FROM_RECORD:
 				{
 					is_wide = true;
@@ -231,13 +246,17 @@ public:
             }
             case aw_NULLABLE_WIDE:
                 if(0xFFFFFFFF == cch)
+                {
                     cch = 0;
+                }
                 is_wide = true;
                 break;
             case aw_NAME_WIDE:
                 is_wide = true;
                 if(cch >= 255)
+                {
                     break;
+                }
         }
 
 
@@ -266,7 +285,7 @@ private:
 		{
 			case aw_READ_FROM_RECORD:
 				struct_size_local += sizeof(unsigned char)/*fHighByte*/;
-				// no break is OK
+				[[fallthrough]]; // no break is OK
 			case aw_WIDE:
 				is_wide = true;
 				break;

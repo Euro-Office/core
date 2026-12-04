@@ -37,6 +37,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(Video)
+			Video& operator=(const Video&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const;

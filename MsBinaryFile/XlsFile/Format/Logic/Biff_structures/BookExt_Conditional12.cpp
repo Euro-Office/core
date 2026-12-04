@@ -36,7 +36,7 @@ BiffStructurePtr BookExt_Conditional12::clone()
 
 void BookExt_Conditional12::load(CFRecord& record)
 {
-	unsigned char flags;
+	unsigned char flags = 0;
 	record >> flags;
 	fPublishedBookItems = GETBIT(flags, 1);
 	fShowPivotChartFilter = GETBIT(flags, 2);

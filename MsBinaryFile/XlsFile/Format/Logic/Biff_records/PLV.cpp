@@ -48,7 +48,7 @@ void PLV::readFields(CFRecord& record)
 {
 	FrtHeader frtHeader(rt_PLV);
 	record >> frtHeader;
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> wScalePLV >> flags;
 	fPageLayoutView = GETBIT(flags, 0);
 	fRulerVisible = GETBIT(flags, 1);

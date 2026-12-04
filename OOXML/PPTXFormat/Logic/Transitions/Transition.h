@@ -39,6 +39,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(Transition)
+			Transition& operator=(const Transition&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const;

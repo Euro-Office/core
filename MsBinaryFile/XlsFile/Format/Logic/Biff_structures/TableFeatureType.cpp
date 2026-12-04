@@ -62,7 +62,7 @@ void TableFeatureType::load(CFRecord& record)
 
 	record.skipNunBytes(2);		// unused1
 
-	_UINT16 flags;
+	_UINT16 flags = 0;
 	record >> flags;
 	
 	fAutoFilter			= GETBIT(flags, 1);

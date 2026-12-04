@@ -48,7 +48,7 @@ void DXF::readFields(CFRecord& record)
     if(record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
         record >> frtRefHeaderU;
-        _UINT16 flags;
+        _UINT16 flags = 0;
 
         record >> flags >> xfprops;
 
@@ -56,7 +56,7 @@ void DXF::readFields(CFRecord& record)
     }
     else
     {
-        _UINT16 flags;
+        _UINT16 flags = 0;
 
         record >> flags >> xfprops;
 

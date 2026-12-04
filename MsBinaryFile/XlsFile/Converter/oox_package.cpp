@@ -29,7 +29,6 @@
 #include <boost/ref.hpp>
 #include <boost/make_shared.hpp>
 
-#include "../../../OdfFile/Common/utf8cpp/utf8.h"
 #include "../../../OOXML/Base/Base.h"
 
 #include "external_items.h"

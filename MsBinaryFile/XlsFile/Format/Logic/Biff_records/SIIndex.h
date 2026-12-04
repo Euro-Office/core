@@ -49,6 +49,7 @@ public:
 	
 	static const ElementType	type = typeSIIndex;
 
+	using BiffRecord::serialize;
 	int serialize(std::wostream & _stream, ChartParsedFormula & in_ref);
 	int serialize(std::wostream & _stream, int idx, const CellRef & in_ref);
 

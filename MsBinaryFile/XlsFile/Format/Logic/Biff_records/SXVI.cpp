@@ -45,7 +45,7 @@ BaseObjectPtr SXVI::clone()
 
 void SXVI::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> itmType>> flags >> iCache >> cchName;
 
 	fHidden		= GETBIT(flags, 0);

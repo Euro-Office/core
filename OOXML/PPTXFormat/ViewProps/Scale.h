@@ -35,6 +35,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(Scale)
+			Scale& operator=(const Scale&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const;

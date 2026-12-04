@@ -683,6 +683,7 @@ namespace OOX
 			virtual std::wstring toXML() const;
 			virtual EElementType getType() const;
 
+			using CVmlCommonElements::mergeFrom;
 			void mergeFrom(CShapeType* shape_type);
 
 			void ConvertToPptx(double width, double height);

@@ -24,8 +24,7 @@
  */
 #include "EncryptionHeader.h"
 
-#undef GETBIT
-#define GETBIT(from, num) (((from) & (1 << (num))) != 0)
+#include "../../DesktopEditor/common/BitMacros.h"
 
 namespace DocFileFormat
 {
@@ -73,11 +72,22 @@ namespace DocFileFormat
 				unsigned short flags = tStream.ReadUInt32();
 				unsigned char *pDataRead = nullptr;
 
+				// TODO: these bit positions are off by one. MS-OFFCRYPTO EncryptionHeaderFlags puts fCryptoAPI
+				// at bit 2, fDocProps at 3, fExternal at 4 and fAES at 5 (EncryptionHeaderFlags::load in XlsFile
+				// reads them correctly). So fDocProps here really holds fCryptoAPI, which is always 1 for RC4
+				// CryptoAPI. XlsFile's RC4EncryptionHeader has the same off-by-one.
+				// Before fixing, also rework the SummaryInformation handling in WordDocument::DecryptStream: the
+				// specs disagree on what fDocProps means. MS-OFFCRYPTO says 1 = properties NOT encrypted. MS-DOC
+				// 2.2.6.3 says 1 = properties moved to an "Encryption" stream, SummaryInformation absent and
+				// DocumentSummaryInformation a placeholder. Nothing reads that stream yet. Test with encrypted
+				// .doc files.
 				bool fCryptoAPI				= GETBIT(flags, 1);
+				(void)fCryptoAPI;
 				crypt_data_aes.fDocProps	= GETBIT(flags, 2);
 				bool fExternal				= GETBIT(flags, 3);
 				(void)fExternal;
 				bool fAES					= GETBIT(flags, 4);
+				(void)fAES;
 
 			//EncryptionHeader
 				int HeaderSize	= tStream.ReadUInt32();
@@ -147,15 +157,12 @@ namespace DocFileFormat
 
 				switch(AlgID)
 				{
-				case 0x0000:
-					if (fAES)		crypt_data_aes.cipherAlgorithm = CRYPT_METHOD::AES_ECB;
-					if (fCryptoAPI)	crypt_data_aes.cipherAlgorithm = CRYPT_METHOD::RC4;	
-					crypt_data_aes.keySize = KeySize / 8;
-				case 0x6801:	
+				case 0x0000: // "determined by flags": binary .doc files only use RC4 (CryptoAPI), never AES
+				case 0x6801:
 					crypt_data_aes.cipherAlgorithm = CRYPT_METHOD::RC4;		
 					crypt_data_aes.keySize = KeySize / 8;
 					
-					if (crypt_data_aes.keySize == 0)	crypt_data_aes.keySize = 5; // 40 bit
+					if (crypt_data_aes.keySize == 0)	{ crypt_data_aes.keySize = 5; } // 40 bit
 					break;
 				case 0x660E:	
 					crypt_data_aes.cipherAlgorithm = CRYPT_METHOD::AES_ECB;

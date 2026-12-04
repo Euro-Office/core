@@ -44,7 +44,7 @@ BaseObjectPtr SXPair::clone()
 
 void SXPair::readFields(CFRecord& record)
 {
-	unsigned short reserved1, flags;
+	unsigned short reserved1 = 0, flags = 0;
 
 	record >> isxvd >> iCache >> reserved1 >> flags;
 	

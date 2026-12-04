@@ -145,8 +145,8 @@ public:
 
 	void load(CFRecord& record) override
 	{
-		RwType rw;
-		ColType col;
+		RwType rw = 0;
+		ColType col = 0;
 		record >> rw >> col;
 		row = rw;
 		

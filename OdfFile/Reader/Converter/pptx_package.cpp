@@ -27,7 +27,6 @@
 #include "pptx_package.h"
 #include "pptx_output_xml.h"
 
-#include "../../Common/utf8cpp/utf8.h"
 
 namespace cpdoccore { 
 namespace oox {

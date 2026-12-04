@@ -47,7 +47,7 @@ BiffStructurePtr RRD::clone()
 
 void RRD::load(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> cbMemory >> revid >> revt >> flags;
 	fAccepted = GETBIT(flags, 0);
 	fUndoAction = GETBIT(flags, 1);

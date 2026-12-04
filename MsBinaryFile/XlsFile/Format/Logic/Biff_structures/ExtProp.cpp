@@ -34,38 +34,41 @@ BiffStructurePtr ExtProp::clone()
 
 void ExtProp::load(CFRecord& record)
 {
-	unsigned short t;
+	const size_t start = record.getRdPtr();
+
+	unsigned short t = 0;
 	record >> t >> cb;
 
 	extType = (_type)t;
 
-	if ((int)(cb - 4) > (int)(record.getDataSize() - record.getRdPtr()))
+	// cb is the size of the whole structure, including extType and cb
+	if (cb < 4 || cb - 4u > record.getDataSize() - record.getRdPtr())
 	{
+		extType = None; // corrupt size: the data can't be trusted
 		return;
 	}
 	switch(extType)
 	{
-		case 0x0004:
-		case 0x0005:
-		case 0x0007:
-		case 0x0008:
-		case 0x0009:
-		case 0x000A:
-		case 0x000B:
-		case 0x000C:
-		case 0x000D:
+		case ForeColor:
+		case BackColor:
+		case TopBorderColor:
+		case BottomBorderColor:
+		case LeftBorderColor:
+		case RightBorderColor:
+		case DiagonalBorderColor:
+		case TextColor:
 		{
 			record >> extPropData.color;
 		}break;
-		case 0x0006:
+		case GradientColor:
 		{
 			record >> extPropData.gradient_fill;
 		}break;
-		case 0x000E:
+		case FontScheme:
 		{
 			record >> extPropData.font_scheme;
 		}break;
-		case 0x000F:
+		case Indent:
 		{
 			record >> extPropData.indent_level;
 		}break;
@@ -73,6 +76,18 @@ void ExtProp::load(CFRecord& record)
 		{
 			extType = None;
 		}break;
+	}
+
+	// Continue right after this structure, whatever was (or wasn't) read above
+	const size_t end = start + cb;
+	const size_t pos = record.getRdPtr();
+	if (pos < end)
+	{
+		record.skipNunBytes(end - pos);
+	}
+	else if (pos > end)
+	{
+		record.RollRdPtrBack(pos - end);
 	}
 }
 
@@ -83,27 +98,26 @@ void ExtProp::save(CFRecord& record)
     auto dataPos = record.getRdPtr();
     switch(extType)
     {
-        case 0x0004:
-        case 0x0005:
-        case 0x0007:
-        case 0x0008:
-        case 0x0009:
-        case 0x000A:
-        case 0x000B:
-        case 0x000C:
-        case 0x000D:
+        case ForeColor:
+        case BackColor:
+        case TopBorderColor:
+        case BottomBorderColor:
+        case LeftBorderColor:
+        case RightBorderColor:
+        case DiagonalBorderColor:
+        case TextColor:
         {
             record << extPropData.color;
         }break;
-        case 0x0006:
+        case GradientColor:
         {
             record << extPropData.gradient_fill;
         }break;
-        case 0x000E:
+        case FontScheme:
         {
             record << extPropData.font_scheme;
         }break;
-        case 0x000F:
+        case Indent:
         {
             record << extPropData.indent_level;
         }break;

@@ -55,8 +55,8 @@ void CF::readFields(CFRecord& record)
 {
 	global_info_ = record.getGlobalWorkbookInfo();
 
-	unsigned short cce1;
-	unsigned short cce2;
+	unsigned short cce1 = 0;
+	unsigned short cce2 = 0;
 	
 	record >> ct >> cp >> cce1 >> cce2;
 	record >> rgbdxf;

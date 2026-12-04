@@ -48,7 +48,7 @@ XLS::BiffStructurePtr URICreateFlags::clone()
 
 void URICreateFlags::load(XLS::CFRecord& record)
 {
-	unsigned int flags;
+	unsigned int flags = 0;
 	record >> flags;
 
 	createAllowRelative = GETBIT(flags, 0);

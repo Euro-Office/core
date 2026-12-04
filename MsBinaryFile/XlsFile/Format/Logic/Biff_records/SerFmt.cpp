@@ -46,7 +46,7 @@ BaseObjectPtr SerFmt::clone()
 
 void SerFmt::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	
 	fSmoothedLine	= GETBIT(flags, 0);

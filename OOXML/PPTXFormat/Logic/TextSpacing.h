@@ -38,6 +38,7 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(TextSpacing)
 			PPTX_LOGIC_BASE2(TextSpacing)
+			TextSpacing& operator=(const TextSpacing&) = default;
 
 			virtual OOX::EElementType getType () const;
 			virtual void fromXML(XmlUtils::CXmlLiteReader& oReader);

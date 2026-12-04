@@ -39,7 +39,7 @@ void FtRboData::load(CFRecord& record)
 	//ft(2 bytes) : Reserved.MUST be 0x0011.
 	//cb(2 bytes) : Reserved.MUST be 0x0004.
 		
-	unsigned short ft, cb;
+	unsigned short ft = 0, cb = 0;
 	record >> ft >> cb;
 
 	if ( ft != 0x00011 && cb != 0x0004)

@@ -59,6 +59,7 @@ public:
 
 	bool m_bAutoFilter;
 
+	using BiffStructure::serialize;
 	int serialize(std::wostream & strm, const std::wstring &node_name, const std::wstring &val);
 };
 

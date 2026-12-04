@@ -35,7 +35,7 @@ BiffStructurePtr FtLbsData::clone()
 
 void FtLbsData::load(CFRecord& record, const unsigned short ot)
 {
-	unsigned short ft, cb;
+	unsigned short ft = 0, cb = 0;
 	record >> ft >> cb;
 
 	if ( ft != 0x0013)

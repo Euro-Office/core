@@ -35,7 +35,7 @@ BaseObjectPtr Fbi2::clone()
 
 void Fbi2::readFields(CFRecord& record)
 {
-	unsigned short	val;
+	unsigned short	val = 0;
 	record >> dmixBasis >> dmiyBasis >> twpHeightBasis >> val >> ifnt;
 	scab = (val != 0);
 }

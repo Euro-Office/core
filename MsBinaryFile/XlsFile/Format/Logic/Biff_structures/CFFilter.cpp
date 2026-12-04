@@ -39,7 +39,7 @@ void CFFilter::load(CFRecord& record)
 {
 	record.skipNunBytes(3); // unused
 	
-	unsigned char flags;
+	unsigned char flags = 0;
 	record >> flags;
 
 	fTop = GETBIT(flags, 0);

@@ -24,7 +24,7 @@
  */
 
 #include "FrtRefHeaderU.h"
-#include "CellRangeRef.h"""
+#include "CellRangeRef.h"
 
 namespace XLS
 {

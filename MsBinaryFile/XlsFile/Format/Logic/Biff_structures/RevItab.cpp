@@ -48,26 +48,30 @@ BiffStructurePtr RevItab::clone()
 void RevItab::load(CFRecord& record)
 {
 	record >> type1;
-	switch(type)
+	switch(type1)
 	{
-		case 0x00: 
+		case 0x00: // sheet in this workbook: tabid follows
 			record >> tabid;
 			break;
-		case 0x01: 
+		case 0x01: // sheet in another workbook: sheet name follows
 			record >> sheet;
+			break;
+		default: // 0x02 same sheet as the previous RevItab, 0x03 missing sheet: no data
 			break;
 	}
 }
 void RevItab::save(CFRecord& record)
 {
 	record << type1;
-	switch (type)
+	switch (type1)
 	{
 	case 0x00:
 		record << tabid;
 		break;
 	case 0x01:
 		record << sheet;
+		break;
+	default:
 		break;
 	}
 }

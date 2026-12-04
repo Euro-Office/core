@@ -46,7 +46,7 @@ void DropDownObjIds::readFields(CFRecord& record)
 {
 	FrtHeader frtHeader(rt_DropDownObjIds);
 	record >> frtHeader;
-	unsigned short cidObj;
+	unsigned short cidObj = 0;
 	record >> cidObj;
 	for(unsigned short i = 0; i < cidObj; ++i)
 	{

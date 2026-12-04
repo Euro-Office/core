@@ -43,7 +43,7 @@ void HeaderFooter::readFields(CFRecord& record)
 	FrtHeader frtHeader(rt_HeaderFooter);
 	record >> frtHeader;
 	
-	unsigned short	flags;
+	unsigned short	flags = 0;
 	_GUID_			guid_num;
 	
 	record >> guid_num >> flags;

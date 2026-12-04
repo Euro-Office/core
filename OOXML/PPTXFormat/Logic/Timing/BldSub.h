@@ -38,6 +38,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(BldSub)
+			BldSub& operator=(const BldSub&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const;

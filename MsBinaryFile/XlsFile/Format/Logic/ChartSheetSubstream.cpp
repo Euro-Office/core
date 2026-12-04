@@ -235,7 +235,7 @@ const bool ChartSheetSubstream::loadContent(BinProcessor& proc)
 					elements_.pop_back();
 					count--;
 				}
-			}
+			}break;
 
 			case rt_ClrtClient:			proc.optional<ClrtClient>();		break;
 			
@@ -403,60 +403,52 @@ const bool ChartSheetSubstream::saveContent(BinProcessor& proc)
 	auto globInfo = proc.getGlobalWorkbookInfo();
 	{
 		if(separate &&	globInfo->sheets_info.size() > globInfo->current_sheet)
+		{
 			globInfo->sheets_info.at(globInfo->current_sheet).StreamPos = proc.GetRecordPosition();
+		}
 
 		BOF bof;
 		bof.dt= 0x0020;
 		proc.mandatory(bof);
 	}
-    if(m_WriteProtect != nullptr)
-        proc.mandatory(*m_WriteProtect);
-    if(m_SheetExt != nullptr)
-        proc.mandatory(*m_SheetExt);
-    for(auto i : m_arHFPicture)
-        if(i != nullptr)
-            proc.mandatory(*i);
-    if(m_PAGESETUP != nullptr)
-        proc.mandatory(*m_PAGESETUP);
-    if(m_PrintSize != nullptr)
-        proc.mandatory(*m_PrintSize);
-	else
-		proc.mandatory<PrintSize>();
+	if(m_WriteProtect != nullptr)		{ proc.mandatory(*m_WriteProtect); }
+	if(m_SheetExt != nullptr)			{ proc.mandatory(*m_SheetExt); }
+	for(auto i : m_arHFPicture)
+	{
+		if(i != nullptr)				{ proc.mandatory(*i); }
+	}
+	if(m_PAGESETUP != nullptr)			{ proc.mandatory(*m_PAGESETUP); }
+	if(m_PrintSize != nullptr)			{ proc.mandatory(*m_PrintSize); }
+	else								{ proc.mandatory<PrintSize>(); }
 	if(!m_arRECORD12.empty())
-		if(m_arRECORD12[0] != nullptr)
-			proc.mandatory(*m_arRECORD12[0]);
-    if(m_BACKGROUND != nullptr)
-        proc.mandatory(*m_BACKGROUND);
-    for(auto i : m_arFbi)
-        if(i != nullptr)
-            proc.mandatory(*i);
-    if(m_PROTECTION != nullptr)
-        proc.mandatory(*m_PROTECTION);
-    if(m_Palette != nullptr)
-        proc.mandatory(*m_Palette);
-    if(m_SXViewLink != nullptr)
-        proc.mandatory(*m_SXViewLink);
-    if(m_PivotChartBits != nullptr)
-        proc.mandatory(*m_PivotChartBits);
-    if(m_SBaseRef != nullptr)
-        proc.mandatory(*m_SBaseRef);
-	if(m_OBJECTS != nullptr)
-		proc.mandatory(*m_OBJECTS);
-    proc.mandatory<Units>();
-    if(m_CHARTFORMATS != nullptr)
-        proc.mandatory(*m_CHARTFORMATS);
-    if(m_SERIESDATA != nullptr)
-        proc.mandatory(*m_SERIESDATA);
-    for(auto i : m_arWINDOW)
-        if(i != nullptr)
-            proc.mandatory(*i);
-    for(auto i : m_arCUSTOMVIEW)
-        if(i != nullptr)
-            proc.mandatory(*i);
-    if(m_CodeName != nullptr)
-        proc.mandatory(*m_CodeName);
-    proc.mandatory<EOF_T>();
-    return true;
+	{
+		if(m_arRECORD12[0] != nullptr)	{ proc.mandatory(*m_arRECORD12[0]); }
+	}
+	if(m_BACKGROUND != nullptr)			{ proc.mandatory(*m_BACKGROUND); }
+	for(auto i : m_arFbi)
+	{
+		if(i != nullptr)				{ proc.mandatory(*i); }
+	}
+	if(m_PROTECTION != nullptr)			{ proc.mandatory(*m_PROTECTION); }
+	if(m_Palette != nullptr)			{ proc.mandatory(*m_Palette); }
+	if(m_SXViewLink != nullptr)			{ proc.mandatory(*m_SXViewLink); }
+	if(m_PivotChartBits != nullptr)		{ proc.mandatory(*m_PivotChartBits); }
+	if(m_SBaseRef != nullptr)			{ proc.mandatory(*m_SBaseRef); }
+	if(m_OBJECTS != nullptr)			{ proc.mandatory(*m_OBJECTS); }
+	proc.mandatory<Units>();
+	if(m_CHARTFORMATS != nullptr)		{ proc.mandatory(*m_CHARTFORMATS); }
+	if(m_SERIESDATA != nullptr)			{ proc.mandatory(*m_SERIESDATA); }
+	for(auto i : m_arWINDOW)
+	{
+		if(i != nullptr)				{ proc.mandatory(*i); }
+	}
+	for(auto i : m_arCUSTOMVIEW)
+	{
+		if(i != nullptr)				{ proc.mandatory(*i); }
+	}
+	if(m_CodeName != nullptr)			{ proc.mandatory(*m_CodeName); }
+	proc.mandatory<EOF_T>();
+	return true;
 }
 
 void ChartSheetSubstream::recalc(CHARTFORMATS* charts)
@@ -502,14 +494,16 @@ void ChartSheetSubstream::recalc(CHARTFORMATS* charts)
 
 		iCrt = serCrt->id;
 
-		while ((parent0->m_arCRT.size() <= iCrt) && (ind_AXIS + 1 < charts->m_arAXISPARENT.size()) && (charts->m_arAXISPARENT.size() > 1))
+		while ((parent0->m_arCRT.size() <= static_cast<size_t>(iCrt)) && (static_cast<size_t>(ind_AXIS + 1) < charts->m_arAXISPARENT.size()) && (charts->m_arAXISPARENT.size() > 1))
 		{
 			parent0 = dynamic_cast<AXISPARENT*>(charts->m_arAXISPARENT[++ind_AXIS].get());
 
 		}
 
-		if (iCrt >= parent0->m_arCRT.size() || iCrt < 0)
+		if (static_cast<size_t>(iCrt) >= parent0->m_arCRT.size() || iCrt < 0)
+		{
 			continue;
+		}
 
 		CRT * crt = dynamic_cast<CRT*>(parent0->m_arCRT[iCrt].get());
 		
@@ -1200,7 +1194,7 @@ int ChartSheetSubstream::serialize_dPt(std::wostream & _stream, int id, CRT *crt
 			crt->m_iChartType == CHART_TYPE_Surf )
 				varied	= format->fVaried;	
 
-		if (varied && present_idx.size() < count_point)
+		if (varied && present_idx.size() < static_cast<size_t>(count_point))
 		{
 			SS	* series_ss	= dynamic_cast<SS *>(series->m_SS.get());
 
@@ -1409,7 +1403,6 @@ int ChartSheetSubstream::serialize_ser (std::wstring sNodeSer, std::wostream & _
 	SERIESDATA * series_data = dynamic_cast<SERIESDATA *>(m_SERIESDATA.get());
 	SIIndex		* series_cash = NULL;
 
-	int type_val = 0;
 	for (size_t i = 0; (series_data) && (i < series_data->m_arSIIndex.size()); i++)
 	{
 		SIIndex * si_in = dynamic_cast<SIIndex *>(series_data->m_arSIIndex[i].get());
@@ -1420,16 +1413,6 @@ int ChartSheetSubstream::serialize_ser (std::wstring sNodeSer, std::wostream & _
 		{
 			if (si_in->m_arData.empty() == false)
 			{
-				switch(si_in->m_arData[0]->get_type())
-				{
-				case typeNumber:	type_val = 1; break;
-				case typeBoolErr:	type_val = 2; break;
-				case typeBlank:		type_val = 3; break;
-				case typeLabel:		type_val = 4; break;
-				default:
-					break;
-				}
-
 				series_cash = si_in;
 			}
 			break;

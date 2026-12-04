@@ -30,23 +30,23 @@ namespace XLS
 {
 
 	BiffString::BiffString()
-	:	struct_size(0),
-		bDeleteZero(false)
+	:	bDeleteZero(false),
+		struct_size(0)
 	{
 	}
 
 	BiffString::BiffString(const size_t size)
-	:	struct_size(0),
-		cch_(size),
-		bDeleteZero(false)
+	:	bDeleteZero(false),
+		struct_size(0),
+		cch_(size)
 	{
 	}
 
 	BiffString::BiffString(const std::wstring & str)
-	:	struct_size(0),
+	:	bDeleteZero(false),
 		str_(str),
-		cch_(str.length()),
-		bDeleteZero(false)
+		struct_size(0),
+		cch_(str.length())
 	{
 	}
 
@@ -196,13 +196,8 @@ namespace XLS
 
 	void BiffString::save(CFRecord& record, const size_t cch1, const bool is_wide1)
 	{
+		(void)cch1; // the string's own length is what gets written
 		bool is_wide = is_wide1;
-
-		size_t cch = cch1;
-		if ((cch_) && (*cch_ != cch1) && cch1 < 1)
-		{
-			cch = cch_.get();
-		}
 
 		if (is_wide)
 		{

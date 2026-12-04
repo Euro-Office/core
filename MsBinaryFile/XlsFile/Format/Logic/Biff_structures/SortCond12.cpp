@@ -37,7 +37,7 @@ BiffStructurePtr SortCond12::clone()
 
 void SortCond12::load(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
     record >> flags;
 	
 	fSortDes	= GETBIT(flags, 0);

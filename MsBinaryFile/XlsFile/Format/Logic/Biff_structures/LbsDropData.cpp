@@ -36,7 +36,7 @@ BiffStructurePtr LbsDropData::clone()
 
 void LbsDropData::load(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags >> cLine >> dxMin >> str;
 	wStyle = GETBITS(flags, 0, 1);
 	fFiltered = GETBIT(flags, 3);

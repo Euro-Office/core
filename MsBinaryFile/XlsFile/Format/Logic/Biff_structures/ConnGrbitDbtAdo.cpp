@@ -35,7 +35,7 @@ BiffStructurePtr ConnGrbitDbtAdo::clone()
 
 void ConnGrbitDbtAdo::load(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record 	>> flags;
 
 	fAdoRefreshable = GETBIT(flags, 1);

@@ -45,7 +45,7 @@ BaseObjectPtr Sxvd::clone()
 
 void Sxvd::readFields(CFRecord& record)
 {
-	short flags;
+	short flags = 0;
 	record >> sxaxis >> cSub >> flags;
 	
 	fDefault	= GETBIT(flags, 0);

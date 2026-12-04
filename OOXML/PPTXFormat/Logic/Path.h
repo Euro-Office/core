@@ -37,6 +37,7 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(Path)
 			PPTX_LOGIC_BASE2(Path)
+			Path& operator=(const Path&) = default;
 
 			virtual OOX::EElementType getType () const;
 

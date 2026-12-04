@@ -73,14 +73,14 @@ public:
 				return false;
 			}
 		}
-		int count = proc.repeated<List12>(0, 0);
-		
+		proc.repeated<List12>(0, 0);
+
 		while (proc.optional<AutoFilter12>())
 		{
-			count = proc.repeated<ContinueFrt12>(0, 0);
-		}		
-		
-		count = proc.repeated<List12>(0, 0);
+			proc.repeated<ContinueFrt12>(0, 0);
+		}
+
+		proc.repeated<List12>(0, 0);
 		proc.optional<SORTDATA12>();
 		return true;
 	};

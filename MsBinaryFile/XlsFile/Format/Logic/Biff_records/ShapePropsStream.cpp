@@ -71,8 +71,10 @@ void ShapePropsStream::writeFields(CFRecord& record)
 	_UINT32	cb= xml_.size();
 	record << cb;
 	auto limit = 8200;
-	if(cb <= limit)
+	if(cb <= static_cast<_UINT32>(limit))
+	{
 		limit = cb;
+	}
 	for(auto i = 0; i < limit; i++)
 		record << xml_[i];
 }

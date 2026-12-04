@@ -48,14 +48,14 @@ void PivotParsedFormula::load(CFRecord& record)
 {	
     if (record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
-        unsigned short cce;
+        unsigned short cce = 0;
 
         record >> cce >> cSxName;
         rgce.load(record, cce);
     }
     else
     {
-        _UINT32 cce;
+        _UINT32 cce = 0;
         record >> cce;
 
         rgce.load(record, cce);

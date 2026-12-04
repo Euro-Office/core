@@ -47,7 +47,7 @@ void Array::readFields(CFRecord& record)
     if (record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
         record >> ref_;
-        _UINT16 flags;
+        _UINT16 flags = 0;
         record >> flags;
         fAlwaysCalc = GETBIT(flags, 0);
         record.skipNunBytes(4); // unused
@@ -56,7 +56,7 @@ void Array::readFields(CFRecord& record)
     else
     {
         record >> rfx;
-        BYTE flags;
+        BYTE flags = 0;
         record >> flags;
         fAlwaysCalc = GETBIT(flags, 0);
         formula.load(record);

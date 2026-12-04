@@ -41,6 +41,7 @@ public:
 
 	virtual const bool loadContent(BinProcessor& proc);
 	virtual const bool saveContent(BinProcessor& proc);
+	using CompositeObject::serialize;
 	int serialize(std::wostream & stream, size_t index);
 
 	static const ElementType	type = typeFEAT11;

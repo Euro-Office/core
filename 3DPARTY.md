@@ -13,6 +13,7 @@
 - openjpeg ([2-clause BSD License](https://raw.githubusercontent.com/uclouvain/openjpeg/master/LICENSE))
 - sioxx ([MIT](https://raw.githubusercontent.com/jfayot/sioxx/main/LICENSE))
 - nlohmann-json ([MIT](https://raw.githubusercontent.com/nlohmann/json/develop/LICENSE.MIT))
+- utf8cpp ([BSL](https://raw.githubusercontent.com/nemtrif/utfcpp/master/LICENSE))
 - cryptopp ([BSL](https://raw.githubusercontent.com/weidai11/cryptopp/master/License.txt))
 - openssl ([Apache-2.0](https://raw.githubusercontent.com/openssl/openssl/master/LICENSE.txt))
 - v8 ([3-clause BSD License](https://raw.githubusercontent.com/v8/v8/main/LICENSE))

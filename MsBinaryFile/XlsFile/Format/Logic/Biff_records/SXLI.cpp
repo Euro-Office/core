@@ -55,7 +55,7 @@ void SXLI::readFields(CFRecord& record)
 		}
 		SXLIItem item = {};
 		
-		unsigned short flags;
+		unsigned short flags = 0;
 
 		record >> item.cSic >> item.itmType >> item.isxviMac >> flags;
 		

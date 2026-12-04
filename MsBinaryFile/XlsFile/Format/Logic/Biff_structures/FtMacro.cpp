@@ -40,7 +40,7 @@ BiffStructurePtr FtMacro::clone()
 
 void FtMacro::load(CFRecord& record)
 {
-	short ft;
+	short ft = 0;
 	record >> ft; 
 	if (ft != 0x0004)
 	{

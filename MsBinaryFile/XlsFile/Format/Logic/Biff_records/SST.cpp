@@ -52,7 +52,6 @@ void SST::readFields(CFRecord& record)
 	long unique = cstUnique;
 		
 	std::list<CFRecordPtr>& recs = continue_records[rt_Continue];
-	int count = 0 ;
 	while(!record.isEOF() || !recs.empty())
 	{
 		XLUnicodeRichExtendedStringPtr element(new XLUnicodeRichExtendedString(recs));
@@ -67,11 +66,12 @@ void SST::readFields(CFRecord& record)
 		}
 
 		if (record.getRdPtr() + 3 > record.getDataSize())
+		{
 			break;
+		}
 
 		record >> *element;
 		rgb.push_back(element);
-		count++;
 	}
 }
 

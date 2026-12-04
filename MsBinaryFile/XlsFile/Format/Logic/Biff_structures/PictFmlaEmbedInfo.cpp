@@ -39,7 +39,7 @@ void PictFmlaEmbedInfo::load(CFRecord& record)
 {
 	record.skipNunBytes(1); // reserved
 
-	unsigned char cbClass;
+	unsigned char cbClass = 0;
 	record >> cbClass;
 	record.skipNunBytes(1); // reserved
 

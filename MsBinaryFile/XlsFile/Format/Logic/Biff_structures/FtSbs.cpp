@@ -35,7 +35,7 @@ BiffStructurePtr FtSbs::clone()
 
 void FtSbs::load(CFRecord& record)
 {
-	unsigned short ft, cb;
+	unsigned short ft = 0, cb = 0;
 	record >> ft >> cb;
 
 	if ( ft != 0x000c && cb != 0x0014)
@@ -47,7 +47,7 @@ void FtSbs::load(CFRecord& record)
 
 	record.skipNunBytes(4); // unused1
 
-	unsigned short flags;
+	unsigned short flags = 0;
 
 	record >> iVal >> iMin >> iMax >> dInc >> dPage >> fHoriz >> dxScroll >> flags;
 

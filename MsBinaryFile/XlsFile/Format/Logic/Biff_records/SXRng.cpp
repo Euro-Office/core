@@ -44,7 +44,7 @@ BaseObjectPtr SXRng::clone()
 
 void SXRng::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 
 	record >> flags;
 

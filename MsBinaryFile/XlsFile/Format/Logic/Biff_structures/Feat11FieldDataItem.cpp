@@ -44,7 +44,7 @@ void Feat11FieldDataItem::load(CFRecord& record)
 	record >> cbFmtAgg;
 	record >> istnAgg;
 
-	_UINT32 flags;
+	_UINT32 flags = 0;
 	record >> flags;
 
 	fAutoFilter			= GETBIT(flags, 0);

@@ -48,7 +48,7 @@ BaseObjectPtr Tick::clone()
 
 void Tick::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> tktMajor >> tktMinor >> tlt >> wBkgMode >> rgb;
 	record.skipNunBytes(16); // reserved
 	record >> flags >> icv >> trot;

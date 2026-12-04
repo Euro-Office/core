@@ -54,7 +54,7 @@ void Cell::load(CFRecord& record)
 
 	if (record.getGlobalWorkbookInfo()->Version == 0x0200)
 	{
-		unsigned char flags1, flags2, flags3;
+		unsigned char flags1 = 0, flags2 = 0, flags3 = 0;
 
 		record >> flags1 >> flags2 >> flags3;
 

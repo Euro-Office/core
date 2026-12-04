@@ -50,7 +50,7 @@ void Dimensions::readFields(CFRecord& record)
 {
 	if (record.getGlobalWorkbookInfo()->Version < 0x0600)
 	{
-		_UINT16	Mic, Mac;
+		_UINT16	Mic = 0, Mac = 0;
 		record >> Mic >> Mac;
 		
 		rwMic = Mic;
@@ -64,7 +64,7 @@ void Dimensions::readFields(CFRecord& record)
 	
 	record.skipNunBytes(2); // reserved
 	
-	if(rwMac >= 0 && colMac >= 0)
+	if(rwMac > 0 && colMac > 0)
 	{
 		ref_ = static_cast<std::wstring >(CellRangeRef(CellRef(rwMic, colMic, true, true), CellRef(rwMac - 1, colMac - 1, true, true)).toString(false).c_str());
 	}
@@ -82,8 +82,8 @@ void Dimensions::writeFields(CFRecord& record)
         rangeRef.fromString(ref_);
         rwMic = rangeRef.rowFirst;
         colMic = rangeRef.columnFirst;
-        rwMac = rangeRef.rowLast;
-        colMac = rangeRef.columnLast;
+        rwMac = rangeRef.rowLast + 1; // rwMac/colMac are one past the last used row/column
+        colMac = rangeRef.columnLast + 1;
     }
     record << rwMic << rwMac;
     record << colMic << colMac;

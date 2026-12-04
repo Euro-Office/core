@@ -34,14 +34,14 @@ BiffStructurePtr SXAxis::clone()
 }
 void SXAxis::load(CFRecord& record)
 {
-	_UINT16 flags;
+	_UINT16 flags = 0;
     if(record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
         record >> flags;
     }
     else
     {
-        BYTE   flags_1b;
+        BYTE flags_1b = 0;
         record >> flags_1b;
         flags = flags_1b;
     }

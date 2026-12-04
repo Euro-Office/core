@@ -63,10 +63,10 @@ void ExtPtgArea3D::assemble(AssemblerStack& ptg_stack, PtgQueue& extra_data, boo
 	{
 		strRange = L"#REF";
 	}
-	else if (iTabs.itabFirst < global_info->external_sheets_info.size())
+	else if (static_cast<size_t>(iTabs.itabFirst) < global_info->external_sheets_info.size())
 	{
 		strRange = XMLSTUFF::name2sheet_name(global_info->external_sheets_info[iTabs.itabFirst], L"");
-		if (iTabs.itabFirst != iTabs.itabLast && iTabs.itabLast < global_info->external_sheets_info.size() )
+		if (iTabs.itabFirst != iTabs.itabLast && static_cast<size_t>(iTabs.itabLast) < global_info->external_sheets_info.size() )
 		{
 			strRange += XMLSTUFF::name2sheet_name(global_info->external_sheets_info[iTabs.itabLast], L"");
 		}

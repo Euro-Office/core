@@ -53,22 +53,18 @@ const int BinProcessor::repeated(BaseObject& object, const int fromN, const int 
 {
 	int count = 0;
 
-	bool at_least_one_read = false;
-
 	for(int i = 0; i < fromN; ++i)
-    {
-        mandatory(*object.clone());
+	{
+		mandatory(*object.clone());
 		count++;
-        at_least_one_read = true;
 	}
 	for(int j = fromN; j < toN || !toN/*infinity*/; ++j)
-    {
-        if(!optional(*object.clone()))
+	{
+		if(!optional(*object.clone()))
 		{
 			break;
 		}
 		count++;
-        at_least_one_read = true;
 	}
 	return count;
 }
@@ -91,8 +87,8 @@ bool BinProcessor::isBOF(CFRecordType::TypeId type)
 
 
 BinReaderProcessor::BinReaderProcessor(StreamCacheReaderPtr reader, BaseObject* parent, const bool is_mandatory)
-:	reader_(reader),
-	BinProcessor(parent, reader ? reader->getGlobalWorkbookInfo() : NULL),
+:	BinProcessor(parent, reader ? reader->getGlobalWorkbookInfo() : NULL),
+	reader_(reader),
 	is_mandatory_(is_mandatory)
 {
 }
@@ -261,8 +257,8 @@ void BinReaderProcessor::SetRecordPosition(const int position)
 
 
 BinWriterProcessor::BinWriterProcessor(StreamCacheWriterPtr writer, BaseObject* parent)
-	: writer_(writer),
-	BinProcessor(parent, writer ? writer->getGlobalWorkbookInfo() : NULL)
+	: BinProcessor(parent, writer ? writer->getGlobalWorkbookInfo() : NULL),
+	writer_(writer)
 {
 }
 

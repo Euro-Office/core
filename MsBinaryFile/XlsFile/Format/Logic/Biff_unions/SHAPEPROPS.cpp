@@ -73,7 +73,7 @@ const bool SHAPEPROPS::saveContent(BinProcessor& proc)
 	if(castedPtr->xml_.size() > limit)
 	{
 		auto xmlPos = limit;
-		while(xmlPos < castedPtr->xml_.size())
+		while(static_cast<size_t>(xmlPos) < castedPtr->xml_.size())
 		{
 			ContinueFrt12 continueRecord;
 			continueRecord.frtHeader.rt = rt_ContinueFrt12;

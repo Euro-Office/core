@@ -45,7 +45,7 @@ BaseObjectPtr WOpt::clone()
 
 void WOpt::readFields(CFRecord& record)
 {
-    unsigned short flags;
+    unsigned short flags = 0;
     if (record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
         record >> frtHeaderOld;

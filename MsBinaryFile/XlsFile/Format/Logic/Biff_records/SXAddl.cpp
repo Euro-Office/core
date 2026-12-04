@@ -50,7 +50,7 @@ void XLUnicodeStringSegmentedSXADDL::save(CFRecord& record)
 
 //-----------------------------------------
 
-SXAddl::SXAddl() : bEndElement(false), bStartElement(false)
+SXAddl::SXAddl() : bStartElement(false), bEndElement(false)
 {
 }
 
@@ -417,7 +417,7 @@ BiffStructurePtr SXAddl_SXCView_SXDVer10Info::clone()
 
 void SXAddl_SXCView_SXDVer10Info::load(CFRecord& record)
 {
-    unsigned short flags, reserved2;
+    unsigned short flags = 0, reserved2 = 0;
     unsigned char unused;
 
     record >> bVerSxMacro >> flags >> unused >> reserved2;
@@ -459,7 +459,7 @@ BiffStructurePtr SXAddl_SXCView_SXDVer12Info::clone()
 
 void SXAddl_SXCView_SXDVer12Info::load(CFRecord& record)
 {
-    _UINT32 flags;
+    _UINT32 flags = 0;
     unsigned short reserved3;
 
     record >> flags >> reserved3;
@@ -535,7 +535,7 @@ BiffStructurePtr SXAddl_SXCField_SXDVer10Info::clone()
 
 void SXAddl_SXCField_SXDVer10Info::load(CFRecord& record)
 {
-	_UINT32	flags;
+	_UINT32	flags = 0;
 	short	reserved2;	
 	record >> flags >> reserved2;
 
@@ -613,7 +613,7 @@ BiffStructurePtr SXAddl_SXCCache_SXDInfo12::clone()
 
 void SXAddl_SXCCache_SXDInfo12::load(CFRecord& record)
 {
-	_UINT32	flags;
+	_UINT32	flags = 0;
 	short	reserved;	
 	
 	record >> flags >> reserved;
@@ -666,7 +666,7 @@ void SXAddl_SXCView_SXDTableStyleClient::load(CFRecord& record)
 {
 	record.skipNunBytes(6);
 	
-	unsigned short	flags;
+	unsigned short	flags = 0;
 	
 	record >> flags >> stName;
 
@@ -752,7 +752,7 @@ BiffStructurePtr SXAddl_SXCCache_SXDInvRefreshReal::clone()
 
 void SXAddl_SXCCache_SXDInvRefreshReal::load(CFRecord& record)
 {
-	_UINT32	flags;
+	_UINT32	flags = 0;
 	short	reserved2;	
 	record >> flags >> reserved2;
 	
@@ -788,7 +788,7 @@ BiffStructurePtr SXAddl_SXCField12_SXDVer12Info::clone()
 
 void SXAddl_SXCField12_SXDVer12Info::load(CFRecord& record)
 {
-	short flags, reserved2, reserved3;
+	short flags = 0, reserved2 = 0, reserved3 = 0;
 	record >> flags >> reserved2 >> reserved3;
 
 	fHiddenLvl			= GETBIT(flags, 1);
@@ -978,7 +978,7 @@ BiffStructurePtr SXAddl_SXCHierarchy_SXDProperty::clone()
 
 void SXAddl_SXCHierarchy_SXDProperty::load(CFRecord& record)
 {
-	_UINT32 flags;
+	_UINT32 flags = 0;
 	short reserved2;
 
 	record >> flags >> reserved2 >> cchProperty;
@@ -1002,7 +1002,7 @@ BiffStructurePtr SXAddl_SXCHierarchy_SXDFilterMember::clone()
 
 void SXAddl_SXCHierarchy_SXDFilterMember::load(CFRecord& record)
 {
-	_UINT32 flags;
+	_UINT32 flags = 0;
 	short reserved2;
 
 	record >> flags >> reserved2 >> cItems;
@@ -1152,7 +1152,7 @@ BiffStructurePtr SXAddl_SXCHierarchy_SXDInfo12::clone()
 
 void SXAddl_SXCHierarchy_SXDInfo12::load(CFRecord& record)
 {
-	_UINT32 flags;
+	_UINT32 flags = 0;
 	short reserved2;
 
 	record >> flags >> reserved2;
@@ -1205,8 +1205,8 @@ BiffStructurePtr SXAddl_SXCSXrule_SXDSXrule::clone()
 
 void SXAddl_SXCSXrule_SXDSXrule::load(CFRecord& record)
 {
-	_UINT32 flags;
-	short flags2, reserved1;
+	_UINT32 flags = 0;
+	short flags2 = 0, reserved1 = 0;
 
 	record >> reserved1 >> reserved1 >> reserved1 >> flags >> flags2;
 	
@@ -1254,7 +1254,7 @@ BiffStructurePtr SXAddl_SXCSXfilt_SXDSXfilt::clone()
 
 void SXAddl_SXCSXfilt_SXDSXfilt::load(CFRecord& record)
 {
-	short flags, reserved1;
+	short flags = 0, reserved1 = 0;
 
 	record >> reserved1 >> reserved1 >> reserved1 >> flags;
 	
@@ -1437,7 +1437,7 @@ BiffStructurePtr XlsFilter_Top10::clone()
 
 void XlsFilter_Top10::load(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> top10ft >> flags >> numTopN;
 
 	fTop = GETBIT(flags, 0);

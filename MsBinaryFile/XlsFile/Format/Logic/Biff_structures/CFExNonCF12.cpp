@@ -36,7 +36,7 @@ BiffStructurePtr CFExNonCF12::clone()
 
 void CFExNonCF12::load(CFRecord& record)
 {
-	unsigned char flags;
+	unsigned char flags = 0;
 	record >> icf >> cp >> icfTemplate >> ipriority_ >> flags;
 	
 	fActive		= GETBIT(flags, 0);

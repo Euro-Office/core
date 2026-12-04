@@ -45,7 +45,7 @@ BaseObjectPtr SXVDTEx::clone()
 
 void SXVDTEx::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> frtHeaderOld >> flags >> isxth >> isxtl >> csxvi;
 
 	for (_INT32 i = 0; i < csxvi; i++)

@@ -37,6 +37,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(SupplementalFont)
+			SupplementalFont& operator=(const SupplementalFont&) = default;
 
 		public:
 			virtual void fromXML(XmlUtils::CXmlNode& node);

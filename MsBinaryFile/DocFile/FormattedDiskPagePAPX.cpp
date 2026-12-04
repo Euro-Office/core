@@ -245,7 +245,7 @@ namespace DocFileFormat
 			unsigned int last = FormatUtils::BytesToInt32(binTablePapx, 4, fib->m_FibWord97.lcbPlcfBtePapx);
 
 			int start_papx = 8;
-			if (fib->m_FibWord97.lcbPlcfBtePapx - 8 > (n - 1) * 4)
+			if (fib->m_FibWord97.lcbPlcfBtePapx - 8 > static_cast<unsigned int>((n - 1) * 4))
 			{
 				start_papx += ((n - 1) * 4); //crun duplication
 			}

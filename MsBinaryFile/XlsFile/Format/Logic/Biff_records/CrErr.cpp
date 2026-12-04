@@ -45,7 +45,6 @@ BaseObjectPtr CrErr::clone()
 
 void CrErr::readFields(CFRecord& record)
 {
-#pragma message("####################### CrErr record is not implemented")
 	Log::error("CrErr record is not implemented.");
 
 	record.skipNunBytes(record.getDataSize() - record.getRdPtr());

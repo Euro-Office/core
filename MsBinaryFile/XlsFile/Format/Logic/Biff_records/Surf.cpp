@@ -45,7 +45,7 @@ BaseObjectPtr Surf::clone()
 
 void Surf::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	
 	fFillSurface	= GETBIT(flags, 0);

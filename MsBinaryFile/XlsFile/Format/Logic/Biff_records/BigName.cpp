@@ -45,7 +45,6 @@ BaseObjectPtr BigName::clone()
 
 void BigName::readFields(CFRecord& record)
 {
-#pragma message("####################### BigName record is not implemented")
 	Log::error("BigName record is not implemented.");
 
 	record.skipNunBytes(record.getDataSize() - record.getRdPtr());

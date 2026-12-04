@@ -476,7 +476,7 @@ namespace DocFileFormat
 		std::wstring fontFamily;
 		bool isSymbol = false;
 		
-		if( lvl->ftc < m_document->FontTable->Data.size() )
+		if( lvl->ftc >= 0 && static_cast<size_t>(lvl->ftc) < m_document->FontTable->Data.size() )
 		{
 			FontFamilyName* ffn = static_cast<FontFamilyName*>( m_document->FontTable->operator [] ( lvl->ftc ) );
 			isSymbol = (ffn->chs == 2);
@@ -587,7 +587,7 @@ namespace DocFileFormat
 // The style id is used for a reverse reference. 
 // It can happen that the reference points to the wrong style.
 
-		if (styleIndex != ListData::ISTD_NIL && styleIndex < m_document->Styles->Styles->size())
+		if (styleIndex != ListData::ISTD_NIL && styleIndex >= 0 && static_cast<size_t>(styleIndex) < m_document->Styles->Styles->size())
 		{
             m_pXmlWriter->WriteNodeBegin( L"w:pStyle", TRUE );
             m_pXmlWriter->WriteAttribute( L"w:val", FormatUtils::XmlEncode(StyleSheetMapping::MakeStyleId(m_document->Styles->Styles->at(styleIndex))));

@@ -49,7 +49,7 @@ void ObjectParsedFormula::load(CFRecord& record)
 {
     if (record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
-        _UINT16 cce;
+        _UINT16 cce = 0;
         record >> cce;
         cce = GETBITS(cce, 0, 14);
 
@@ -63,7 +63,7 @@ void ObjectParsedFormula::load(CFRecord& record)
     }
     else
     {
-        _UINT32 cce, cb;
+        _UINT32 cce = 0, cb = 0;
         record >> cce;
 
         rgce.load(record, cce);

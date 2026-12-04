@@ -148,7 +148,7 @@ public:
     CFRecord& operator >> (_GUID_& val)			{ loadAnyData(val);	return *this; }
     CFRecord& operator >> (short& val)			{ loadAnyData(val);	return *this; }
     CFRecord& operator >> (char& val)			{ loadAnyData(val);	return *this; }
-	CFRecord& operator >> (bool& val);
+	CFRecord& operator >> (bool& val) = delete; // BIFF has no bool type: read/write an explicit integer and convert
 
 
 	CFRecord& operator << (unsigned char& val)  { storeAnyData(val);	return *this; }
@@ -159,7 +159,7 @@ public:
 	CFRecord& operator << (_GUID_& val)			{ storeAnyData(val);	return *this; }
 	CFRecord& operator << (short& val)			{ storeAnyData(val);	return *this; }
 	CFRecord& operator << (char& val)			{ storeAnyData(val);	return *this; }
-	CFRecord& operator << (bool& val);
+	CFRecord& operator << (bool& val) = delete; // BIFF has no bool type: read/write an explicit integer and convert
 
 private:
     static const size_t MAX_RECORD_SIZE = 8224;
@@ -249,9 +249,6 @@ CFRecord& operator<<(CFRecord & record,	_CP_OPT(T)& val)
 }
 
 #define DET_TYPE(num_bits) num_bits <= 8 ? unsigned char : num_bits <=16 ? unsigned short : unsigned int 
-#define GETBIT(from, num) ((from & (1 << num)) != 0)
-#define GETBITS(from, numL, numH) ((from & (((1 << (numH - numL + 1)) - 1) << numL)) >> numL)
-#define SETBIT(to, num, setorclear) {setorclear ? to |= (1 << num) : to &= ~(1 << num);}
-#define SETBITS(to, numL, numH, val) {to &= ~(((1 << (numH - numL + 1)) - 1) << numL); to |= ((val & ((1 << (numH - numL + 1)) - 1)) << numL);}
+#include "../../../../DesktopEditor/common/BitMacros.h"
 
 } // namespace XLS

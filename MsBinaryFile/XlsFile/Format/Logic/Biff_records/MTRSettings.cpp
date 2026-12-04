@@ -46,7 +46,7 @@ BaseObjectPtr MTRSettings::clone()
 void MTRSettings::readFields(CFRecord& record)
 {
 	record.skipNunBytes(12);
-	_UINT32 temp1, temp2;
+	_UINT32 temp1 = 0, temp2 = 0;
 
 	record >> temp1 >> temp2 >> cUserThreadCount;
 

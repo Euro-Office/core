@@ -37,6 +37,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(SideDirectionTransition)
+			SideDirectionTransition& operator=(const SideDirectionTransition&) = default;
 
 			virtual OOX::EElementType getType() const;
 

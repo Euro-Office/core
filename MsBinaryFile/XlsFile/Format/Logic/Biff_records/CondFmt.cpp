@@ -45,7 +45,7 @@ BaseObjectPtr CondFmt::clone()
 
 void CondFmt::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> ccf >> flags;
 	fToughRecalc = GETBIT(flags, 0);
 	nID = GETBITS(flags, 1, 15);

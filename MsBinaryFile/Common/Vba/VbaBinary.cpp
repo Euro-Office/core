@@ -25,8 +25,6 @@
 
 #include "VbaBinary.h"
 
-#include <boost/bind.hpp>
-
 #include <algorithm>
 #include <sstream>
 

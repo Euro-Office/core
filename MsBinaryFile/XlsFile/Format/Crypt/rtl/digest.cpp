@@ -186,25 +186,29 @@ void DigestMD5::EndContext()
 
 	switch (m_context.m_nDatLen & 0x03)
 	{
-		case 0: X[i]  = ((unsigned int)(*(p++))) <<  0L;
-		case 1: X[i] |= ((unsigned int)(*(p++))) <<  8L;
-		case 2: X[i] |= ((unsigned int)(*(p++))) << 16L;
+		case 0: X[i]  = ((unsigned int)(*(p++))) <<  0L; [[fallthrough]];
+		case 1: X[i] |= ((unsigned int)(*(p++))) <<  8L; [[fallthrough]];
+		case 2: X[i] |= ((unsigned int)(*(p++))) << 16L; [[fallthrough]];
 		case 3: X[i] |= ((unsigned int)(*(p++))) << 24L;
 		default: break;
 	}
 
 	i += 1;
 
-	if (i >= (DIGEST_LBLOCK_MD5 - 2))
+	if (static_cast<_UINT32>(i) >= (DIGEST_LBLOCK_MD5 - 2))
 	{
-		for (; i < DIGEST_LBLOCK_MD5; i++)
+		for (; static_cast<_UINT32>(i) < DIGEST_LBLOCK_MD5; i++)
+		{
 			X[i] = 0;
+		}
 		UpdateContext();
 		i = 0;
 	}
 
-	for (; i < (DIGEST_LBLOCK_MD5 - 2); i++)
+	for (; static_cast<_UINT32>(i) < (DIGEST_LBLOCK_MD5 - 2); i++)
+	{
 		X[i] = 0;
+	}
 
 	X[DIGEST_LBLOCK_MD5 - 2] = m_context.m_nL;
 	X[DIGEST_LBLOCK_MD5 - 1] = m_context.m_nH;

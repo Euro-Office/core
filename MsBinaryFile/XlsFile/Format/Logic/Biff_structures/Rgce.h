@@ -43,6 +43,7 @@ public:
 
 	static const ElementType	type = typeRgce;
 	
+	using BiffStructure::load;
 	void			load(CFRecord& record, const size_t cce_val);
 
     void            load(CFRecord& record) override;

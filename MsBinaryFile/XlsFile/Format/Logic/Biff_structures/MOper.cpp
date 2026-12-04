@@ -40,7 +40,7 @@ void MOper::load(CFRecord& record)
 	
 	for (int i = 0; i < (colLast + 1) * (rowLast + 1); ++i)
 	{
-		unsigned char rec_type;
+		unsigned char rec_type = 0;
 		record >> rec_type;
 		
 		SerArPtr ser(SerAr::createSerAr(rec_type));

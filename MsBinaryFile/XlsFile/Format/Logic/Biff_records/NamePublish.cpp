@@ -44,7 +44,7 @@ BaseObjectPtr NamePublish::clone()
 
 void NamePublish::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 
 	record >> frtHeader >> flags >> strName;
 

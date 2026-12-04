@@ -46,14 +46,14 @@ void OfficeArtClientAnchorSheet::loadFields(XLS::CFRecord& record)
 	
 	if (record.getGlobalWorkbookInfo()->Version < 0x0600)
 	{
-		unsigned char flags;
+		unsigned char flags = 0;
 		record >> flags;
 		fMove = GETBIT(flags, 0);
 		fSize = GETBIT(flags, 1);
 	}
 	else
 	{
-		unsigned short flags;
+		unsigned short flags = 0;
 		record >> flags;
 		
 		fMove = GETBIT(flags, 0);
@@ -80,7 +80,7 @@ void OfficeArtClientAnchorSheet::calculate()
 	global_info->GetDigitFontSizePixels();
 
 	XLS::GlobalWorkbookInfo::_sheet_info zero;
-	XLS::GlobalWorkbookInfo::_sheet_info & sheet_info = global_info->current_sheet >= 0 ? 
+	XLS::GlobalWorkbookInfo::_sheet_info & sheet_info = global_info->current_sheet > 0 && global_info->current_sheet <= global_info->sheets_info.size() ? 
 										global_info->sheets_info[global_info->current_sheet - 1] : zero;
 
 //----------------------------------------------------------------------------------------------------
@@ -135,7 +135,7 @@ void OfficeArtClientAnchorSheet::calculate_1()
 	global_info->GetDigitFontSizePixels();
 
 	XLS::GlobalWorkbookInfo::_sheet_info zero;
-	XLS::GlobalWorkbookInfo::_sheet_info & sheet_info = global_info->current_sheet >= 0 ? 
+	XLS::GlobalWorkbookInfo::_sheet_info & sheet_info = global_info->current_sheet > 0 && global_info->current_sheet <= global_info->sheets_info.size() ? 
 										global_info->sheets_info[global_info->current_sheet - 1] : zero;
 	
 	double kfRow	= ( 360000 * 2.54 / 72) / 256. ;

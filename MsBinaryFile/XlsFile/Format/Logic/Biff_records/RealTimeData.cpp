@@ -46,7 +46,6 @@ BaseObjectPtr RealTimeData::clone()
 
 void RealTimeData::readFields(CFRecord& record)
 {
-#pragma message("####################### RealTimeData record is not implemented")
 	Log::error("RealTimeData record is not implemented.");
 
 	record.skipNunBytes(record.getDataSize() - record.getRdPtr());

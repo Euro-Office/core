@@ -41,9 +41,9 @@ XLUnicodeRichExtendedString XLUnicodeRichExtendedString::operator=(const XLUnico
 }
 
 XLUnicodeRichExtendedString::XLUnicodeRichExtendedString(std::list<CFRecordPtr>& cont_recs)
-:	cont_recs_(cont_recs),
-	fHighByte(true),
-	extRst(cont_recs)
+:	fHighByte(true),
+	extRst(cont_recs),
+	cont_recs_(cont_recs)
 {
 	code_page_  = 0;
 }
@@ -123,7 +123,7 @@ int XLUnicodeRichExtendedString::serialize (std::wostream & _stream)
 				}
 			}
 		}
-		if (start_string < str_.size())
+		if (static_cast<size_t>(start_string) < str_.size())
 		{
 			CP_XML_NODE(L"r")
 			{

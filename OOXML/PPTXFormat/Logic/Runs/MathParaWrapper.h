@@ -43,7 +43,9 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(MathParaWrapper)
 
-			MathParaWrapper() {}
+			// Defined out of line: COMathPara/COMath are only forward-declared here, and an
+			// inline constructor would instantiate ~nullable<> on the incomplete types
+			MathParaWrapper();
 			virtual ~MathParaWrapper();
 
 			MathParaWrapper& operator=(const MathParaWrapper& oSrc);
@@ -57,6 +59,7 @@ namespace PPTX
 			virtual void toXmlWriter(NSBinPptxRW::CXmlWriter* pWriter) const;
 
 			virtual void toPPTY(NSBinPptxRW::CBinaryFileWriter* pWriter) const;
+			using RunBase::fromPPTY;
 			virtual void fromPPTY(BYTE type, NSBinPptxRW::CBinaryFileReader* pReader);
 			virtual std::wstring GetText() const;
 

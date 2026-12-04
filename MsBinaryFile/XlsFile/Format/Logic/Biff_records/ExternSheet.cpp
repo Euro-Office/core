@@ -114,7 +114,7 @@ void ExternSheet::writeFields(CFRecord& record)
 	else
 	{
 		record << cXTI;
-		for (int i = 0; i < cXTI; ++i)
+		for (_UINT32 i = 0; i < cXTI; ++i)
 		{
 			record << *rgXTI[i];
 		}

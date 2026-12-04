@@ -56,11 +56,7 @@
     #define CP_SYMBOL 42
 #endif
 
-#define GETBIT(from, num)				((from & (1 << num)) != 0)
-#define GETBITS(from, numL, numH)		((from & (((1 << (numH - numL + 1)) - 1) << numL)) >> numL)
-
-#define SETBIT(to, num, setorclear)		{setorclear ? to |= (1 << num) : to &= ~(1 << num);}
-#define SETBITS(to, numL, numH, val)	{to &= ~(((1 << (numH - numL + 1)) - 1) << numL); to |= ((val & ((1 << (numH - numL + 1)) - 1)) << numL);}
+#include "../../DesktopEditor/common/BitMacros.h"
 
 namespace Strings
 {

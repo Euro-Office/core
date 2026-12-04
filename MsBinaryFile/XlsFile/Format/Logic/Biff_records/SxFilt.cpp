@@ -46,7 +46,7 @@ BaseObjectPtr SxFilt::clone()
 
 void SxFilt::readFields(CFRecord& record)
 {
-	unsigned short flags1, flags2;
+	unsigned short flags1 = 0, flags2 = 0;
 
 	record >> flags1 >> flags2 >> grbitSbt >> cisxvi;
 	

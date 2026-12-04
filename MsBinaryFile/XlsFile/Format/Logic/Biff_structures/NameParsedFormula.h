@@ -40,6 +40,7 @@ public:
 		NameParsedFormula& operator=(const std::wstring& value) override;
 		BiffStructurePtr clone();
 
+        using ParsedFormula::load;
         virtual void load(CFRecord& record, const size_t cce);
         void load(CFRecord& record) override;
         void save(CFRecord& record) override;

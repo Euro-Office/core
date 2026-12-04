@@ -43,7 +43,7 @@ BaseObjectPtr CrtLayout12A::clone()
 
 void CrtLayout12A::readFields(CFRecord& record)
 {
-	unsigned short flags, reserved;
+	unsigned short flags = 0, reserved = 0;
 	record >> frtheader >> dwCheckSum >> flags;
 
 	fLayoutTargetInner = GETBIT(flags, 0);

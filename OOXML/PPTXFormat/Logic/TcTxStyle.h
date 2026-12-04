@@ -39,6 +39,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(TcTxStyle)
+			TcTxStyle& operator=(const TcTxStyle&) = default;
 
 		public:
 			virtual void fromXML(XmlUtils::CXmlNode& node);

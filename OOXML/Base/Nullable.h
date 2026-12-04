@@ -106,12 +106,8 @@ namespace NSCommon
 		nullable() : nullable_base<Type>()
 		{
 		}
-		nullable(const nullable<Type>& oOther)
+		nullable(const nullable<Type>& oOther) : nullable_base<Type>(oOther)
 		{
-			if ( nullptr == oOther.m_pPointer )
-				this->m_pPointer = nullptr;
-			else
-				this->m_pPointer = new Type( (const Type&)*(oOther.m_pPointer) );
 		}
 		nullable(const XmlUtils::CXmlNode& oNode)   // const modifier is important for gcc compiler in our case
 		{
@@ -832,12 +828,8 @@ namespace NSCommon
 		nullable_string() : nullable_base<std::wstring>()
 		{
 		}
-		nullable_string(const nullable_string& oOther)
+		nullable_string(const nullable_string& oOther) : nullable_base<std::wstring>(oOther)
 		{
-			if (nullptr == oOther.m_pPointer)
-				m_pPointer = nullptr;
-			else
-				m_pPointer = new std::wstring(*oOther.m_pPointer);
 		}
 		void operator=(const std::wstring& value)
 		{
@@ -915,12 +907,8 @@ namespace NSCommon
 		nullable_astring() : nullable_base<std::string>()
 		{
 		}
-		nullable_astring(const nullable_astring& oOther)
+		nullable_astring(const nullable_astring& oOther) : nullable_base<std::string>(oOther)
 		{
-			if (nullptr == oOther.m_pPointer)
-				m_pPointer = nullptr;
-			else
-				m_pPointer = new std::string(*oOther.m_pPointer);
 		}
 		void operator=(const std::string& value)
 		{
