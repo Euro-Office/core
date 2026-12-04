@@ -160,8 +160,9 @@ namespace XLSB
         }
         else
         {
-            yr = 0;
-            mon = 0;
+            // a date that cannot be read becomes 1900-01-00: [MS-XLSB] allows day 0 only there (Excel's serial 0)
+            yr = 1900;
+            mon = 1;
             dom = 0;
             hr = 0;
             min = 0;

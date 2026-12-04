@@ -135,7 +135,8 @@ TEST(XlsbPivotDateRecords, KeepsTheRangeOfNumberItems)
 }
 
 // A date that cannot be read (text, not-a-date-time, +/-infinity) must not stop the save: the minDate / maxDate
-// of the field are written as serial 0, a shared item and a record value as an all-zero date; the readable dates stay.
+// of the field are written as serial 0, a shared item and a record value as 1900-01-00, the day-0 date [MS-XLSB]
+// allows; the readable dates stay. Opened again, both are valid xsd:dateTime values, not year 1.
 TEST(XlsbPivotDateRecords, SavesUnreadableDatesOfTheField)
 {
 	std::wstring source;
@@ -151,6 +152,10 @@ TEST(XlsbPivotDateRecords, SavesUnreadableDatesOfTheField)
 	ASSERT_FALSE(definition.empty()) << "the cache definition is missing";
 
 	EXPECT_NE(definition.find("<d v=\"2023-12-31T00:00:00\"/>"), std::string::npos) << definition;
+	EXPECT_NE(definition.find("<d v=\"1900-01-01T00:00:00\"/>"), std::string::npos) << definition;
+	EXPECT_NE(definition.find("minDate=\"1899-12-30T00:00:00\""), std::string::npos) << definition;
+	EXPECT_NE(definition.find("maxDate=\"1899-12-30T00:00:00\""), std::string::npos) << definition;
+	EXPECT_EQ(definition.find("v=\"1-01-01T"), std::string::npos) << definition;
 }
 
 TEST(XlsbPivotDateRecords, SavesUnreadableDatesOfTheRecords)
@@ -174,6 +179,8 @@ TEST(XlsbPivotDateRecords, SavesUnreadableDatesOfTheRecords)
 
 	EXPECT_NE(records.find("<d v=\"2022-02-12T12:32:42\"/>"), std::string::npos) << records;
 	EXPECT_NE(records.find("<d v=\"2024-04-14T14:34:44\"/>"), std::string::npos) << records;
+	EXPECT_NE(records.find("<d v=\"1900-01-01T00:00:00\"/>"), std::string::npos) << records;
+	EXPECT_EQ(records.find("<d v=\"1-01-01T"), std::string::npos) << records;
 }
 
 // A valid date whose time of day moves it past 9999-12-31 (24:00:00 is valid ISO 8601) cannot be written either.
