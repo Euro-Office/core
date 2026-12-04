@@ -578,11 +578,15 @@ void ods_table_context::add_defined_expression(const std::wstring & name, const 
 		
 		if ( printable)
 		{
-			XmlUtils::replace_all( odf_value, L"[", L"");
-			XmlUtils::replace_all( odf_value, L"]", L"");
-			XmlUtils::replace_all( odf_value, L";", L" ");
+			// table:print-ranges holds cell range addresses, not a formula: convert the print area as a
+			// reference, as add_defined_range does, instead of passing on the "of:=" formula.
+			std::wstring odf_ranges = formulas_converter.convert_named_ref(value);
 
-			table_state_list_[sheet_id]->set_table_print_ranges(odf_value);
+			XmlUtils::replace_all( odf_ranges, L"[", L"");
+			XmlUtils::replace_all( odf_ranges, L"]", L"");
+			XmlUtils::replace_all( odf_ranges, L";", L" ");
+
+			table_state_list_[sheet_id]->set_table_print_ranges(odf_ranges);
 		}
 	}
 	else

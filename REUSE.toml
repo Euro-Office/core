@@ -139,6 +139,8 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/print_area_local_sheet.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/print_area_local_sheet_past_end.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/print_area_no_local_sheet.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/print_area_sheet_name_space.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/print_area_sheet_name_space_two_areas.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/sheet_header_footer_no_section.xlsx",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
