@@ -210,6 +210,9 @@ public:
 
     virtual void oox_convert(oox::num_format_context & Context);
 
+    // The text as it is written into the format code (XML-encoded).
+    std::wstring get_text() const;
+
 private:
     virtual void add_attributes		( const xml::attributes_wc_ptr & Attributes );
     virtual void add_child_element	( xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name);
