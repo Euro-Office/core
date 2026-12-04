@@ -168,6 +168,22 @@ namespace Oox2Odf
 		return margin && page_margin ? margin->ToPoints() - page_margin->ToPoints() : 0;
 	}
 
+	// Two sections with the same properties, apart from how they start, have the same page style.
+	bool same_page_style(OOX::Logic::CSectionProperty* props1, OOX::Logic::CSectionProperty* props2)
+	{
+		if (props1 == props2) return true;
+		if (!props1 || !props2) return false;
+
+		std::wstring xml[2] = { props1->toXML(), props2->toXML() };
+		for (std::wstring & x : xml)
+		{
+			const size_t type = x.find(L"<w:type ");
+			if (type != std::wstring::npos)
+				x.erase(type, x.find(L"/>", type) + 2 - type);
+		}
+		return xml[0] == xml[1];
+	}
+
 DocxConverter::DocxConverter(const std::wstring & path, bool bTemplate) : docx_flat_document(nullptr), docx_document(nullptr)
 {
     const OOX::CPath oox_path(std::wstring(path.c_str()));
@@ -355,6 +371,7 @@ void DocxConverter::convert_document()
 		sections[i].bKeepPage = i > 0 && sections[i].bContinue && keeps_page(sections[i - 1].props, sections[i].props);
 	}
 
+	standard_section_properties = doc->m_oSectPr.GetPointer();
 	convert(doc->m_oSectPr.GetPointer(), false, L"Standard", true);
 
 	odt_context->text_context()->clear_params();
@@ -2269,6 +2286,14 @@ void DocxConverter::convert(OOX::Logic::CSectionProperty* oox_section_pr, bool b
 		{
 			apply_HF_from(last_section_properties, oox_section_pr);
 		}
+	}
+	// "Standard" is made of the last section before the body (convert_document). A first section with the same
+	// properties takes it instead of an identical copy: a document with one section, or with sections that only
+	// end text sections. A first section with columns goes on: it needs its text section.
+	if (first_section && bSection == false && same_page_style(oox_section_pr, standard_section_properties))
+	{
+		odt_context->is_paragraph_in_current_section_ = true;
+		return;
 	}
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	const bool new_master_page = !bSection || continuous == false;
