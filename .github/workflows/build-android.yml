@@ -24,6 +24,9 @@ jobs:
     # (restored into, and saved from, ccache-seed) keeps the core objects.
     # A private copy has no free hosted minutes
     runs-on: ${{ github.event.repository.private && 'self-hosted' || 'ubuntu-latest' }}
+    # Third-party rebuilds took up to 2 h on the organisation runners; a hung
+    # export otherwise holds the job for the 6 h default
+    timeout-minutes: 180
     # actions: write lets the leg delete its previous cache before saving
     permissions:
       actions: write
