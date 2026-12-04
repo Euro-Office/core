@@ -72,6 +72,7 @@ SOURCES += main.cpp\
            xlsb_array_constant.cpp\
            docx_flat_missing_elements.cpp\
            workbook_facts.cpp\
+           xlsb_data_validation_read.cpp\
 
 HEADERS += common.h workbook_facts.h
 
