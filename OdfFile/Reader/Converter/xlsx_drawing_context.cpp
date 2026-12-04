@@ -40,6 +40,7 @@
 #include <boost/algorithm/string.hpp>
 
 #include <iostream>
+#include <utility>
 #include <xml/utils.h>
 
 #include "xlsx_drawing.h"
@@ -650,30 +651,51 @@ void xlsx_drawing_context::process_position_properties(drawing_object_descriptio
 
 			from = table_metrics.calc(x, y);
 
-			// An offset inside the holding cell stays in that cell. So does any offset in a hidden row or column
-			// (no size here): the absolute search skips hidden cells and would start the shape after them
+			// An offset inside the holding cell stays in that cell. So does any offset in a cell that has no size
+			// here (a hidden row, or a column of a sheet without table:table-column elements): the absolute search
+			// skips such cells and would start the shape after them
 			const double cell_cx = next_x - cell_x, cell_cy = next_y - cell_y;
-			if (obj.start_anchor_x_ >= 0 && (obj.start_anchor_x_ < cell_cx || cell_cx <= 0))
+			const bool keep_col = obj.start_anchor_x_ >= 0 && (obj.start_anchor_x_ < cell_cx || cell_cx <= 0);
+			const bool keep_row = obj.start_anchor_y_ >= 0 && (obj.start_anchor_y_ < cell_cy || cell_cy <= 0);
+			if (keep_col)
 			{
 				from.col	= column_start;
 				from.colOff	= obj.start_anchor_x_;
 			}
-			if (obj.start_anchor_y_ >= 0 && (obj.start_anchor_y_ < cell_cy || cell_cy <= 0))
+			if (keep_row)
 			{
 				from.row	= row_start;
 				from.rowOff	= obj.start_anchor_y_;
 			}
 
-			// Never start after the end (an end cell above or left of the start)
+			// Never start after the end. A start kept in its cell comes straight from the document, so the
+			// document's rectangle is reversed: swap start and end, as LibreOffice normalizes the rectangle.
+			// A start found by the search is clamped to the end
 			if (from.col > to.col || (from.col == to.col && from.colOff > to.colOff))
 			{
-				from.col	= to.col;
-				from.colOff	= to.colOff;
+				if (keep_col)
+				{
+					std::swap(from.col, to.col);
+					std::swap(from.colOff, to.colOff);
+				}
+				else
+				{
+					from.col	= to.col;
+					from.colOff	= to.colOff;
+				}
 			}
 			if (from.row > to.row || (from.row == to.row && from.rowOff > to.rowOff))
 			{
-				from.row	= to.row;
-				from.rowOff	= to.rowOff;
+				if (keep_row)
+				{
+					std::swap(from.row, to.row);
+					std::swap(from.rowOff, to.rowOff);
+				}
+				else
+				{
+					from.row	= to.row;
+					from.rowOff	= to.rowOff;
+				}
 			}
 		}
 		else if (byEnd)

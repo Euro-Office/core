@@ -168,13 +168,14 @@ TEST(OdsToXlsxCellAnchoredShapeStart, StartAboveTheSheetIsClamped)
 	expect_position(anchor, L"to", 0, 1.0, 1, 0.2);
 }
 
-TEST(OdsToXlsxCellAnchoredShapeStart, StartIsNeverAfterTheEnd)
+TEST(OdsToXlsxCellAnchoredShapeStart, ReversedShapeKeepsItsSize)
 {
 	const std::wstring xml = drawing_xml();
 	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
 
+	// The end (D2 0.2 cm / 0.1 cm) is left of and above the start (D2 0.5 cm / 0.3 cm): start and end swap
 	const std::wstring anchor = anchor_of(xml, L"RectEndBefore");
 	ASSERT_FALSE(anchor.empty());
 	expect_position(anchor, L"from", 3, 0.2, 1, 0.1);
-	expect_position(anchor, L"to", 3, 0.2, 1, 0.1);
+	expect_position(anchor, L"to", 3, 0.5, 1, 0.3);
 }
