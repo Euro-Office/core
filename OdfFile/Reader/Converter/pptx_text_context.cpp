@@ -117,7 +117,6 @@ private:
     styles_context styles_context_;
 
 	odf_reader::odf_read_context & odf_context_ ;
-	std::wstring hyperlink_hId;
 	hyperlink_data hyperlink_;
 	
 	bool in_span;
@@ -481,7 +480,7 @@ void pptx_text_context::Impl::write_t(std::wostream & strm)
 
 void pptx_text_context::Impl::write_rPr(std::wostream & strm)
 {
-	if (paragraph_style_name_.empty() && span_style_name_.empty() && !(!hyperlink_hId.empty())  && base_style_name_.empty())
+	if (paragraph_style_name_.empty() && span_style_name_.empty() && hyperlink_.rId.empty() && base_style_name_.empty())
 		return;
 
 	odf_reader::text_format_properties text_properties_;
@@ -490,8 +489,6 @@ void pptx_text_context::Impl::write_rPr(std::wostream & strm)
 
 	get_styles_context().start();
 
-	get_styles_context().hlinkClick() = hyperlink_hId;
-	
 	text_properties_.pptx_convert(pptx_context_);
 
 	if (text_properties_.fo_font_size_ && text_properties_.fo_font_size_->get_type() == odf_types::font_size::Length)
@@ -683,7 +680,6 @@ void pptx_text_context::Impl::dump_run()
 			last_run_font_size_ = text_properties_.fo_font_size_->get_length();
 	}
 
-	hyperlink_hId =L"";
 }
 
 void pptx_text_context::Impl::start_base_style(const std::wstring baseStyleName, const odf_types::style_family::type baseStyleType)
