@@ -136,6 +136,7 @@ add_core_gtest(
             ods2xlsx_page_order.cpp
             ods2xlsx_tab_color.cpp
             ods2xlsx_page_margins.cpp
+            ods2xlsx_cell_anchored_shape_start.cpp
             odt2docx_heading_spaces.cpp
             odt2docx_caption_label.cpp
             odf2ooxml_white_space.cpp

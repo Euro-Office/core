@@ -1,0 +1,102 @@
+// SPDX-FileCopyrightText: 2026 Euro-Office contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+// ODS -> XLSX conversion of shapes that sit in a table cell and have an end cell (table:end-cell-address). Their
+// svg:x and svg:y are the offset from the top-left corner of the cell that holds them, so the XLSX anchor must start
+// in that cell. The start must not be derived from the end cell minus the shape size: the two differ when rows
+// between the cells are hidden.
+
+#include "gtest/gtest.h"
+
+#include "common.h"
+
+#include <cstdlib>
+#include <string>
+
+namespace
+{
+	// The fixture: columns 2 cm wide, rows 0.5 cm high; rows 11..14 are hidden in a closed row group.
+	// C9  rectangle RectHidden at 1 cm / 0.2 cm, ends in C16 at 1.8 cm / 0.2 cm (hidden rows in between)
+	// E9  text frame FrameHidden at 0.5 cm / 0.1 cm, ends in E16 at 1.5 cm / 0.1 cm (hidden rows in between)
+	// G2  rectangle RectPlain at 0.5 cm / 0.1 cm, ends in G4 at 1.5 cm / 0.1 cm (no hidden rows)
+	std::wstring drawing_xml()
+	{
+		static const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/sheet_cell_anchored_shape_start.ods");
+		if (dir.empty())
+			return std::wstring();
+		return read_part(dir, L"xl/drawings/drawing1.xml");
+	}
+
+	// The anchor element that holds the shape with this name, empty if none.
+	std::wstring anchor_of(const std::wstring& xml, const std::wstring& name)
+	{
+		const size_t pos = xml.find(L"name=\"" + name + L"\"");
+		if (pos == std::wstring::npos)
+			return std::wstring();
+		const size_t begin = xml.rfind(L"<xdr:twoCellAnchor", pos);
+		const size_t end = xml.find(L"</xdr:twoCellAnchor>", pos);
+		if (begin == std::wstring::npos || end == std::wstring::npos)
+			return std::wstring();
+		return xml.substr(begin, end - begin);
+	}
+
+	// Text of the first <xdr:tag> after the start of the <xdr:part> element (part is "from" or "to"), -1 if none.
+	long value(const std::wstring& anchor, const std::wstring& part, const std::wstring& tag)
+	{
+		const size_t start = anchor.find(L"<xdr:" + part + L">");
+		if (start == std::wstring::npos)
+			return -1;
+		const std::wstring open = L"<xdr:" + tag + L">";
+		const size_t pos = anchor.find(open, start);
+		if (pos == std::wstring::npos)
+			return -1;
+		return std::wcstol(anchor.c_str() + pos + open.size(), nullptr, 10);
+	}
+
+	const long emu_per_cm = 360000;
+	const long tolerance = emu_per_cm / 100; // x2t converts through points
+
+	void expect_position(const std::wstring& anchor, const std::wstring& part, long col, double colOff_cm, long row,
+						 double rowOff_cm)
+	{
+		const std::string where(part.begin(), part.end());
+		EXPECT_EQ(value(anchor, part, L"col"), col) << where;
+		EXPECT_NEAR(value(anchor, part, L"colOff"), colOff_cm * emu_per_cm, tolerance) << where;
+		EXPECT_EQ(value(anchor, part, L"row"), row) << where;
+		EXPECT_NEAR(value(anchor, part, L"rowOff"), rowOff_cm * emu_per_cm, tolerance) << where;
+	}
+}
+
+TEST(OdsToXlsxCellAnchoredShapeStart, ShapeStartsInItsCellAcrossHiddenRows)
+{
+	const std::wstring xml = drawing_xml();
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+	EXPECT_TRUE(is_well_formed(xml));
+
+	const std::wstring anchor = anchor_of(xml, L"RectHidden");
+	ASSERT_FALSE(anchor.empty());
+	expect_position(anchor, L"from", 2, 1.0, 8, 0.2);
+	expect_position(anchor, L"to", 2, 1.8, 15, 0.2);
+}
+
+TEST(OdsToXlsxCellAnchoredShapeStart, FrameStartsInItsCellAcrossHiddenRows)
+{
+	const std::wstring xml = drawing_xml();
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+
+	const std::wstring anchor = anchor_of(xml, L"FrameHidden");
+	ASSERT_FALSE(anchor.empty());
+	expect_position(anchor, L"from", 4, 0.5, 8, 0.1);
+	expect_position(anchor, L"to", 4, 1.5, 15, 0.1);
+}
+
+TEST(OdsToXlsxCellAnchoredShapeStart, ShapeWithoutHiddenRowsKeepsItsAnchors)
+{
+	const std::wstring xml = drawing_xml();
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+
+	const std::wstring anchor = anchor_of(xml, L"RectPlain");
+	ASSERT_FALSE(anchor.empty());
+	expect_position(anchor, L"from", 6, 0.5, 1, 0.1);
+	expect_position(anchor, L"to", 6, 1.5, 3, 0.1);
+}
