@@ -130,13 +130,17 @@ double odf_conversion_context::convert_symbol_width(double val, bool add_padding
 	if (!std::isfinite(val) || val < 0.)
 		val = 0.;
 
+	// Without font metrics (a workbook without a styles part) use the 7 pixel digit width of the default font
+	// instead of dividing by zero.
+	const double digit_width = font_metrix_.approx_symbol_width >= 1. ? font_metrix_.approx_symbol_width : 7.;
+
 	// A spreadsheet column width already includes the 5 pixel cell padding; add it only to bare character counts.
 	if (add_padding)
 	{
-		val = std::floor((val * font_metrix_.approx_symbol_width + 5) / font_metrix_.approx_symbol_width * 256) / 256.;
+		val = std::floor((val * digit_width + 5) / digit_width * 256) / 256.;
 	}
 
-	double pixels = std::floor(((256. * val + ((int)(128. / font_metrix_.approx_symbol_width))) / 256.) * font_metrix_.approx_symbol_width); //in pixels
+	double pixels = std::floor(((256. * val + std::floor(128. / digit_width)) / 256.) * digit_width); //in pixels
 
 	// to back
 	//double back = (int((pixels /*/ 0.75*/ - 5) / font_metrix_.approx_symbol_width * 100. + 0.5)) / 100.;// *0.98; // * 9525. * 72.0 / (360000.0 * 2.54);
