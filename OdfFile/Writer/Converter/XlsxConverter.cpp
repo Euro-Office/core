@@ -2860,7 +2860,10 @@ void XlsxConverter::convert(OOX::Spreadsheet::CSheetFormatPr *oox_sheet_format_p
 					ods_context->current_table()->defaut_row_height_ = height;//pt
 					row_properties->style_table_row_properties_attlist_.style_row_height_ = odf_types::length(odf_types::length(height,odf_types::length::pt).get_value_unit(odf_types::length::cm),odf_types::length::cm);
 				}
-				//row_properties->style_table_row_properties_attlist_.style_use_optimal_row_height_ = true; - UTF-8''Отчет о развертывании-1.xlsx
+				// Rows without a height of their own take this style. Only customHeight fixes the default height,
+				// as in LibreOffice; otherwise those rows fit their content.
+				if (false == (oox_sheet_format_pr->m_oCustomHeight.IsInit() && *oox_sheet_format_pr->m_oCustomHeight))
+					row_properties->style_table_row_properties_attlist_.style_use_optimal_row_height_ = true;
 				row_properties->style_table_row_properties_attlist_.common_break_attlist_.fo_break_before_ = odf_types::fo_break(odf_types::fo_break::Auto);
 			}
 		}

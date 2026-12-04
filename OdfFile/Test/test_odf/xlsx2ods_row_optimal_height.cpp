@@ -84,3 +84,26 @@ TEST(XlsxToOds, RowCustomFormatKeepsOptimalHeight)
 	EXPECT_EQ(rows[1], L"false") << "row with customHeight";
 	EXPECT_EQ(rows[2], L"true") << "row with only a height";
 }
+
+// Rows without a row element (row 2 and 3) and rows without a height (row 1 and
+// 4) take the sheet's default row height. Without customHeight on sheetFormatPr
+// that height stays automatic, as LibreOffice reads it.
+TEST(XlsxToOds, DefaultRowHeightStaysOptimal)
+{
+	const std::vector<std::wstring> rows =
+		converted_row_optimal_heights(L"ExampleFiles/default_row_height.xlsx", 3);
+	ASSERT_EQ(rows.size(), 3u) << "no well-formed content.xml with three row elements";
+	EXPECT_EQ(rows[0], L"true") << "row 1 without a height";
+	EXPECT_EQ(rows[1], L"true") << "rows 2 and 3 without a row element";
+	EXPECT_EQ(rows[2], L"true") << "row 4 without a height";
+}
+
+// With customHeight on sheetFormatPr the default row height is fixed.
+TEST(XlsxToOds, CustomDefaultRowHeightStaysFixed)
+{
+	const std::vector<std::wstring> rows =
+		converted_row_optimal_heights(L"ExampleFiles/default_row_height_custom.xlsx", 3);
+	ASSERT_EQ(rows.size(), 3u) << "no well-formed content.xml with three row elements";
+	for (size_t i = 0; i < rows.size(); i++)
+		EXPECT_NE(rows[i], L"true") << "row element " << i;
+}
