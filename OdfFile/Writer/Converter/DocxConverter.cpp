@@ -64,6 +64,7 @@
 
 #include "../Format/odf_text_context.h"
 #include "../Format/odf_drawing_context.h"
+#include "../Format/draw_frame.h"
 
 #include "../Format/styles.h"
 
@@ -3617,10 +3618,13 @@ void DocxConverter::convert(OOX::Logic::CDrawing *oox_drawing)
 {
 	if (oox_drawing == nullptr) return;
 
+	const PPTX::Logic::CNvPr *docPr = nullptr;
+
 	odt_context->start_drawing_context();
 	if (oox_drawing->m_oAnchor.IsInit())
 	{
 		convert(oox_drawing->m_oAnchor.GetPointer());
+		docPr = oox_drawing->m_oAnchor->m_oDocPr.GetPointer();
 		
 		odf_context()->drawing_context()->start_drawing();
 			OoxConverter::convert(&oox_drawing->m_oAnchor->m_oGraphic);
@@ -3629,11 +3633,18 @@ void DocxConverter::convert(OOX::Logic::CDrawing *oox_drawing)
 	else if (oox_drawing->m_oInline.IsInit())
 	{
 		convert(oox_drawing->m_oInline.GetPointer());
+		docPr = oox_drawing->m_oInline->m_oDocPr.GetPointer();
 		
 		odf_context()->drawing_context()->start_drawing();
 			OoxConverter::convert(&oox_drawing->m_oInline->m_oGraphic);
 			odt_context->drawing_context()->set_anchor(odf_types::anchor_type::AsChar);
 		odf_context()->drawing_context()->end_drawing();
+	}
+	auto *frame = dynamic_cast<odf_writer::draw_frame*>(odt_context->drawing_context()->get_root_element().get());
+	if (frame && docPr)
+	{
+		if (docPr->title.IsInit()) frame->svg_title_ = *docPr->title;
+		if (docPr->descr.IsInit()) frame->svg_desc_ = *docPr->descr;
 	}
 	odt_context->end_drawing_context();
 }
