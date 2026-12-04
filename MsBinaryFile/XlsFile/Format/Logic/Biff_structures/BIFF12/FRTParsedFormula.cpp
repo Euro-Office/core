@@ -54,7 +54,18 @@ void FRTParsedFormula::load(XLS::CFRecord& record)
     record >> cb;
 
     rgce.load(record, cce);
-    //rgcb.load(record, rgce.getPtgs(), true);
+
+    // Not a revision record: a defined name or sheet reference has no extra data here.
+    const size_t start = record.getRdPtr();
+    if (cb > 0)
+        rgcb.load(record, rgce.getPtgs(), false);
+
+    // The fields after the formula start cb bytes on, whatever the tokens above read.
+    const size_t read = record.getRdPtr() - start;
+    if (read < cb)
+        record.skipNunBytes(cb - read);
+    else if (read > cb)
+        record.RollRdPtrBack(read - cb);
 }
 
 void FRTParsedFormula::save(XLS::CFRecord& record)
@@ -71,9 +82,15 @@ void FRTParsedFormula::save(XLS::CFRecord& record)
 
 	cce = record.getRdPtr() - rdPtr;
 
-	record.RollRdPtrBack(cce + 8);
+	// Array constants of the tokens above.
+	rdPtr = record.getRdPtr();
+	rgcb.save(record);
+	cb = record.getRdPtr() - rdPtr;
+
+	record.RollRdPtrBack(cce + cb + 8);
 	record << cce;
-	record.skipNunBytes(cce + 4);
+	record << cb;
+	record.skipNunBytes(cce + cb);
     this->cce = cce;
 
 }
