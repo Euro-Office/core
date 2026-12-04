@@ -585,6 +585,10 @@ void odf_page_layout_context::set_page_number_format(_CP_OPT(int) & type, _CP_OP
 		default:
 			break;
 		}//TODO
+		// the page layout numbers its pages so; the fields in headers and footers get it too (odf_text_context)
+		style_page_layout_properties * props = get_properties();
+		if (props && layout_state_list_.back().page_number_format)
+			props->attlist_.common_num_format_attlist_.style_num_format_ = layout_state_list_.back().page_number_format;
 	}
 }	
 
