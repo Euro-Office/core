@@ -52,6 +52,7 @@ SOURCES += main.cpp\
            activex_groupname.cpp\
            xlsb_x14_second_formula.cpp\
            common.cpp\
+           xlsb_data_bar_priority.cpp\
            checkbox.cpp\
            xlsb_pivot_field_without_items.cpp\
            richvalue.cpp\
