@@ -62,6 +62,15 @@ namespace XLSB
     void UncheckedSqRfX::load(XLS::CFRecord& record)
     {
         record >> crfx;
+
+        // The count comes from the file: read at most the ranges that fit in the rest of the record
+        // (16 bytes each).
+        const size_t size = record.getDataSize();
+        const size_t pos = record.getRdPtr();
+        const size_t fit = pos < size ? (size - pos) / 16 : 0;
+        if (crfx < 0 || static_cast<size_t>(crfx) > fit)
+            crfx = static_cast<_INT32>(fit);
+
         UncheckedRfX rfx;
         bool isXlsb = (record.getGlobalWorkbookInfo()->Version) >= 0x0800;
         for(size_t i = 0; i < crfx; i++)
