@@ -119,6 +119,8 @@ public:
     virtual void serialize(std::wostream & _Wostream);
 
 	int idx_in_owner ;
+	std::wstring svg_title_;
+	std::wstring svg_desc_;
 
     draw_frame_attlist						draw_frame_attlist_;
 

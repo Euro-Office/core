@@ -201,6 +201,14 @@ void draw_frame::serialize(std::wostream & _Wostream)
 			if (office_event_listeners_)office_event_listeners_->serialize(CP_XML_STREAM());
 
 			draw_base::serialize(CP_XML_STREAM());
+			if (!svg_title_.empty())
+			{
+				CP_XML_NODE(L"svg:title") { CP_XML_CONTENT(svg_title_); }
+			}
+			if (!svg_desc_.empty())
+			{
+				CP_XML_NODE(L"svg:desc") { CP_XML_CONTENT(svg_desc_); }
+			}
 		}
 	}
 }
