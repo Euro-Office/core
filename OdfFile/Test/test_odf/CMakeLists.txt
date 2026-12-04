@@ -106,6 +106,7 @@ add_core_gtest(
             math_property_values.cpp
             pptx2odp_table_styles.cpp
             docx2odt_header_footer_margins.cpp
+            docx2odt_mirror_margins.cpp
             entrance.cpp
             ooxml2odf_custom_props.cpp
             odf2ooxml_doc_props.cpp
