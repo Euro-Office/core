@@ -24,6 +24,7 @@
  */
 
 #include <boost/lexical_cast.hpp>
+#include <cmath>
  
 #include "office_spreadsheet.h"
 #include "office_scripts.h"
@@ -124,13 +125,18 @@ double odf_conversion_context::convert_symbol_width(double val, bool add_padding
 	//width = ((int)((column_width * Digit_Width + 5) / Digit_Width * 256 )) / 256.;
 	//width = (int)(((256. * width + ((int)(128. / Digit_Width ))) / 256. ) * Digit_Width ); //in pixels	
 	
+	// A width that is not a number counts as none. std::floor rounds down as the cast to int did, but a width
+	// too large for an int stays large instead of turning negative.
+	if (!std::isfinite(val) || val < 0.)
+		val = 0.;
+
 	// A spreadsheet column width already includes the 5 pixel cell padding; add it only to bare character counts.
 	if (add_padding)
 	{
-		val = ((int)((val * font_metrix_.approx_symbol_width + 5) / font_metrix_.approx_symbol_width * 256)) / 256.;
+		val = std::floor((val * font_metrix_.approx_symbol_width + 5) / font_metrix_.approx_symbol_width * 256) / 256.;
 	}
 
-	double pixels = (int)(((256. * val + ((int)(128. / font_metrix_.approx_symbol_width))) / 256.) * font_metrix_.approx_symbol_width); //in pixels
+	double pixels = std::floor(((256. * val + ((int)(128. / font_metrix_.approx_symbol_width))) / 256.) * font_metrix_.approx_symbol_width); //in pixels
 
 	// to back
 	//double back = (int((pixels /*/ 0.75*/ - 5) / font_metrix_.approx_symbol_width * 100. + 0.5)) / 100.;// *0.98; // * 9525. * 72.0 / (360000.0 * 2.54);

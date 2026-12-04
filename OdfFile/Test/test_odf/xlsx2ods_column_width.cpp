@@ -120,3 +120,16 @@ TEST(XlsxToOds, ZeroBaseColumnWidthIsIgnored)
 	ASSERT_GT(widths[0], 0.) << "column A has no width in cm";
 	EXPECT_GT(widths[1], 0.5 * widths[0]) << "default column (baseColWidth 0) against column A (width 10)";
 }
+
+// A column is at most 255 characters wide: column B and the sheet default
+// (width 1e12) get 255 characters, column C (width "nan") counts as having no
+// width. None of them may get a negative width.
+TEST(XlsxToOds, OutOfRangeColumnWidthIsLimited)
+{
+	const std::vector<double> widths = converted_column_widths(L"ExampleFiles/column_width_out_of_range.xlsx");
+	ASSERT_EQ(widths.size(), 4u) << "no well-formed content.xml with columns A, B, C and the default columns";
+	ASSERT_GT(widths[0], 0.) << "column A has no width in cm";
+	EXPECT_NEAR(widths[1], 25.5 * widths[0], 3.) << "column B (width 1e12) against column A (10 characters)";
+	EXPECT_GT(widths[2], 0.) << "column C (width nan)";
+	EXPECT_NEAR(widths[3], widths[1], 1.) << "default column (defaultColWidth 1e12) against column B";
+}
