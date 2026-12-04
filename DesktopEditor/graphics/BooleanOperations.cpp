@@ -804,6 +804,18 @@ CBooleanOperations::CBooleanOperations(const CGraphicsPath& path1,
 
 CBooleanOperations::~CBooleanOperations()
 {
+	// Locations point at each other through shared_ptr (an intersection and its partner, the
+	// Next/Prev chain, the segments they copy): without this they are never freed, and every
+	// boolean operation with intersections leaks them.
+	for (const std::shared_ptr<Location>& loc : AllLocations)
+	{
+		loc->Inters.reset();
+		loc->Next.reset();
+		loc->Prev.reset();
+		loc->S.Inters.reset();
+		loc->C.Segment1.Inters.reset();
+		loc->C.Segment2.Inters.reset();
+	}
 }
 
 CGraphicsPath&& CBooleanOperations::GetResult()
@@ -2379,6 +2391,8 @@ void CBooleanOperations::AddLocation(Curve curve1, Curve curve2, double t1,
 
 			loc1->Inters = loc2;
 			loc2->Inters = loc1;
+			AllLocations.push_back(loc1);
+			AllLocations.push_back(loc2);
 
 			if (!filter || loc1->Overlap || IsCrossing(loc1))
 				InsertLocation(loc1, overlap);
