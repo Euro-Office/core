@@ -30,7 +30,9 @@ using namespace XLS;
 namespace XLSB
 {
 
-    BeginPCDFAtbl::BeginPCDFAtbl()
+    BeginPCDFAtbl::BeginPCDFAtbl() : fTextEtcField(false), fNonDates(false), fDateInField(false), fHasTextItem(false),
+        fHasBlankItem(false), fMixedTypesIgnoringBlanks(false), fNumField(false), fIntField(false),
+        fNumMinMaxValid(false), fHasLongTextItem(false), citems(0)
     {
     }
 
