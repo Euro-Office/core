@@ -737,7 +737,7 @@ namespace DocFileFormat
 	class BitSet
 	{
 	public:
-		BitSet(unsigned int _size = 0): bytes(NULL), size(_size)
+		BitSet(unsigned int _size = 0): size(_size), bytes(NULL)
 		{
 			if (size)
 			{

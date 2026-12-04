@@ -180,7 +180,7 @@ namespace DocFileFormat
 			unsigned int	last	= FormatUtils::BytesToInt32(binTableChpx, 4, fib->m_FibWord97.lcbPlcfBteChpx );
 
 			int start_chpx = 8;
-			if (fib->m_FibWord97.lcbPlcfBteChpx - 8 >  (n - 1) * 4)
+			if (fib->m_FibWord97.lcbPlcfBteChpx - 8 > static_cast<unsigned int>((n - 1) * 4))
 			{
 				start_chpx += ((n-1) * 4); //crun duplication
 			}

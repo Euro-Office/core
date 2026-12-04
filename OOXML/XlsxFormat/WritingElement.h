@@ -36,10 +36,6 @@ namespace Spreadsheet
         writer.WriteString(start); \
         writer.func(val); \
         writer.WriteString(end);
-//#define WritingStringCommonDouble(start, val, end) \
-//		writer.WriteString(start); \
-//		writer.AddDouble(val, -1); \
-//		writer.WriteString(end);
 #define WritingStringCommonDouble(start, val, end) \
         writer.WriteString(start); \
 		writer.WriteString(XmlUtils::ToString(val)); \
@@ -149,6 +145,7 @@ namespace Spreadsheet
     {
     public:
         WritingElement(OOX::Document *pMain = nullptr) : OOX::WritingElement(pMain) {}
+        using OOX::WritingElement::toXML;
         virtual EElementType    getType()   const
         {
             return OOX::et_x_Unknown;

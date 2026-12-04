@@ -38,6 +38,7 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(Rot)
 			PPTX_LOGIC_BASE2(Rot)
+			Rot& operator=(const Rot&) = default;
 
 			virtual OOX::EElementType getType() const;
 			void fromXML(XmlUtils::CXmlLiteReader& oReader);

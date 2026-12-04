@@ -37,6 +37,7 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(AhXY)
 			PPTX_LOGIC_BASE2(AhXY)
+			AhXY& operator=(const AhXY&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual OOX::EElementType getType() const;

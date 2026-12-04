@@ -40,6 +40,7 @@ namespace PPTX
 			TextFont();
 			virtual ~TextFont();
 			TextFont(const TextFont& oSrc);
+			TextFont& operator=(const TextFont&) = default;
 
 			virtual OOX::EElementType getType () const;
 			virtual void fromXML(XmlUtils::CXmlNode& node);

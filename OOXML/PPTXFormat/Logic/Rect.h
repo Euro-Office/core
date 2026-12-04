@@ -38,6 +38,7 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(Rect)
 			PPTX_LOGIC_BASE2(Rect)
+			Rect& operator=(const Rect&) = default;
 
 			virtual OOX::EElementType getType() const;
 

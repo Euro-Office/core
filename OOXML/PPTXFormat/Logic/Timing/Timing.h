@@ -36,6 +36,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(Timing)
+			Timing& operator=(const Timing&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const;

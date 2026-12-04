@@ -38,6 +38,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(LineStyle)
+			LineStyle& operator=(const LineStyle&) = default;
 
 		public:
 			virtual void fromXML(XmlUtils::CXmlNode& node);

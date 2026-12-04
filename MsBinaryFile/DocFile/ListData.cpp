@@ -25,12 +25,7 @@
 
 #include "ListData.h"
 
-#include <boost/make_shared.hpp>
-
-#include <algorithm> 
-#include <functional> 
-#include <cctype>
-#include <locale>
+#include <algorithm>
 
 namespace DocFileFormat
 {
@@ -43,7 +38,7 @@ namespace DocFileFormat
 
 	ListDataPtr ListData::create(VirtualStreamReader* reader, int length)
 	{
-		return boost::make_shared<ListData>(reader, length);
+		return std::make_shared<ListData>(reader, length);
 	}
 
 	// Parses the StreamReader to retrieve a ListData
@@ -84,7 +79,7 @@ namespace DocFileFormat
 	}
 	NumberingDescriptorPtr NumberingDescriptor::create(unsigned char * data, int length)
 	{
-		return boost::make_shared<NumberingDescriptor>(data, length);
+		return std::make_shared<NumberingDescriptor>(data, length);
 	}
 	bool NumberingDescriptor::operator == (const NumberingDescriptor & val) const
 	{

@@ -39,9 +39,9 @@ namespace DocFileFormat
 
 	Spa::~Spa()
 	{
-		for (int i = 0 ; i < primitives.size(); i++)
+		for (size_t i = 0 ; i < primitives.size(); i++)
 		{
-			if (primitives[i]) delete primitives[i];
+			if (primitives[i]) { delete primitives[i]; }
 			primitives[i] = nullptr;
 		}
 	}

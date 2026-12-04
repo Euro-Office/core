@@ -39,6 +39,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(BgPr)
+			BgPr& operator=(const BgPr&) = default;
 
 		public:
 			virtual void fromXML(XmlUtils::CXmlNode& node);

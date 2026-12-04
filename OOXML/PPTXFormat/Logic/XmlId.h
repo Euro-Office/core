@@ -37,6 +37,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(XmlId)
+			XmlId& operator=(const XmlId&) = default;
 
 			XmlId(std::wstring name);
 

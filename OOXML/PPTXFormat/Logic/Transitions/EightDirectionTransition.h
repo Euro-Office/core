@@ -37,6 +37,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(EightDirectionTransition)
+			EightDirectionTransition& operator=(const EightDirectionTransition&) = default;
 
 			virtual OOX::EElementType getType() const;
 
