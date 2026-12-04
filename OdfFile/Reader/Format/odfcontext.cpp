@@ -552,6 +552,12 @@ namespace cpdoccore {
 
 			return page_layout_by_style(master_page_names_array_[0]);
 		}
+		static bool has_header_or_footer(const style_master_page* master)
+		{
+			return master && (master->style_header_ || master->style_header_left_ || master->style_header_first_ ||
+							  master->style_footer_ || master->style_footer_left_ || master->style_footer_first_);
+		}
+
 		bool page_layout_container::compare_page_properties(const std::wstring& master1, const std::wstring& master2)
 		{
 			const page_layout_instance* page_layout1 = page_layout_by_style(master1);
@@ -565,7 +571,11 @@ namespace cpdoccore {
 
 			if (!props1 || !props2) return true;
 
-			if (props1 == props2) return true;
+			// Two master pages on one page layout still need a section each when one of them has a header or a
+			// footer: a section shows one set of them.
+			if (props1 == props2)
+				return master1 == master2 || (!has_header_or_footer(master_page_by_name(master1)) &&
+											  !has_header_or_footer(master_page_by_name(master2)));
 
 			return props1->attlist_.compare(props2->attlist_);
 		}

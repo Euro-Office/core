@@ -293,6 +293,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/white_space_runs.docx",
     "OdfFile/Test/test_odf/ExampleFiles/white_space_hyperlink.pptx",
     "OdfFile/Test/test_odf/ExampleFiles/header_footer_not_inherited.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/page_styles_one_layout.odt",
     "OdfFile/Test/test_odf/ExampleFiles/first_page_style_in_list.odt",
     "OdfFile/Test/test_odf/ExampleFiles/first_page_style_in_list_missing.odt",
     "OdfFile/Test/test_odf/ExampleFiles/first_page_style_in_list_soft_break.odt",
