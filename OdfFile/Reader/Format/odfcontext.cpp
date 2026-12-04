@@ -555,6 +555,119 @@ namespace cpdoccore {
 			return props1->attlist_.compare(props2->attlist_);
 		}
 
+		// Lengths in points; 0 for a missing one or a percentage
+		static double points(const _CP_OPT(length)& value)
+		{
+			return value ? value->get_value_unit(length::pt) : 0;
+		}
+		static double points(const _CP_OPT(length_or_percent)& value)
+		{
+			return (value && value->get_type() == length_or_percent::Length) ? value->get_length().get_value_unit(length::pt) : 0;
+		}
+		static double points(const _CP_OPT(border_style)& border)
+		{
+			return (border && border->initialized() && !border->is_none()) ? border->get_length().get_value_unit(length::pt) : 0;
+		}
+
+		// The extent of one side of a page layout as Word measures it: margin, padding and border.
+		struct page_extent
+		{
+			double width = 0, height = 0, left = 0, right = 0, top = 0, bottom = 0, header = 0, footer = 0;
+			unsigned int columns = 1;
+		};
+
+		static double header_footer_height(const office_element_ptr& style, bool header)
+		{
+			const style_header_footer_properties* props = NULL;
+			if (const style_header_style* hs = dynamic_cast<const style_header_style*>(style.get()))
+				props = dynamic_cast<const style_header_footer_properties*>(hs->style_header_footer_properties_.get());
+			else if (const style_footer_style* fs = dynamic_cast<const style_footer_style*>(style.get()))
+				props = dynamic_cast<const style_header_footer_properties*>(fs->style_header_footer_properties_.get());
+			if (!props) return 0;
+			const style_header_footer_properties_attlist& a = props->style_header_footer_properties_attlist_;
+			const _CP_OPT(length_or_percent)& spacing = header ? a.common_vertical_margin_attlist_.fo_margin_bottom_
+															: a.common_vertical_margin_attlist_.fo_margin_top_;
+			return points(a.fo_min_height_ ? a.fo_min_height_ : a.svg_height_) + points(spacing ? spacing : a.common_margin_attlist_.fo_margin_);
+		}
+
+		static bool get_page_extent(const page_layout_instance* layout, page_extent& e)
+		{
+			if (!layout || !layout->style_page_layout_) return false;
+			const style_page_layout_properties* props = layout->properties();
+			if (!props) return false;
+			const style_page_layout_properties_attlist& a = props->attlist_;
+			const _CP_OPT(length_or_percent)& margin = a.common_margin_attlist_.fo_margin_;
+			const _CP_OPT(length)& padding = a.common_padding_attlist_.fo_padding_;
+			const _CP_OPT(border_style)& border = a.common_border_attlist_.fo_border_;
+			e.width	= points(a.fo_page_width_);
+			e.height = points(a.fo_page_height_);
+			e.left	= points(a.common_horizontal_margin_attlist_.fo_margin_left_ ? a.common_horizontal_margin_attlist_.fo_margin_left_ : margin)
+					+ points(a.common_padding_attlist_.fo_padding_left_ ? a.common_padding_attlist_.fo_padding_left_ : padding)
+					+ points(a.common_border_attlist_.fo_border_left_ ? a.common_border_attlist_.fo_border_left_ : border);
+			e.right	= points(a.common_horizontal_margin_attlist_.fo_margin_right_ ? a.common_horizontal_margin_attlist_.fo_margin_right_ : margin)
+					+ points(a.common_padding_attlist_.fo_padding_right_ ? a.common_padding_attlist_.fo_padding_right_ : padding)
+					+ points(a.common_border_attlist_.fo_border_right_ ? a.common_border_attlist_.fo_border_right_ : border);
+			e.top	= points(a.common_vertical_margin_attlist_.fo_margin_top_ ? a.common_vertical_margin_attlist_.fo_margin_top_ : margin)
+					+ points(a.common_padding_attlist_.fo_padding_top_ ? a.common_padding_attlist_.fo_padding_top_ : padding)
+					+ points(a.common_border_attlist_.fo_border_top_ ? a.common_border_attlist_.fo_border_top_ : border);
+			e.bottom = points(a.common_vertical_margin_attlist_.fo_margin_bottom_ ? a.common_vertical_margin_attlist_.fo_margin_bottom_ : margin)
+					+ points(a.common_padding_attlist_.fo_padding_bottom_ ? a.common_padding_attlist_.fo_padding_bottom_ : padding)
+					+ points(a.common_border_attlist_.fo_border_bottom_ ? a.common_border_attlist_.fo_border_bottom_ : border);
+			e.header = header_footer_height(layout->style_page_layout_->style_header_style_, true);
+			e.footer = header_footer_height(layout->style_page_layout_->style_footer_style_, false);
+			if (const style_columns* columns = dynamic_cast<const style_columns*>(props->style_columns_.get()))
+				e.columns = (std::max)(1u, columns->fo_column_count_.get_value_or(1));
+			return true;
+		}
+
+		static bool has_header(const style_master_page* master)
+		{
+			return master->style_header_ || master->style_header_left_ || master->style_header_first_;
+		}
+		static bool has_footer(const style_master_page* master)
+		{
+			return master->style_footer_ || master->style_footer_left_ || master->style_footer_first_;
+		}
+
+		// A master page used for one page that hands over to one that repeats ("First Page" -> "Default Page Style"),
+		// where both differ only in their headers and footers, is one Word section with a title page (w:titlePg):
+		// LibreOffice's DOCX export does the same (wrtw8sty.cxx, MSWordExportBase::SectionProperties) with its
+		// "plausible pair" test (sw::util::IsPlausableSingleWordSection, writerwordglue.cxx): the same page size,
+		// left and right extent and columns, and the same top (bottom) extent where both have a header (footer) or
+		// neither has. Not for a master page for left or right pages only, nor when the one it hands over to has a
+		// first-page header or footer of its own (its first page would need it).
+		std::wstring page_layout_container::title_page_follow(const std::wstring& master)
+		{
+			const style_master_page* first = master_page_by_name(master);
+			if (!first || !first->attlist_.style_next_style_name_) return L"";
+			const std::wstring follow_name = *first->attlist_.style_next_style_name_;
+			const style_master_page* follow = master_page_by_name(follow_name);
+			if (!follow || follow_name == master) return L"";
+			if (follow->attlist_.style_next_style_name_ && *follow->attlist_.style_next_style_name_ != follow_name &&
+				master_page_by_name(*follow->attlist_.style_next_style_name_))
+				return L""; // the follow hands over again: a longer chain
+			if (follow->style_header_first_ || follow->style_footer_first_) return L"";
+
+			const page_layout_instance* first_layout = page_layout_by_style(master);
+			const page_layout_instance* follow_layout = page_layout_by_style(follow_name);
+			page_extent a, b;
+			if (!get_page_extent(first_layout, a) || !get_page_extent(follow_layout, b)) return L"";
+			const page_usage::type usage = first_layout->style_page_layout_->style_page_usage_.get_type();
+			if (usage == page_usage::Left || usage == page_usage::Right) return L"";
+
+			const double twip = 0.05;
+			if (fabs(a.width - b.width) > twip || fabs(a.height - b.height) > twip ||
+				fabs(a.left - b.left) > twip || fabs(a.right - b.right) > twip || a.columns != b.columns)
+				return L"";
+			if (has_header(first) == has_header(follow) &&
+				fabs((a.top + (has_header(first) ? a.header : 0)) - (b.top + (has_header(follow) ? b.header : 0))) > twip)
+				return L"";
+			if (has_footer(first) == has_footer(follow) &&
+				fabs((a.bottom + (has_footer(first) ? a.footer : 0)) - (b.bottom + (has_footer(follow) ? b.footer : 0))) > twip)
+				return L"";
+			return follow_name;
+		}
+
 		style_presentation_page_layout* page_layout_container::presentation_page_layout_by_name(const std::wstring& Name)
 		{
 			style_presentation_page_layout* res = NULL;

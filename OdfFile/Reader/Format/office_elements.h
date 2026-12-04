@@ -75,6 +75,8 @@ public:
 
 	_CP_OPT(std::wstring)	element_style_name;
 	_CP_OPT(std::wstring)	next_element_style_name; //for master page
+	// text:soft-page-break elements in an element of the text body, or 1 for one between two (office_text)
+	unsigned int			soft_page_breaks = 0;
 
     virtual std::wostream & text_to_stream(std::wostream & _Wostream, bool bXmlEncode = true) const
     {

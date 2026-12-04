@@ -72,6 +72,8 @@ public:
     // A section without w:headerReference (w:footerReference) shows the header (footer) of the section before it.
     // Sections of this style get an empty one instead where the style has none.
     void set_no_inherit(const std::wstring & StyleName) { no_inherit_.insert(StyleName); }
+    // A header or footer of the style that shows nothing, in place of the one of the section before it.
+    void add_empty(const std::wstring & StyleName, Type type);
 
     typedef boost::shared_ptr<instance> instance_ptr;
     typedef std::vector<instance_ptr> instances_array;

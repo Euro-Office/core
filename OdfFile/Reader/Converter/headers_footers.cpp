@@ -87,6 +87,13 @@ std::wstring empty_content(bool header)
 
 }
 
+void headers_footers::add_empty(const std::wstring & StyleName, Type type)
+{
+	rels no_rels;
+	add(StyleName, empty_content(type == header || type == headerLeft || type == headerFirst), type, no_rels);
+	instances_.at(StyleName).back()->empty_ = true;
+}
+
 void headers_footers::dump_rels(rels & Rels) const//external rels
 {
 	for (boost::unordered_map<std::wstring, instances_array>::const_iterator it = instances_.begin(); it != instances_.end(); ++it)
