@@ -1764,6 +1764,11 @@ void DocxConverter::convert(OOX::Logic::CParagraphProperty	*oox_paragraph_pr,
 	odt_context->text_context()->set_KeepNextParagraph(false);
 	
 	if (!paragraph_properties)	return;
+	// the first paragraph of a section restarts the page numbers, also one without its own properties
+	if ((current_section_properties) && (current_section_properties->props) && (current_section_properties->props->m_oPgNumType.IsInit()) && (current_section_properties->props->m_oPgNumType->m_oStart.IsInit()))
+	{
+		paragraph_properties->style_page_number_ = current_section_properties->props->m_oPgNumType->m_oStart->GetValue();
+	}
 	if (!oox_paragraph_pr)		
 	{
 		if (current_section_properties)
@@ -2003,10 +2008,6 @@ void DocxConverter::convert(OOX::Logic::CParagraphProperty	*oox_paragraph_pr,
 
 	if (current_section_properties) 
 	{
-		if ((current_section_properties->props) && (current_section_properties->props->m_oPgNumType.IsInit()) && (current_section_properties->props->m_oPgNumType->m_oStart.IsInit()))
-		{
-			paragraph_properties->style_page_number_ = current_section_properties->props->m_oPgNumType->m_oStart->GetValue();
-		}
 		convert(current_section_properties->props, !current_section_properties->bContinue, L"", false,
 				paragraph_page_break_before_);
 	
@@ -2514,6 +2515,15 @@ void DocxConverter::convert(OOX::Logic::CSectionProperty* oox_section_pr, bool b
 
 		//odt_context->set_master_page_name(odt_context->page_layout_context()->last_master() ?
 		//									  odt_context->page_layout_context()->last_master()->get_name() : L"");
+	}
+	// An odd (even) page section starts on a right (left) page: a copy of its master page for right (left) pages
+	// only takes its first page, as in LibreOffice's DOCX import. The first page of the document is a right page.
+	if (new_master_page && !bDefault && !first_section && oox_section_pr->m_oType.IsInit() && oox_section_pr->m_oType->m_oVal.IsInit() &&
+		(oox_section_pr->m_oType->m_oVal->GetValue() == SimpleTypes::sectionmarkOddPage ||
+		 oox_section_pr->m_oType->m_oVal->GetValue() == SimpleTypes::sectionmarkEvenPage))
+	{
+		odt_context->page_layout_context()->add_first_page_master(
+			oox_section_pr->m_oType->m_oVal->GetValue() == SimpleTypes::sectionmarkOddPage);
 	}
 	if (oox_section_pr->m_oLnNumType.IsInit())
 	{

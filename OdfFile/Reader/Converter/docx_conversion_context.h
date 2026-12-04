@@ -1035,6 +1035,12 @@ public:
 	// body before it, and whether the section properties written next are those of that page
 	const void*	endnote_page_paragraph_ = NULL;
 	bool		endnote_page_section_ = false;
+	// the page number the section in progress starts with: style:page-number of the paragraph that names its
+	// master page (office_text::docx_convert). Its w:sectPr takes it and clears it.
+	_CP_OPT(unsigned int) section_page_number_;
+	// the section in progress starts on a right page (true) or a left page (false), as its master page is for right
+	// or left pages only (office_text::docx_convert). Its w:sectPr takes it and clears it.
+	_CP_OPT(bool) section_right_page_;
 	bool		convert_delayed_enabled_;
 
 	void		start_changes(bool in_para);

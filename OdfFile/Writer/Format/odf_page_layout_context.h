@@ -61,6 +61,7 @@ public:
 	office_element_ptr add_presentation_layout_page();
 
 	void set_current_master_page_base();
+	void add_first_page_master(bool right);
 
 	void process_master_styles			(office_element_ptr root );
 	void process_automatic_for_styles	(office_element_ptr root );
