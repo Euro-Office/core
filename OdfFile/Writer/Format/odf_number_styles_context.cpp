@@ -381,11 +381,15 @@ namespace
 	// or "-"0. A space (plain or escaped) goes with that text only when it sits between the text and the number, e.g.
 	// #,##0.00\ "EUR" or "ca." 0; other spaces stay with the number as before. Returns false when the section has no digit
 	// placeholder (only text). "General" counts as a placeholder.
-	bool split_sign_literals(const std::wstring & code, bool question_marks_are_digits,
-							 std::wstring & prefix, std::wstring & suffix, std::wstring & core)
+	// Text between the currency token at [token_start, token_end] of the code and the number stays between the symbol and
+	// the number (inner_prefix, inner_suffix), e.g. [$€-413] -#,##0.00 shows "€ -1,234.00"; pass std::wstring::npos when
+	// the section has no token.
+	bool split_sign_literals(const std::wstring & code, bool question_marks_are_digits, size_t token_start, size_t token_end,
+							 std::wstring & prefix, std::wstring & inner_prefix, std::wstring & inner_suffix,
+							 std::wstring & suffix, std::wstring & core)
 	{
 		enum kind { other, digit, literal, space };
-		struct token { std::wstring code; kind type; std::wstring text; };
+		struct token { std::wstring code; kind type; std::wstring text; size_t pos; };
 		std::vector<token> tokens;
 		for (size_t i = 0; i < code.size(); ++i)
 		{
@@ -430,6 +434,7 @@ namespace
 				tokens.push_back({std::wstring(1, c), space, std::wstring(1, c)});
 			else
 				tokens.push_back({std::wstring(1, c), other, L""});
+			tokens.back().pos = i;
 		}
 
 		size_t first = tokens.size(), last = 0;
@@ -454,7 +459,12 @@ namespace
 		{
 			const bool outside = i < first || i > last;
 			if (outside && (tokens[i].type == literal || (tokens[i].type == space && outer_is_literal(i))))
-				(i < first ? prefix : suffix) += tokens[i].text;
+			{
+				if (i < first)
+					(token_end != std::wstring::npos && tokens[i].pos > token_end ? inner_prefix : prefix) += tokens[i].text;
+				else
+					(token_start != std::wstring::npos && tokens[i].pos < token_start ? inner_suffix : suffix) += tokens[i].text;
+			}
 			else
 				core += tokens[i].code;
 		}
@@ -812,8 +822,12 @@ void odf_number_styles_context::create_section_part(number_format_state & part, 
 		}
 	}
 
-	std::wstring prefix, suffix, core;
-	if (!split_sign_literals(part.format_code[0], question_marks_are_digits, prefix, suffix, core))
+	// The token's position is only still valid for a currency style (a number style has it erased above).
+	const bool keep_token = type == office_value_type::Currency && has_token;
+	std::wstring prefix, inner_prefix, inner_suffix, suffix, core;
+	if (!split_sign_literals(part.format_code[0], question_marks_are_digits,
+							 keep_token ? token_start : std::wstring::npos, keep_token ? token_end : std::wstring::npos,
+							 prefix, inner_prefix, inner_suffix, suffix, core))
 	{
 		const wchar_t* name = (type == office_value_type::Currency) ? L"currency-style"
 							: (type == office_value_type::Percentage) ? L"percentage-style" : L"number-style";
@@ -860,6 +874,41 @@ void odf_number_styles_context::create_section_part(number_format_state & part, 
 	number_style_base* style = dynamic_cast<number_style_base*>(elm.get());
 	if (!style)
 		return;
+
+	// Text between the currency symbol and the number goes right next to the number, into the text that already
+	// separates them (the " " of create_currency_style) when there is one: [$€-413] -#,##0.00 -> "€", " -", number.
+	if (false == inner_prefix.empty() || false == inner_suffix.empty())
+	{
+		size_t number = 0;
+		while (number < style->content_.size() && (dynamic_cast<number_text*>(style->content_[number].get()) ||
+												   dynamic_cast<number_currency_symbol*>(style->content_[number].get())))
+			++number;
+		for (int i = 0; i < 2 && number < style->content_.size(); ++i)
+		{
+			const std::wstring & literal = i == 0 ? inner_prefix : inner_suffix;
+			if (literal.empty())
+				continue;
+			const size_t next = i == 0 ? number : number + 1;
+			number_text* text = nullptr;
+			if (i == 0 && number > 0)
+				text = dynamic_cast<number_text*>(style->content_[number - 1].get());
+			else if (i == 1 && next < style->content_.size())
+				text = dynamic_cast<number_text*>(style->content_[next].get());
+			if (text)
+			{
+				if (i == 0)	text->add_text(literal);
+				else		text->add_text_front(literal);
+				continue;
+			}
+			office_element_ptr elm_text;
+			create_element(L"number", L"text", elm_text, odf_context_);
+			if (number_text* new_text = dynamic_cast<number_text*>(elm_text.get()))
+				new_text->add_text(literal);
+			style->content_.insert(style->content_.begin() + next, elm_text);
+			if (i == 0)
+				++number;
+		}
+	}
 
 	// The schema allows no two adjacent number:text elements: a prefix or suffix next to a text (e.g. the '%' of (0.00%))
 	// goes into that text.
