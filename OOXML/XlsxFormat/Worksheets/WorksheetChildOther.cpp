@@ -1457,16 +1457,19 @@ namespace OOX
 			if (ptr != nullptr)
 			{
 				// dxGCol is the default column width in 1/256 of a character (none when 0xFFFFFFFF), cchDefColWidth
-				// the base column width; 8 is the default of baseColWidth, so it is left unset like in xlsx. Values above
-				// the limits of [MS-XLSB] (65535 and 255) are ignored.
+				// the base column width; 8 is the default of baseColWidth, so it is left unset like in xlsx. Values
+				// above the limits of [MS-XLSB] (65535 and 255) are ignored. [MS-XLSB] says cchDefColWidth MUST be
+				// ignored when dxGCol is set; x2t deliberately reads it anyway, like LibreOffice, because xlsx has room
+				// for both widths.
 				if (ptr->dxGCol <= 0xFFFF)
 					m_oDefaultColWidth = ptr->dxGCol / 256.;
 				if (ptr->cchDefColWidth != 8 && ptr->cchDefColWidth <= 255)
 					m_oBaseColWidth = ptr->cchDefColWidth;
 
 				// miyDefRwHeight is in twips; fUnsynced = the default height was set by hand (customHeight).
-				// [MS-XLSB] lets a reader ignore the height when fUnsynced is 0 and compute it from the font;
-				// x2t cannot measure fonts, so like LibreOffice keep the height the writing application stored.
+				// [MS-XLSB] says the height MUST be ignored when fUnsynced is 0; x2t deliberately reads it anyway,
+				// like LibreOffice, because the writing application stores the height it computed and x2t cannot
+				// measure fonts.
 				if (ptr->miyDefRwHeight > 0)
 					m_oDefaultRowHeight = ptr->miyDefRwHeight / 20.;
 				else
