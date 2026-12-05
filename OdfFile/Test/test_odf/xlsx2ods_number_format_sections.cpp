@@ -112,7 +112,8 @@ TEST(XlsxToOdsNumberFormatSections, RedNegativeSection)
 		// negatives in parentheses: the format of BareCurrencySignIsText
 		if (style.xml.find(kRed) == std::wstring::npos || style.xml.find(L"number:decimal-places=\"2\"") == std::wstring::npos ||
 			map_target(style, L"value()&gt;=0").empty() || style.xml.find(L"<number:percentage-style") == 0 ||
-			style.xml.find(L"<number:text>)</number:text>") != std::wstring::npos)
+			style.xml.find(L"<number:text>)</number:text>") != std::wstring::npos ||
+			style.xml.find(L"<number:currency-symbol") != std::wstring::npos)
 			continue;
 		++found;
 		EXPECT_NE(style.xml.find(kMinus), std::wstring::npos) << style.xml;
@@ -385,6 +386,36 @@ TEST(XlsxToOdsNumberFormatSections, EachSectionItsOwnCurrency)
 	EXPECT_NE(own->xml.find(euro), std::wstring::npos) << own->xml;
 	EXPECT_EQ(own->xml.find(dollar), std::wstring::npos) << own->xml;
 	EXPECT_LT(own->xml.find(kMinus), own->xml.find(euro)) << own->xml;
+}
+
+// [$€-413] #,##0.00;[Red][$€-413] -#,##0.00: a minus between the currency symbol and the number stays there, as Excel
+// shows it ("€ -1,234.00"), instead of moving in front of the symbol.
+TEST(XlsxToOdsNumberFormatSections, SignAfterCurrencySymbol)
+{
+	const std::vector<DataStyle> styles = converted_styles();
+	ASSERT_FALSE(styles.empty()) << "XLSX -> ODS conversion failed";
+
+	const std::wstring euro = L">€</number:currency-symbol>";
+	const DataStyle* negative = nullptr;
+	for (const DataStyle& style : styles)
+	{
+		if (style.xml.find(kRed) != std::wstring::npos && style.xml.find(euro) != std::wstring::npos &&
+			style.xml.find(L"number:decimal-places=\"2\"") != std::wstring::npos && !map_target(style, L"value()&gt;=0").empty())
+			negative = &style;
+	}
+	ASSERT_NE(negative, nullptr) << "[$€-413] #,##0.00;[Red][$€-413] -#,##0.00";
+	EXPECT_EQ(negative->xml.find(L"<number:currency-style"), 0u) << negative->xml;
+	const size_t symbol = negative->xml.find(euro);
+	const size_t minus = negative->xml.find(L"-</number:text>");
+	const size_t number = negative->xml.find(L"<number:number ");
+	ASSERT_NE(minus, std::wstring::npos) << negative->xml;
+	EXPECT_LT(symbol, minus) << negative->xml;
+	EXPECT_LT(minus, number) << negative->xml;
+
+	const DataStyle* positive = find_style(styles, map_target(*negative, L"value()&gt;=0"));
+	ASSERT_NE(positive, nullptr);
+	EXPECT_NE(positive->xml.find(euro), std::wstring::npos) << positive->xml;
+	EXPECT_EQ(positive->xml.find(L"-</number:text>"), std::wstring::npos) << positive->xml;
 }
 
 // 0.00%;[Red](0.00%): the ')' after the '%' goes into the same number:text; the schema allows no two adjacent ones.
