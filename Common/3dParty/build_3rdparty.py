@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: Euro-Office contributors
+
 
 # import os
 import os
@@ -49,7 +52,9 @@ subfolders = [
     'openssl',
     'qt',
     'sioxx',
+    'sparkle',
     'v8',
+    'winsparkle',
     'zlib-ng-wasm',
     'zlib-ng',
 ]
