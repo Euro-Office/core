@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 import sys
-import os
 import shutil
 from pathlib import Path
 
@@ -49,14 +48,13 @@ def build_and_install():
 
     nc.create_install_dir()
 
-    cpu_count = os.cpu_count() or 1
-
     leptonica_build_dir = nc.work_dir / "leptonica-build"
 
     # Only the image processing for jbig2enc, without any image format library
     nc.run_command(
         [
             "emcmake", "cmake", "-S", str(leptonica_src), "-B", str(leptonica_build_dir),
+            "-GNinja",
             "-DCMAKE_BUILD_TYPE=Release",
             f"-DCMAKE_INSTALL_PREFIX={nc.install_dir}",
             "-DCMAKE_INSTALL_LIBDIR=lib",
@@ -75,7 +73,7 @@ def build_and_install():
     )
 
     nc.run_command(
-        [ "cmake", "--build", str(leptonica_build_dir), f"--parallel={cpu_count}" ],
+        [ "cmake", "--build", str(leptonica_build_dir) ],
         "Build leptonica",
     )
 

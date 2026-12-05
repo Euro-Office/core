@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 import sys
-import os
 import shutil
 from pathlib import Path
 
@@ -54,13 +53,12 @@ def build_and_install():
 
     nc.create_install_dir()
 
-    cpu_count = os.cpu_count() or 1
-
     libpng_build_dir = nc.work_dir / "libpng-build"
 
     nc.run_command(
         [
             "emcmake", "cmake", "-S", str(libpng_src), "-B", str(libpng_build_dir),
+            "-GNinja",
             "-DCMAKE_BUILD_TYPE=Release",
             f"-DCMAKE_INSTALL_PREFIX={nc.install_dir}",
             "-DCMAKE_INSTALL_LIBDIR=lib",
@@ -79,7 +77,7 @@ def build_and_install():
     )
 
     nc.run_command(
-        [ "cmake", "--build", str(libpng_build_dir), f"--parallel={cpu_count}" ],
+        [ "cmake", "--build", str(libpng_build_dir) ],
         "Build libpng",
     )
 
