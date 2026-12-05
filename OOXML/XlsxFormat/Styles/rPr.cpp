@@ -509,12 +509,11 @@ namespace OOX
             ptr.bRed = 0;
             ptr.fValidRGB = false;
 			ptr.index = 0;
-			ptr.xColorType = 0; // automatic unless set below (auto="0" sets nothing)
+			ptr.xColorType = 0; // automatic unless set below
 
-			if(m_oAuto.IsInit())
+			if(m_oAuto.IsInit() && m_oAuto->GetValue())
 			{
-				if(m_oAuto->GetValue())
-					ptr.xColorType = 0;
+				ptr.xColorType = 0;
 			}
 			else if(m_oIndexed.IsInit())
 			{
@@ -560,10 +559,9 @@ namespace OOX
             ptr->index = 0;
             ptr->fValidRGB = false;
 
-			if(m_oAuto.IsInit())
+			if(m_oAuto.IsInit() && m_oAuto->GetValue())
 			{
-				if(m_oAuto->GetValue())
-					ptr->xColorType = 0;
+				ptr->xColorType = 0;
 			}
 			else if(m_oIndexed.IsInit())
 			{
@@ -575,7 +573,7 @@ namespace OOX
 					ptr->index = m_oThemeColor->GetValue();
 					ptr->xColorType = 3;
 			}
-			else
+			else if(m_oRgb.IsInit())
 			{
 				ptr->bAlpha = m_oRgb->Get_A();
 				ptr->bBlue = m_oRgb->Get_B();
@@ -584,6 +582,8 @@ namespace OOX
                 ptr->xColorType = 2;
                 ptr->fValidRGB = true;
 			}
+			else
+				ptr->xColorType = 0;
 
 			if ( m_oTint.IsInit())
 			{
@@ -602,10 +602,9 @@ namespace OOX
             BYTE bGreen = 0;
             BYTE bBlue = 0;
             BYTE bAlpha = 255;
-            if(m_oAuto.IsInit())
+            if(m_oAuto.IsInit() && m_oAuto->GetValue())
             {
-                if(m_oAuto->GetValue())
-                    SETBITS(flags, 1, 7, 0);
+                SETBITS(flags, 1, 7, 0);
             }
             else if(m_oIndexed.IsInit())
             {
@@ -617,15 +616,12 @@ namespace OOX
                     index = m_oThemeColor->GetValue();
                     SETBITS(flags, 1, 7, 3);
             }
-            else
+            else if(m_oRgb.IsInit())
             {
-                if(m_oRgb.IsInit())
-                {
-                    bAlpha = m_oRgb->Get_A();
-                    bBlue = m_oRgb->Get_B();
-                    bGreen = m_oRgb->Get_G();
-                    bRed = m_oRgb->Get_R();
-                }
+                bAlpha = m_oRgb->Get_A();
+                bBlue = m_oRgb->Get_B();
+                bGreen = m_oRgb->Get_G();
+                bRed = m_oRgb->Get_R();
                 SETBITS(flags, 1, 7, 2);
                 SETBIT(flags, 0, 1);
             }
@@ -648,10 +644,9 @@ namespace OOX
             ptr->color.index = 0;
             ptr->color.fValidRGB = false;
 
-            if(m_oAuto.IsInit())
+            if(m_oAuto.IsInit() && m_oAuto->GetValue())
             {
-                if(m_oAuto->GetValue())
-                    ptr->color.xColorType = 0;
+                ptr->color.xColorType = 0;
             }
             else if(m_oIndexed.IsInit())
             {
@@ -663,7 +658,7 @@ namespace OOX
                     ptr->color.index = m_oThemeColor->GetValue();
                     ptr->color.xColorType = 3;
             }
-            else
+            else if(m_oRgb.IsInit())
             {
                 ptr->color.bAlpha = m_oRgb->Get_A();
                 ptr->color.bBlue = m_oRgb->Get_B();
@@ -672,6 +667,8 @@ namespace OOX
                 ptr->color.xColorType = 2;
                 ptr->color.fValidRGB = true;
             }
+            else
+                ptr->color.xColorType = 0;
 
             if ( m_oTint.IsInit())
             {
