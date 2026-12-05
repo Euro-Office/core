@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include <malloc.h>
 
 #include "../../../../../common/Base64.h"

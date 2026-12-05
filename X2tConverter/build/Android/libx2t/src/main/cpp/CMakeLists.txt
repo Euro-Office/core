@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Euro-Office contributors
+# Modified by Euro-Office contributors, see MODIFICATIONS.txt
+
 cmake_minimum_required(VERSION 3.4.1)
 
 ##### Information #####
