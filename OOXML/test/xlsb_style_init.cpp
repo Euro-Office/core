@@ -14,9 +14,11 @@
 #include "../../OOXML/XlsxFormat/Styles/Fonts.h"
 #include "../../OOXML/XlsxFormat/Styles/dxf.h"
 #include "../../OOXML/XlsbFormat/Biff12_records/Style.h"
+#include "../../OOXML/XlsbFormat/Biff12_records/Color14.h"
 #include "../../OOXML/XlsbFormat/Biff12_unions/FRTDXF.h"
 #include "../../MsBinaryFile/XlsFile/Format/Logic/Biff_records/DXF.h"
 #include "../../MsBinaryFile/XlsFile/Format/Logic/Biff_records/Font.h"
+#include "../../MsBinaryFile/XlsFile/Format/Logic/Biff_structures/BIFF12/Color.h"
 #include "../../MsBinaryFile/XlsFile/Format/Logic/Biff_structures/XFProp.h"
 #include "../../MsBinaryFile/XlsFile/Format/Logic/Biff_structures/XFPropBorder.h"
 #include "../../MsBinaryFile/XlsFile/Format/Logic/Biff_structures/XFPropColor.h"
@@ -79,6 +81,19 @@ namespace
 		g_filledBlocks = 0;
 		FilledHeap filled;
 		return item.toBin();
+	}
+
+	// The BrtColor14 that CColor::toBin14 builds for the colours of a data bar.
+	XLS::BaseObjectPtr ColorToBin14(const std::wstring& xml)
+	{
+		XmlUtils::CXmlLiteReader reader;
+		if (!reader.FromString(xml) || !reader.ReadNextNode())
+			return XLS::BaseObjectPtr();
+		OOX::Spreadsheet::CColor item;
+		item.fromXML(reader);
+		g_filledBlocks = 0;
+		FilledHeap filled;
+		return item.toBin14();
 	}
 
 	// True when the library allocated the last record through this file's operator new.
@@ -201,4 +216,68 @@ TEST(XlsbStyleInit, BuiltInCellStyleKeepsItsId)
 	auto style = static_cast<XLSB::Style*>(record.get());
 	EXPECT_TRUE(style->fBuiltIn);
 	EXPECT_EQ(3, style->iStyBuiltIn);
+}
+
+// A colour element with auto="0" is not automatic: its rgb, theme or indexed colour applies (Excel and LibreOffice
+// read it that way). CColor::toColor writes the colours of fonts, borders, fills and sparklines.
+TEST(XlsbStyleInit, FontColorWithAutoFalseKeepsItsRgb)
+{
+	auto record = ToBin<OOX::Spreadsheet::CFont>(
+		L"<font><sz val=\"11\"/><color auto=\"0\" rgb=\"FFFF0000\"/><name val=\"Calibri\"/></font>");
+	if (!RecordWasFilled())
+		GTEST_SKIP() << "operator new is not replaced inside the converter library";
+	ASSERT_TRUE(record);
+	const auto& color = static_cast<XLS::Font*>(record.get())->brtColor;
+	EXPECT_EQ(2, color.xColorType);
+	EXPECT_TRUE(color.fValidRGB);
+	EXPECT_EQ(0xFF, color.bRed);
+	EXPECT_EQ(0, color.bGreen);
+}
+
+// CColor::toBin and CColor::toBin14 write the colours of data bars (BrtColor, BrtColor14).
+TEST(XlsbStyleInit, DataBarColorWithOnlyATintIsAutomatic)
+{
+	auto record = ToBin<OOX::Spreadsheet::CColor>(L"<color tint=\"0.3\"/>");
+	if (!RecordWasFilled())
+		GTEST_SKIP() << "operator new is not replaced inside the converter library";
+	ASSERT_TRUE(record);
+	auto color = static_cast<XLSB::Color*>(record.get());
+	EXPECT_EQ(0, color->xColorType);
+	EXPECT_EQ(0, color->index);
+	EXPECT_FALSE(color->fValidRGB);
+}
+
+TEST(XlsbStyleInit, DataBarColorWithAutoFalseKeepsItsRgb)
+{
+	auto record = ToBin<OOX::Spreadsheet::CColor>(L"<color auto=\"0\" rgb=\"FFFF0000\"/>");
+	if (!RecordWasFilled())
+		GTEST_SKIP() << "operator new is not replaced inside the converter library";
+	ASSERT_TRUE(record);
+	auto color = static_cast<XLSB::Color*>(record.get());
+	EXPECT_EQ(2, color->xColorType);
+	EXPECT_TRUE(color->fValidRGB);
+	EXPECT_EQ(0xFF, color->bRed);
+}
+
+TEST(XlsbStyleInit, DataBarColor14WithOnlyATintIsAutomatic)
+{
+	auto record = ColorToBin14(L"<color tint=\"0.3\"/>");
+	if (!RecordWasFilled())
+		GTEST_SKIP() << "operator new is not replaced inside the converter library";
+	ASSERT_TRUE(record);
+	const auto& color = static_cast<XLSB::Color14*>(record.get())->color;
+	EXPECT_EQ(0, color.xColorType);
+	EXPECT_EQ(0, color.index);
+	EXPECT_FALSE(color.fValidRGB);
+}
+
+TEST(XlsbStyleInit, DataBarColor14WithAutoFalseKeepsItsTheme)
+{
+	auto record = ColorToBin14(L"<color auto=\"0\" theme=\"5\"/>");
+	if (!RecordWasFilled())
+		GTEST_SKIP() << "operator new is not replaced inside the converter library";
+	ASSERT_TRUE(record);
+	const auto& color = static_cast<XLSB::Color14*>(record.get())->color;
+	EXPECT_EQ(3, color.xColorType);
+	EXPECT_EQ(5, color.index);
 }
