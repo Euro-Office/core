@@ -92,6 +92,7 @@ add_core_gtest(
             ods2xlsx_cell_text_fields.cpp
             enhanced_path_quadratic_bezier.cpp
             pptx2odp_bullet_size.cpp
+            pptx2odp_gradient_fill.cpp
             xlsx2ods_page_margins.cpp
             chart_vary_colors.cpp
             odt2docx_first_body_element.cpp
@@ -152,6 +153,7 @@ add_core_gtest(
             docx2odt_endnote_page.cpp
             odt2docx_endnote_page.cpp
             docx2odt_table_first_cell_page_break.cpp
+            xlsx2ods_pivot_tables.cpp
             ${CORE_ROOT_DIR}/Common/OfficeFileFormatChecker2.cpp
     WORKING_DIRECTORY "${_test_odf_run_dir}"
 )

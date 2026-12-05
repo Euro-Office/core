@@ -1,3 +1,8 @@
+/*
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ */
+
 // Regression tests for the bounds checks in the Formatted Disk Page (FKP) parsers
 // of the legacy Word binary (.doc) reader. Every case builds a 512 byte FKP by
 // hand, stores it in a real compound file through POLE and hands the stream to
