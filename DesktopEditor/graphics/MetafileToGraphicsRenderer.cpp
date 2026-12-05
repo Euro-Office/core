@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "./MetafileToGraphicsRenderer.h"
 #include "./MetafileToRendererCheck.h"
@@ -59,7 +74,7 @@ namespace NSOnlineOfficeBinToPdf
 	public:
 		CMetafileToRenderterRaster_private()
 		{
-			appFonts = NULL;
+			appFonts = nullptr;
 
 			m_nRasterFormat = 4;
 			m_nSaveType = 2;
@@ -158,16 +173,16 @@ namespace NSOnlineOfficeBinToPdf
 				if (dKoef1 > dKoef2)
 					dKoef1 = dKoef2;
 
-				nRasterW = (int)(w * dKoef1 + 0.5);
-				nRasterH = (int)(h * dKoef1 + 0.5);
+				nRasterW = static_cast<int>(std::lround(w * dKoef1));
+				nRasterH = static_cast<int>(std::lround(h * dKoef1));
 			}
 			else if (2 == nSaveType)
 			{
 				double w = oInfo.arSizes[nPageIndex].width;
 				double h = oInfo.arSizes[nPageIndex].height;
 
-				nRasterW = (int)((w * m_internal->m_dDpiX / 25.4) + 0.5);
-				nRasterH = (int)((h * m_internal->m_dDpiY / 25.4) + 0.5);
+				nRasterW = static_cast<int>(std::lround((w * m_internal->m_dDpiX / 25.4)));
+				nRasterH = static_cast<int>(std::lround((h * m_internal->m_dDpiY / 25.4)));
 			}
 			else if (3 == nSaveType)
 			{
@@ -192,8 +207,8 @@ namespace NSOnlineOfficeBinToPdf
 			oFrame.put_Height(nRasterH);
 			oFrame.put_Stride(4 * nRasterW);
 
-			BYTE* pDataRaster = new BYTE[4 * nRasterW * nRasterH];
-			memset(pDataRaster, 0xFF, 4 * nRasterW * nRasterH);
+			BYTE* pDataRaster = new BYTE[static_cast<size_t>(4) * nRasterW * nRasterH];
+			memset(pDataRaster, 0xFF, static_cast<size_t>(4) * nRasterW * nRasterH);
 			oFrame.put_Data(pDataRaster);
 
 			CGraphicsRenderer oRenderer;
@@ -212,15 +227,15 @@ namespace NSOnlineOfficeBinToPdf
 			if (3 == nSaveType)
 			{
 				int nStride = 4 * nResultW;
-				BYTE* pDataResult = new BYTE[nStride * nResultH];
+				BYTE* pDataResult = new BYTE[static_cast<size_t>(nStride) * nResultH];
 
 				if (0 == nOffsetX)
 				{
-					memcpy(pDataResult, pDataRaster, nStride * nResultH);
+					memcpy(pDataResult, pDataRaster, static_cast<size_t>(nStride) * nResultH);
 				}
 				else
 				{
-					BYTE* pDataCopy = pDataRaster + 4 * nOffsetX;
+					BYTE* pDataCopy = pDataRaster + static_cast<ptrdiff_t>(4) * nOffsetX;
 					BYTE* pDataDst = pDataResult;
 					int nStrideSrc = 4 * nRasterW;
 					for (int i = 0; i < nResultH; ++i)

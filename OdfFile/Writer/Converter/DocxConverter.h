@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #pragma once
 
@@ -36,6 +51,7 @@ namespace OOX
 {
 	class CDocx;
 	class CDocxFlat;
+	class CDocument;
 	class CTheme;
 	class CDocDefaults;
 	class CStyle;
@@ -161,12 +177,19 @@ namespace Oox2Odf
 		std::wstring	dump_text	(OOX::WritingElement *oox_unknown);
     private:
 		bool current_bidi_set = false;
+		size_t converted_endnotes = 0;
+		bool paragraph_page_break_before_ = false;	// w:pageBreakBefore of the paragraph that is converted
+		// w:pPr of a first cell paragraph whose w:pageBreakBefore was written as fo:break-before of its table
+		OOX::Logic::CParagraphProperty *table_page_break_paragraph_pr_ = nullptr;
 		struct _section
 		{
             OOX::Logic::CSectionProperty *props = NULL;
             size_t start_para = 0;
             size_t end_para = 0;
 			bool bContinue = false;
+			bool bKeepPage = false;
+			bool bFirst = false;		// the first section of the document
+			bool bTurnsPage = false;	// its page orientation differs from the previous section's
 		} *current_section_properties;
 
 		OOX::CDocx *docx_document;
@@ -175,10 +198,15 @@ namespace Oox2Odf
 		NSBinPptxRW::CDrawingConverter *drawingConverter;
 		odf_writer::odt_conversion_context *odt_context;
         OOX::Logic::CSectionProperty *last_section_properties;
+		OOX::Logic::CSectionProperty *page_section_properties = NULL; // the section whose margins the current page uses
+		bool bSectionIndents = false; // the current text section has left or right indents
 
 		void apply_HF_from(OOX::Logic::CSectionProperty *props, OOX::Logic::CSectionProperty *other);
 		
 		void convert_document		();
+		bool is_endnote_page_section(OOX::CDocument *doc, const _section & section);
+		bool is_endnote_page_spacer(OOX::WritingElement *item);
+		void add_endnote_configuration(const std::wstring & master_page_name);
 		void convert_styles			();
 		void convert_lists_styles	();
 		void convert_settings		();
@@ -197,7 +225,8 @@ namespace Oox2Odf
 		void convert(OOX::Logic::CBackground			*oox_background, int type);
 		void convert(OOX::Logic::CBgPict				*oox_background, int type);
 		void convert(OOX::Logic::CSdt					*oox_sdt);
-		void convert(OOX::Logic::CSectionProperty		*oox_section_pr, bool bSection, const std::wstring & master_name = L"", bool bAlways = false);
+		void convert(OOX::Logic::CSectionProperty		*oox_section_pr, bool bSection,
+					 const std::wstring & master_name = L"", bool bAlways = false, bool bPageStart = false);
 		void convert(OOX::Logic::CParagraph				*oox_paragraph);
 		void convert(OOX::Logic::CRun					*oox_run);
 		void convert(OOX::Logic::CParagraphProperty		*oox_para_prop,	odf_writer::paragraph_format_properties	*paragraph_properties, odf_writer::text_format_properties* text_properties, bool is_default_style_par_props);

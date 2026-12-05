@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 
@@ -197,7 +212,7 @@ if (result == sourceIllegal) {
  * left as-is for anyone who may want to do such conversion, which was
  * allowed in earlier algorithms.
  */
-static const char trailingBytesForUTF8[256] = {
+static const unsigned char trailingBytesForUTF8[256] = {
     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -220,7 +235,7 @@ static const UTF32 offsetsFromUTF8[6] = { 0x00000000UL, 0x00003080UL, 0x000E2080
  * Once the bits are split out into bytes of UTF-8, this is a mask OR-ed
  * into the first byte, depending on how many bytes follow.  There are
  * as many entries in this table as there are UTF-8 sequence types.
- * (I.e., one byte sequence, two byte... etc.). Remember that sequencs
+ * (I.e., one byte sequence, two byte... etc.). Remember that sequences
  * for *legal* UTF-8 will be 4 or fewer bytes total.
  */
 static const UTF8 firstByteMark[7] = { 0x00, 0x00, 0xC0, 0xE0, 0xF0, 0xF8, 0xFC };
@@ -293,10 +308,11 @@ ConversionResult ConvertUTF16toUTF8 (
         target -= bytesToWrite; result = targetExhausted; break;
     }
     switch (bytesToWrite) { /* note: everything falls through. */
-        case 4: *--target = (UTF8)((ch | byteMark) & byteMask); ch >>= 6;
+        case 4: *--target = (UTF8)((ch | byteMark) & byteMask); ch >>= 6; // NOLINT(bugprone-branch-clone)
         case 3: *--target = (UTF8)((ch | byteMark) & byteMask); ch >>= 6;
         case 2: *--target = (UTF8)((ch | byteMark) & byteMask); ch >>= 6;
         case 1: *--target =  (UTF8)(ch | firstByteMark[bytesToWrite]);
+        default: break;
     }
     target += bytesToWrite;
     }
@@ -324,9 +340,9 @@ static Boolean isLegalUTF8(const UTF8 *source, int length) {
     switch (length) {
     default: return false;
     /* Everything else falls through when "true"... */
-    case 4: if ((a = (*--srcptr)) < 0x80 || a > 0xBF) return false;
-    case 3: if ((a = (*--srcptr)) < 0x80 || a > 0xBF) return false;
-    case 2: if ((a = (*--srcptr)) > 0xBF) return false;
+    case 4: a = *--srcptr; if (a < 0x80 || a > 0xBF) return false; // NOLINT(bugprone-branch-clone)
+    case 3: a = *--srcptr; if (a < 0x80 || a > 0xBF) return false;
+    case 2: a = *--srcptr; if (a > 0xBF) return false;
 
     switch (*source) {
         /* no fall-through in this inner switch */
@@ -380,14 +396,15 @@ ConversionResult ConvertUTF8toUTF16 (
      * The cases all fall through. See "Note A" below.
      */
     switch (extraBytesToRead) {
-        case 5: ch += *source++; ch <<= 6; /* remember, illegal UTF-8 */
-        case 4: ch += *source++; ch <<= 6; /* remember, illegal UTF-8 */
+        case 5: ch += *source++; ch <<= 6; // NOLINT(bugprone-branch-clone)
+        case 4: ch += *source++; ch <<= 6;
         case 3: ch += *source++; ch <<= 6;
         case 2: ch += *source++; ch <<= 6;
         case 1: ch += *source++; ch <<= 6;
         case 0: ch += *source++;
+        default: break;
     }
-    ch -= offsetsFromUTF8[extraBytesToRead];
+    ch -= offsetsFromUTF8[extraBytesToRead]; // NOLINT(clang-analyzer-security.ArrayBound)
 
     if (target >= targetEnd) {
         source -= (extraBytesToRead+1); /* Back up source pointer! */
@@ -471,10 +488,11 @@ ConversionResult ConvertUTF32toUTF8 (
         target -= bytesToWrite; result = targetExhausted; break;
     }
     switch (bytesToWrite) { /* note: everything falls through. */
-        case 4: *--target = (UTF8)((ch | byteMark) & byteMask); ch >>= 6;
+        case 4: *--target = (UTF8)((ch | byteMark) & byteMask); ch >>= 6; // NOLINT(bugprone-branch-clone)
         case 3: *--target = (UTF8)((ch | byteMark) & byteMask); ch >>= 6;
         case 2: *--target = (UTF8)((ch | byteMark) & byteMask); ch >>= 6;
         case 1: *--target = (UTF8) (ch | firstByteMark[bytesToWrite]);
+        default: break;
     }
     target += bytesToWrite;
     }
@@ -506,14 +524,15 @@ ConversionResult ConvertUTF8toUTF32 (
      * The cases all fall through. See "Note A" below.
      */
     switch (extraBytesToRead) {
-        case 5: ch += *source++; ch <<= 6;
+        case 5: ch += *source++; ch <<= 6; // NOLINT(bugprone-branch-clone)
         case 4: ch += *source++; ch <<= 6;
         case 3: ch += *source++; ch <<= 6;
         case 2: ch += *source++; ch <<= 6;
         case 1: ch += *source++; ch <<= 6;
         case 0: ch += *source++;
+        default: break;
     }
-    ch -= offsetsFromUTF8[extraBytesToRead];
+    ch -= offsetsFromUTF8[extraBytesToRead]; // NOLINT(clang-analyzer-security.ArrayBound)
 
     if (target >= targetEnd) {
         source -= (extraBytesToRead+1); /* Back up the source pointer! */

@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #pragma once
 
@@ -154,7 +169,12 @@ namespace Oox2Odf
 		virtual NSCommon::smart_ptr<OOX::File>		find_file_by_id (const std::wstring & sId);
 
 		void convert(OOX::Spreadsheet::WritingElement	*oox_unknown);
+
+		// The file type (AVS_OFFICESTUDIO_FILE_*) the workbook was first opened from; 0 = not known
+		void set_source_file_type(int nFileType) { source_file_type_ = nFileType; }
     private:		
+		int										source_file_type_ = 0;
+
 		OOX::Spreadsheet::CXlsxFlat				*xlsx_flat_document;
 		OOX::Spreadsheet::CXlsx					*xlsx_document;
 		OOX::IFileContainer						*xlsx_current_container; 
@@ -181,6 +201,7 @@ namespace Oox2Odf
 
 		void convert(OOX::Spreadsheet::CCol					*oox_column);
 		void convert(OOX::Spreadsheet::CRow					*oox_row, OOX::Spreadsheet::CRow *oox_row_prev);
+		void add_folded_rows(int count);
 		void convert(OOX::Spreadsheet::CCell				*oox_cell);
 
 		void convert(OOX::Spreadsheet::CRun					*oox_text_run);
@@ -194,7 +215,7 @@ namespace Oox2Odf
 		void convert(OOX::Spreadsheet::CSheetFormatPr		*oox_sheet_format_pr);
 		void convert(OOX::Spreadsheet::CSheetPr				*oox_sheet_pr);
 		void convert(OOX::Spreadsheet::CSheetViews			*oox_sheet_views);
-		void convert(OOX::Spreadsheet::CPageSetup			*oox_page);
+		void convert(OOX::Spreadsheet::CPageSetup			*oox_page, OOX::Spreadsheet::CSheetPr *oox_sheet_pr);
 		void convert(OOX::Spreadsheet::CPageMargins			*oox_page, OOX::Spreadsheet::CHeaderFooter *oox_hf);
 		void convert(OOX::Spreadsheet::CPrintOptions		*oox_print_options);
 		void convert(OOX::Spreadsheet::CWorkbookView		*oox_book_views);
@@ -202,13 +223,13 @@ namespace Oox2Odf
 
 		void convert(OOX::Spreadsheet::CFont				*font,		odf_writer::text_format_properties		*text_properties);
 		void convert(OOX::Spreadsheet::CBorder				*border,	odf_writer::style_table_cell_properties *cell_properties);
-		void convert(OOX::Spreadsheet::CFill				*fill,		odf_writer::style_table_cell_properties *cell_properties);
+		void convert(OOX::Spreadsheet::CFill				*fill,		odf_writer::style_table_cell_properties *cell_properties, bool dxf = false);
 		void convert(OOX::Spreadsheet::CProtection			*protection,odf_writer::style_table_cell_properties *cell_properties);
 		
 		void convert(OOX::Spreadsheet::CColor				*color,		_CP_OPT(odf_types::color) & odf_color);
 		void convert(OOX::Spreadsheet::CColor				*color,		_CP_OPT(odf_types::background_color) & odf_bckgrd_color);
 		void convert(OOX::Spreadsheet::CBorderProp			*borderProp, std::wstring & odf_border_prop);
-		void convert(OOX::Spreadsheet::CAligment			*aligment,	odf_writer::paragraph_format_properties	*paragraph_properties,
+		void convert(OOX::Spreadsheet::CAligment			*alignment,	odf_writer::paragraph_format_properties	*paragraph_properties,
 																		odf_writer::style_table_cell_properties *cell_properties);
 
 		void convert(OOX::Spreadsheet::CXfs					*cell_style, int oox_id, bool automatic = true, bool root = false);

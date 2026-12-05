@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "BgraFrame.h"
 #include "../common/File.h"
@@ -55,7 +70,7 @@ void CxImageToMediaFrame( CxImage* img, CBgraFrame* bgra )
 	int nWidth  = img->GetWidth();
 	int nHeight = img->GetHeight();
 
-	BYTE* pData = new BYTE[4 * nWidth * nHeight];
+	BYTE* pData = new BYTE[static_cast<size_t>(nWidth) * nHeight * 4];
 
 	if (!pData)
 		return;
@@ -334,10 +349,10 @@ CBgraFrame::~CBgraFrame()
 
 void CBgraFrame::Destroy()
 {
-	if (NULL != m_pData)
+	if (nullptr != m_pData)
 		delete []m_pData;
 
-	if (NULL != m_pPalette)
+	if (nullptr != m_pPalette)
 		delete []m_pPalette;
 
 	Clear();
@@ -348,8 +363,8 @@ void CBgraFrame::Clear()
 	m_lWidth	= 0;
 	m_lHeight	= 0;
 	m_lStride	= 0;
-	m_pData		= NULL;
-	m_pPalette  = NULL;
+	m_pData		= nullptr;
+	m_pPalette  = nullptr;
 	m_lPaletteColors = 0;
 	m_bIsGrayScale  = false;
 	m_dJpegSaveQuality = -1;
@@ -420,9 +435,9 @@ void CBgraFrame::put_Palette(BYTE* pDataColors, const int& colors)
 		delete []m_pPalette;
 
 	m_lPaletteColors = colors;
-	m_pPalette = new BYTE[colors * 4];
+	m_pPalette = new BYTE[static_cast<size_t>(colors) * 4];
 
-	memcpy(m_pPalette, pDataColors, colors * 4);
+	memcpy(m_pPalette, pDataColors, static_cast<size_t>(colors) * 4);
 }
 
 bool CBgraFrame::OpenFile(const std::wstring& strFileName, unsigned int nFileType, const bool& bIsOrientationRemove)
@@ -483,40 +498,7 @@ bool CBgraFrame::OpenFile(const std::wstring& strFileName, unsigned int nFileTyp
 #endif
 #endif
 
-	CxImage* imgResample = NULL;
-
-	if (false)
-	{
-		// slow!!!
-		int nWidth  = img->GetWidth();
-		int nHeight = img->GetHeight();
-
-		double dSizeWH = (double)nWidth * nHeight;
-		double dSizeLimit = (double)BGRA_FRAME_CXIMAGE_MAX_MEMORY;
-		if (dSizeWH > dSizeLimit)
-		{
-			double dKoef = sqrt(dSizeLimit / dSizeWH);
-			int nW = (int)(dKoef * nWidth);
-			int nH = (int)(dKoef * nHeight);
-
-			if (nW > 10 && nH > 10)
-			{
-				imgResample = new CxImage();
-				if (!img->Resample(nW, nH, 2/*bicubic spline interpolation*/, imgResample))
-				{
-					delete imgResample;
-					imgResample = NULL;
-				}
-			}
-		}
-	}
-
 	CxImage* imageFinal = img;
-	if (imgResample)
-	{
-		delete img;
-		imageFinal = imgResample;
-	}
 
 	CxImageToMediaFrame(imageFinal, this);
 	m_bIsGrayScale = imageFinal->IsGrayScale();
@@ -601,7 +583,7 @@ bool CBgraFrame::SaveFile(const std::wstring& strFileName, unsigned int nFileTyp
 		
 	CxImage img;
 
-	if (!img.CreateFromArray(m_pData, m_lWidth, m_lHeight, lBitsPerPixel * 8, lStride, (m_lStride >= 0) ? true : false, !m_bIsRGBA))
+	if (!img.CreateFromArray(m_pData, m_lWidth, m_lHeight, lBitsPerPixel * 8, lStride, m_lStride >= 0, !m_bIsRGBA))
 		return false;
 
 	if (m_pPalette)
@@ -618,7 +600,7 @@ bool CBgraFrame::SaveFile(const std::wstring& strFileName, unsigned int nFileTyp
 bool CBgraFrame::Encode(BYTE*& pBuffer, int& nSize, unsigned int nFileType)
 {
 	CxImage oCxImage;
-	if (!oCxImage.CreateFromArray(m_pData, m_lWidth, m_lHeight, 32, 4 * m_lWidth, (m_lStride >= 0) ? true : false, !m_bIsRGBA))
+	if (!oCxImage.CreateFromArray(m_pData, m_lWidth, m_lHeight, 32, 4 * m_lWidth, m_lStride >= 0, !m_bIsRGBA))
 		return false;
 
 	if (CXIMAGE_FORMAT_JPG == nFileType && -1 != m_dJpegSaveQuality)
@@ -634,7 +616,7 @@ void CBgraFrame::FreeEncodedMemory(void* pMemory)
 bool CBgraFrame::Resize(const long& nNewWidth, const long& nNewHeight, bool bDestroyData)
 {
 	CxImage img;
-	if (!img.CreateFromArray(m_pData, m_lWidth, m_lHeight, 32, 4 * m_lWidth, (m_lStride >= 0) ? true : false))
+	if (!img.CreateFromArray(m_pData, m_lWidth, m_lHeight, 32, 4 * m_lWidth, m_lStride >= 0))
 		return false;
 
 	CxImage imgDst;

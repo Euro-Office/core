@@ -1,31 +1,47 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "XlsxConverter.h"
 #include "../../../OOXML/XlsxFormat/Xlsx.h"
 #include "../../../OOXML/XlsxFormat/XlsxFlat.h"
 #include "../../../OOXML/XlsxFormat/Workbook/Workbook.h"
+#include "../../../Common/OfficeFileFormats.h"
 #include "../../../OOXML/XlsxFormat/Drawing/Pos.h"
 #include "../../../OOXML/XlsxFormat/Worksheets/Worksheet.h"
 #include "../../../OOXML/XlsxFormat/Comments/Comments.h"
@@ -63,8 +79,14 @@
 #include "../Format/style_paragraph_properties.h"
 #include "../Format/style_graphic_properties.h"
 #include "../Format/style_page_layout_properties.h"
+#include "../Format/table_data_pilot_tables.h"
 
 #include "../../Common/utils.h"
+
+#include <algorithm>
+#include <cwctype>
+#include <iomanip>
+#include <sstream>
 
 using namespace cpdoccore;
 
@@ -75,29 +97,29 @@ XlsxConverter::XlsxConverter(const std::wstring & path, bool bTemplate)
 {
     const OOX::CPath oox_path(std::wstring(path.c_str()));
 
-	xlsx_flat_document = NULL;
+	xlsx_flat_document = nullptr;
     xlsx_document = new OOX::Spreadsheet::CXlsx(oox_path);
 
 	if (xlsx_document && xlsx_document->m_arWorksheets.empty() && !xlsx_document->m_pWorkbook)
 	{
-		delete xlsx_document; xlsx_document = NULL;
+		delete xlsx_document; xlsx_document = nullptr;
 		xlsx_flat_document = new OOX::Spreadsheet::CXlsxFlat(oox_path);
 	}
 	if (xlsx_flat_document && xlsx_flat_document->m_arWorksheets.empty()/* && !xlsx_flat_document->m_pWorkbook*/)
 	{
-		delete xlsx_flat_document; xlsx_flat_document = NULL;
+		delete xlsx_flat_document; xlsx_flat_document = nullptr;
 	}
 	output_document = new odf_writer::package::odf_document(L"spreadsheet", bTemplate);
     ods_context     = new odf_writer::ods_conversion_context(output_document);
 
-    xlsx_current_container = NULL;
+    xlsx_current_container = nullptr;
 }
 XlsxConverter::~XlsxConverter() 
 {
-	if (ods_context)		delete ods_context;		ods_context		= NULL;
-	if (xlsx_document)		delete xlsx_document;	xlsx_document	= NULL;
-	if (xlsx_flat_document)	delete xlsx_flat_document;	xlsx_flat_document	= NULL;
-	if (output_document)	delete output_document;	output_document = NULL;
+	if (ods_context)		delete ods_context;		ods_context		= nullptr;
+	if (xlsx_document)		delete xlsx_document;	xlsx_document	= nullptr;
+	if (xlsx_flat_document)	delete xlsx_flat_document;	xlsx_flat_document	= nullptr;
+	if (output_document)	delete output_document;	output_document = nullptr;
 }
 odf_writer::odf_conversion_context* XlsxConverter::odf_context()
 {
@@ -108,7 +130,7 @@ PPTX::Theme* XlsxConverter::oox_theme()
 	if (xlsx_document)
 		return xlsx_document->m_pTheme.GetPointer();
 	else
-		return NULL;
+		return nullptr;
 }
 OOX::IFileContainer* XlsxConverter::current_document()
 {
@@ -117,7 +139,7 @@ OOX::IFileContainer* XlsxConverter::current_document()
 	else if (oox_current_child_document)
 		return oox_current_child_document;
 	else
-		return NULL;
+		return nullptr;
 }
 smart_ptr<OOX::File> XlsxConverter::find_file_by_id(const std::wstring & sId)
 {
@@ -168,8 +190,8 @@ bool XlsxConverter::convertDocument()
 
 	convert_sheets();
 
-	if (xlsx_document)		delete xlsx_document;		xlsx_document = NULL;
-	if (xlsx_flat_document) delete xlsx_flat_document;	xlsx_flat_document = NULL;
+	if (xlsx_document)		delete xlsx_document;		xlsx_document = nullptr;
+	if (xlsx_flat_document) delete xlsx_flat_document;	xlsx_flat_document = nullptr;
 
 	ods_context->end_document();
 	
@@ -194,7 +216,7 @@ void XlsxConverter::convert_sheets()
 {
 	if (!ods_context) return;
 
-	OOX::Spreadsheet::CWorkbook *pWorkbook = NULL;
+	OOX::Spreadsheet::CWorkbook *pWorkbook = nullptr;
 	if (xlsx_document)
 	{	
 		pWorkbook = xlsx_document->m_pWorkbook;
@@ -274,7 +296,7 @@ void XlsxConverter::convert_sheets()
 
 		for(size_t i = 0; i < xlsx_flat_document->m_arWorksheets.size(); ++i)
 		{
-			OOX::Spreadsheet::CSheet* pSheet = NULL;
+			OOX::Spreadsheet::CSheet* pSheet = nullptr;
 			if ((xlsx_flat_document->m_pWorkbook.IsInit()) && 
 				(xlsx_flat_document->m_pWorkbook->m_oSheets.IsInit()) &&
 				(xlsx_flat_document->m_pWorkbook->m_oSheets->m_arrItems.size() > i))
@@ -302,7 +324,7 @@ void XlsxConverter::convert_sheets()
 }
 void XlsxConverter::convert(OOX::Spreadsheet::CDefinedName *oox_defined)
 {
-	if (oox_defined == NULL) return;
+	if (oox_defined == nullptr) return;
 
 	int sheet_id = -1;
 	if (oox_defined->m_oLocalSheetId.IsInit())
@@ -365,7 +387,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CWorksheet *oox_sheet)
 				{				
 					oox_current_child_document = dynamic_cast<OOX::IFileContainer*>(pTableFile);					
 						convert(pTableFile->m_oTable.GetPointer());				
-					oox_current_child_document = NULL;
+					oox_current_child_document = nullptr;
 				}
 			}
 		}
@@ -407,12 +429,12 @@ void XlsxConverter::convert(OOX::Spreadsheet::CWorksheet *oox_sheet)
 		ods_context->start_rows();
 			for (size_t row = 0 ; row < oox_sheet->m_oSheetData->m_arrItems.size(); row++)
 			{
-				convert(oox_sheet->m_oSheetData->m_arrItems[row], row > 0 ? oox_sheet->m_oSheetData->m_arrItems[row - 1] : NULL);
+				convert(oox_sheet->m_oSheetData->m_arrItems[row], row > 0 ? oox_sheet->m_oSheetData->m_arrItems[row - 1] : nullptr);
 				
 				if ( (row > 0) && (oox_sheet->m_oSheetData->m_arrItems[row - 1] ))
 				{
 					delete oox_sheet->m_oSheetData->m_arrItems[row - 1];
-					oox_sheet->m_oSheetData->m_arrItems[row - 1] = NULL;
+					oox_sheet->m_oSheetData->m_arrItems[row - 1] = nullptr;
 				}
 			}
 		ods_context->end_rows();
@@ -519,18 +541,31 @@ void XlsxConverter::convert(OOX::Spreadsheet::CWorksheet *oox_sheet)
 	}
 	OoxConverter::convert(oox_sheet->m_oExtLst.GetPointer());
 
-	smart_ptr<OOX::File> oFile = oox_sheet->Find(OOX::Spreadsheet::FileTypes::PivotTable);
-	if (oFile.IsInit() && OOX::Spreadsheet::FileTypes::PivotTable == oFile->type())
+	std::vector<smart_ptr<OOX::File>>& sheet_files = oox_sheet->GetContainer();
+	for (size_t i = 0; i < sheet_files.size(); i++)
 	{
-		smart_ptr<OOX::Spreadsheet::CPivotTableFile> oPivotTable = oFile.smart_dynamic_cast<OOX::Spreadsheet::CPivotTableFile>();
-				
-		convert(oPivotTable.GetPointer());
+		if (sheet_files[i].IsInit() && OOX::Spreadsheet::FileTypes::PivotTable == sheet_files[i]->type())
+		{
+			smart_ptr<OOX::Spreadsheet::CPivotTableFile> oPivotTable =
+				sheet_files[i].smart_dynamic_cast<OOX::Spreadsheet::CPivotTableFile>();
+
+			convert(oPivotTable.GetPointer());
+		}
 	}
 
 
 /////////////////////////////////////////////////////////////////////////
 	convert(oox_sheet->m_oSheetViews.GetPointer());
-	convert(oox_sheet->m_oPageSetup.GetPointer());
+	convert(oox_sheet->m_oPageSetup.GetPointer(), oox_sheet->m_oSheetPr.GetPointer());
+	if (source_file_type_ == AVS_OFFICESTUDIO_FILE_SPREADSHEET_ODS ||
+		source_file_type_ == AVS_OFFICESTUDIO_FILE_SPREADSHEET_ODS_FLAT ||
+		source_file_type_ == AVS_OFFICESTUDIO_FILE_SPREADSHEET_OTS)
+	{
+		// The workbook came from ODS, where the printed pages are numbered on across the sheets, and the
+		// editor prints it that way. A sheet without a first page number of its own goes on from the sheet
+		// before; without "continue" LibreOffice starts such a sheet (it has a page style of its own) at 1.
+		ods_context->page_layout_context()->set_page_first_page_continue();
+	}
 	convert(oox_sheet->m_oPageMargins.GetPointer(), oox_sheet->m_oHeaderFooter.GetPointer());
 	convert(oox_sheet->m_oPrintOptions.GetPointer());
 	convert(oox_sheet->m_oPicture.GetPointer());
@@ -556,47 +591,541 @@ void XlsxConverter::convert(OOX::Spreadsheet::CPivotTableFile *oox_pivot_table)
 		convert(oox_pivot_table->m_oPivotTableDefinition.GetPointer(), oPivotCache->m_oPivotCashDefinition.GetPointer());
 	}
 }
+namespace
+{
+	// The member name of shared item index of a pivot cache field, as LibreOffice names members: text as is, numbers in
+	// General format, errors by their text ("#N/A"), an empty item as "". Dates and booleans are named by the number
+	// format of the source cells, which the cache does not keep, so they have no name here.
+	bool pivot_item_name(OOX::Spreadsheet::CPivotCacheField *cache_field, size_t index, std::wstring &name)
+	{
+		if (!cache_field || !cache_field->m_oSharedItems.IsInit()) return false;
+		if (index >= cache_field->m_oSharedItems->m_arrItems.size()) return false;
+
+		OOX::WritingElement *item = cache_field->m_oSharedItems->m_arrItems[index];
+		if (OOX::Spreadsheet::CPivotCharacterValue *text = dynamic_cast<OOX::Spreadsheet::CPivotCharacterValue*>(item))
+		{
+			if (!text->m_oValue.IsInit()) return false;
+			name = *text->m_oValue;
+			return true;
+		}
+		if (OOX::Spreadsheet::CPivotNumericValue *number = dynamic_cast<OOX::Spreadsheet::CPivotNumericValue*>(item))
+		{
+			if (!number->m_oValue.IsInit()) return false;
+			std::wstringstream stream;
+			stream << std::setprecision(15) << *number->m_oValue;
+			name = stream.str();
+			return true;
+		}
+		if (OOX::Spreadsheet::CPivotErrorValue *error = dynamic_cast<OOX::Spreadsheet::CPivotErrorValue*>(item))
+		{
+			if (!error->m_oValue.IsInit()) return false;
+			name = *error->m_oValue;
+			return true;
+		}
+		if (dynamic_cast<OOX::Spreadsheet::CPivotNoValue*>(item))
+		{
+			name.clear();
+			return true;
+		}
+		return false;
+	}
+	// A cache field that is a column of the source range: not a calculated field and not a group field Excel derives
+	// from another field.
+	bool pivot_source_column(OOX::Spreadsheet::CPivotCacheField *cache_field)
+	{
+		return cache_field && !cache_field->m_oFormula.IsInit() &&
+			(!cache_field->m_oDatabaseField.IsInit() || *cache_field->m_oDatabaseField);
+	}
+	// The sheet and range of the Excel table with display name name, without its totals rows, as LibreOffice resolves a
+	// pivot cache source given by a table name; false when there is no such table or fewer than two rows are left.
+	bool pivot_table_source(OOX::Spreadsheet::CXlsx *xlsx, const std::wstring &name, std::wstring &sheet,
+							std::wstring &ref)
+	{
+		if (!xlsx || !xlsx->m_pWorkbook || !xlsx->m_pWorkbook->m_oSheets.IsInit()) return false;
+		for (OOX::Spreadsheet::CSheet *sheet_item : xlsx->m_pWorkbook->m_oSheets->m_arrItems)
+		{
+			if (!sheet_item || !sheet_item->m_oName.IsInit() || !sheet_item->m_oRid.IsInit()) continue;
+			std::map<std::wstring, OOX::Spreadsheet::CWorksheet*>::iterator worksheet =
+				xlsx->m_mapWorksheets.find(sheet_item->m_oRid->ToString());
+			if (worksheet == xlsx->m_mapWorksheets.end() || !worksheet->second || !worksheet->second->m_oTableParts.IsInit())
+				continue;
+			for (OOX::Spreadsheet::CTablePart *part : worksheet->second->m_oTableParts->m_arrItems)
+			{
+				if (!part || !part->m_oRId.IsInit()) continue;
+				smart_ptr<OOX::File> file = worksheet->second->Find(part->m_oRId->GetValue());
+				if (!file.IsInit() || !(OOX::Spreadsheet::FileTypes::Table == file->type())) continue;
+				OOX::Spreadsheet::CTableFile *table_file = static_cast<OOX::Spreadsheet::CTableFile*>(file.GetPointer());
+				if (!table_file->m_oTable.IsInit()) continue;
+				OOX::Spreadsheet::CTable *table = table_file->m_oTable.GetPointer();
+				if (!table->m_oDisplayName.IsInit() || !table->m_oRef.IsInit()) continue;
+				// Excel table names are case-insensitive.
+				const std::wstring &display_name = *table->m_oDisplayName;
+				if (display_name.size() != name.size() ||
+					!std::equal(name.begin(), name.end(), display_name.begin(),
+								[](wchar_t a, wchar_t b) { return std::towlower(a) == std::towlower(b); }))
+					continue;
+
+				// "A1:D10": the end row moves up over the totals rows.
+				const std::wstring range = table->m_oRef->GetValue();
+				const size_t colon = range.find(L':');
+				if (colon == std::wstring::npos) return false;
+				const size_t start_digits = range.find_first_of(L"0123456789");
+				const size_t end_digits = range.find_first_of(L"0123456789", colon);
+				if (start_digits == std::wstring::npos || start_digits > colon || end_digits == std::wstring::npos) return false;
+				const std::wstring start_row = range.substr(start_digits, colon - start_digits), end_row = range.substr(end_digits);
+				if (start_row.size() > 7 || end_row.size() > 7 ||
+					start_row.find_first_not_of(L"0123456789") != std::wstring::npos ||
+					end_row.find_first_not_of(L"0123456789") != std::wstring::npos) return false;
+				const long first = std::stol(start_row), totals = table->m_oTotalsRowCount.IsInit()
+					? static_cast<long>((std::min)(table->m_oTotalsRowCount->GetValue(), 1048576u)) : 0;
+				const long last = std::stol(end_row) - totals;
+				if (last - first < 1) return false;
+
+				sheet = *sheet_item->m_oName;
+				ref = range.substr(0, end_digits) + std::to_wstring(last);
+				return true;
+			}
+		}
+		return false;
+	}
+	// "Show values as" of a data field as table:type, as LibreOffice imports it; false for normal values.
+	bool pivot_reference_type(SimpleTypes::Spreadsheet::EShowDataAs show, odf_types::table_type::type &type)
+	{
+		switch (show)
+		{
+		case SimpleTypes::Spreadsheet::dataAsDifference:
+			type = odf_types::table_type::member_difference; return true;
+		case SimpleTypes::Spreadsheet::dataAsPercentOff:
+			type = odf_types::table_type::member_percentage; return true;
+		case SimpleTypes::Spreadsheet::dataAsPercentDiff:
+			type = odf_types::table_type::member_percentage_difference; return true;
+		case SimpleTypes::Spreadsheet::dataAsRunTotal:
+			type = odf_types::table_type::running_total; return true;
+		case SimpleTypes::Spreadsheet::dataAsPercentOfRow:
+			type = odf_types::table_type::row_percentage; return true;
+		case SimpleTypes::Spreadsheet::dataAsPercentOfCol:
+			type = odf_types::table_type::column_percentage; return true;
+		case SimpleTypes::Spreadsheet::dataAsPercentOfTotal:
+			type = odf_types::table_type::total_percentage; return true;
+		case SimpleTypes::Spreadsheet::dataAsIndex:
+			type = odf_types::table_type::index; return true;
+		default:
+			return false;
+		}
+	}
+	// Excel places page fields above the location range, ODF counts them into the target range (with one blank
+	// row between), so the target range starts page_fields + 1 rows higher.
+	std::wstring pivot_target_ref(const std::wstring &location, size_t page_fields)
+	{
+		if (page_fields == 0) return location;
+
+		const size_t colon = location.find(L':');
+		const std::wstring start = location.substr(0, colon);
+		const size_t digits = start.find_first_of(L"0123456789");
+		if (digits == std::wstring::npos || digits == 0) return location;
+
+		// At most 7 digits: rows end at 1048576, and a longer number is not a valid reference.
+		const std::wstring row_text = start.substr(digits);
+		if (row_text.empty() || row_text.size() > 7 || row_text.find_first_not_of(L"0123456789") != std::wstring::npos)
+			return location;
+		long row = 0;
+		for (wchar_t c : row_text)
+			row = row * 10 + (c - L'0');
+		const long shift = static_cast<long>((std::min)(page_fields, static_cast<size_t>(1048576))) + 1;
+		const long target_row = (std::max)(1L, row - shift);
+		return start.substr(0, digits) + std::to_wstring(target_row)
+			+ (colon == std::wstring::npos ? L"" : location.substr(colon));
+	}
+	odf_types::table_function pivot_function(SimpleTypes::Spreadsheet::EDataConsolidateFunction subtotal)
+	{
+		switch (subtotal)
+		{
+		case SimpleTypes::Spreadsheet::functionAverage:		return odf_types::table_function::average;
+		case SimpleTypes::Spreadsheet::functionCount:		return odf_types::table_function::count;
+		case SimpleTypes::Spreadsheet::functionCountNums:	return odf_types::table_function::countnums;
+		case SimpleTypes::Spreadsheet::functionMaximum:		return odf_types::table_function::max;
+		case SimpleTypes::Spreadsheet::functionMinimum:		return odf_types::table_function::min;
+		case SimpleTypes::Spreadsheet::functionProduct:		return odf_types::table_function::product;
+		case SimpleTypes::Spreadsheet::functionStdDev:		return odf_types::table_function::stdev;
+		case SimpleTypes::Spreadsheet::functionStdDevP:		return odf_types::table_function::stdevp;
+		case SimpleTypes::Spreadsheet::functionVariance:	return odf_types::table_function::var;
+		case SimpleTypes::Spreadsheet::functionVarP:		return odf_types::table_function::varp;
+		default:											return odf_types::table_function::sum;
+		}
+	}
+}
 void XlsxConverter::convert(OOX::Spreadsheet::CPivotTableDefinition *oox_pivot_table, OOX::Spreadsheet::CPivotCacheDefinition* oox_pivot_cache)
 {
 	if (!oox_pivot_table || !oox_pivot_cache) return;
+	if (!oox_pivot_table->m_oLocation.IsInit() || !oox_pivot_table->m_oLocation->m_oRef.IsInit()) return;
+	if (!oox_pivot_cache->m_oCacheSource.IsInit() || !oox_pivot_cache->m_oCacheSource->m_oWorksheetSource.IsInit()) return;
 
-	ods_context->start_pivot_table(oox_pivot_table->m_oName.IsInit() ? *oox_pivot_table->m_oName : L"");
-
-	convert(oox_pivot_table->m_oLocation.GetPointer());
-	if (oox_pivot_table->m_oPivotFields.IsInit())
+	// Only a range of this workbook maps to table:source-cell-range; a source in another workbook (r:id of an external
+	// link) is skipped.
+	OOX::Spreadsheet::CWorksheetSource *source = oox_pivot_cache->m_oCacheSource->m_oWorksheetSource.GetPointer();
+	if (source->m_oRid.IsInit()) return;
+	std::wstring source_sheet, source_ref;
+	if (source->m_oRef.IsInit())
 	{
-		for (size_t i = 0; i < oox_pivot_table->m_oPivotFields->m_arrItems.size(); i++)
-		{
-			convert(oox_pivot_table->m_oPivotFields->m_arrItems[i]);
-		}
+		source_ref = *source->m_oRef;
+		source_sheet = source->m_oSheet.IsInit() ? *source->m_oSheet : ods_context->current_table()->office_table_name_;
 	}
-	//if (oox_pivot_table->m_oDataFields.IsInit())
-	//{
-	//	for (size_t i = 0; i < oox_pivot_table->m_oDataFields->m_arrItems.size(); i++)
-	//	{
-	//		convert(oox_pivot_table->m_oDataFields->m_arrItems[i]);
-	//	}
-	//}
-	//if (oox_pivot_table->m_oColFields.IsInit())
-	//{
-	//	for (size_t i = 0; i < oox_pivot_table->m_oColFields->m_arrItems.size(); i++)
-	//	{
-	//		convert(oox_pivot_table->m_oColFields->m_arrItems[i]);
-	//	}
-	//}
-	//if (oox_pivot_table->m_oRowFields.IsInit())
-	//{
-	//	for (size_t i = 0; i < oox_pivot_table->m_oRowFields->m_arrItems.size(); i++)
-	//	{
-	//		convert(oox_pivot_table->m_oRowFields->m_arrItems[i]);
-	//	}
-	//}
+	// A source given by the name of an Excel table: the table's range without its totals rows. Other names (defined
+	// names) are skipped.
+	else if (!source->m_oName.IsInit() || !pivot_table_source(xlsx_document, *source->m_oName, source_sheet, source_ref))
+		return;
+
+	std::vector<OOX::Spreadsheet::CPivotCacheField*> cache_fields;
+	if (oox_pivot_cache->m_oCacheFields.IsInit())
+		cache_fields = oox_pivot_cache->m_oCacheFields->m_arrItems;
+
+	std::vector<OOX::Spreadsheet::CPivotField*> pivot_fields;
+	if (oox_pivot_table->m_oPivotFields.IsInit())
+		pivot_fields = oox_pivot_table->m_oPivotFields->m_arrItems;
+
+	// Calculated fields, derived group fields and grouped items (date or number ranges, discrete groups) are not written
+	// (no table:data-pilot-groups yet): a pivot table that uses one is not written, its cells keep their values.
+	auto writable = [&](int index)
+	{
+		return index < 0 || static_cast<size_t>(index) >= cache_fields.size() ||
+			(pivot_source_column(cache_fields[index]) && !cache_fields[index]->m_oFieldGroup.IsInit());
+	};
+	if (oox_pivot_table->m_oRowFields.IsInit())
+	{
+		for (OOX::Spreadsheet::CField *field : oox_pivot_table->m_oRowFields->m_arrItems)
+			if (field && field->m_oX.IsInit() && !writable(*field->m_oX)) return;
+	}
+	if (oox_pivot_table->m_oColFields.IsInit())
+	{
+		for (OOX::Spreadsheet::CField *field : oox_pivot_table->m_oColFields->m_arrItems)
+			if (field && field->m_oX.IsInit() && !writable(*field->m_oX)) return;
+	}
 	if (oox_pivot_table->m_oPageFields.IsInit())
 	{
-		for (size_t i = 0; i < oox_pivot_table->m_oPageFields->m_arrItems.size(); i++)
+		for (OOX::Spreadsheet::CPageField *page_field : oox_pivot_table->m_oPageFields->m_arrItems)
+			if (page_field && page_field->m_oFld.IsInit() && !writable(*page_field->m_oFld)) return;
+	}
+	if (oox_pivot_table->m_oDataFields.IsInit())
+	{
+		for (OOX::Spreadsheet::CDataField *data_field : oox_pivot_table->m_oDataFields->m_arrItems)
+			if (data_field && data_field->m_oFld.IsInit() && data_field->m_oFld->GetValue() < cache_fields.size() &&
+				!writable(static_cast<int>(data_field->m_oFld->GetValue()))) return;
+	}
+
+	// A hidden item or a selected page that has no member name here (a date or boolean item) cannot be written: the
+	// item would show again after a refresh. Such a pivot table is not written; its cells keep their values. Only the
+	// fields that get members count: fields on an axis and unused fields (written as hidden), not data-only fields.
+	// Which fields are on an axis or in the data area, collected once (not once per field).
+	std::vector<char> field_on_axis(cache_fields.size(), 0), field_in_data(cache_fields.size(), 0);
+	std::vector<char> field_on_row_or_column(cache_fields.size(), 0);
+	auto mark = [&](std::vector<char> &flags, int index)
+	{
+		if (index >= 0 && static_cast<size_t>(index) < flags.size()) flags[index] = 1;
+	};
+	if (oox_pivot_table->m_oRowFields.IsInit())
+	{
+		for (OOX::Spreadsheet::CField *field : oox_pivot_table->m_oRowFields->m_arrItems)
+			if (field && field->m_oX.IsInit())
+			{
+				mark(field_on_axis, *field->m_oX);
+				mark(field_on_row_or_column, *field->m_oX);
+			}
+	}
+	if (oox_pivot_table->m_oColFields.IsInit())
+	{
+		for (OOX::Spreadsheet::CField *field : oox_pivot_table->m_oColFields->m_arrItems)
+			if (field && field->m_oX.IsInit())
+			{
+				mark(field_on_axis, *field->m_oX);
+				mark(field_on_row_or_column, *field->m_oX);
+			}
+	}
+	if (oox_pivot_table->m_oPageFields.IsInit())
+	{
+		for (OOX::Spreadsheet::CPageField *page_field : oox_pivot_table->m_oPageFields->m_arrItems)
+			if (page_field && page_field->m_oFld.IsInit()) mark(field_on_axis, *page_field->m_oFld);
+	}
+	if (oox_pivot_table->m_oDataFields.IsInit())
+	{
+		for (OOX::Spreadsheet::CDataField *data_field : oox_pivot_table->m_oDataFields->m_arrItems)
+			if (data_field && data_field->m_oFld.IsInit() && data_field->m_oFld->GetValue() < field_in_data.size())
+				field_in_data[data_field->m_oFld->GetValue()] = 1;
+	}
+
+	// Not written yet, and a refresh would drop them: label, value and date filters, and on a row or column field a sort
+	// order, a top or bottom N filter (autoShow) or custom subtotal functions, and the "show values as" kinds kept in a
+	// data field's extension list (x14:dataField pivotShowAs). Such a pivot table is not written; its cells keep their
+	// values. On a page field these settings change nothing that is shown.
+	if (oox_pivot_table->m_bHasFilters) return;
+	for (size_t i = 0; i < pivot_fields.size() && i < field_on_row_or_column.size(); i++)
+	{
+		const OOX::Spreadsheet::CPivotField *field = pivot_fields[i];
+		if (!field || !field_on_row_or_column[i]) continue;
+		if (field->m_oAutoShow.IsInit() && *field->m_oAutoShow) return;
+		if (field->m_oSortType.IsInit() && field->m_oSortType->GetValue() != SimpleTypes::Spreadsheet::sortManual) return;
+		for (const NSCommon::nullable_bool *subtotal : {&field->m_oSumSubtotal, &field->m_oCountASubtotal, &field->m_oAvgSubtotal,
+											  &field->m_oMaxSubtotal, &field->m_oMinSubtotal, &field->m_oProductSubtotal,
+											  &field->m_oCountSubtotal, &field->m_oStdDevSubtotal, &field->m_oStdDevPSubtotal,
+											  &field->m_oVarSubtotal, &field->m_oVarPSubtotal})
 		{
-			convert(oox_pivot_table->m_oPageFields->m_arrItems[i]);
+			if (subtotal->IsInit() && **subtotal) return;
 		}
+	}
+	if (oox_pivot_table->m_oDataFields.IsInit())
+	{
+		for (OOX::Spreadsheet::CDataField *data_field : oox_pivot_table->m_oDataFields->m_arrItems)
+			if (data_field && data_field->m_oExtLst.IsInit()) return;
+	}
+
+	std::wstring item_name;
+	for (size_t i = 0; i < pivot_fields.size() && i < cache_fields.size(); i++)
+	{
+		if (!pivot_fields[i] || !pivot_fields[i]->m_oItems.IsInit()) continue;
+		// An unused calculated or derived field is not written; an unused field with grouped items gets no members.
+		if (!field_on_axis[i] &&
+			(field_in_data[i] || !pivot_source_column(cache_fields[i]) || cache_fields[i]->m_oFieldGroup.IsInit()))
+			continue;
+		for (OOX::Spreadsheet::CFieldItem *item : pivot_fields[i]->m_oItems->m_arrItems)
+		{
+			if (!item || !item->m_oHidden.IsInit() || !*item->m_oHidden || !item->m_oItemIndex.IsInit()) continue;
+			if (item->m_oItemType.IsInit() && item->m_oItemType->GetValue() != SimpleTypes::Spreadsheet::typeData) continue;
+			if (!pivot_item_name(cache_fields[i], item->m_oItemIndex->GetValue(), item_name)) return;
+		}
+	}
+	if (oox_pivot_table->m_oPageFields.IsInit())
+	{
+		for (OOX::Spreadsheet::CPageField *page_field : oox_pivot_table->m_oPageFields->m_arrItems)
+		{
+			if (!page_field || !page_field->m_oFld.IsInit() || !page_field->m_oItem.IsInit()) continue;
+			const int index = *page_field->m_oFld;
+			if (index < 0 || static_cast<size_t>(index) >= pivot_fields.size() ||
+				static_cast<size_t>(index) >= cache_fields.size() || !pivot_fields[index] ||
+				!pivot_fields[index]->m_oItems.IsInit()) continue;
+			std::vector<OOX::Spreadsheet::CFieldItem*> &items = pivot_fields[index]->m_oItems->m_arrItems;
+			const size_t item_index = page_field->m_oItem->GetValue();
+			if (item_index >= items.size() || !items[item_index] || !items[item_index]->m_oItemIndex.IsInit()) continue;
+			// A selected page is written as all other items hidden (see add_field), so every item needs a name.
+			for (OOX::Spreadsheet::CFieldItem *item : items)
+			{
+				if (!item || !item->m_oItemIndex.IsInit()) continue;
+				if (item->m_oItemType.IsInit() && item->m_oItemType->GetValue() != SimpleTypes::Spreadsheet::typeData) continue;
+				if (!pivot_item_name(cache_fields[index], item->m_oItemIndex->GetValue(), item_name)) return;
+			}
+		}
+	}
+
+	const size_t page_count = oox_pivot_table->m_oPageFields.IsInit() ? oox_pivot_table->m_oPageFields->m_arrItems.size() : 0;
+
+	odf_writer::office_element_ptr table_elm = ods_context->start_pivot_table(
+		oox_pivot_table->m_oName.IsInit() ? *oox_pivot_table->m_oName : L"",
+		pivot_target_ref(*oox_pivot_table->m_oLocation->m_oRef, page_count), source_sheet, source_ref);
+
+	odf_writer::table_data_pilot_table *pilot_table = dynamic_cast<odf_writer::table_data_pilot_table*>(table_elm.get());
+	if (!pilot_table) return;
+
+	// As LibreOffice imports XLSX: grand totals from rowGrandTotals/colGrandTotals, no filter button.
+	const bool row_grand = oox_pivot_table->m_oRowGrandTotals.IsInit() ? *oox_pivot_table->m_oRowGrandTotals : true;
+	const bool col_grand = oox_pivot_table->m_oColGrandTotals.IsInit() ? *oox_pivot_table->m_oColGrandTotals : true;
+	if (!row_grand || !col_grand)
+		pilot_table->table_grand_total_ = odf_types::grand_total(row_grand ? odf_types::grand_total::row
+			: (col_grand ? odf_types::grand_total::column : odf_types::grand_total::none));
+	pilot_table->table_show_filter_button_ = odf_types::Bool(false);
+	if (oox_pivot_table->m_oEnableDrill.IsInit() && !*oox_pivot_table->m_oEnableDrill)
+		pilot_table->table_drill_down_ondouble_click_ = odf_types::Bool(false);
+
+	std::vector<bool> on_axis(cache_fields.size(), false), as_data(cache_fields.size(), false);
+	bool data_layout_written = false;
+
+	// One table:data-pilot-field; index -2 is Excel's placeholder for the data layout field ("Values").
+	auto add_field = [&](int index, odf_types::table_orientation::type orientation, const std::wstring *selected_page,
+						 const OOX::Spreadsheet::CDataField *data_field)
+	{
+		const bool data_layout = (index == -2 && !data_field);
+		if (data_layout && data_layout_written) return;
+		if (!data_layout && (index < 0 || static_cast<size_t>(index) >= cache_fields.size())) return;
+		// A field listed again on an axis is written once; a source field may be a data field several times.
+		if (!data_layout && !data_field && on_axis[index]) return;
+
+		odf_writer::office_element_ptr field_elm;
+		odf_writer::create_element(L"table", L"data-pilot-field", field_elm, ods_context);
+		odf_writer::table_data_pilot_field *field = dynamic_cast<odf_writer::table_data_pilot_field*>(field_elm.get());
+		if (!field) return;
+
+		OOX::Spreadsheet::CPivotCacheField *cache_field = data_layout ? NULL : cache_fields[index];
+		field->table_source_field_name_ = (cache_field && cache_field->m_oName.IsInit()) ? *cache_field->m_oName : L"";
+		field->table_orientation_ = odf_types::table_orientation(orientation);
+		if (data_layout)
+			field->table_is_data_layout_field_ = odf_types::Bool(true);
+		if (data_field)
+		{
+			field->table_function_ = pivot_function(data_field->m_oSubtotal.IsInit() ? data_field->m_oSubtotal->GetValue()
+																					 : SimpleTypes::Spreadsheet::functionSum);
+			if (data_field->m_oName.IsInit())
+				field->table_display_name_ = *data_field->m_oName;
+
+			// "Show values as" (% of total, difference to an item, running total, ...): table:data-pilot-field-reference on
+			// the cache field baseField, as LibreOffice imports it; none when baseField is no cache field.
+			odf_types::table_type::type reference_type;
+			const int base = data_field->m_oBaseField.IsInit() ? *data_field->m_oBaseField : -1;
+			if (data_field->m_oShowDataAs.IsInit() &&
+				pivot_reference_type(data_field->m_oShowDataAs->GetValue(), reference_type) && base >= 0 &&
+				static_cast<size_t>(base) < cache_fields.size() && cache_fields[base] && cache_fields[base]->m_oName.IsInit())
+			{
+				odf_writer::office_element_ptr reference_elm;
+				odf_writer::create_element(L"table", L"data-pilot-field-reference", reference_elm, ods_context);
+				odf_writer::table_data_pilot_field_reference *reference =
+					dynamic_cast<odf_writer::table_data_pilot_field_reference*>(reference_elm.get());
+				if (reference)
+				{
+					reference->table_type_ = odf_types::table_type(reference_type);
+					reference->table_field_name_ = *cache_fields[base]->m_oName;
+
+					// baseItem: the previous or next item (Excel's 0x001000FC / 0x001000FD) or a shared item of baseField.
+					const unsigned int previous_item = 0x001000FC, next_item = 0x001000FD;
+					const bool has_item = data_field->m_oBaseItem.IsInit();
+					const unsigned int base_item = has_item ? data_field->m_oBaseItem->GetValue() : 0;
+					std::wstring base_name;
+					if (has_item && base_item == previous_item)
+						reference->table_member_type_ = odf_types::member_type(odf_types::member_type::previous);
+					else if (has_item && base_item == next_item)
+						reference->table_member_type_ = odf_types::member_type(odf_types::member_type::next);
+					else
+					{
+						// ODF requires table:member-name with member-type named; it stays empty when baseItem is
+						// missing or names no member here.
+						reference->table_member_type_ = odf_types::member_type(odf_types::member_type::named);
+						if (!has_item || !pivot_item_name(cache_fields[base], base_item, base_name))
+							base_name.clear();
+						reference->table_member_name_ = base_name;
+					}
+					field_elm->add_child_element(reference_elm);
+				}
+			}
+		}
+		else
+			field->table_function_ = odf_types::table_function(odf_types::table_function::Auto);
+		if (orientation == odf_types::table_orientation::page)
+		{
+			// ODF requires table:selected-page on a page field. LibreOffice writes it with loext:ignore-selected-page
+			// and keeps the filter in the member visibility; a plain selected page makes LibreOffice's refresh leave
+			// the other pivot tables on the same source empty. So: the selected item (or empty for "All" or several
+			// items), ignored, and with a single item every other item is written hidden below.
+			field->table_selected_page_ = selected_page ? *selected_page : std::wstring();
+			field->loext_ignore_selected_page_ = odf_types::Bool(true);
+		}
+
+		OOX::Spreadsheet::CPivotField *pivot_field =
+			(!data_layout && !data_field && static_cast<size_t>(index) < pivot_fields.size()) ? pivot_fields[index] : NULL;
+		// Excel's automatic subtotals (defaultSubtotal, true unless written as "0") as table:function="auto", as LibreOffice
+		// imports them: without table:data-pilot-subtotals LibreOffice shows no subtotals after a refresh. Custom subtotal
+		// functions skip the whole table (see above).
+		odf_writer::office_element_ptr subtotals_elm;
+		if (pivot_field && (orientation == odf_types::table_orientation::row || orientation == odf_types::table_orientation::column) &&
+			(!pivot_field->m_oDefaultSubtotal.IsInit() || *pivot_field->m_oDefaultSubtotal))
+		{
+			odf_writer::office_element_ptr subtotal_elm;
+			odf_writer::create_element(L"table", L"data-pilot-subtotals", subtotals_elm, ods_context);
+			odf_writer::create_element(L"table", L"data-pilot-subtotal", subtotal_elm, ods_context);
+			odf_writer::table_data_pilot_subtotal *subtotal = dynamic_cast<odf_writer::table_data_pilot_subtotal*>(subtotal_elm.get());
+			if (subtotals_elm && subtotal)
+			{
+				subtotal->table_function_ = odf_types::table_function(odf_types::table_function::Auto);
+				subtotals_elm->add_child_element(subtotal_elm);
+			}
+			else
+				subtotals_elm.reset();
+		}
+		odf_writer::office_element_ptr members_elm;
+		// Items hidden by a filter, or not the selected page: table:data-pilot-member with table:display="false".
+		// With grouped items the item indexes point into the group items, not the shared items: no members.
+		if (pivot_field && pivot_field->m_oItems.IsInit() && !(cache_field && cache_field->m_oFieldGroup.IsInit()))
+		{
+			for (OOX::Spreadsheet::CFieldItem *item : pivot_field->m_oItems->m_arrItems)
+			{
+				std::wstring name;
+				if (!item || !item->m_oItemIndex.IsInit()) continue;
+				if (!selected_page && (!item->m_oHidden.IsInit() || !*item->m_oHidden)) continue;
+				if (item->m_oItemType.IsInit() && item->m_oItemType->GetValue() != SimpleTypes::Spreadsheet::typeData) continue;
+				if (!pivot_item_name(cache_field, item->m_oItemIndex->GetValue(), name)) continue;
+				if (selected_page && name == *selected_page) continue;
+
+				if (!members_elm)
+					odf_writer::create_element(L"table", L"data-pilot-members", members_elm, ods_context);
+				odf_writer::office_element_ptr member_elm;
+				odf_writer::create_element(L"table", L"data-pilot-member", member_elm, ods_context);
+				odf_writer::table_data_pilot_member *member = dynamic_cast<odf_writer::table_data_pilot_member*>(member_elm.get());
+				if (!member || !members_elm) continue;
+				member->table_name_ = name;
+				member->table_display_ = odf_types::Bool(false);
+				member->table_show_details_ = odf_types::Bool(true);
+				members_elm->add_child_element(member_elm);
+			}
+		}
+		if (subtotals_elm || members_elm)
+		{
+			odf_writer::office_element_ptr level_elm;
+			odf_writer::create_element(L"table", L"data-pilot-level", level_elm, ods_context);
+			if (level_elm)
+			{
+				level_elm->add_child_element(subtotals_elm);
+				level_elm->add_child_element(members_elm);
+				field_elm->add_child_element(level_elm);
+			}
+		}
+		if (data_layout)
+			data_layout_written = true;
+		else
+		{
+			if (data_field) as_data[index] = true;
+			else on_axis[index] = true;
+		}
+		pilot_table->add_child_element(field_elm);
+	};
+
+	if (oox_pivot_table->m_oRowFields.IsInit())
+	{
+		for (OOX::Spreadsheet::CField *field : oox_pivot_table->m_oRowFields->m_arrItems)
+			if (field && field->m_oX.IsInit()) add_field(*field->m_oX, odf_types::table_orientation::row, NULL, NULL);
+	}
+	if (oox_pivot_table->m_oColFields.IsInit())
+	{
+		for (OOX::Spreadsheet::CField *field : oox_pivot_table->m_oColFields->m_arrItems)
+			if (field && field->m_oX.IsInit()) add_field(*field->m_oX, odf_types::table_orientation::column, NULL, NULL);
+	}
+	if (oox_pivot_table->m_oPageFields.IsInit())
+	{
+		for (OOX::Spreadsheet::CPageField *page_field : oox_pivot_table->m_oPageFields->m_arrItems)
+		{
+			if (!page_field || !page_field->m_oFld.IsInit()) continue;
+			const int index = *page_field->m_oFld;
+
+			// The selected item: pageField item indexes the pivot field items, whose x indexes the shared items.
+			std::wstring selected;
+			bool has_selected = false;
+			if (page_field->m_oItem.IsInit() && index >= 0 && static_cast<size_t>(index) < pivot_fields.size() &&
+				static_cast<size_t>(index) < cache_fields.size() && pivot_fields[index] && pivot_fields[index]->m_oItems.IsInit())
+			{
+				const size_t item_index = page_field->m_oItem->GetValue();
+				std::vector<OOX::Spreadsheet::CFieldItem*> &items = pivot_fields[index]->m_oItems->m_arrItems;
+				if (item_index < items.size() && items[item_index] && items[item_index]->m_oItemIndex.IsInit())
+					has_selected = pivot_item_name(cache_fields[index], items[item_index]->m_oItemIndex->GetValue(), selected);
+			}
+			add_field(index, odf_types::table_orientation::page, has_selected ? &selected : NULL, NULL);
+		}
+	}
+	if (oox_pivot_table->m_oDataFields.IsInit())
+	{
+		for (OOX::Spreadsheet::CDataField *data_field : oox_pivot_table->m_oDataFields->m_arrItems)
+		{
+			if (data_field && data_field->m_oFld.IsInit() && data_field->m_oFld->GetValue() < cache_fields.size())
+				add_field(static_cast<int>(data_field->m_oFld->GetValue()), odf_types::table_orientation::data, NULL, data_field);
+		}
+	}
+	for (size_t i = 0; i < cache_fields.size(); i++)
+	{
+		// An unused calculated or derived field is no column of the source range.
+		if (!on_axis[i] && !as_data[i] && pivot_source_column(cache_fields[i]))
+			add_field(static_cast<int>(i), odf_types::table_orientation::hidden, NULL, NULL);
 	}
 
 	ods_context->end_pivot_table();
@@ -609,7 +1138,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CLegacyDrawingHFWorksheet *oox_bac
 	smart_ptr<OOX::File> file = find_file_by_id(oox_background->m_oId->GetValue());
 	smart_ptr<OOX::CVmlDrawing> vmlDrawing = file.smart_dynamic_cast<OOX::CVmlDrawing>();
 	
-	if (false == vmlDrawing.IsInit()) return;
+	if (!vmlDrawing.IsInit()) return;
 
 	oox_current_child_document = dynamic_cast<OOX::IFileContainer*>(vmlDrawing.GetPointer());					
 		
@@ -632,7 +1161,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CLegacyDrawingHFWorksheet *oox_bac
 					pathImage   = find_link_by_id(sID, 1, bExternal);
 					href		= ods_context->add_image(pathImage, bExternal);
 
-					if (false == href.empty())
+					if (!href.empty())
 					{
 						odf_writer::create_element(L"style", L"background-image", fill_image_element, ods_context);
 
@@ -650,7 +1179,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CLegacyDrawingHFWorksheet *oox_bac
 			}
 		}				
 	}
-	oox_current_child_document = NULL;
+	oox_current_child_document = nullptr;
 }
 void XlsxConverter::convert(OOX::Spreadsheet::CHeaderFooter *oox_header_footer)
 {
@@ -663,7 +1192,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CHeaderFooter *oox_header_footer)
 	// ODF uses style:header-first only next to a style:header, and the page margins count on it.
 	if (bEven || bFirst || oox_header_footer->m_oOddHeader.IsInit())
 	{
-		if (true == ods_context->start_header(0))
+		if (ods_context->start_header(0))
 		{
 			convert(oox_header_footer->m_oOddHeader.GetPointer());
 			ods_context->end_header_footer();
@@ -671,7 +1200,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CHeaderFooter *oox_header_footer)
 	}
 	if (bEven || bFirst || oox_header_footer->m_oOddFooter.IsInit())
 	{
-		if (true == ods_context->start_footer(0))
+		if (ods_context->start_footer(0))
 		{
 			convert(oox_header_footer->m_oOddFooter.GetPointer());
 			ods_context->end_header_footer();
@@ -679,7 +1208,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CHeaderFooter *oox_header_footer)
 	}
 	if (bEven ||oox_header_footer->m_oEvenHeader.IsInit())
 	{
-		if (true == ods_context->start_header(1))
+		if (ods_context->start_header(1))
 		{
 			convert(oox_header_footer->m_oEvenHeader.GetPointer());
 			ods_context->end_header_footer();
@@ -687,7 +1216,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CHeaderFooter *oox_header_footer)
 	}
 	if (bEven ||oox_header_footer->m_oEvenFooter.IsInit())
 	{
-		if (true == ods_context->start_footer(1))
+		if (ods_context->start_footer(1))
 		{
 			convert(oox_header_footer->m_oEvenFooter.GetPointer());
 			ods_context->end_header_footer();
@@ -695,7 +1224,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CHeaderFooter *oox_header_footer)
 	}
 	if (bFirst || oox_header_footer->m_oFirstHeader.IsInit())
 	{
-		if (true == ods_context->start_header(2))
+		if (ods_context->start_header(2))
 		{
 			convert(oox_header_footer->m_oFirstHeader.GetPointer());
 			ods_context->end_header_footer();
@@ -703,7 +1232,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CHeaderFooter *oox_header_footer)
 	}
 	if (bFirst || oox_header_footer->m_oFirstFooter.IsInit())
 	{
-		if (true == ods_context->start_footer(2))
+		if (ods_context->start_footer(2))
 		{
 			convert(oox_header_footer->m_oFirstFooter.GetPointer());
 			ods_context->end_header_footer();
@@ -939,9 +1468,10 @@ void XlsxConverter::convert(OOX::Spreadsheet::CHeaderFooterElement	*oox_header_f
 				case 3: ods_context->text_context()->add_text_page_count(L"99");	break;	
 				case 4: ods_context->text_context()->add_text_date(L"00.00.0000");	break;	
 				case 5: ods_context->text_context()->add_text_time(L"00:00");		break;	
-				case 6: ods_context->text_context()->add_text_file_name(L"???");	break;	
+				case 6:
 				case 7: ods_context->text_context()->add_text_file_name(L"???");	break;
 				case 8: ods_context->text_context()->add_text_content(L"&");		break;
+				default: break;
 			}
 			type_add = 0;
 			if (next - pos > 0)
@@ -953,7 +1483,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CHeaderFooterElement	*oox_header_f
 				{
 					std::wstring text1 = text.substr(0, pos2);
 					text = text.substr(pos2 + 1);
-					if (false == text1.empty())
+					if (!text1.empty())
 					{
 						ods_context->text_context()->add_text_content(text1);
 					}
@@ -964,7 +1494,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CHeaderFooterElement	*oox_header_f
 
 					pos2 = text.find(10);						
 				}
-				if (false == text.empty())
+				if (!text.empty())
 				{
 					ods_context->text_context()->add_text_content(text);
 				}	
@@ -1022,7 +1552,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CDataValidation *oox_validation)
 	if (!oox_validation) return;
 	if (!oox_validation->m_oSqRef.IsInit()) return;
 
-	if (false == ods_context->start_data_validation(*oox_validation->m_oSqRef, oox_validation->m_oType.IsInit() ? oox_validation->m_oType->GetValue() : 0)) return;
+	if (!ods_context->start_data_validation(*oox_validation->m_oSqRef, oox_validation->m_oType.IsInit() ? oox_validation->m_oType->GetValue() : 0)) return;
 
 	if (oox_validation->m_oOperator.IsInit())
 	{
@@ -1164,8 +1694,8 @@ void XlsxConverter::convert(OOX::Spreadsheet::CCommentItem * oox_comment)
 
 void XlsxConverter::convert(OOX::Spreadsheet::CHyperlink *oox_hyperlink,OOX::Spreadsheet::CWorksheet *oox_sheet)
 {
-	if (oox_hyperlink == NULL)return;
-	if (oox_sheet == NULL)return;
+	if (oox_hyperlink == nullptr)return;
+	if (oox_sheet == nullptr)return;
 
 	std::wstring ref = oox_hyperlink->m_oRef.IsInit() ? oox_hyperlink->m_oRef.get() : L"";
 	std::wstring link;	
@@ -1174,9 +1704,9 @@ void XlsxConverter::convert(OOX::Spreadsheet::CHyperlink *oox_hyperlink,OOX::Spr
 
 	if (oox_hyperlink->m_oRid.IsInit() && oox_sheet->m_pCurRels.IsInit())
 	{
-		OOX::Rels::CRelationShip* oRels = NULL;
+		OOX::Rels::CRelationShip* oRels = nullptr;
 		oox_sheet->m_pCurRels->GetRel( OOX::RId(oox_hyperlink->m_oRid->GetValue()), &oRels);
-		if(NULL != oRels && _T("http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink") == oRels->Type() )
+		if(nullptr != oRels && _T("http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink") == oRels->Type() )
 		{
 			if(oRels->IsExternal())
 				link= oRels->Target().GetPath();
@@ -1190,17 +1720,48 @@ void XlsxConverter::convert(OOX::Spreadsheet::CHyperlink *oox_hyperlink,OOX::Spr
 	{
 		location = *oox_hyperlink->m_oLocation;
 	}
-	if (false == location.empty() || false == link.empty())
+	if (!location.empty() || !link.empty())
 	{
 		ods_context->add_hyperlink(ref, link, display, location);
 	}
 }
 
+static bool is_row_hidden_or_grouped(OOX::Spreadsheet::CRow *oox_row)
+{
+	return (oox_row->m_oHidden.IsInit() && oox_row->m_oHidden->ToBool()) ||
+		(oox_row->m_oCollapsed.IsInit() && oox_row->m_oCollapsed->ToBool()) ||
+		(oox_row->m_oOutlineLevel.IsInit() && oox_row->m_oOutlineLevel->GetValue() > 0);
+}
+// Folded rows are written as copies of this row, so its cells must hold nothing but a style. The reader folds only such rows,
+// but a cell with a value, inline text or a formula would otherwise be copied into every folded row.
+static bool row_has_cell_content(OOX::Spreadsheet::CRow *oox_row)
+{
+	for (OOX::Spreadsheet::CCell *oox_cell : oox_row->m_arrItems)
+	{
+		if (oox_cell && (oox_cell->m_oValue.IsInit() || oox_cell->m_oRichText.IsInit() || oox_cell->m_oFormula.IsInit()))
+			return true;
+	}
+	return false;
+}
 void XlsxConverter::convert(OOX::Spreadsheet::CRow *oox_row, OOX::Spreadsheet::CRow *oox_row_prev)
 {
-	if (oox_row == NULL)return;
+	if (oox_row == nullptr)return;
 
 	int row_number = oox_row->m_oR.IsInit() ? oox_row->m_oR->GetValue() : -1;
+
+	// The XLSX reader folds rows that repeat the row before them (CSheetData::compressRow: empty rows, or rows of
+	// one run of empty cells of one style, with the same style and height) into that row. Write the folded rows
+	// back as repeats of the row element, unless one of them needs an element of its own (then they stay lost, as before).
+	// The reader folds without comparing hidden, collapsed and outline level, so the folded rows may differ from this row
+	// in those: a hidden, collapsed or outlined row is not repeated. A chart's local table (no rows added between rows)
+	// is left as it was.
+	int folded_rows = 0;
+	if (row_number > 0 && oox_row->m_oRepeated.IsInit() && *oox_row->m_oRepeated > 1 && *oox_row->m_oRepeated <= 1048576 &&
+		false == is_row_hidden_or_grouped(oox_row) && false == row_has_cell_content(oox_row) && ods_context->get_repeat_at_lasts() &&
+		ods_context->current_table()->is_rows_plain(row_number, (int)*oox_row->m_oRepeated))
+	{
+		folded_rows = (int)*oox_row->m_oRepeated - 1;
+	}
 
 	if (oox_row_prev)
 	{
@@ -1306,7 +1867,9 @@ void XlsxConverter::convert(OOX::Spreadsheet::CRow *oox_row, OOX::Spreadsheet::C
 				else bEqual = false;
 			}
 
-			if (bEqual)
+			// Rows equal to the row before would have been folded into it by the reader, so a row with folded rows lacks
+			// the height or style of the row before: it gets an element of its own, and its folded rows repeat that one.
+			if (bEqual && folded_rows == 0)
 			{
 				int repeated = 1;
 				if ( ods_context->current_table()->is_row_comment(row_number, repeated) < 0 &&
@@ -1348,18 +1911,14 @@ void XlsxConverter::convert(OOX::Spreadsheet::CRow *oox_row, OOX::Spreadsheet::C
 	
 	if (oox_row->m_oHt.IsInit())
 	{
-		double dyDescent = 0.25;
 		double height = oox_row->m_oHt->GetValue();
-		if (oox_row->m_oDyDescent.IsInit())
-		{
-			dyDescent = oox_row->m_oDyDescent->GetValue();
-		}
 		ods_context->current_table()->set_row_height(height);
 	}
-	if (false == _default)
+	if (!_default)
 	{
-		if ((oox_row->m_oCustomHeight.IsInit() && oox_row->m_oCustomHeight->GetValue() == 1) ||
-			(oox_row->m_oCustomFormat.IsInit() && oox_row->m_oCustomFormat->GetValue() == 1 && oox_row->m_oHt.IsInit()))
+		// Only customHeight fixes the height. customFormat applies the row's cell
+		// format (s) and says nothing about the height, as in LibreOffice.
+		if (oox_row->m_oCustomHeight.IsInit() && oox_row->m_oCustomHeight->GetValue() == 1)
 		{
 			ods_context->current_table()->set_row_optimal_height(false);
 		}
@@ -1372,10 +1931,19 @@ void XlsxConverter::convert(OOX::Spreadsheet::CRow *oox_row, OOX::Spreadsheet::C
 		convert(oox_row->m_arrItems[cell]);
 	}
 	ods_context->end_row();
+
+	add_folded_rows(folded_rows);
+}
+void XlsxConverter::add_folded_rows(int count)
+{
+	// ods_conversion_context::add_default_row() writes no rows after a row element repeated 1024 times or more,
+	// so a gap after the folded rows would be lost and the next rows would move up: stop before that.
+	for (int i = 0; i < count && ods_context->current_table()->get_last_row_repeated() < 1023; i++)
+		ods_context->add_row_repeated();
 }
 void XlsxConverter::convert(OOX::Spreadsheet::CCell *oox_cell)
 {
-	if (oox_cell == NULL)return;
+	if (oox_cell == nullptr)return;
 				//nullable<SimpleTypes::CUnsignedDecimalNumber<>>		m_oCellMetadata;
 				//nullable<SimpleTypes::COnOff<>>						m_oShowPhonetic;
 				//nullable<SimpleTypes::CUnsignedDecimalNumber<>>		m_oValueMetadata;
@@ -1419,6 +1987,13 @@ void XlsxConverter::convert(OOX::Spreadsheet::CCell *oox_cell)
 	}
 
 	ods_context->end_cell();
+
+	// The XLSX reader folds the empty cells that follow a cell without a value and have its style into that
+	// cell (CRow::compressCell sets m_oRepeated). Write them back as empty cells of that style.
+	if (oox_cell->m_oRepeated.IsInit() && *oox_cell->m_oRepeated > 1)
+	{
+		ods_context->add_repeated_cells((int)*oox_cell->m_oRepeated - 1, ifx_style);
+	}
 }
 
 void XlsxConverter::convert_sharing_string(int number)
@@ -1435,7 +2010,7 @@ void XlsxConverter::convert_sharing_string(int number)
 
 void XlsxConverter::convert(OOX::Spreadsheet::CSi* oox_rtf_text)
 {
-	if (oox_rtf_text == NULL) return;
+	if (oox_rtf_text == nullptr) return;
 	
 	ods_context->start_cell_text();
 
@@ -1530,10 +2105,10 @@ void XlsxConverter::convert(OOX::Spreadsheet::WritingElement  *oox_unknown)
 
 void XlsxConverter::convert(OOX::Spreadsheet::CRun *oox_text_run)
 {
-	if (oox_text_run == NULL)return;
+	if (oox_text_run == nullptr)return;
 	
 	convert(oox_text_run->m_oRPr.GetPointer());
-	ods_context->text_context()->start_span(oox_text_run->m_oRPr.GetPointer() ? true : false);
+	ods_context->text_context()->start_span(oox_text_run->m_oRPr.GetPointer() != nullptr);
 	
 	for(size_t i = 0; i < oox_text_run->m_arrItems.size(); ++i)
 	{
@@ -1543,7 +2118,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CRun *oox_text_run)
 }
 void XlsxConverter::convert(OOX::Spreadsheet::CRPr *oox_run_pr)
 {
-	if (oox_run_pr == NULL)return;
+	if (oox_run_pr == nullptr)return;
 
 	bool automatic = true;
 	bool root = false;
@@ -1551,11 +2126,11 @@ void XlsxConverter::convert(OOX::Spreadsheet::CRPr *oox_run_pr)
 	ods_context->styles_context()->create_style(L"", odf_types::style_family::Text, automatic, root, -1);	
 	
 	odf_writer::text_format_properties *text_properties = ods_context->styles_context()->last_state()->get_text_properties();
-	if (text_properties == NULL)return;
+	if (text_properties == nullptr)return;
 
 	if (oox_run_pr->m_oBold.IsInit())
 	{
-		if (oox_run_pr->m_oBold->m_oVal.ToBool() ==true) 
+		if (oox_run_pr->m_oBold->m_oVal.ToBool()) 
 			text_properties->fo_font_weight_ = odf_types::font_weight(odf_types::font_weight::WBold);
 		else
 			text_properties->fo_font_weight_ = odf_types::font_weight(odf_types::font_weight::WNormal);
@@ -1588,7 +2163,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CRPr *oox_run_pr)
 	}
 	if (oox_run_pr->m_oItalic.IsInit())
 	{
-		if (oox_run_pr->m_oItalic->m_oVal.ToBool() ==true)
+		if (oox_run_pr->m_oItalic->m_oVal.ToBool())
 			text_properties->fo_font_style_ = odf_types::font_style(odf_types::font_style::Italic);
 		else
 			text_properties->fo_font_style_ = odf_types::font_style(odf_types::font_style::Normal);
@@ -1646,13 +2221,13 @@ void XlsxConverter::convert(OOX::Spreadsheet::CRPr *oox_run_pr)
 }
 void XlsxConverter::convert(OOX::Spreadsheet::CText *oox_text)
 {
-	if (oox_text == NULL)return;
+	if (oox_text == nullptr)return;
 
 	ods_context->add_text_content( oox_text->m_sText );
 }
 void XlsxConverter::convert(OOX::Spreadsheet::CFormula *oox_formula)
 {
-	if (oox_formula == NULL)return;
+	if (oox_formula == nullptr)return;
 
 	std::wstring formula = oox_formula->m_sText;
 	std::wstring ref;
@@ -1693,12 +2268,19 @@ void XlsxConverter::convert(OOX::Spreadsheet::CFormula *oox_formula)
 }
 void XlsxConverter::convert(OOX::Spreadsheet::CCol *oox_column)
 {
-	if (oox_column == NULL)return;
+	if (oox_column == nullptr)return;
 
-	int start_column = oox_column->m_oMin.IsInit() ? oox_column->m_oMin->GetValue() : 0 ;
-	
-	int repeated =	(oox_column->m_oMax.IsInit() ? oox_column->m_oMax->GetValue() : 0) - 
-					(oox_column->m_oMin.IsInit() ? oox_column->m_oMin->GetValue() : 0) + 1;
+	//a sheet has the columns 1 to XFD (16384): a malformed <col> past it is cut there, and one that starts outside it
+	//or ends before it starts is dropped (min and max are compared before they are narrowed to int)
+	const long long min_column = oox_column->m_oMin.IsInit() ? (long long)oox_column->m_oMin->GetValue() : 0;
+	long long max_column = oox_column->m_oMax.IsInit() ? (long long)oox_column->m_oMax->GetValue() : 0;
+	if (min_column < 1 || min_column > 16384 || max_column < min_column)
+		return;
+	if (max_column > 16384)
+		max_column = 16384;
+
+	int start_column = (int)min_column;
+	int repeated = (int)(max_column - min_column + 1);
 
 	int level = 0;
 	if (oox_column->m_oOutlineLevel.IsInit())
@@ -1714,8 +2296,8 @@ void XlsxConverter::convert(OOX::Spreadsheet::CCol *oox_column)
 	{
 		ods_context->current_table()->set_column_optimal_width(true);
 	}
-	else if (oox_column->m_oCustomWidth.IsInit() == false || 
-			(oox_column->m_oCustomWidth.IsInit() == true && oox_column->m_oCustomWidth->GetValue() == 1))
+	else if (!oox_column->m_oCustomWidth.IsInit() || 
+			(oox_column->m_oCustomWidth.IsInit() && oox_column->m_oCustomWidth->GetValue() == 1))
 	{
 		ods_context->current_table()->set_column_optimal_width(false);
 	}
@@ -1806,11 +2388,11 @@ void XlsxConverter::convert(OOX::Spreadsheet::CWorkbookView *oox_book_views)
 	{
 		ods_context->settings_context()->add_property(L"HasSheetTabs", L"boolean", oox_book_views->m_oShowSheetTabs->ToBool() ? L"true" : L"false");
 	}
-	if ((oox_book_views->m_oShowHorizontalScroll.IsInit()) && (oox_book_views->m_oShowHorizontalScroll->ToBool()==false))
+	if ((oox_book_views->m_oShowHorizontalScroll.IsInit()) && (!oox_book_views->m_oShowHorizontalScroll->ToBool()))
 	{
 		ods_context->settings_context()->add_property(L"HorizontalScrollbarWidth", L"int", L"0");
 	}
-	if ((oox_book_views->m_oShowVerticalScroll.IsInit()) && (oox_book_views->m_oShowVerticalScroll->ToBool()==false))
+	if ((oox_book_views->m_oShowVerticalScroll.IsInit()) && (!oox_book_views->m_oShowVerticalScroll->ToBool()))
 	{
 		ods_context->settings_context()->add_property(L"VerticalScrollbarWidth", L"int",  L"0");
 	}
@@ -1875,8 +2457,6 @@ void XlsxConverter::convert(OOX::Spreadsheet::CSheetViews *oox_sheet_views)
             ods_context->settings_context()->add_property(L"GridColor", L"int", sheet_view->m_oColorId->ToString());
 		}
 
-		bool bPaneX			= false;
-		bool bPaneY			= false;
 		int ActiveCellX = -1, ActiveCellY = -1;
 		int topLeftCellX = -1, topLeftCellY = -1;
 
@@ -1930,7 +2510,6 @@ void XlsxConverter::convert(OOX::Spreadsheet::CSheetViews *oox_sheet_views)
 				ods_context->settings_context()->add_property(L"HorizontalSplitPosition", L"int",  sVal);
 				ods_context->settings_context()->add_property(L"PositionLeft", L"int",  L"0");
 				ods_context->settings_context()->add_property(L"PositionRight", L"int",  sVal);
-				bPaneX = true;
 			}
 			if (sheet_view->m_oPane->m_oYSplit.IsInit())
 			{
@@ -1939,7 +2518,6 @@ void XlsxConverter::convert(OOX::Spreadsheet::CSheetViews *oox_sheet_views)
 				ods_context->settings_context()->add_property(L"VerticalSplitPosition", L"int", sVal);
 				ods_context->settings_context()->add_property(L"PositionTop", L"int",  L"0");
 				ods_context->settings_context()->add_property(L"PositionBottom", L"int",  sVal);
-				bPaneY = true;
 			}
 		}
 		//if (!bPaneX && ActiveCellX >= 0)
@@ -2018,8 +2596,25 @@ void XlsxConverter::convert(OOX::Spreadsheet::CPrintOptions *oox_print_options)
 	}
 	ods_context->page_layout_context()->set_page_centered(bHorizontal, bVertical);
 }
-void XlsxConverter::convert(OOX::Spreadsheet::CPageSetup *oox_page)
+void XlsxConverter::convert(OOX::Spreadsheet::CPageSetup *oox_page, OOX::Spreadsheet::CSheetPr *oox_sheet_pr)
 {
+	// With sheetPr/pageSetUpPr fitToPage the sheet is fitted to fitToWidth x fitToHeight pages (1 each by
+	// default, 0 = no limit, at most 1000) and scale does not apply, as LibreOffice reads it.
+	const bool fit_to_page = oox_sheet_pr && oox_sheet_pr->m_oPageSetUpPr.IsInit() &&
+		oox_sheet_pr->m_oPageSetUpPr->m_oFitToPage.IsInit() && oox_sheet_pr->m_oPageSetUpPr->m_oFitToPage->ToBool();
+	unsigned int fit_width = 0, fit_height = 0;
+	if (fit_to_page)
+	{
+		fit_width	= (oox_page && oox_page->m_oFitToWidth.IsInit()) ? oox_page->m_oFitToWidth->GetValue() : 1;
+		fit_height	= (oox_page && oox_page->m_oFitToHeight.IsInit()) ? oox_page->m_oFitToHeight->GetValue() : 1;
+		fit_width	= (std::min)(fit_width, 1000u);
+		fit_height	= (std::min)(fit_height, 1000u);
+	}
+	if (fit_width > 0)
+		ods_context->page_layout_context()->set_page_scaleToX(fit_width);
+	if (fit_height > 0)
+		ods_context->page_layout_context()->set_page_scaleToY(fit_height);
+
 	if (!oox_page) return;
 
 	int type = 1;	
@@ -2128,7 +2723,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CPageSetup *oox_page)
 	}
 	ods_context->page_layout_context()->set_page_size(width, height);
 
-	if (oox_page->m_oScale.IsInit())
+	if (oox_page->m_oScale.IsInit() && !fit_to_page)
 	{
 		ods_context->page_layout_context()->set_page_scale(oox_page->m_oScale->GetValue());
 	}
@@ -2295,7 +2890,7 @@ void XlsxConverter::convert_styles()
 	ods_context->styles_context()->create_default_style(odf_types::style_family::TableCell);
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
-	OOX::Spreadsheet::CStyles *xlsx_styles = NULL;
+	OOX::Spreadsheet::CStyles *xlsx_styles = nullptr;
 	
 	if (xlsx_document)		xlsx_styles = xlsx_document->m_pStyles;
 	if (xlsx_flat_document) xlsx_styles = xlsx_flat_document->m_pStyles.GetPointer();
@@ -2337,15 +2932,15 @@ void XlsxConverter::convert_styles()
 
 void XlsxConverter::convert(OOX::Spreadsheet::CFont *font, odf_writer::text_format_properties *text_properties)
 {
-	if (font == NULL)return;
- 	if (text_properties == NULL)return;
+	if (font == nullptr)return;
+ 	if (text_properties == nullptr)return;
 
 	std::wstring	font_name;
 	double			font_size = 0;
 	bool			font_bold = false;
 	bool			font_italic = false;
 
-	if (font->m_oBold.IsInit() && (font->m_oBold->m_oVal.ToBool() ==true) )font_bold = true;
+	if (font->m_oBold.IsInit() && (font->m_oBold->m_oVal.ToBool()) )font_bold = true;
 
 	if (font_bold)text_properties->fo_font_weight_ = odf_types::font_weight(odf_types::font_weight::WBold);
 	else 		  text_properties->fo_font_weight_ = odf_types::font_weight(odf_types::font_weight::WNormal);	
@@ -2374,7 +2969,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CFont *font, odf_writer::text_form
 			}
 		}
 	}
-	if (font->m_oItalic.IsInit() && (font->m_oItalic->m_oVal.ToBool() ==true)) font_italic = true;
+	if (font->m_oItalic.IsInit() && (font->m_oItalic->m_oVal.ToBool())) font_italic = true;
 
 	if (font_italic) text_properties->fo_font_style_ = odf_types::font_style(odf_types::font_style::Italic);
 	else			 text_properties->fo_font_style_ = odf_types::font_style(odf_types::font_style::Normal);
@@ -2435,22 +3030,40 @@ void XlsxConverter::convert(double oox_size,  _CP_OPT(odf_types::length) & odf_s
 	//???
 	odf_size = odf_types::length(oox_size, odf_types::length::pt);
 }
-void XlsxConverter::convert(OOX::Spreadsheet::CFill * fill, odf_writer::style_table_cell_properties * cell_properties)
+void XlsxConverter::convert(OOX::Spreadsheet::CFill * fill, odf_writer::style_table_cell_properties * cell_properties, bool dxf)
 {
-	if (fill == NULL)return;
- 	if (cell_properties == NULL)return;
+	if (fill == nullptr)return;
+ 	if (cell_properties == nullptr)return;
 
 	if (fill->m_oGradientFill.IsInit())
 	{
 	}
 	if (fill->m_oPatternFill.IsInit())
 	{//solid, gradient, none
-		if (fill->m_oPatternFill->m_oFgColor.IsInit())
+		// The system colours (indexed 64 and 65) are also Excel's automatic pattern colours: Excel writes them next
+		// to every fill, including fills without a pattern. As the foreground colour they paint the cell only in a
+		// solid fill. Differential formats (conditional formatting) keep the fill colour in bgColor: there any
+		// bgColor wins over a system foreground colour, and a system bgColor paints the cell too.
+		const bool solid = fill->m_oPatternFill->m_oPatternType.IsInit() &&
+			fill->m_oPatternFill->m_oPatternType->GetValue() == SimpleTypes::Spreadsheet::patterntypeSolid;
+		auto is_system = [](const OOX::Spreadsheet::CColor* c)
+		{
+			return c && c->m_oIndexed.IsInit() && (c->m_oIndexed->GetValue() == 64 || c->m_oIndexed->GetValue() == 65);
+		};
+		const OOX::Spreadsheet::CColor* bg = fill->m_oPatternFill->m_oBgColor.GetPointer();
+		const bool fg_system = is_system(fill->m_oPatternFill->m_oFgColor.GetPointer());
+		const bool bg_system = is_system(bg);
+		const bool none = fill->m_oPatternFill->m_oPatternType.IsInit() &&
+			fill->m_oPatternFill->m_oPatternType->GetValue() == SimpleTypes::Spreadsheet::patterntypeNone;
+		const bool bg_other = dxf && bg && !none &&
+			(bg->m_oRgb.IsInit() || bg->m_oThemeColor.IsInit() || bg->m_oIndexed.IsInit());
+		if (fill->m_oPatternFill->m_oFgColor.IsInit() && (!fg_system || (solid && !bg_other)))
 		{
 			convert(fill->m_oPatternFill->m_oFgColor.GetPointer(), 
 				cell_properties->content_.common_background_color_attlist_.fo_background_color_);
 		}
-		if (fill->m_oPatternFill->m_oBgColor.IsInit() && !cell_properties->content_.common_background_color_attlist_.fo_background_color_)
+		if (fill->m_oPatternFill->m_oBgColor.IsInit() && (!bg_system || (dxf && !none)) &&
+			!cell_properties->content_.common_background_color_attlist_.fo_background_color_)
 		{
 			convert(fill->m_oPatternFill->m_oBgColor.GetPointer(), 
 				cell_properties->content_.common_background_color_attlist_.fo_background_color_);
@@ -2506,20 +3119,18 @@ void XlsxConverter::convert(OOX::Spreadsheet::CNumFmt *numFmt)
 		ods_context->numbers_styles_context()->add_or_find(numFmt->m_oNumFmtId->GetValue(), *numFmt->m_oFormatCode);
 	}
 }
-void XlsxConverter::convert(OOX::Spreadsheet::CAligment *aligment, odf_writer::paragraph_format_properties	* paragraph_properties
+void XlsxConverter::convert(OOX::Spreadsheet::CAligment *alignment, odf_writer::paragraph_format_properties	* paragraph_properties
 																 , odf_writer::style_table_cell_properties * cell_properties)
 {
-	if (!aligment)return;
+	if (!alignment)return;
 
-	bool rtl = false;
-	if (aligment->m_oReadingOrder.IsInit() && (*aligment->m_oReadingOrder == 1))
+	if (alignment->m_oReadingOrder.IsInit() && (*alignment->m_oReadingOrder == 1))
 	{
 		paragraph_properties->style_writing_mode_= odf_types::writing_mode(odf_types::writing_mode::RlTb);
-		rtl = true;
 	}
-	if (aligment->m_oVertical.IsInit())
+	if (alignment->m_oVertical.IsInit())
 	{
-		switch(aligment->m_oVertical->GetValue())
+		switch(alignment->m_oVertical->GetValue())
 		{
 		case SimpleTypes::Spreadsheet::verticalalignmentBottom: paragraph_properties->style_vertical_align_ = 
 												odf_types::vertical_align(odf_types::vertical_align::Bottom); break;
@@ -2536,25 +3147,25 @@ void XlsxConverter::convert(OOX::Spreadsheet::CAligment *aligment, odf_writer::p
 		if (paragraph_properties->style_vertical_align_)
 			cell_properties->content_.style_vertical_align_ = paragraph_properties->style_vertical_align_;
 	}
-	if (aligment->m_oTextRotation.IsInit())
+	if (alignment->m_oTextRotation.IsInit())
 	{
-		if (*aligment->m_oTextRotation <= 180 && *aligment->m_oTextRotation >= 0 )
+		if (*alignment->m_oTextRotation <= 180 && *alignment->m_oTextRotation >= 0 )
 		{
-			cell_properties->content_.common_rotation_angle_attlist_.style_rotation_angle_ = *aligment->m_oTextRotation;
+			cell_properties->content_.common_rotation_angle_attlist_.style_rotation_angle_ = *alignment->m_oTextRotation;
 			cell_properties->content_.style_rotation_align_= odf_types::rotation_align(odf_types::rotation_align::Bottom);
 		}
-		else if (*aligment->m_oTextRotation == 0xff)//vertical text
+		else if (*alignment->m_oTextRotation == 0xff)//vertical text
 			cell_properties->content_.style_direction_ = odf_types::direction(odf_types::direction::Ttb);
 
 	}
 	_CP_OPT(odf_types::length) indent;
-	if (aligment->m_oIndent.IsInit())
+	if (alignment->m_oIndent.IsInit())
 	{
-		indent = odf_types::length(ods_context->convert_symbol_width(*aligment->m_oIndent, true), odf_types::length::pt);
+		indent = odf_types::length(ods_context->convert_symbol_width(*alignment->m_oIndent, true), odf_types::length::pt);
 	}
-	if(aligment->m_oHorizontal.IsInit())
+	if(alignment->m_oHorizontal.IsInit())
 	{
-		switch (aligment->m_oHorizontal->GetValue())
+		switch (alignment->m_oHorizontal->GetValue())
 		{
 			case SimpleTypes::Spreadsheet::horizontalalignmentCenter:
 			{
@@ -2580,14 +3191,14 @@ void XlsxConverter::convert(OOX::Spreadsheet::CAligment *aligment, odf_writer::p
 		cell_properties->content_.style_text_align_source_ = odf_types::text_align_source(odf_types::text_align_source::Fix);
 	}
 
-	if (aligment->m_oWrapText.IsInit())
+	if (alignment->m_oWrapText.IsInit())
 	{
-		if (aligment->m_oWrapText->GetValue()) 
+		if (alignment->m_oWrapText->GetValue()) 
 			cell_properties->content_.fo_wrap_option_ = odf_types::wrap_option(odf_types::wrap_option::Wrap);
 	}
-	if (aligment->m_oShrinkToFit.IsInit())
+	if (alignment->m_oShrinkToFit.IsInit())
 	{
-		cell_properties->content_.style_shrink_to_fit_ = aligment->m_oShrinkToFit->ToBool();
+		cell_properties->content_.style_shrink_to_fit_ = alignment->m_oShrinkToFit->ToBool();
 	}
 
 		//nullable<SimpleTypes::COnOff<>>									m_oJustifyLastLine;
@@ -2606,7 +3217,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CProtection *protection, odf_write
 		if (protection->m_oLocked->ToBool())
 			cell_properties->content_.style_cell_protect_ = odf_types::style_cell_protect(odf_types::style_cell_protect::protected_);
 		else 
-			if (false == bHidden)
+			if (!bHidden)
 				cell_properties->content_.style_cell_protect_ = odf_types::style_cell_protect(odf_types::style_cell_protect::none);
 	}
 	if (bHidden)
@@ -2735,7 +3346,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CColor *color, _CP_OPT(odf_types::
 	unsigned char ucA = 0, ucR =0, ucG =0, ucB = 0;
 	bool result = false;
 	
-	if(color->m_oRgb.IsInit())//easy, faster,realy  !!
+	if(color->m_oRgb.IsInit())//easy, faster,really  !!
 	{
 		ucR = color->m_oRgb->Get_R(); 
 		ucB = color->m_oRgb->Get_B(); 
@@ -2758,29 +3369,46 @@ void XlsxConverter::convert(OOX::Spreadsheet::CColor *color, _CP_OPT(odf_types::
 
 	if(color->m_oIndexed.IsInit())
 	{
-		OOX::Spreadsheet::CStyles * xlsx_styles = xlsx_document->m_pStyles;
-	
+		OOX::Spreadsheet::CStyles * xlsx_styles = nullptr;
+
+		if (xlsx_document)		xlsx_styles = xlsx_document->m_pStyles;
+		if (xlsx_flat_document) xlsx_styles = xlsx_flat_document->m_pStyles.GetPointer();
+
 		int ind = color->m_oIndexed->GetValue();
 
-		if(xlsx_styles->m_oColors.IsInit() && xlsx_styles->m_oColors->m_oIndexedColors.IsInit() )
+		if(xlsx_styles && xlsx_styles->m_oColors.IsInit() && xlsx_styles->m_oColors->m_oIndexedColors.IsInit() )
 		{
 			std::map<int, OOX::Spreadsheet::CRgbColor*>::iterator pFind = xlsx_styles->m_oColors->m_oIndexedColors->mapIndexedColors.find(ind);
-			
+
 			if (pFind != xlsx_styles->m_oColors->m_oIndexedColors->mapIndexedColors.end())
-			{			
-				ucR = pFind->second->m_oRgb->Get_R(); 
-				ucB = pFind->second->m_oRgb->Get_B(); 
-				ucG = pFind->second->m_oRgb->Get_G(); 
-				ucA = pFind->second->m_oRgb->Get_A(); 
+			{
+				if (pFind->second && pFind->second->m_oRgb.IsInit())
+				{
+					ucR = pFind->second->m_oRgb->Get_R();
+					ucB = pFind->second->m_oRgb->Get_B();
+					ucG = pFind->second->m_oRgb->Get_G();
+					ucA = pFind->second->m_oRgb->Get_A();
+				}
+				else
+				{
+					// a palette entry without a colour is white, as LibreOffice reads it
+					ucR = ucG = ucB = ucA = 0xFF;
+				}
 				result = true;
+			}
+			else if (ind == 64 || ind == 65)
+			{
+				// a custom palette replaces only the colours 0-63
+				result = OOX::Spreadsheet::CIndexedColors::GetDefaultRGBAByIndex(ind, ucR, ucG, ucB, ucA);
 			}
 		}
 		else
 		{
-			result = ind < 64 ? OOX::Spreadsheet::CIndexedColors::GetDefaultRGBAByIndex(ind, ucR, ucG, ucB, ucA) : false;
+			// 64 and 65 are the system foreground and background colours (window text black, window white)
+			result = OOX::Spreadsheet::CIndexedColors::GetDefaultRGBAByIndex(ind, ucR, ucG, ucB, ucA);
 		}
 	}
-	if (result == true)
+	if (result)
 	{
 		if ((color->m_oTint.IsInit()) && (color->m_oTint->GetValue() > 0))
 		{
@@ -2805,7 +3433,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CColor *color, _CP_OPT(odf_types::
 }
 void XlsxConverter::convert(OOX::Spreadsheet::CCellStyle * cell_style)
 {
-	if (cell_style == NULL)return;
+	if (cell_style == nullptr)return;
 	
 	bool automatic = false;
 	bool root = true;
@@ -2859,7 +3487,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CDxf *dxFmt, int oox_dx_id)
 	odf_writer::style_table_cell_properties	* table_cell_properties = ods_context->styles_context()->last_state()->get_table_cell_properties();
 
 	convert(dxFmt->m_oBorder.GetPointer()	, table_cell_properties); 
-	convert(dxFmt->m_oFill.GetPointer()		, table_cell_properties); 
+	convert(dxFmt->m_oFill.GetPointer()		, table_cell_properties, true); 
 	convert(dxFmt->m_oFont.GetPointer()		, text_properties); 
 	
 	if (dxFmt->m_oNumFmt.IsInit())	
@@ -2882,7 +3510,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CDxf *dxFmt, int oox_dx_id)
 }
 void XlsxConverter::convert(OOX::Spreadsheet::CXfs * xfc_style, int oox_id, bool automatic, bool root)
 {
-	OOX::Spreadsheet::CStyles *xlsx_styles = NULL;
+	OOX::Spreadsheet::CStyles *xlsx_styles = nullptr;
 	
 	if (xlsx_document)		xlsx_styles = xlsx_document->m_pStyles;
 	if (xlsx_flat_document) xlsx_styles = xlsx_flat_document->m_pStyles.GetPointer();
@@ -2894,6 +3522,13 @@ void XlsxConverter::convert(OOX::Spreadsheet::CXfs * xfc_style, int oox_id, bool
 	int numFmt_id	= xfc_style->m_oNumFmtId.IsInit()	? xfc_style->m_oNumFmtId->GetValue(): -1; 
 	int font_id		= xfc_style->m_oFontId.IsInit()		? xfc_style->m_oFontId->GetValue()	: -1;
 	int border_id	= xfc_style->m_oBorderId.IsInit()	? xfc_style->m_oBorderId->GetValue(): -1;
+
+	// The cell style that uses the first cell style format (named "Default" in
+	// x2t's own XLSX, usually "Normal" in Excel files) is also the columns' default
+	// cell style. Excel reads a missing fontId as the workbook's first font (font 0);
+	// do the same, otherwise that style has no font at all.
+	if (root && oox_id == 0 && font_id < 0)
+		font_id = 0;
 		
 	ods_context->styles_context()->create_style(L"", odf_types::style_family::TableCell, automatic, root, oox_id); 
 	
@@ -3220,7 +3855,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CControls *oox_controls, OOX::Spre
 		OOX::Spreadsheet::CControl* pControl = it->second.GetPointer();
 		if (!pControl) continue;
 	
-		OOX::WritingElement* pShapeElem	= NULL;
+		OOX::WritingElement* pShapeElem	= nullptr;
 		
 		nullable<OOX::Spreadsheet::CCellAnchor>		oCellAnchor;
 		nullable<OOX::Spreadsheet::CFormControlPr>	oFormControlPr;
@@ -3231,7 +3866,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CControls *oox_controls, OOX::Spre
 		{			
 			pFileControl = oox_sheet->Find(OOX::RId(pControl->m_oRid->GetValue()));// rId relative to sheet
 		}
-		if (false == pFileControl.IsInit()) continue;
+		if (!pFileControl.IsInit()) continue;
 		
 		bool bSetAnchor = false;
 
@@ -3248,7 +3883,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CControls *oox_controls, OOX::Spre
 
 			if ((pActiveX_xml.IsInit()) && (pActiveX_xml->m_oObject.IsInit()))
 			{
-				if (pActiveX_xml->m_oObject->m_oObjectType.IsInit() == false)
+				if (!pActiveX_xml->m_oObject->m_oObjectType.IsInit())
 				{
 					OOX::ActiveXObjectImage* pImage = dynamic_cast<OOX::ActiveXObjectImage*>(pActiveX_xml->m_oObject.GetPointer());
 
@@ -3291,7 +3926,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CControls *oox_controls, OOX::Spre
 				bSetAnchor = true;
 			}
 		}
-		if (false == oCellAnchor.IsInit())
+		if (!oCellAnchor.IsInit())
 		{
 			oCellAnchor.reset(new OOX::Spreadsheet::CCellAnchor(eAnchorType));
 			oCellAnchor->m_bShapeControl = true;			
@@ -3331,7 +3966,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CControls *oox_controls, OOX::Spre
 //---------------------------------------------
 		std::wstring id = ods_context->controls_context()->start_control((int)oFormControlPr->m_oObjectType->GetValue(), oFormControlPr->m_oItemLst.IsInit());
 
-		if (false == id.empty())
+		if (!id.empty())
 		{
 			{
 				oox_table_position from = {}, to = {};
@@ -3404,7 +4039,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CControls *oox_controls, OOX::Spre
 			}
 			if (oFormControlPr->m_oVerticalBar.IsInit())
 			{
-				ods_context->controls_context()->set_horiz(*oFormControlPr->m_oVerticalBar == false);
+				ods_context->controls_context()->set_horiz(!*oFormControlPr->m_oVerticalBar);
 			}
 			if (oFormControlPr->m_oFmlaLink.IsInit())
 			{
@@ -3597,7 +4232,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CConditionalFormatting *oox_cond_f
 	}
 }
 void XlsxConverter::convert(OOX::Spreadsheet::CConditionalFormattingRule *oox_cond_rule,
-							std::map<std::wstring, OOX::Spreadsheet::CConditionalFormattingRule*>& mapCFRuleEx, bool isExt)
+							std::map<std::wstring, OOX::Spreadsheet::CConditionalFormattingRule*>& mapCFRuleEx, bool /*isExt*/)
 {
 	if (!oox_cond_rule) return;
 
@@ -3617,7 +4252,7 @@ void XlsxConverter::convert(OOX::Spreadsheet::CConditionalFormattingRule *oox_co
 		}
 	}
 
-	if (false == oox_cond_rule->m_oType.IsInit()) return;
+	if (!oox_cond_rule->m_oType.IsInit()) return;
 
 	_CP_OPT(unsigned int) rank; 
 	_CP_OPT(bool) bottom, percent, above, equal;
@@ -3774,16 +4409,12 @@ void XlsxConverter::convert(OOX::Spreadsheet::CAutofilter *oox_filter)
 	if (!oox_filter)return;
 	
 	std::wstring ref, sort_ref;	
-	bool sort = false, caseSensitive = false;
 	if (oox_filter->m_oRef.IsInit())
 		ref = oox_filter->m_oRef->GetValue();
 	if (oox_filter->m_oSortState.IsInit())
 	{
-		sort = true;
 		if (oox_filter->m_oSortState->m_oRef.IsInit())
 			sort_ref = 	oox_filter->m_oSortState->m_oRef->GetValue();
-		if (oox_filter->m_oSortState->m_oCaseSensitive.IsInit() && oox_filter->m_oSortState->m_oCaseSensitive->GetValue()==1)
-			caseSensitive = true;
 	}
 	ods_context->add_autofilter(ref);//target
 	

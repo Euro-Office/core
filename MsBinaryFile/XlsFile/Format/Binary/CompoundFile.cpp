@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "CompoundFile.h"
@@ -37,56 +52,54 @@ CompoundFile::~CompoundFile()
 	streams.clear();
 
 	if (storage_)delete storage_;
-	storage_ = NULL;
+	storage_ = nullptr;
 }
 
 bool CompoundFile::isError()
 {
-	if (storage_ != NULL) return false;
-	return true;	
+	return storage_ == nullptr;	
 }
 
 bool CompoundFile::Open(const std::wstring & file_path, const ReadWriteMode mode)
 {
 	if (storage_) delete storage_;
-	storage_ = NULL;
+	storage_ = nullptr;
 
 	rwMode = mode;
 
 	unsigned int grfMode = 0;
 
 	storage_ = new POLE::Storage(file_path.c_str());
-	if (storage_ == NULL) return false;
+	if (storage_ == nullptr) return false;
 
 	switch(rwMode)
 	{		
 		case cf_ReadMode:
 		{
-			if (storage_->open(false, false) == false)
+			if (!storage_->open(false, false))
 			{
 				delete storage_;
-				storage_ = NULL;
+				storage_ = nullptr;
 			}
 			
 		}break;
 		case cf_WriteMode:
 		{
-			if (storage_->open(true, true) == false)
+			if (!storage_->open(true, true))
 			{
 				delete storage_;
-				storage_ = NULL;
+				storage_ = nullptr;
 			}
 		}break;
 	}
 
-	if (storage_ == NULL) return false;
-	return true;
+	return storage_ != nullptr;
 }
 
 
 CompoundFile::CompoundFile(const std::wstring & file_path, const ReadWriteMode mode)
 {
-	storage_ = NULL;
+	storage_ = nullptr;
 	Open(file_path, mode);
 }
 
@@ -98,7 +111,7 @@ void CompoundFile::copy_stream(std::wstring streamNameOpen, std::wstring streamN
 	stream->seek(0);
 	POLE::uint64 size_stream = stream->size();
 
-	if (bWithRoot == false)
+	if (!bWithRoot)
 	{
 		int pos = streamNameCreate.find(L"/");
 		if (pos >= 0)
@@ -186,13 +199,13 @@ CFStreamPtr CompoundFile::getWorkbookStream()
 {
 	CFStreamPtr stream = getNamedStream(L"Workbook");
 
-	if (stream == NULL) 
+	if (stream == nullptr) 
 		stream = getNamedStream(L"WORKBOOK"); //6447323.xls
-	if (stream == NULL) 
+	if (stream == nullptr) 
 		stream = getNamedStream(L"Book");
-	if (stream == NULL) 
+	if (stream == nullptr) 
 		stream = getNamedStream(L"BOOK");//file(6).xls
-	if (stream == NULL) 
+	if (stream == nullptr) 
 		stream = getNamedStream(L"book");
 	return stream;
 }
@@ -229,28 +242,28 @@ void CompoundFile::closeNamedStream(const std::wstring& name)
 // Opens a stream in the storage (shall be called not more than once per stream)
 POLE::Stream* CompoundFile::openStream(const std::wstring & stream_name)
 {
-	if (storage_ == NULL) return NULL;
+	if (storage_ == nullptr) return nullptr;
 
 	POLE::Stream* pStream = new POLE::Stream(storage_, stream_name);
-	if(pStream == NULL)
+	if(pStream == nullptr)
 	{
-		return NULL;
+		return nullptr;
 	}
 	if ((pStream) && (pStream->size() > 0))
 		return pStream;
-	else return NULL;
+	else return nullptr;
 }
 
 
 // Creates a new stream in the storage
 POLE::Stream* CompoundFile::createStream(const std::wstring & stream_name)
 {
-	if (storage_ == NULL) return NULL;
+	if (storage_ == nullptr) return nullptr;
 
 	POLE::Stream* pStream = new POLE::Stream(storage_, stream_name, true);
-	if(pStream == NULL)
+	if(pStream == nullptr)
 	{
-		return NULL;
+		return nullptr;
 	}
 	return pStream;
 }

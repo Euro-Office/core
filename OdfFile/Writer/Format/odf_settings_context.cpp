@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "odf_settings_context.h"
 #include "ods_conversion_context.h"
@@ -147,6 +162,13 @@ void odf_settings_context::add_common_views_property(const std::wstring &name, c
 	office_element_ptr prop = create_property(name, type, value);
 	common_views_content_.push_back(prop);
 }
+void odf_settings_context::add_view_settings_item(const std::wstring &name, const std::wstring &type,
+	const std::wstring &value)
+{
+	if (name.empty() || type.empty()) return;
+
+	view_settings_content_.push_back(create_property(name, type, value));
+}
 void odf_settings_context::add_config_content_item(const std::wstring &name, const std::wstring &type, const std::wstring &value)
 {
 	if (name.empty() || type.empty()) return;
@@ -162,15 +184,21 @@ void odf_settings_context::process_office_settings(office_element_ptr root )
 	settings_config_item_map_indexed	*item_map_indexed	= NULL;
 	settings_config_item_map_entry		*item_map_entry		= NULL;
 
+	office_element_ptr ooo_view_elm;
+	if (!views_.empty() || !view_settings_content_.empty())
+	{
+		create_element (L"config", L"config-item-set", ooo_view_elm, odf_context_);
+		root->add_child_element(ooo_view_elm);
+		item_set = dynamic_cast<settings_config_item_set*>(ooo_view_elm.get());
+		if (item_set) item_set->config_name_ = L"ooo:view-settings";
+
+		for (size_t i = 0; i < view_settings_content_.size(); i++)
+		{
+			ooo_view_elm->add_child_element(view_settings_content_[i]);
+		}
+	}
 	if (!views_.empty())
 	{
-		office_element_ptr ooo_view_elm;
-		{
-			create_element (L"config", L"config-item-set", ooo_view_elm, odf_context_);
-			root->add_child_element(ooo_view_elm);
-			item_set = dynamic_cast<settings_config_item_set*>(ooo_view_elm.get());
-			if (item_set) item_set->config_name_ = L"ooo:view-settings";
-		}
 		office_element_ptr views_elm;
 		{
 			create_element (L"config", L"config-item-map-indexed" , views_elm, odf_context_);

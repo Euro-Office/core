@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "Xlsb.h"
 #include "../DocxFormat/App.h"
@@ -68,7 +83,7 @@ void OOX::Spreadsheet::CXlsb::init()
 bool OOX::Spreadsheet::CXlsb::ReadBin(const CPath& oFilePath, XLS::BaseObject* objStream)
 {
     NSFile::CFileBinary oFile;
-    if (oFile.OpenFile(oFilePath.GetPath()) == false)
+    if (!oFile.OpenFile(oFilePath.GetPath()))
         return false;
 
     auto m_lStreamLen = (LONG)oFile.GetFileSize();
@@ -91,7 +106,7 @@ bool OOX::Spreadsheet::CXlsb::ReadBin(const CPath& oFilePath, XLS::BaseObject* o
 XLS::StreamCacheReaderPtr OOX::Spreadsheet::CXlsb::GetFileReader(const CPath& oFilePath, BYTE* &streamBuf)
 {
     NSFile::CFileBinary oFile;
-    if (oFile.OpenFile(oFilePath.GetPath()) == false)
+    if (!oFile.OpenFile(oFilePath.GetPath()))
         return nullptr;
 
     auto m_lStreamLen = (LONG)oFile.GetFileSize();
@@ -107,13 +122,13 @@ XLS::StreamCacheReaderPtr OOX::Spreadsheet::CXlsb::GetFileReader(const CPath& oF
 }
 XLS::StreamCacheWriterPtr OOX::Spreadsheet::CXlsb::GetFileWriter(const CPath& oFilePath)
 {
-    if (m_binaryWriter->CreateFileW(oFilePath.GetPath()) == false)
+    if (!m_binaryWriter->CreateFileW(oFilePath.GetPath()))
         return nullptr;
 
     XLS::StreamCacheWriterPtr writer(new XLS::BinaryStreamCacheWriter(m_binaryWriter, xls_global_info));
     return writer;
 }
-bool OOX::Spreadsheet::CXlsb::WriteSreamCache(XLS::StreamCacheWriterPtr writer)
+bool OOX::Spreadsheet::CXlsb::WriteSreamCache(XLS::StreamCacheWriterPtr /*writer*/)
 {
     auto writeSucced = m_binaryWriter->WriteFile(m_binaryWriter->GetBuffer(), (static_cast<NSBinPptxRW::CBinaryFileWriter*>(m_binaryWriter.get()))->GetPosition());
     if(writeSucced)
@@ -123,7 +138,7 @@ bool OOX::Spreadsheet::CXlsb::WriteSreamCache(XLS::StreamCacheWriterPtr writer)
 }
 bool OOX::Spreadsheet::CXlsb::WriteBin(const CPath& oDirPath, OOX::CContentTypes& oContentTypes)
 {
-    if (NULL == m_pWorkbook)
+    if (nullptr == m_pWorkbook)
         return false;
 
     m_bWriteToXlsb = true;
@@ -139,7 +154,7 @@ bool OOX::Spreadsheet::CXlsb::WriteBin(const CPath& oDirPath, OOX::CContentTypes
 }
 bool OOX::Spreadsheet::CXlsb::WriteBin(const CPath& oFilePath, XLS::BaseObject* objStream)
 {
-	if (m_binaryWriter->CreateFileW(oFilePath.GetPath()) == false)
+	if (!m_binaryWriter->CreateFileW(oFilePath.GetPath()))
 		return false;
 
 	XLS::StreamCacheWriterPtr writer(new XLS::BinaryStreamCacheWriter(m_binaryWriter, xls_global_info));
@@ -232,7 +247,8 @@ void OOX::Spreadsheet::CXlsb::PrepareHlinks()
 			{
 				if(!hlink->m_oLink.IsInit() && hlink->m_oRid.IsInit())
 				{
-					auto rel = static_cast<OOX::External*>(i->Find(hlink->m_oRid->GetValue()).GetPointer());
+					auto relFile = i->Find(hlink->m_oRid->GetValue());
+					auto rel = static_cast<OOX::External*>(relFile.GetPointer());
 					if(rel != nullptr)
 						hlink->m_oLink = rel->Uri().GetFilename();
 				}
@@ -288,7 +304,7 @@ void OOX::Spreadsheet::CXlsb::ReadSheetData()
 			continue;
 
         NSFile::CFileBinary oFile;
-        if (oFile.OpenFile(worksheet->GetReadPath().GetPath()) == false)
+        if (!oFile.OpenFile(worksheet->GetReadPath().GetPath()))
             continue;
 
         auto m_lStreamLen = (LONG)oFile.GetFileSize();
@@ -342,7 +358,7 @@ void OOX::Spreadsheet::CXlsb::WriteSheet(CWorksheet* worksheet)
     OOX::CPath oDefDir = worksheet->DefaultDirectory();
     OOX::CPath oName   = worksheet->DefaultFileName();
 
-    if (false == worksheet->m_sOutputFilename.empty())
+    if (!worksheet->m_sOutputFilename.empty())
         oName.SetName(worksheet->m_sOutputFilename, false);
 
     OOX::CSystemUtility::CreateDirectories(m_sPath);
@@ -468,7 +484,7 @@ void OOX::Spreadsheet::CXlsb::LinkTables()
         auto sheetName = xti.link;
         if(!m_pWorkbook || !m_pWorkbook->m_oSheets.IsInit())
             continue;
-        OOX::Spreadsheet::CSheet * bundle;
+        OOX::Spreadsheet::CSheet * bundle = nullptr;
         for(auto i:m_pWorkbook->m_oSheets->m_arrItems)
         {
             if(i->m_oName.IsInit() && i->m_oName.get() == sheetName)

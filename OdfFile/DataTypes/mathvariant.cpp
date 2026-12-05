@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include <boost/algorithm/string.hpp>
 
@@ -76,79 +91,79 @@ math_variant::math_variant(const std::wstring & Value) :  none_(true)
    
 	boost::algorithm::to_lower(tmp);
     
-	std::vector< std::wstring > splitted;
-	boost::algorithm::split(splitted, Value, boost::algorithm::is_any_of(L" \t"), boost::algorithm::token_compress_on);
+	std::vector< std::wstring > split;
+	boost::algorithm::split(split, Value, boost::algorithm::is_any_of(L" \t"), boost::algorithm::token_compress_on);
 
-	for (size_t i = 0 ; i < splitted.size(); i++)
+	for (size_t i = 0 ; i < split.size(); i++)
 	{
-		if (splitted[i] == L"bold")
+		if (split[i] == L"bold")
 		{
 			style_.bold = true;
 		}
-		else if (splitted[i] == L"italic")
+		else if (split[i] == L"italic")
 		{
 			style_.italic = true;
 		}
-		else if (splitted[i] == L"bold-italic")
+		else if (split[i] == L"bold-italic")
 		{
 			style_.bold = true;
 			style_.italic = true;
 		}		
- 		else if (splitted[i] == L"double-struck")
+ 		else if (split[i] == L"double-struck")
 		{
 			style_.type = 1;
 		}
- 		else if (splitted[i] == L"bold-fraktur")
+ 		else if (split[i] == L"bold-fraktur")
 		{
 			style_.type = 2;
 			style_.bold = true;
 		}
-  		else if (splitted[i] == L"fraktur")
+  		else if (split[i] == L"fraktur")
 		{
 			style_.type = 2;
 		}
-		else if (splitted[i] == L"script")
+		else if (split[i] == L"script")
 		{
 			style_.type = 3;
 		}	
- 		else if (splitted[i] == L"bold-script")
+ 		else if (split[i] == L"bold-script")
 		{
 			style_.type = 3;
 			style_.bold = true;
 		}	
- 		else if (splitted[i] == L"sans-serif-italic")
+ 		else if (split[i] == L"sans-serif-italic")
 		{
 			style_.type = 4;
 			style_.italic = true;
 		}
- 		else if (splitted[i] == L"bold-sans-serif")
+ 		else if (split[i] == L"bold-sans-serif")
 		{
 			style_.type = 4;
 			style_.bold = true;
 		}
- 		else if (splitted[i] == L"sans-serif-bold-italic")
+ 		else if (split[i] == L"sans-serif-bold-italic")
 		{
 			style_.type = 4;
 			style_.italic = true;
 			style_.bold = true;
 		}
- 		else if (splitted[i] == L"monospace")
+ 		else if (split[i] == L"monospace")
 		{
 			style_.type = 5;
 		}
-		else if (splitted[i] == L"stretched")
+		else if (split[i] == L"stretched")
 		{
 			//style_.stretched = true;
 		}
- 		else if (splitted[i] == L"tailed")
+ 		else if (split[i] == L"tailed")
 		{
 			//style_.type = 7;
 		}
- 		else if (splitted[i] == L"looped")
+ 		else if (split[i] == L"looped")
 		{
 			//style_.type = 8;
 		}
- 		else if (splitted[i] == L"initial")
+ 		else if (split[i] == L"initial")
 		{
 			//style_.type = 9;
 		}

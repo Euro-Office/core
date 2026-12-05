@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "Records.h"
 
@@ -61,10 +76,10 @@ std::wstring CUnknownRecord::ReadStringW(const XLS::CFStreamPtr &pStream, int lL
 {
     if (!pStream) return (L"");
 
-    unsigned char* pData = new unsigned char[2 * (lLen + 1)];
-    memset(pData, 0, 2 * (lLen + 1));
+    unsigned char* pData = new unsigned char[2 * static_cast<size_t>(lLen + 1)];
+    memset(pData, 0, 2 * static_cast<size_t>(lLen + 1));
 
-    pStream->read(pData, 2 * lLen);
+    pStream->read(pData, 2 * static_cast<size_t>(lLen));
 
     if (sizeof(wchar_t) == 4)
     {
@@ -128,10 +143,10 @@ void CRecordsContainer::Clear()
     size_t nCount = m_arRecords.size();
     while (0 != nCount)
     {
-        if (NULL != m_arRecords[nCount - 1])
+        if (nullptr != m_arRecords[nCount - 1])
         {
             delete m_arRecords[nCount - 1];
-            m_arRecords[nCount - 1] = NULL;
+            m_arRecords[nCount - 1] = nullptr;
         }
         m_arRecords.pop_back();
         --nCount;
@@ -143,7 +158,6 @@ void CRecordsContainer::ReadFromStream(SRecordHeader & oHeader, const XLS::CFStr
     m_oHeader = oHeader;
     m_arRecords.clear();
 
-    LONG lPosition = pStream->getStreamPointer();
 
     m_oHeader = oHeader;
 
@@ -488,7 +502,7 @@ std::string GetRecordName(PPT::RecordType dwType)
 
 IRecord* CreateByType(SRecordHeader oHeader, _commonInfo* commonInfo)
 {
-    IRecord* pRecord = NULL;
+    IRecord* pRecord = nullptr;
     switch (oHeader.RecType)
     {
     CREATE_BY_TYPE(RT_AnimationInfo, CRecordAnimationInfoContainer)
@@ -544,8 +558,8 @@ IRecord* CreateByType(SRecordHeader oHeader, _commonInfo* commonInfo)
             CREATE_BY_TYPE(RT_NotesAtom, CRecordNotesAtom)
             CREATE_BY_TYPE(RT_SlidePersistAtom, CRecordSlidePersistAtom)
             CREATE_BY_TYPE(RT_Environment, CRecordDocumentTextInfo)
-            CREATE_BY_TYPE(RT_FontCollection, CRecordFontCollection)
-            CREATE_BY_TYPE(RT_FontCollection10, CRecordFontCollection)
+            case RT_FontCollection:
+            case RT_FontCollection10: { pRecord = new CRecordFontCollection(); break; }
             //CREATE_BY_TYPE(RECORD_TYPE_UNKNOWN					, CRecordMasterPersistAtom)
             //CREATE_BY_TYPE(RECORD_TYPE_UNKNOWN					, CRecordNotesPersistAtom)
             CREATE_BY_TYPE(RT_SlideShowSlideInfoAtom, CSlideShowSlideInfoAtom)
@@ -601,9 +615,10 @@ IRecord* CreateByType(SRecordHeader oHeader, _commonInfo* commonInfo)
             CREATE_BY_TYPE(RT_MasterTextPropAtom, CRecordMasterTextPropAtom)
             CREATE_BY_TYPE(RT_TextMasterStyleAtom, CRecordTextMasterStyleAtom)
 
-            CREATE_BY_TYPE(RT_TextCharFormatExceptionAtom, CRecordTextCFExceptionAtom)
-            CREATE_BY_TYPE(RT_TextParagraphFormatExceptionAtom, CRecordTextPFExceptionAtom)
-            CREATE_BY_TYPE(RT_TextSpecialInfoDefaultAtom, CRecordTextSIExceptionAtom)
+            // the CREATE_BY_TYPE records below are stored in pRecord, not thrown
+            CREATE_BY_TYPE(RT_TextCharFormatExceptionAtom, CRecordTextCFExceptionAtom) // NOLINT(bugprone-throw-keyword-missing)
+            CREATE_BY_TYPE(RT_TextParagraphFormatExceptionAtom, CRecordTextPFExceptionAtom) // NOLINT(bugprone-throw-keyword-missing)
+            CREATE_BY_TYPE(RT_TextSpecialInfoDefaultAtom, CRecordTextSIExceptionAtom) // NOLINT(bugprone-throw-keyword-missing)
 
             CREATE_BY_TYPE(RT_TextRulerAtom, CRecordTextRulerAtom)
             //CREATE_BY_TYPE(RECORD_TYPE_TEXTBOOKMARK_ATOM			, CRecordTextBookmarkAtom)
@@ -658,9 +673,9 @@ IRecord* CreateByType(SRecordHeader oHeader, _commonInfo* commonInfo)
             CREATE_BY_TYPE(RTE_SP, CRecordShape)
             CREATE_BY_TYPE(RTE_CLIENTANCHOR, CRecordClientAnchor)
             CREATE_BY_TYPE(RTE_CHILDANCHOR, CRecordChildAnchor)
-            CREATE_BY_TYPE(RTE_OPT, CRecordShapeProperties)
-            CREATE_BY_TYPE(RTE_SECONDARY_OPT, CRecordShapeProperties)
-            CREATE_BY_TYPE(RTE_TETRIARY_OPT, CRecordShapeProperties)
+            case RTE_OPT:
+            case RTE_SECONDARY_OPT:
+            case RTE_TETRIARY_OPT: { pRecord = new CRecordShapeProperties(); break; }
             CREATE_BY_TYPE(RTE_REGROUPITEMS, CRecordRegGroupItems)
             CREATE_BY_TYPE(RTE_SPLITMENUCOLORS, CRecordSplitMenuColorRecord)
             CREATE_BY_TYPE(RTE_COLORMRU, CRecordMostRecentlyUserColors)
@@ -694,7 +709,7 @@ IRecord* CreateByType(SRecordHeader oHeader, _commonInfo* commonInfo)
     }break;
     };
 
-    if (NULL == pRecord)
+    if (nullptr == pRecord)
     {
 
         if (oHeader.IsContainer())
@@ -774,9 +789,9 @@ bool SRecordHeader::ReadFromStream(POLE::Stream *pStream)
     RecInstance = rec >> 4;
     RecVersion = rec - (RecInstance << 4);
 
-    nRd = pStream->read((unsigned char*)&(RecType), 2);
+    pStream->read((unsigned char*)&(RecType), 2);
 
-    nRd = pStream->read((unsigned char*)&(RecLen), 4);
+    pStream->read((unsigned char*)&(RecLen), 4);
 
     POLE::uint64 sz = pStream->size() - pStream->tell();
 

@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include <boost/lexical_cast.hpp>
@@ -51,7 +66,7 @@ namespace StreamUtils
 
 	BYTE ReadBYTE(POLE::Stream* pStream)
 	{
-		if (pStream == NULL) return 0;
+		if (pStream == nullptr) return 0;
 
 		BYTE lMem = 0;
 		ULONG lReadByte = 0;
@@ -65,7 +80,7 @@ namespace StreamUtils
 	}
 	WORD ReadWORD(POLE::Stream* pStream)
 	{
-		if (pStream == NULL) return 0;
+		if (pStream == nullptr) return 0;
 
 		WORD lWord = 0;
 		BYTE pMem[2];
@@ -80,7 +95,7 @@ namespace StreamUtils
 	}
 	DWORD ReadDWORD(POLE::Stream* pStream)
 	{
-		if (pStream == NULL) return 0;
+		if (pStream == nullptr) return 0;
 
 		DWORD lDWord = 0;
 		BYTE pMem[4];
@@ -107,7 +122,7 @@ namespace StreamUtils
 	}
 	FLOAT ReadFLOAT( POLE::Stream* pStream)
 	{
-		if (pStream == NULL) return 0;
+		if (pStream == nullptr) return 0;
 
 		FLOAT Value = 0.0f;
 		pStream->read ((unsigned char*) &Value, sizeof (FLOAT));
@@ -117,10 +132,11 @@ namespace StreamUtils
 	std::string ReadStringA(POLE::Stream* pStream, LONG lLen)
 	{
 		if (lLen < 0) return ("");
-		if (pStream == NULL) return ("");
+		if (pStream == nullptr) return ("");
 
 		char* pData = new char[lLen + 1];
-		ULONG lReadByte = (ULONG)pStream->read((unsigned char*)pData, lLen);
+		memset(pData, 0, lLen + 1); // a short read leaves the rest of the buffer defined
+		pStream->read((unsigned char*)pData, lLen);
 
 		pData[lLen] = 0;
 
@@ -131,12 +147,12 @@ namespace StreamUtils
 	}
 	std::wstring ReadStringW(POLE::Stream* pStream, LONG lLen)
 	{
-		if (pStream == NULL) return (L"");
+		if (pStream == nullptr) return (L"");
 
 		unsigned char* pData = new unsigned char[2 * (lLen + 1)];
 		memset (pData, 0, 2 * (lLen + 1));
 
-		ULONG lReadByte = (ULONG)pStream->read(pData, 2 * lLen);
+		pStream->read(pData, 2 * lLen);
 
 		if (sizeof(wchar_t) == 4)
 		{
@@ -173,25 +189,25 @@ namespace StreamUtils
 
 	void StreamSeek(long lOffset, POLE::Stream* pStream)
 	{
-		if (pStream == NULL) return;
+		if (pStream == nullptr) return;
 
 		pStream->seek(lOffset);
 	}
 	void StreamPosition(long& lPosition, POLE::Stream* pStream)
 	{
-		if (pStream == NULL) return ;
+		if (pStream == nullptr) return ;
 
 		lPosition = (LONG)pStream->tell();
 	}
 	void StreamSkip(long lCount, POLE::Stream* pStream)
 	{
-		if (pStream == NULL) return;
+		if (pStream == nullptr) return;
 
 		pStream->seek(pStream->tell() + lCount);
 	}
 	void StreamSkipBack(long lCount, POLE::Stream* pStream)
 	{
-		if (pStream == NULL) return;
+		if (pStream == nullptr) return;
 
 		pStream->seek(pStream->tell()-lCount);
 	}
@@ -251,7 +267,7 @@ namespace CDirectory
 	void WriteValueToNode(std::wstring strName, bool value, XmlUtils::CXmlWriter* pWriter)
 	{
 		pWriter->WriteNodeBegin(strName);
-		std::wstring str = (true == value) ? (L"1") : (L"0");
+		std::wstring str = (value) ? (L"1") : (L"0");
 		pWriter->WriteString(str);
 		pWriter->WriteNodeEnd(strName);
 	}
@@ -259,7 +275,8 @@ namespace CDirectory
 	double FixedPointToDouble(DWORD point)
 	{
 		double dVal = (double)(point % 65536) / 65536;
-		dVal += (point / 65536);
+		const DWORD nIntegerPart = point / 65536; // truncated integer part of the fixed-point value
+		dVal += nIntegerPart;
 		return dVal;
 	}
 	LONG NormFixedPoint(DWORD point, LONG base)

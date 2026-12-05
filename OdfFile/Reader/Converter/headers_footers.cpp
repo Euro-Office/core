@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "headers_footers.h"
@@ -76,6 +91,15 @@ std::wstring get_rel_type(headers_footers::Type _Type)
         return std::wstring(L"http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer");
 }
     
+// A header or footer that shows nothing and takes next to no room: one paragraph, as low as a paragraph can be.
+std::wstring empty_content(bool header)
+{
+	const std::wstring tag = header ? L"w:hdr" : L"w:ftr";
+	return L"<" + tag + L" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:p><w:pPr>"
+		L"<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"1\" w:lineRule=\"exact\"/>"
+		L"<w:rPr><w:sz w:val=\"2\"/><w:szCs w:val=\"2\"/></w:rPr></w:pPr></w:p></" + tag + L">";
+}
+
 }
 
 void headers_footers::dump_rels(rels & Rels) const//external rels
@@ -99,12 +123,17 @@ bool headers_footers::write_sectPr(const std::wstring & StyleName, bool next_pag
 
 	bool first	=	false, left	=	false;
 	bool res	=	false;
+	bool own[none], hidden[none];	// by Type: the style's own header/footer, an empty one in its place
+	for (int i = 0; i < none; i++) own[i] = hidden[i] = false;
 
 	instances_array & pFind = instances_.at(StyleName);
    
 	for (size_t i = 0; i < pFind.size(); i++)
     {
 		instance_ptr & inst = pFind[i];
+
+		if (inst->type_ != none)
+			(inst->empty_ ? hidden : own)[inst->type_] = true;
 
         std::wstring type = L"default";
 		
@@ -130,6 +159,38 @@ bool headers_footers::write_sectPr(const std::wstring & StyleName, bool next_pag
 			_Wostream << L"<" << name << L" r:id=\"" << inst->id_ << L"\" w:type=\"" << type << "\" />";
 		}
 		res=true;
+	}
+
+	if (no_inherit_.count(StyleName))
+	{
+		// The style has no header (footer) at all, an earlier section has one: the section would show that one.
+		for (int footers = 0; footers < 2; footers++)
+		{
+			const Type			kinds[3] = { footers ? footer : header, footers ? footerLeft : headerLeft,
+											 footers ? footerFirst : headerFirst };
+			const wchar_t *		types[3] = { L"default", L"even", L"first" };
+
+			if (own[kinds[0]] || own[kinds[1]] || own[kinds[2]]) continue;
+
+			for (int i = 0; i < 3; i++)
+			{
+				if (!shown_[kinds[i]] || hidden[kinds[i]]) continue;
+				if (kinds[i] == (footers ? footerFirst : headerFirst) && !first) continue; // not shown without w:titlePg
+
+				rels no_rels;
+				const std::wstring id = add(StyleName, empty_content(!footers), kinds[i], no_rels);
+				instances_.at(StyleName).back()->empty_ = true;
+				hidden[kinds[i]] = true;
+
+				_Wostream << (footers ? L"<w:footerReference" : L"<w:headerReference") << L" r:id=\"" << id
+					<< L"\" w:type=\"" << types[i] << L"\" />";
+			}
+		}
+	}
+	for (int i = 0; i < none; i++)
+	{
+		if (own[i])			shown_[i] = true;
+		else if (hidden[i])	shown_[i] = false;
 	}
 	
 	if (first)

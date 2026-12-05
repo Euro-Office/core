@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #pragma once
 
@@ -56,7 +71,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CBr)
-			CBr(OOX::Document *pMain = NULL);
+			CBr(OOX::Document *pMain = nullptr);
 			virtual ~CBr();
 
 			virtual void fromXML(XmlUtils::CXmlNode &oNode);
@@ -80,7 +95,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CContentPart)
-			CContentPart(OOX::Document *pMain = NULL);
+			CContentPart(OOX::Document *pMain = nullptr);
 			virtual ~CContentPart();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -105,7 +120,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CCr)
-			CCr(OOX::Document *pMain = NULL);
+			CCr(OOX::Document *pMain = nullptr);
 			virtual ~CCr();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -122,7 +137,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CDayLong)
-			CDayLong(OOX::Document *pMain = NULL);
+			CDayLong(OOX::Document *pMain = nullptr);
 			virtual ~CDayLong();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -139,7 +154,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CDayShort)
-			CDayShort(OOX::Document *pMain = NULL);
+			CDayShort(OOX::Document *pMain = nullptr);
 			virtual ~CDayShort();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -156,7 +171,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CDelText)
-			CDelText(OOX::Document *pMain = NULL);
+			CDelText(OOX::Document *pMain = nullptr);
 			virtual ~CDelText();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -180,7 +195,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CLastRenderedPageBreak)
-			CLastRenderedPageBreak(OOX::Document *pMain = NULL);
+			CLastRenderedPageBreak(OOX::Document *pMain = nullptr);
 			virtual ~CLastRenderedPageBreak();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -197,7 +212,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CMonthLong)
-			CMonthLong(OOX::Document *pMain = NULL);
+			CMonthLong(OOX::Document *pMain = nullptr);
 			virtual ~CMonthLong();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -214,7 +229,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CMonthShort)
-			CMonthShort(OOX::Document *pMain = NULL);
+			CMonthShort(OOX::Document *pMain = nullptr);
 			virtual ~CMonthShort();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -231,7 +246,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CNoBreakHyphen)
-			CNoBreakHyphen(OOX::Document *pMain = NULL);
+			CNoBreakHyphen(OOX::Document *pMain = nullptr);
 			virtual ~CNoBreakHyphen();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -248,7 +263,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CPgNum)
-			CPgNum(OOX::Document *pMain = NULL);
+			CPgNum(OOX::Document *pMain = nullptr);
 			virtual ~CPgNum();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -265,7 +280,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CPTab)
-			CPTab(OOX::Document *pMain = NULL);
+			CPTab(OOX::Document *pMain = nullptr);
 			virtual ~CPTab();
 			
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -290,7 +305,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CRuby)
-			CRuby(OOX::Document *pMain = NULL);
+			CRuby(OOX::Document *pMain = nullptr);
 			virtual ~CRuby();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -307,7 +322,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CSoftHyphen)
-			CSoftHyphen(OOX::Document *pMain = NULL);
+			CSoftHyphen(OOX::Document *pMain = nullptr);
 			virtual ~CSoftHyphen();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -324,7 +339,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CSym)
-			CSym(OOX::Document *pMain = NULL);
+			CSym(OOX::Document *pMain = nullptr);
 			virtual ~CSym();
 			
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -347,7 +362,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CText)
-			CText(OOX::Document *pMain = NULL);
+			CText(OOX::Document *pMain = nullptr);
 			virtual ~CText();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -371,7 +386,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CTab)
-			CTab(OOX::Document *pMain = NULL);
+			CTab(OOX::Document *pMain = nullptr);
 			virtual ~CTab();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -388,7 +403,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CYearLong)
-			CYearLong(OOX::Document *pMain = NULL);
+			CYearLong(OOX::Document *pMain = nullptr);
 			virtual ~CYearLong();
 			
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -405,7 +420,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CYearShort)
-			CYearShort(OOX::Document *pMain = NULL);
+			CYearShort(OOX::Document *pMain = nullptr);
 			virtual ~CYearShort();
 			
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -422,7 +437,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CAnnotationRef)
-			CAnnotationRef(OOX::Document *pMain = NULL);
+			CAnnotationRef(OOX::Document *pMain = nullptr);
 			virtual ~CAnnotationRef();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -439,7 +454,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CCommentReference)
-			CCommentReference(OOX::Document *pMain = NULL);
+			CCommentReference(OOX::Document *pMain = nullptr);
 			virtual ~CCommentReference();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -461,7 +476,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CContinuationSeparator)
-			CContinuationSeparator(OOX::Document *pMain = NULL);
+			CContinuationSeparator(OOX::Document *pMain = nullptr);
 			virtual ~CContinuationSeparator();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -478,7 +493,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CDelInstrText)
-			CDelInstrText(OOX::Document *pMain = NULL);
+			CDelInstrText(OOX::Document *pMain = nullptr);
 			virtual ~CDelInstrText();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -504,7 +519,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CEndnoteRef)
-			CEndnoteRef(OOX::Document *pMain = NULL);
+			CEndnoteRef(OOX::Document *pMain = nullptr);
 			virtual ~CEndnoteRef();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -521,7 +536,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CEndnoteReference)
-			CEndnoteReference(OOX::Document *pMain = NULL);
+			CEndnoteReference(OOX::Document *pMain = nullptr);
 			virtual ~CEndnoteReference();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -544,7 +559,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CFootnoteRef)
-			CFootnoteRef(OOX::Document *pMain = NULL);
+			CFootnoteRef(OOX::Document *pMain = nullptr);
 			virtual ~CFootnoteRef();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -561,7 +576,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CFootnoteReference)
-			CFootnoteReference(OOX::Document *pMain = NULL);
+			CFootnoteReference(OOX::Document *pMain = nullptr);
 			virtual ~CFootnoteReference();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -585,7 +600,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CInstrText)
-			CInstrText(OOX::Document *pMain = NULL);
+			CInstrText(OOX::Document *pMain = nullptr);
 			virtual ~CInstrText();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -608,7 +623,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CSeparator)
-			CSeparator(OOX::Document *pMain = NULL);
+			CSeparator(OOX::Document *pMain = nullptr);
 			virtual ~CSeparator();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);

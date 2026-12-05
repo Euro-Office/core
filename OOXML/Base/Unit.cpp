@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "Unit.h"
 #include <cwchar>
@@ -426,9 +441,7 @@ namespace XmlUtils
 	}
 	bool IsDigit(wchar_t c)
 	{
-		if (c >= '0' && c <= '9')
-			return true;
-		return false;
+		return c >= '0' && c <= '9';
 	}
 
 	_INT64 GetHex(const std::wstring& string)
@@ -531,7 +544,7 @@ namespace XmlUtils
 
 		try
 		{
-            return std::wcstoll(string.c_str(), NULL, 10);
+            return std::wcstoll(string.c_str(), nullptr, 10);
 		}
 		catch(...)
 		{
@@ -551,7 +564,7 @@ namespace XmlUtils
 		{
             try
             {
-                iVal = std::wcstoll(string.c_str(), NULL, 10);
+                iVal = std::wcstoll(string.c_str(), nullptr, 10);
             }
             catch(...)
             {
@@ -574,7 +587,7 @@ namespace XmlUtils
         {
             try
             {
-                iVal = std::wcstoll(string.c_str(), NULL, 10);
+                iVal = std::wcstoll(string.c_str(), nullptr, 10);
             }
             catch(...)
             {
@@ -635,112 +648,112 @@ namespace XmlUtils
 	}
 	std::wstring ToString(BYTE value, const wchar_t* format)
 	{
-		if (format == NULL) return L"";
+		if (format == nullptr) return L"";
 		std::wstringstream sstream;
 		sstream << boost::wformat(format) % value;
 		return sstream.str();
 	}
 	std::string ToString(BYTE value, const char* format)
 	{
-		if (format == NULL) return "";
+		if (format == nullptr) return "";
 		std::stringstream sstream;
 		sstream << boost::format(format) % value;
 		return sstream.str();
 	}
 	std::wstring ToString(_INT16 value, const wchar_t* format)
 	{
-		if (format == NULL) return L"";
+		if (format == nullptr) return L"";
 		std::wstringstream sstream;
 		sstream << boost::wformat(format) % value;
 		return sstream.str();
 	}
 	std::string ToString(_INT16 value, const char* format)
 	{
-		if (format == NULL) return "";
+		if (format == nullptr) return "";
 		std::stringstream sstream;
 		sstream << boost::format(format) % value;
 		return sstream.str();
 	}
 	std::wstring ToString(_UINT16 value, const wchar_t* format)
 	{
-		if (format == NULL) return L"";
+		if (format == nullptr) return L"";
 		std::wstringstream sstream;
 		sstream << boost::wformat(format) % value;
 		return sstream.str();
 	}
 	std::string ToString(_UINT16 value, const char* format)
 	{
-		if (format == NULL) return "";
+		if (format == nullptr) return "";
 		std::stringstream sstream;
 		sstream << boost::format(format) % value;
 		return sstream.str();
 	}
 	std::wstring ToString(_INT32 value, const wchar_t* format)
 	{
-		if (format == NULL) return L"";
+		if (format == nullptr) return L"";
 		std::wstringstream sstream;
 		sstream << boost::wformat(format) % value;
 		return sstream.str();
 	}
 	std::string ToString(_INT32 value, const char* format)
 	{
-		if (format == NULL) return "";
+		if (format == nullptr) return "";
 		std::stringstream sstream;
 		sstream << boost::format(format) % value;
 		return sstream.str();
 	}
 	std::wstring ToString(_UINT32 value, const wchar_t* format)
 	{
-		if (format == NULL) return L"";
+		if (format == nullptr) return L"";
 		std::wstringstream sstream;
 		sstream << boost::wformat(format) % value;
 		return sstream.str();
 	}
 	std::string ToString(_UINT32 value, const char* format)
 	{
-		if (format == NULL) return "";
+		if (format == nullptr) return "";
 		std::stringstream sstream;
 		sstream << boost::format(format) % value;
 		return sstream.str();
 	}
 	std::wstring ToString(_INT64 value, const wchar_t* format)
 	{
-		if (format == NULL) return L"";
+		if (format == nullptr) return L"";
 		std::wstringstream sstream;
 		sstream << boost::wformat(format) % value;
 		return sstream.str();
 	}
 	std::string ToString(_INT64 value, const char* format)
 	{
-		if (format == NULL) return "";
+		if (format == nullptr) return "";
 		std::stringstream sstream;
 		sstream << boost::format(format) % value;
 		return sstream.str();
 	}
 	std::wstring ToString(_UINT64 value, const wchar_t* format)
 	{
-		if (format == NULL) return L"";
+		if (format == nullptr) return L"";
 		std::wstringstream sstream;
 		sstream << boost::wformat(format) % value;
 		return sstream.str();
 	}
 	std::string ToString(_UINT64 value, const char* format)
 	{
-		if (format == NULL) return "";
+		if (format == nullptr) return "";
 		std::stringstream sstream;
 		sstream << boost::format(format) % value;
 		return sstream.str();
 	}
 	std::wstring ToString( double value, const wchar_t* format )
 	{
-		if ( format == NULL ) return L"";
+		if ( format == nullptr ) return L"";
 		std::wstringstream sstream;
 		sstream << boost::wformat(format) % value;
 		return sstream.str();
 	}
 	std::string ToString(double value, const char* format )
 	{
-		if ( format == NULL ) return "";
+		if ( format == nullptr ) return "";
 		std::stringstream sstream;
 		sstream << boost::format(format) % value;
 		return sstream.str();
@@ -753,7 +766,7 @@ namespace XmlUtils
 		if (!init)
 		{
 			init = true;
-			srand((unsigned int) time(NULL));
+			srand((unsigned int) time(nullptr));
 		}
 		return std::rand();
 	}
@@ -785,7 +798,7 @@ namespace XmlUtils
 	}
 	std::wstring DoubleToString( double value, wchar_t* format )
 	{
-		if ( format == NULL ) return L"";
+		if ( format == nullptr ) return L"";
 
 		std::wstringstream sstream;
 		sstream << boost::wformat(format) % value;
@@ -824,7 +837,7 @@ namespace XmlUtils
 				case '>':  buffer.append("&gt;");       break;
 				default:
 				{
-					if ( false == IsUnicodeSymbol( data[pos] ) )
+					if ( !IsUnicodeSymbol( data[pos] ) )
 					{
 						wchar_t symbol1 = data[pos];
 						if(0xD800 <= symbol1 && symbol1 <= 0xDFFF && pos + 1 < data.size())
@@ -889,7 +902,7 @@ namespace XmlUtils
 				case '>':  buffer.append(L"&gt;");       break;
 				default:
 				{
-					if ( false == IsUnicodeSymbol( data[pos] ) )
+					if ( !IsUnicodeSymbol( data[pos] ) )
 					{
 						wchar_t symbol1 = data[pos];
 						if(0xD800 <= symbol1 && symbol1 <= 0xDFFF && pos + 1 < data.size())
@@ -943,7 +956,7 @@ namespace XmlUtils
 
 		for (size_t pos = 0; pos < data.size(); ++pos)
 		{
-			if (false == IsUnicodeSymbol(data[pos]))
+			if (!IsUnicodeSymbol(data[pos]))
 			{
 				wchar_t symbol1 = data[pos];
 				if (0xD800 <= symbol1 && symbol1 <= 0xDFFF && pos + 1 < data.size())
@@ -992,7 +1005,7 @@ namespace XmlUtils
 				case '\t': buffer.append(L"&#x9;");      break;
 				default:
 				{
-					if ( false == IsUnicodeSymbol( data[pos] ) )
+					if ( !IsUnicodeSymbol( data[pos] ) )
 					{
 						wchar_t symbol1 = data[pos];
 						if(0xD800 <= symbol1 && symbol1 <= 0xDFFF && pos + 1 < data.size())

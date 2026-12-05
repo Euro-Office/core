@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "v8_inspector_client.h"
 
 #include <libplatform/libplatform.h>
@@ -41,7 +46,7 @@ namespace NSJSBase
 		m_pSession->dispatchProtocolMessage(oMessage);
 	}
 
-	void CV8InspectorClientImpl::runMessageLoopOnPause(int nContextGroupId)
+	void CV8InspectorClientImpl::runMessageLoopOnPause(int  /*nContextGroupId*/)
 	{
 		if (m_bRunNestedLoop)
 		{
@@ -62,7 +67,7 @@ namespace NSJSBase
 		m_bTerminated = true;
 	}
 
-	v8::Local<v8::Context> CV8InspectorClientImpl::ensureDefaultContextInGroup(int nContextGroupId)
+	v8::Local<v8::Context> CV8InspectorClientImpl::ensureDefaultContextInGroup(int  /*nContextGroupId*/)
 	{
 		return m_pIsolate->GetCurrentContext();
 	}

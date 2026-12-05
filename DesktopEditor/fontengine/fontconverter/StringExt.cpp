@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include <stdlib.h>
 #include <stddef.h>
@@ -47,7 +62,7 @@ namespace NSFontConverter
 		StringExt    *seValue;
 	};
 
-	enum StringExtFormatType
+	enum StringExtFormatType : unsigned char
 	{
 		fmtIntDecimal,
 		fmtIntHex,
@@ -73,7 +88,7 @@ namespace NSFontConverter
 		fmtSpace
 	};
 
-	static char *c_arrsFormatStrings[] =
+	static const char *c_arrsFormatStrings[] =
 	{
 		"d",  "x",  "o",  "b",  "ud",  "ux",  "uo",  "ub",
 		"ld", "lx", "lo", "lb", "uld", "ulx", "ulo", "ulb",
@@ -82,7 +97,7 @@ namespace NSFontConverter
 		"s",
 		"t",
 		"w",
-		NULL
+		nullptr
 	};
 
 	//------------------------------------------------------------------------
@@ -97,7 +112,7 @@ namespace NSFontConverter
 
 	inline void StringExt::Resize(int nLength)
 	{
-		char *sTemp = NULL;
+		char *sTemp = nullptr;
 
 		if ( !m_sData )
 			m_sData = new char[Size(nLength)];
@@ -118,7 +133,7 @@ namespace NSFontConverter
 
 	StringExt::StringExt()
 	{
-		m_sData = NULL;
+		m_sData = nullptr;
 		Resize( m_nLength = 0 );
 		m_sData[0] = '\0';
 	}
@@ -127,14 +142,14 @@ namespace NSFontConverter
 	{
 		int nLen = (int)strlen( sSrc );
 
-		m_sData = NULL;
+		m_sData = nullptr;
 		Resize(m_nLength = nLen);
 		memcpy(m_sData, sSrc, nLen + 1);
 	}
 
 	StringExt::StringExt(const char *sSrc, int nLength)
 	{
-		m_sData = NULL;
+		m_sData = nullptr;
 		Resize( m_nLength = nLength );
 		memcpy( m_sData, sSrc, m_nLength * sizeof(char) );
 		m_sData[m_nLength] = '\0';
@@ -142,7 +157,7 @@ namespace NSFontConverter
 
 	StringExt::StringExt(StringExt *seSrc, int nIndex, int nLength)
 	{
-		m_sData = NULL;
+		m_sData = nullptr;
 		Resize( m_nLength = nLength );
 		memcpy( m_sData, seSrc->GetBuffer() + nIndex, m_nLength);
 		m_sData[ m_nLength ] = '\0';
@@ -150,7 +165,7 @@ namespace NSFontConverter
 
 	StringExt::StringExt(StringExt *seSrc)
 	{
-		m_sData = NULL;
+		m_sData = nullptr;
 		Resize( m_nLength = seSrc->GetLength() );
 		memcpy( m_sData, seSrc->GetBuffer(), m_nLength + 1);
 	}
@@ -160,7 +175,7 @@ namespace NSFontConverter
 		int nLen1 = seString1->GetLength();
 		int nLen2 = seString2->GetLength();
 
-		m_sData = NULL;
+		m_sData = nullptr;
 		Resize( m_nLength = nLen1 + nLen2 );
 		memcpy( m_sData, seString1->GetBuffer(), nLen1 );
 		memcpy( m_sData + nLen1, seString2->GetBuffer(), nLen2 + 1 );
@@ -169,14 +184,14 @@ namespace NSFontConverter
 	StringExt *StringExt::FromInt(int nValue)
 	{
 		char sBuffer[24];
-		char *pData = NULL;
+		char *pData = nullptr;
 		int   nLen;
 
 		FormatInt( nValue, sBuffer, sizeof( sBuffer ), false, 0, 10, &pData, &nLen);
 		return new StringExt( pData, nLen );
 	}
 
-	StringExt *StringExt::Format(char *sFormat, ...)
+	StringExt *StringExt::Format(const char *sFormat, ...)
 	{
 		va_list sArgList;
 		StringExt *seResult = new StringExt();
@@ -186,7 +201,7 @@ namespace NSFontConverter
 		return seResult;
 	}
 
-	StringExt *StringExt::FormatV(char *sFormat, va_list sArgList)
+	StringExt *StringExt::FormatV(const char *sFormat, va_list sArgList)
 	{
 		StringExt *seResult = new StringExt();
 		seResult->AppendFormatV( sFormat, sArgList );
@@ -242,7 +257,7 @@ namespace NSFontConverter
 		return this;
 	}
 
-	StringExt *StringExt::AppendFormat(char *sFormat, ...)
+	StringExt *StringExt::AppendFormat(const char *sFormat, ...)
 	{
 		va_list sArgList;
 		va_start( sArgList, sFormat );
@@ -251,7 +266,7 @@ namespace NSFontConverter
 		return this;
 	}
 
-	StringExt *StringExt::AppendFormatV(char *sFormat, va_list sArgList)
+	StringExt *StringExt::AppendFormatV(const char *sFormat, va_list sArgList)
 	{
 		StringExtFormatArg uArg;
 		int nIndex, nWidth, nPrecision;
@@ -259,7 +274,8 @@ namespace NSFontConverter
 		StringExtFormatType eFormatType;
 		char sBuffer[65];
 		int nLen;
-		char *pCur, *pTemp, *sTemp;
+		const char *pCur, *pTemp;
+		char *sTemp;
 
 		int nArgsLen = 0;
 		int nArgsSize = 8;
@@ -279,7 +295,7 @@ namespace NSFontConverter
 				else
 				{
 					// Parsing a formatted string
-					if ( !(*pCur >= '0' && *pCur <= '9') )
+					if ( *pCur < '0' || *pCur > '9' )
 						break;
 					nIndex = *pCur - '0';
 					for (++pCur; *pCur >= '0' && *pCur <= '9'; ++pCur )
@@ -505,7 +521,8 @@ namespace NSFontConverter
 		int nStart;
 
 		int nCur = nBufferSize;
-		if ( ( bNegative = nValue < 0 ) )
+		bNegative = nValue < 0;
+		if ( bNegative )
 		{
 			nValue = -nValue;
 		}
@@ -571,7 +588,8 @@ namespace NSFontConverter
 		double dTemp = 0;
 		int nInt;
 
-		if ( bNegative = ( dValue < 0 ) )
+		bNegative = ( dValue < 0 );
+		if ( bNegative )
 			dValue = -dValue;
 
 		dValue = floor( dValue * pow( (double)10, nPrecision) + 0.5);

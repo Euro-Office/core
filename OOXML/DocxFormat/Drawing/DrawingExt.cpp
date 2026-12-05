@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "../DocxFlat.h"
 #include "../Document.h"
@@ -248,7 +263,7 @@ namespace OOX
 					{
 						m_oAltTextTable = oReader;
 					}
-					else if ((sName == L"conditionalFormattings") && (false == oReader.IsEmptyNode()))
+					else if ((sName == L"conditionalFormattings") && (!oReader.IsEmptyNode()))
 					{
 						int nCurDepth1 = oReader.GetDepth();
 						while (oReader.ReadNextSiblingNode(nCurDepth1))
@@ -308,7 +323,7 @@ namespace OOX
 					{
 						m_oSlicerStyles = oReader;
 					}
-					else if ((sName == L"slicerCachePivotTables") && false == oReader.IsEmptyNode())
+					else if ((sName == L"slicerCachePivotTables") && !oReader.IsEmptyNode())
 					{
 						int nCurDepth1 = oReader.GetDepth();
 						while (oReader.ReadNextSiblingNode(nCurDepth1))
@@ -356,7 +371,7 @@ namespace OOX
 							WritingElement_ReadAttributes_ReadSingle(oReader, L"autoRefresh", m_oExternalLinksAutoRefresh)
 						WritingElement_ReadAttributes_End_No_NS(oReader)
 					}
-					else if ((sName == L"dataDisplayOptions16") && (false == oReader.IsEmptyNode()))
+					else if ((sName == L"dataDisplayOptions16") && (!oReader.IsEmptyNode()))
 					{
 						m_sAdditionalNamespace = L"xmlns:c16r3=\"http://schemas.microsoft.com/office/drawing/2017/03/chart\"";
 						int nCurDepth1 = oReader.GetDepth();
@@ -471,7 +486,7 @@ namespace OOX
 			{
 				sResult += m_oDataModelExt->toXML();
 			}
-			if (false == m_arrConditionalFormatting.empty())
+			if (!m_arrConditionalFormatting.empty())
 			{
 				sResult += L"<x14:conditionalFormattings>";
 				NSStringUtils::CStringBuilder writer;
@@ -643,7 +658,7 @@ namespace OOX
 			for ( size_t nIndex = 0; nIndex < m_arrExt.size(); nIndex++ )
 			{
 				if ( m_arrExt[nIndex] ) delete m_arrExt[nIndex];
-				m_arrExt[nIndex] = NULL;
+				m_arrExt[nIndex] = nullptr;
 			}
 			m_arrExt.clear();
 		}
@@ -897,7 +912,7 @@ namespace OOX
 			{
 				if(i->m_sUri == L"{78C0D931-6437-407d-A8EE-F0AAD7539E65}")
 				{
-                    XLSB::CONDITIONALFORMATTINGS *formatPtr = NULL;
+                    XLSB::CONDITIONALFORMATTINGS *formatPtr = nullptr;
                     if(!ptr->m_CONDITIONALFORMATTINGS)
                     {
                         formatPtr = new XLSB::CONDITIONALFORMATTINGS;
@@ -954,6 +969,9 @@ namespace OOX
 					objectPtr = XLS::BaseObjectPtr(ptr);
 					auto ptr1(new XLSB::RICHDATAMETADATA);
 					ptr1->m_BeginRichValueBlock = i->m_oRichValueBlock->toBin();
+					// TODO: FMD expects this node in m_RICHDATAMETADATA, but nothing attaches it
+					// today; the output stays as it is until that is fixed.
+					delete ptr1;
 				}
 			}
 			return objectPtr;

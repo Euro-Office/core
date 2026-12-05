@@ -1,10 +1,50 @@
+/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "./TextMeasurerEmbed.h"
 #include "./PointerEmbed.h"
 #include "./../../fontengine/TextShaper.h"
 #include "./../../fontengine/TextHyphen.h"
 
-#define RAW_POINTER(value) ((CPointerEmbedObject*)value->toObject()->getNative())->Data
-#define POINTER_OBJECT(value) ((CPointerEmbedObject*)value->toObject()->getNative())
+#define RAW_POINTER(value) ((CPointerEmbedObject*)(value)->toObject()->getNative())->Data
+#define POINTER_OBJECT(value) ((CPointerEmbedObject*)(value)->toObject()->getNative())
 
 // In JS we don't want each face to own a library reference and force all faces
 // to be deleted before the library, so we keep our own reference counter.
@@ -38,19 +78,19 @@ CTextMeasurerEmbed::~CTextMeasurerEmbed()
 {
 	NSHyphen::CEngine* tmp = (NSHyphen::CEngine*)m_hyphen_engine;
 	delete tmp;
-	m_hyphen_engine = NULL;
+	m_hyphen_engine = nullptr;
 }
 
 JSSmart<CJSValue> CTextMeasurerEmbed::FT_Malloc(JSSmart<CJSValue> typed_array_or_len)
 {
-	void* pData = NULL;
+	void* pData = nullptr;
 	size_t len = 0;
 
 	if (typed_array_or_len->isNumber())
 	{
 		len = (size_t)typed_array_or_len->toInt32();
 		if (0 != len)
-			pData = malloc((size_t)len);
+			pData = malloc(len);
 	}
 	else
 	{
@@ -86,7 +126,7 @@ JSSmart<CJSValue> CTextMeasurerEmbed::FT_Open_Face(JSSmart<CJSValue> library, JS
 {
 	void* ftlibrary = RAW_POINTER(library);
 	void* face = NSShaper::FT_Open_Face(ftlibrary, (unsigned char*)RAW_POINTER(memory), size->toUInt32(), face_index->toInt32());
-	if (NULL != face)
+	if (nullptr != face)
 		NSShaper::FT_Library_Reference(ftlibrary);
 	CPointerEmbedObject* pointer = new CPointerEmbedObject(face, [](void* data) { NSShaper::FT_Done_Face_With_Library(data); });
 	return pointer->createObject();
@@ -97,7 +137,7 @@ JSSmart<CJSValue> CTextMeasurerEmbed::FT_Open_Face2(JSSmart<CJSValue> library, J
 	JSSmart<CJSTypedArray> typedArray = array->toTypedArray();
 	CJSDataBuffer buffer = typedArray->getData();
 	void* face = NSShaper::FT_Open_Face(ftlibrary, (unsigned char*)buffer.Data, (unsigned int)buffer.Len, face_index->toInt32());
-	if (NULL != face)
+	if (nullptr != face)
 		NSShaper::FT_Library_Reference(ftlibrary);
 	CPointerEmbedObject* pointer = new CPointerEmbedObject(face, [](void* data) { NSShaper::FT_Done_Face_With_Library(data); });
 	return pointer->createObject();
@@ -189,7 +229,7 @@ JSSmart<CJSValue> CTextMeasurerEmbed::HB_ShapeText(JSSmart<CJSValue> face, JSSma
 	if (buffer.IsExternalize)
 		buffer.Free();
 
-	if (NULL == result.Data)
+	if (nullptr == result.Data)
 		return CJSContext::createNull();
 
 	return CJSContext::createUint8Array(result.Data, result.Len, false);
@@ -197,7 +237,7 @@ JSSmart<CJSValue> CTextMeasurerEmbed::HB_ShapeText(JSSmart<CJSValue> face, JSSma
 
 JSSmart<CJSValue> CTextMeasurerEmbed::HB_FontMalloc()
 {
-	CPointerEmbedObject* pObject = new CPointerEmbedObject(NULL, [](void* data) { NSShaper::HB_FontFree(data); });
+	CPointerEmbedObject* pObject = new CPointerEmbedObject(nullptr, [](void* data) { NSShaper::HB_FontFree(data); });
 	return pObject->createObject();
 }
 
@@ -223,9 +263,7 @@ inline int GetUtf8SymbolLen(const unsigned char& c)
 		return 2;
 	else if (0x00 == (c & 0x10))
 		return 3;
-	else if (0x00 == (c & 0x0F))
-		return 4;
-	else if (0x00 == (c & 0x08))
+	else if (0x00 == (c & 0x0F) || 0x00 == (c & 0x08))
 		return 4;
 	else if (0x00 == (c & 0x04))
 		return 5;

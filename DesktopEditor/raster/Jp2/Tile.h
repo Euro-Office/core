@@ -1,4 +1,44 @@
-﻿#pragma once
+﻿/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+#pragma once
 
 #include "DWT.h"
 #include "Tier1.h"
@@ -263,13 +303,11 @@ namespace Jpeg2000
 					pResolution->nPrecCountH = (nCeilTRY1 - nFloorTRY0) >> nPPy;
 
 					int nCBWidthExpn, nCBHeightExpn;
-					int nTLCodeBlockGlobalStartX, nTLCodeBlockGlobalStartY, nBRCodeBlockGlobalEndX, nBRCodeBlockGlobalEndY;
+					int nTLCodeBlockGlobalStartX, nTLCodeBlockGlobalStartY;
 					if (0 == nResolutionIndex)
 					{
 						nTLCodeBlockGlobalStartX = nFloorTRX0;
 						nTLCodeBlockGlobalStartY = nFloorTRY0;
-						nBRCodeBlockGlobalEndX = nCeilTRX1;
-						nBRCodeBlockGlobalEndY = nCeilTRY1;
 
 						nCBWidthExpn  = nPPx;
 						nCBHeightExpn = nPPy;
@@ -278,8 +316,6 @@ namespace Jpeg2000
 					{
 						nTLCodeBlockGlobalStartX = CeilDivPow2(nFloorTRX0, 1);
 						nTLCodeBlockGlobalStartY = CeilDivPow2(nFloorTRY0, 1);
-						nBRCodeBlockGlobalEndX = CeilDivPow2(nCeilTRX1, 1);
-						nBRCodeBlockGlobalEndY = CeilDivPow2(nCeilTRY1, 1);
 
 						nCBWidthExpn  = nPPx - 1;
 						nCBHeightExpn = nPPy - 1;
@@ -492,13 +528,11 @@ namespace Jpeg2000
 					pResolution->nPrecCountH = (nCeilTRY1 - nFloorTRY0) >> nPPy;
 
 					int nCBWidthExpn, nCBHeightExpn;
-					int nTLCodeBlockGlobalStartX, nTLCodeBlockGlobalStartY, nBRCodeBlockGlobalEndX, nBRCodeBlockGlobalEndY;
+					int nTLCodeBlockGlobalStartX, nTLCodeBlockGlobalStartY;
 					if (0 == nResolutionIndex)
 					{
 						nTLCodeBlockGlobalStartX = nFloorTRX0;
 						nTLCodeBlockGlobalStartY = nFloorTRY0;
-						nBRCodeBlockGlobalEndX = nCeilTRX1;
-						nBRCodeBlockGlobalEndY = nCeilTRY1;
 
 						nCBWidthExpn  = nPPx;
 						nCBHeightExpn = nPPy;
@@ -507,8 +541,6 @@ namespace Jpeg2000
 					{
 						nTLCodeBlockGlobalStartX = CeilDivPow2(nFloorTRX0, 1);
 						nTLCodeBlockGlobalStartY = CeilDivPow2(nFloorTRY0, 1);
-						nBRCodeBlockGlobalEndX = CeilDivPow2(nCeilTRX1, 1);
-						nBRCodeBlockGlobalEndY = CeilDivPow2(nCeilTRY1, 1);
 
 						nCBWidthExpn  = nPPx - 1;
 						nCBHeightExpn = nPPy - 1;
@@ -783,13 +815,11 @@ namespace Jpeg2000
 					pResolution->nPrecCountH = (pResolution->nY0 == pResolution->nY1) ? 0 : ((nCeilTRY1 - nFloorTRY0) >> nPPy);
 
 					int nCBWidthExpn, nCBHeightExpn;
-					int nTLCodeBlockGlobalStartX, nTLCodeBlockGlobalStartY, nBRCodeBlockGlobalEndX, nBRCodeBlockGlobalEndY;
+					int nTLCodeBlockGlobalStartX, nTLCodeBlockGlobalStartY;
 					if (0 == nResolutionIndex)
 					{
 						nTLCodeBlockGlobalStartX = nFlootTRX0;
 						nTLCodeBlockGlobalStartY = nFloorTRY0;
-						nBRCodeBlockGlobalEndX = nCeilTRX1;
-						nBRCodeBlockGlobalEndY = nCeilTRY1;
 
 						nCBWidthExpn  = nPPx;
 						nCBHeightExpn = nPPy;
@@ -798,8 +828,6 @@ namespace Jpeg2000
 					{
 						nTLCodeBlockGlobalStartX = CeilDivPow2(nFlootTRX0, 1);
 						nTLCodeBlockGlobalStartY = CeilDivPow2(nFloorTRY0, 1);
-						nBRCodeBlockGlobalEndX = CeilDivPow2(nCeilTRX1, 1);
-						nBRCodeBlockGlobalEndY = CeilDivPow2(nCeilTRY1, 1);
 
 						nCBWidthExpn  = nPPx - 1;
 						nCBHeightExpn = nPPy - 1;

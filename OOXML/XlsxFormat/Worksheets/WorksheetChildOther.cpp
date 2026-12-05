@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "WorksheetChildOther.h"
@@ -846,10 +861,7 @@ namespace OOX
                 ptr->fNoOrient = true;
             }
 
-            if (m_oPageOrder.IsInit() && m_oPageOrder->GetValue() == SimpleTypes::Spreadsheet::EPageOrder::pageorderOverThenDown)
-				ptr->fLeftToRight = true;
-			else
-				ptr->fLeftToRight = false;
+            ptr->fLeftToRight = m_oPageOrder.IsInit() && m_oPageOrder->GetValue() == SimpleTypes::Spreadsheet::EPageOrder::pageorderOverThenDown;
 
 			if (m_oPaperSize.IsInit())
 				ptr->iPaperSize = m_oPaperSize->m_eValue;
@@ -992,10 +1004,7 @@ namespace OOX
 
 			if (m_oOrientation.IsInit())
 			{
-				if (m_oOrientation == SimpleTypes::EPageOrientation::pageorientLandscape)
-					ptr->fLandscape = true;
-				else
-					ptr->fLandscape = false;
+				ptr->fLandscape = m_oOrientation == SimpleTypes::EPageOrientation::pageorientLandscape;
 			}
 
 			if (m_oPaperSize.IsInit())
@@ -1035,8 +1044,8 @@ namespace OOX
 				WritingElement_ReadAttributes_Read_else_if(oReader, (L"fitToHeight"), m_oFitToHeight)
 				WritingElement_ReadAttributes_Read_else_if(oReader, (L"fitToWidth"), m_oFitToWidth)
 				WritingElement_ReadAttributes_Read_else_if(oReader, (L"horizontalDpi"), m_oHorizontalDpi)
-				WritingElement_ReadAttributes_Read_else_if(oReader, (L"r:id"), m_oRId)
-				WritingElement_ReadAttributes_Read_else_if(oReader, (L"relationships:id"), m_oRId)
+				else if ( (L"r:id") == wsName || (L"relationships:id") == wsName )
+					m_oRId = oReader.GetText();
 				WritingElement_ReadAttributes_Read_else_if(oReader, (L"orientation"), m_oOrientation)
 				WritingElement_ReadAttributes_Read_else_if(oReader, (L"pageOrder"), m_oPageOrder)
 				WritingElement_ReadAttributes_Read_else_if(oReader, (L"paperHeight"), m_oPaperHeight)
@@ -1637,6 +1646,7 @@ namespace OOX
 				case 1:  m_oActivePane = SimpleTypes::Spreadsheet::EActivePane::activepaneTopRight; break;
 				case 2:  m_oActivePane = SimpleTypes::Spreadsheet::EActivePane::activepaneBottomLeft; break;
 				case 3:  m_oActivePane = SimpleTypes::Spreadsheet::EActivePane::activepaneTopLeft; break;
+				default: break;
 				}
 
 				if (pPane->fFrozen)
@@ -1806,6 +1816,7 @@ namespace OOX
 				case 1:  m_oPane = SimpleTypes::Spreadsheet::EActivePane::activepaneTopRight; break;
 				case 2:  m_oPane = SimpleTypes::Spreadsheet::EActivePane::activepaneBottomLeft; break;
 				case 3:  m_oPane = SimpleTypes::Spreadsheet::EActivePane::activepaneTopLeft; break;
+				default: break;
 				}
 			}
 		}
@@ -3230,8 +3241,8 @@ namespace OOX
 		void CLegacyDrawingHFWorksheet::ReadAttributes(XmlUtils::CXmlLiteReader& oReader)
 		{
 			WritingElement_ReadAttributes_Start(oReader)
-				WritingElement_ReadAttributes_Read_if(oReader, (L"r:id"), m_oId)
-				WritingElement_ReadAttributes_Read_else_if(oReader, (L"relationships:id"), m_oId)
+				if ( (L"r:id") == wsName || (L"relationships:id") == wsName )
+					m_oId = oReader.GetText();
 				WritingElement_ReadAttributes_Read_else_if(oReader, (L"cfe"), m_oCfe)
 				WritingElement_ReadAttributes_Read_else_if(oReader, (L"cff"), m_oCff)
 				WritingElement_ReadAttributes_Read_else_if(oReader, (L"cfo"), m_oCfo)
@@ -3899,7 +3910,7 @@ namespace OOX
         void CSheetProtection::toBin(XLS::StreamCacheWriterPtr& writer)
         {
             XLS::CFRecordPtr record;
-            unsigned char *flagBuf = NULL;
+            unsigned char *flagBuf = nullptr;
             if(m_oSpinCount.IsInit() || m_oHashValue.IsInit() || m_oSaltValue.IsInit())
             {
                 record = writer->getNextRecord(XLSB::rt_SheetProtectionIso);
@@ -4498,8 +4509,8 @@ namespace OOX
 		void CDataRef::ReadAttributes(XmlUtils::CXmlLiteReader& oReader)
 		{
 			WritingElement_ReadAttributes_Start(oReader)
-				WritingElement_ReadAttributes_Read_if(oReader, (L"r:id"), m_oId)
-				WritingElement_ReadAttributes_Read_else_if(oReader, (L"relationships:id"), m_oId)
+				if ( (L"r:id") == wsName || (L"relationships:id") == wsName )
+					m_oId = oReader.GetText();
 				WritingElement_ReadAttributes_Read_else_if(oReader, (L"name"), m_oName)
 				WritingElement_ReadAttributes_Read_else_if(oReader, (L"ref"), m_oRef)
 				WritingElement_ReadAttributes_Read_else_if(oReader, (L"sheet"), m_oSheet)
@@ -4853,7 +4864,7 @@ namespace OOX
 				writer.WriteString(*m_oText);
 				writer.WriteString(L"</text>");
 			}
-			if (false == m_arUsers.empty())
+			if (!m_arUsers.empty())
 			{
 				writer.WriteString(L"<users>");
 				for (size_t i = 0; i < m_arUsers.size(); ++i)
@@ -4866,7 +4877,7 @@ namespace OOX
 				}
 				writer.WriteString(L"</users>");
 			}
-			if (false == m_arUsersGroups.empty())
+			if (!m_arUsersGroups.empty())
 			{
 				writer.WriteString(L"<usersGroups>");
 				for (size_t i = 0; i < m_arUsersGroups.size(); ++i)

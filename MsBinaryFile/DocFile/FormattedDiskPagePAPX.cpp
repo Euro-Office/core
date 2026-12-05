@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "FormattedDiskPagePAPX.h"
@@ -54,7 +69,7 @@ namespace DocFileFormat
 		RELEASEARRAYOBJECTS(rgfc);
 		RELEASEARRAYOBJECTS(rgbx);
 
-		if (grppapx != NULL)
+		if (grppapx != nullptr)
 		{
 			for (unsigned int i = 0; i < grppapxSize; i++)
 			{
@@ -68,7 +83,7 @@ namespace DocFileFormat
 	/*========================================================================================================*/
 
 	FormattedDiskPagePAPX::FormattedDiskPagePAPX(POLE::Stream* wordStream, int offset, POLE::Stream* dataStream, int nWordVersion, bool fComplex) :
-		FormattedDiskPage(), rgbx(NULL), grppapxSize(0), grppapx(NULL)
+		FormattedDiskPage(), rgbx(nullptr), grppapxSize(0), grppapx(nullptr)
 	{
 		Type = Paragraph;
 		WordStream = wordStream;
@@ -77,7 +92,7 @@ namespace DocFileFormat
 		//the page is zeroed first: an offset past the end of the stream makes the
 		//read return nothing at all, and the parser must not go on to interpret
 		//uninitialised heap as offsets and lengths
-		unsigned char* bytes = NULL;
+		unsigned char* bytes = nullptr;
 		bytes = new unsigned char[FKP_SIZE];
 		memset(bytes, 0, FKP_SIZE);
 
@@ -134,7 +149,7 @@ namespace DocFileFormat
 
 		for (unsigned int i = 0; i < grppapxSize; i++)
 		{
-			grppapx[i] = NULL;
+			grppapx[i] = nullptr;
 		}
 
 		j = 4 * (crun + 1);
@@ -318,7 +333,7 @@ namespace DocFileFormat
 		std::vector<int>* cpList = new std::vector<int>();
 		std::vector<FormattedDiskPagePAPX*>* fkps = FormattedDiskPagePAPX::GetAllPAPXFKPs(fib, wordStream, tableStream, dataStream);
 		unsigned int i = 0;
-		FormattedDiskPagePAPX* fkp = NULL;
+		FormattedDiskPagePAPX* fkp = nullptr;
 
 		for (size_t i = 0; i < fkps->size(); ++i)
 		{
@@ -389,11 +404,11 @@ namespace DocFileFormat
 
 	ParagraphPropertyExceptions* FormattedDiskPagePAPX::GetFirstPapx( const std::vector<FormattedDiskPagePAPX*>* fkps )
 	{
-		if ( ( fkps == NULL ) || fkps->empty() ) return NULL;
+		if ( ( fkps == nullptr ) || fkps->empty() ) return nullptr;
 
 		//a page that was skipped or read short has no runs at all
 		const FormattedDiskPagePAPX* fkp = fkps->front();
-		if ( ( fkp == NULL ) || ( fkp->grppapxSize == 0 ) ) return NULL;
+		if ( ( fkp == nullptr ) || ( fkp->grppapxSize == 0 ) ) return nullptr;
 
 		return fkp->grppapx[0];
 	}

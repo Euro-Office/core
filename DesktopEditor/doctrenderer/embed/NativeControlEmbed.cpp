@@ -1,10 +1,50 @@
+/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "NativeControlEmbed.h"
 #include "../server.h"
 
 JSSmart<CJSValue> CNativeControlEmbed::SetFilePath(JSSmart<CJSValue> path)
 {
 	m_pInternal->SetFilePath(path->toStringW());
-	return NULL;
+	return nullptr;
 }
 
 JSSmart<CJSValue> CNativeControlEmbed::GetFilePath()
@@ -15,7 +55,7 @@ JSSmart<CJSValue> CNativeControlEmbed::GetFilePath()
 JSSmart<CJSValue> CNativeControlEmbed::SetFileId(JSSmart<CJSValue> fileId)
 {
 	m_pInternal->SetFileId(fileId->toStringW());
-	return NULL;
+	return nullptr;
 }
 
 JSSmart<CJSValue> CNativeControlEmbed::GetFileId()
@@ -96,7 +136,7 @@ JSSmart<CJSValue> CNativeControlEmbed::CheckNextChange()
 JSSmart<CJSValue> CNativeControlEmbed::GetCountChanges()
 {
 	int nCount = 0;
-	if (m_pInternal->m_pChanges != NULL)
+	if (m_pInternal->m_pChanges != nullptr)
 	{
 		nCount = (int)m_pInternal->m_pChanges->size();
 	}
@@ -108,7 +148,7 @@ JSSmart<CJSValue> CNativeControlEmbed::GetChangesFile(JSSmart<CJSValue> index)
 {
 	int nIndex = index->toInt32();
 	std::wstring strFile = L"";
-	if (m_pInternal->m_pChanges != NULL)
+	if (m_pInternal->m_pChanges != nullptr)
 		strFile = (*m_pInternal->m_pChanges)[nIndex];
 	return CJSContext::createString(strFile);
 }
@@ -133,31 +173,31 @@ JSSmart<CJSValue> CNativeControlEmbed::Save_End(JSSmart<CJSValue> pos, JSSmart<C
 	std::string sHeader = pos->toStringA();
 	int _len = len->toInt32();
 	m_pInternal->Save_End(sHeader, _len);
-	return NULL;
+	return nullptr;
 }
 
 JSSmart<CJSValue> CNativeControlEmbed::AddImageInChanges(JSSmart<CJSValue> img)
 {
 	std::wstring sImage = img->toStringW();
 	if (sImage.empty())
-		return NULL;
+		return nullptr;
 
 	std::map<std::wstring, bool>::const_iterator iter = m_pInternal->m_mapImagesInChanges.find(sImage);
 	if (iter == m_pInternal->m_mapImagesInChanges.end())
 		m_pInternal->m_mapImagesInChanges.insert(std::pair<std::wstring, bool>(sImage, true));
-	return NULL;
+	return nullptr;
 }
 
 JSSmart<CJSValue> CNativeControlEmbed::ConsoleLog(JSSmart<CJSValue> message)
 {
 	m_pInternal->ConsoleLog(message->toStringA());
-	return NULL;
+	return nullptr;
 }
 
 JSSmart<CJSValue> CNativeControlEmbed::SaveChanges(JSSmart<CJSValue> sParam, JSSmart<CJSValue> nDeleteIndex, JSSmart<CJSValue> nCount)
 {
 	m_pInternal->DumpChanges(sParam->toStringA(), nDeleteIndex->toInt32(), nCount->toInt32());
-	return NULL;
+	return nullptr;
 }
 
 JSSmart<CJSValue> CNativeControlEmbed::ZipOpen(JSSmart<CJSValue> name)
@@ -197,7 +237,7 @@ JSSmart<CJSValue> CNativeControlEmbed::ZipFileAsString(JSSmart<CJSValue> name)
 	if (m_pInternal->m_oZipWorker.m_sTmpFolder.empty())
 		return CJSContext::createUndefined();
 
-	BYTE* pData = NULL;
+	BYTE* pData = nullptr;
 	DWORD len = 0;
 	m_pInternal->m_oZipWorker.GetFileData(name->toStringW(), pData, len);
 	return  CJSContext::createString((char*)pData, len);
@@ -214,7 +254,7 @@ JSSmart<CJSValue> CNativeControlEmbed::ZipFileAsBinary(JSSmart<CJSValue> name)
 JSSmart<CJSValue> CNativeControlEmbed::ZipClose()
 {
 	m_pInternal->m_oZipWorker.Close();
-	return NULL;
+	return nullptr;
 }
 
 JSSmart<CJSValue> CNativeControlEmbed::GetImageUrl(JSSmart<CJSValue> sUrl)
@@ -238,7 +278,7 @@ JSSmart<CJSValue> CNativeControlEmbed::GetImagesPath()
 #include "./../../raster/BgraFrame.h"
 JSSmart<CJSValue> CNativeControlEmbed::GetImageOriginalSize(JSSmart<CJSValue> sUrl)
 {
-	IMetafileToRenderter oRenderer(NULL);
+	IMetafileToRenderter oRenderer(nullptr);
 	oRenderer.SetMediaDirectory(NSDirectory::GetFolderPath(m_pInternal->m_strImagesDirectory));
 	std::wstring sPath = oRenderer.GetImagePath(sUrl->toStringW());
 	CBgraFrame oFrame;

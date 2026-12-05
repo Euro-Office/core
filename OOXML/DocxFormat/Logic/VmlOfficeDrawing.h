@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #pragma once
 #ifndef OOX_VML_OFFICE_INCLUDE_H_
@@ -44,7 +59,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CStrokeChild)
-			CStrokeChild(OOX::Document *pMain = NULL);
+			CStrokeChild(OOX::Document *pMain = nullptr);
 			virtual ~CStrokeChild();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -97,7 +112,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CCallout)
-			CCallout(OOX::Document *pMain = NULL);
+			CCallout(OOX::Document *pMain = nullptr);
 			virtual ~CCallout();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -133,7 +148,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CClipPath)
-			CClipPath(OOX::Document *pMain = NULL);
+			CClipPath(OOX::Document *pMain = nullptr);
 			virtual ~CClipPath();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -183,7 +198,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CColorMru)
-			CColorMru(OOX::Document *pMain = NULL);
+			CColorMru(OOX::Document *pMain = nullptr);
 			virtual ~CColorMru();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -207,7 +222,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CComplex)
-			CComplex(OOX::Document *pMain = NULL);
+			CComplex(OOX::Document *pMain = nullptr);
 			virtual ~CComplex();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -280,7 +295,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CDiagram)
-			CDiagram(OOX::Document *pMain = NULL);
+			CDiagram(OOX::Document *pMain = nullptr);
 			virtual ~CDiagram();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -338,7 +353,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CEquationXml)
-			CEquationXml(OOX::Document *pMain = NULL);
+			CEquationXml(OOX::Document *pMain = nullptr);
 			virtual ~CEquationXml();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -361,7 +376,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CExtrusion)
-			CExtrusion(OOX::Document *pMain = NULL);
+			CExtrusion(OOX::Document *pMain = nullptr);
 			virtual ~CExtrusion();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -436,7 +451,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CFill)
-			CFill(OOX::Document *pMain = NULL);
+			CFill(OOX::Document *pMain = nullptr);
 			virtual ~CFill();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -484,7 +499,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CInk)
-			CInk(OOX::Document *pMain = NULL);
+			CInk(OOX::Document *pMain = nullptr);
 			virtual ~CInk();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -529,7 +544,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CLock)
-			CLock(OOX::Document *pMain = NULL);
+			CLock(OOX::Document *pMain = nullptr);
 			virtual ~CLock();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -583,7 +598,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(COLEObject)
-			COLEObject(OOX::Document *pMain = NULL);
+			COLEObject(OOX::Document *pMain = nullptr);
 			virtual ~COLEObject();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -663,7 +678,7 @@ namespace OOX
 			nullable<std::wstring>			m_sIdRef;
 			nullable<SimpleTypes::CRType>	m_oType;
 			
-			// Childs
+			// Children
 			std::vector<OOX::VmlOffice::CProxy*>	m_arrProxy;
 		};
 
@@ -690,7 +705,7 @@ namespace OOX
 			// Attributes
 			nullable<SimpleTypes::CExt>				m_oExt;
 			
-			// Childs
+			// Children
 			std::vector<OOX::VmlOffice::CEntry*>	m_arrEntry;
 		};
 
@@ -717,7 +732,7 @@ namespace OOX
 			// Attributes
 			nullable<SimpleTypes::CExt>			m_oExt;
 			
-			// Childs
+			// Children
 			std::vector<OOX::VmlOffice::CR*>	m_arrR;
 		};
 
@@ -728,7 +743,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CShapeLayout)
-			CShapeLayout(OOX::Document *pMain = NULL);
+			CShapeLayout(OOX::Document *pMain = nullptr);
 			virtual ~CShapeLayout();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -744,7 +759,7 @@ namespace OOX
 			// Attributes
 			nullable<SimpleTypes::CExt>				m_oExt;
 			
-			// Childs
+			// Children
 			nullable<OOX::VmlOffice::CIdMap>		m_oIdMap;
 			nullable<OOX::VmlOffice::CRegroupTable>	m_oRegroupTable;
 			nullable<OOX::VmlOffice::CRules>		m_oRules;
@@ -757,7 +772,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CSignatureLine)
-			CSignatureLine(OOX::Document *pMain = NULL);
+			CSignatureLine(OOX::Document *pMain = nullptr);
 			virtual ~CSignatureLine();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -797,7 +812,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CSkew)
-			CSkew(OOX::Document *pMain = NULL);
+			CSkew(OOX::Document *pMain = nullptr);
 			virtual ~CSkew();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);

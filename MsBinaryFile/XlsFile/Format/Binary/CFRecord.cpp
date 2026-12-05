@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "CFRecord.h"
@@ -92,10 +107,10 @@ CFRecord::CFRecord(CFStreamPtr stream, GlobalWorkbookInfoPtr global_info)
 }
 // Create a record and read its data from the data stream
 CFRecord::CFRecord(NSFile::CFileBinary &file, GlobalWorkbookInfoPtr global_info)
-:	rdPtr(0),
+:	type_id_(rt_EOF),
 	size_(0),
-	data_(NULL),
-	type_id_(rt_EOF),
+	data_(nullptr),
+	rdPtr(0),
 	global_info_(global_info)
 {
 	file_ptr = file.GetFilePosition();
@@ -136,14 +151,14 @@ CFRecord::CFRecord(NSFile::CFileBinary &file, GlobalWorkbookInfoPtr global_info)
 }
 
 CFRecord::CFRecord(NSBinPptxRW::CBinaryFileReader &reader, GlobalWorkbookInfoPtr global_info)
-:	rdPtr(0),
+:	type_id_(rt_EOF),
     size_(0),
-    data_(NULL),
-	type_id_(rt_EOF),
+    data_(nullptr),
+    rdPtr(0),
 	global_info_(global_info)
 {
     file_ptr = reinterpret_cast<std::uintptr_t>(reader.GetPointer(0)) ;
-    BYTE lenght = 0;
+    BYTE length = 0;
     _UINT32 size = 0;
     if (reader.GetPos() + 2 < reader.GetSize())
     {
@@ -154,21 +169,21 @@ CFRecord::CFRecord(NSBinPptxRW::CBinaryFileReader &reader, GlobalWorkbookInfoPtr
         std::bitset<32> sizeBits(size);
 
         if(typeIdBits[7] != 0)
-            lenght += 2;
-        else lenght += 1;
+            length += 2;
+        else length += 1;
 
         if(sizeBits[23] == 1)
-            lenght += 4;
+            length += 4;
         else if(sizeBits[15] == 1)
-            lenght += 3;
+            length += 3;
         else if(sizeBits[7] == 1)
-            lenght += 2;
+            length += 2;
         else
-            lenght += 1;
+            length += 1;
     }
 
-    file_ptr += lenght;
-    sizeOfRecordTypeRecordLength = lenght;
+    file_ptr += length;
+    sizeOfRecordTypeRecordLength = length;
        /* auto lambdaDetectBusyByteCount = [] (int val) -> {
             for (int i = 0; i < 4; ++i)
             {
@@ -180,7 +195,7 @@ CFRecord::CFRecord(NSBinPptxRW::CBinaryFileReader &reader, GlobalWorkbookInfoPtr
                 }
             }
         };*/
-    if (reader.GetPos() + lenght + size_< reader.GetSize())
+    if (reader.GetPos() + length + size_< reader.GetSize())
     {
         size_ = size;
         data_ = new char[size_];
@@ -191,11 +206,11 @@ CFRecord::CFRecord(NSBinPptxRW::CBinaryFileReader &reader, GlobalWorkbookInfoPtr
 
 // Create an empty record
 CFRecord::CFRecord(CFRecordType::TypeId type_id, GlobalWorkbookInfoPtr global_info)
-:	type_id_(type_id),
+:	file_ptr(-1),
+	type_id_(type_id),
 	size_(0),
+	data_(nullptr),
 	rdPtr(0),
-	data_(NULL),
-	file_ptr(-1),
 	global_info_(global_info)
 {
 }
@@ -206,7 +221,7 @@ CFRecord::~CFRecord()
 	{
 		delete[] data_;
 	}
-	data_ = NULL;
+	data_ = nullptr;
 }
 bool CFRecord::isBOF()
 {
@@ -299,23 +314,19 @@ void CFRecord::appendRawData(const char* raw_data, const size_t size)
 	if (data_new)
 	{
 		delete[] data_new;
-		data_new = NULL;
+		data_new = nullptr;
 	}
 
 }
 
 void CFRecord::appendRawDataToStatic(const unsigned char *raw_data, const size_t size)
 {
-    if(MAX_RECORD_SIZE - rdPtr > size)
+    if((MAX_RECORD_SIZE - rdPtr > size) ||
+       (global_info_ && (global_info_.get()->Version == 0x0800) && (MAX_RECORD_SIZE_XLSB - rdPtr > size)))
     {
         memcpy(&intData[rdPtr], raw_data, size);
         rdPtr += size;
     }
-	else if(global_info_ && (global_info_.get()->Version == 0x0800) && (MAX_RECORD_SIZE_XLSB - rdPtr > size))
-	{
-		memcpy(&intData[rdPtr], raw_data, size);
-		rdPtr += size;
-	}
 
 }
 void CFRecord::appendRawDataToStatic(const wchar_t *raw_data, const size_t size)
@@ -389,10 +400,6 @@ const size_t CFRecord::getRdPtr() const
 
 const bool CFRecord::isEOF() const
 {
-	if(rdPtr > size_)
-	{
-		true;//throw;
-	}
 	return rdPtr >= size_;
 }
 
@@ -416,26 +423,18 @@ const bool CFRecord::checkFitWriteSafe(const size_t size) const
 // Generates an exception
 bool CFRecord::checkFitRead(const size_t size) const
 {
-	if(!checkFitReadSafe(size))
-	{
-		return false;// EXCEPT::RT::WrongBiffRecord("Wrong record size.", getTypeString());
-	}
-	return true;
+	return checkFitReadSafe(size);
 }
 
 bool CFRecord::checkFitWrite(const size_t size) const
 {
-    if(!checkFitWriteSafe(size))
-    {
-        return false;// EXCEPT::RT::WrongBiffRecord("Wrong record size.", getTypeString());
-    }
-    return true;
+	return checkFitWriteSafe(size);
 }
 
 void CFRecord::skipNunBytes(const size_t n)
 {
 	//ASSERT(data_); // This throws if we use skipNunBytes instead of reserveNunBytes
-	if (size_ == 0 && data_ == NULL)
+	if (size_ == 0 && data_ == nullptr)
 	{
 		if (checkFitWrite(n))
 		{
@@ -492,11 +491,13 @@ void CFRecord::save(CFStreamPtr& writer)
 
 CFRecord& CFRecord::operator >> (bool& val)
 {
+	(void)val;
 	throw;// EXCEPT::LE::WrongAPIUsage("This function may only be called by mistake.", __FUNCTION__);
 }
 
 CFRecord& CFRecord::operator << (bool& val)
 {
+	(void)val;
 	throw;// EXCEPT::LE::WrongAPIUsage("This function may only be called by mistake.", __FUNCTION__);
 }
 
@@ -508,7 +509,7 @@ CFRecord& operator>>(CFRecord & record, std::string & str)
     char symbol;
     do
     {
-        if (record.loadAnyData(symbol) == false) break;
+        if (!record.loadAnyData(symbol)) break;
         str += symbol;
     } while (symbol);
     return record;
@@ -521,7 +522,7 @@ CFRecord& operator>>(CFRecord & record, std::wstring & str)
     unsigned short symbol;
     do
     {
-        if (record.loadAnyData(symbol) == false) break;
+        if (!record.loadAnyData(symbol)) break;
         utf16.push_back(symbol);
     } while (symbol);
 

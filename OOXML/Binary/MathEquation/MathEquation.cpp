@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "MathEquation.h"
 #include "OutputDev.h"
@@ -29,21 +44,21 @@ using namespace MathEquation;
 
 #define CHECK_OPEN_BRACKET(nVaritation)  ((0 == nVariation) || (1 == nVariation))
 #define CHECK_CLOSE_BRACKET(nVaritation) ((0 == nVariation) || (2 == nVariation))
-#define CHECK_SUP(nVariation) ((0 == nVariation) || (2 == nVariation))
-#define CHECK_SUB(nVariation) ((1 == nVariation) || (2 == nVariation))
-#define GET_BARLINE_TYPE(nVariation)  (0 == nVariation? bartypeLine : bartypeDoubleLine)
-#define GET_BARARROW_TYPE(nVariation) (0 == nVariation? bartypeArrowLeft : (1 == nVariation? bartypeArrowRight : bartypeArrowDouble))
+#define CHECK_SUP(nVariation) ((0 == (nVariation)) || (2 == (nVariation)))
+#define CHECK_SUB(nVariation) ((1 == (nVariation)) || (2 == (nVariation)))
+#define GET_BARLINE_TYPE(nVariation)  (0 == (nVariation)? bartypeLine : bartypeDoubleLine)
+#define GET_BARARROW_TYPE(nVariation) (0 == (nVariation)? bartypeArrowLeft : (1 == (nVariation)? bartypeArrowRight : bartypeArrowDouble))
 
-CEquationReader::CEquationReader(const wchar_t* wsFilePath) : m_oStorage(wsFilePath), pStm(NULL), pS(NULL), nHAlign(0), nVAlign(0)
+CEquationReader::CEquationReader(const wchar_t* wsFilePath) : m_oStorage(wsFilePath), pStm(nullptr), pS(nullptr), nHAlign(0), nVAlign(0)
 {
 	InitSizes();
 }
 
 CEquationReader::~CEquationReader()
 {
-	if (NULL != pS)
+	if (nullptr != pS)
 		delete pS;
-	if (NULL != pStm)
+	if (nullptr != pStm)
 		delete pStm;
 }
 
@@ -74,14 +89,15 @@ void CEquationReader::InitFonts()
 		{
 			switch(i)
 			{
-			case 1: pOutputDev->AddFont(i + 128, "Times New Roman", false, false); break; // text
+			case 1: // text
 			case 2: pOutputDev->AddFont(i + 128, "Times New Roman", false, false); break; // function
 			case 3: pOutputDev->AddFont(i + 128, "Times New Roman", false, true);  break; // variable
 			case 4: pOutputDev->AddFont(i + 128, "Symbol",          false, true);  break; // standard Greek
-			case 5: pOutputDev->AddFont(i + 128, "Symbol",          false, false); break; // other Greek
+			case 5: // other Greek
 			case 6: pOutputDev->AddFont(i + 128, "Symbol",          false, false); break; // symbol
 			case 7: pOutputDev->AddFont(i + 128, "Times New Roman", true, false);  break; // matrix-vector
 			case 8: pOutputDev->AddFont(i + 128, "Times New Roman", false, false); break; // numbers
+			default: break;
 			}
 		}
 	}
@@ -210,8 +226,8 @@ int CEquationReader::HandleRecords()
 				break;
 
 			case END:
-			default:
-				break;
+		default:
+			break;
 		}
 	}
     while (nRecord != END && !pS->IsEof());
@@ -302,7 +318,7 @@ void CEquationReader::HandleStartTemplate(unsigned char nSelector, unsigned char
 
 	case 0xd:
 
-		pOutputDev->BeginRoot(0 == nVariation ? false : true);
+		pOutputDev->BeginRoot(0 != nVariation);
 		break;
 
 	case 0xe:
@@ -327,16 +343,16 @@ void CEquationReader::HandleStartTemplate(unsigned char nSelector, unsigned char
 
 	case 0x12:
 
-		pOutputDev->BeginArrow(arrowtypeLeft, 0 == nVariation ? true : false);
+		pOutputDev->BeginArrow(arrowtypeLeft, 0 == nVariation);
 		break;
 
 	case 0x13:
-		pOutputDev->BeginArrow(arrowtypeRight, 0 == nVariation ? true : false);
+		pOutputDev->BeginArrow(arrowtypeRight, 0 == nVariation);
 		break;
 
 	case 0x14:
 
-		pOutputDev->BeginArrow(arrowtypeDouble, 0 == nVariation ? true : false);
+		pOutputDev->BeginArrow(arrowtypeDouble, 0 == nVariation);
 		break;
 
 	case 0x15:
@@ -510,23 +526,15 @@ void CEquationReader::HandleEndTemplate(unsigned char nSelector, unsigned char n
 		break;
 
 	case 0xf:
-
-		pOutputDev->EndScript();
-		break;
-
 	case 0x2c:
 
 		pOutputDev->EndScript();
 		break;
 
-	case 0x2e:
-	case 0x2f:
-
-		pOutputDev->EndBar();
-		break;
-
 	case 0x10:
 	case 0x11:
+	case 0x2e:
+	case 0x2f:
 
 		pOutputDev->EndBar();
 		break;
@@ -539,10 +547,6 @@ void CEquationReader::HandleEndTemplate(unsigned char nSelector, unsigned char n
 		break;
 
 	case 0x1b:
-
-		pOutputDev->EndVerticalBrace();
-		break;
-
 	case 0x1c:
 
 		pOutputDev->EndVerticalBrace();
@@ -721,7 +725,6 @@ void CEquationReader::HandleSetSize(MTOKENS eType)
 				// TODO: Check this branch
 				nSize = nTemp;
 				*pS >> nTemp;
-                _UINT16 nTempSize = nTemp - 128;
 				break;
 			}
 		}
@@ -777,6 +780,8 @@ bool CEquationReader::IsSpecialChar(unsigned short nChar)
 	case 0xeb05: // large space
 	case 0xeb08: // 1pt space
 		return true;
+	default:
+		break;
 	}
 
 	return false;

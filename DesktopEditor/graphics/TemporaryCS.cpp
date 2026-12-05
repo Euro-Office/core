@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "TemporaryCS.h"
 #include "../common/Types.h"
@@ -47,7 +62,7 @@ namespace NSCriticalSection
 #include "windows.h"
 #include "winbase.h"
 
-class __critical_section : public NSCriticalSection::CRITICAL_SECTION_NATIVE
+class critical_section_t : public NSCriticalSection::CRITICAL_SECTION_NATIVE
 {
 private:
 	::CRITICAL_SECTION m_cs;
@@ -65,12 +80,12 @@ public:
 public:
 	static void InitializeCriticalSection(NSCriticalSection::CRITICAL_SECTION_NATIVE* pNative)
 	{
-		__critical_section* pCS = (__critical_section*)pNative;
+		critical_section_t* pCS = (critical_section_t*)pNative;
 		::InitializeCriticalSection(&pCS->m_cs);
 	}
 	static void DeleteCriticalSection(NSCriticalSection::CRITICAL_SECTION_NATIVE* pNative)
 	{
-		__critical_section* pCS = (__critical_section*)pNative;
+		critical_section_t* pCS = (critical_section_t*)pNative;
 		::DeleteCriticalSection(&pCS->m_cs);
 	}
 };
@@ -83,7 +98,7 @@ public:
 #define PTHREAD_MUTEX_RECURSIVE_NP PTHREAD_MUTEX_RECURSIVE
 #endif
 
-class __critical_section : public NSCriticalSection::CRITICAL_SECTION_NATIVE
+class critical_section_t : public NSCriticalSection::CRITICAL_SECTION_NATIVE
 {
 private:
 	pthread_mutex_t m_cs;
@@ -101,7 +116,7 @@ public:
 public:
 	static void InitializeCriticalSection(NSCriticalSection::CRITICAL_SECTION_NATIVE* pNative)
 	{
-		__critical_section* pCS = (__critical_section*)pNative;
+		critical_section_t* pCS = (critical_section_t*)pNative;
 		
 		pthread_mutexattr_t _attr;
         pthread_mutexattr_init(&_attr);
@@ -111,7 +126,7 @@ public:
 	}
 	static void DeleteCriticalSection(NSCriticalSection::CRITICAL_SECTION_NATIVE* pNative)
 	{
-		__critical_section* pCS = (__critical_section*)pNative;
+		critical_section_t* pCS = (critical_section_t*)pNative;
         pthread_mutex_destroy(&pCS->m_cs);
 	}
 };
@@ -122,7 +137,7 @@ namespace NSCriticalSection
 {
 	CRITICAL_SECTION::CRITICAL_SECTION()
 	{
-		m_pCS = new __critical_section();
+		m_pCS = new critical_section_t();
 	}
 	CRITICAL_SECTION::~CRITICAL_SECTION()
 	{
@@ -131,22 +146,22 @@ namespace NSCriticalSection
 
 	void CRITICAL_SECTION::InitializeCriticalSection()
 	{
-		__critical_section::InitializeCriticalSection(m_pCS);
+		critical_section_t::InitializeCriticalSection(m_pCS);
 	}
 
 	void CRITICAL_SECTION::DeleteCriticalSection()
 	{
-		__critical_section::DeleteCriticalSection(m_pCS);
+		critical_section_t::DeleteCriticalSection(m_pCS);
 	}
 
 	void CRITICAL_SECTION::Enter()
 	{
-		if (NULL != m_pCS)
+		if (nullptr != m_pCS)
 			m_pCS->Enter();
 	}
 	void CRITICAL_SECTION::Leave()
 	{
-		if (NULL != m_pCS)
+		if (nullptr != m_pCS)
 			m_pCS->Leave();
 	}
 
@@ -162,12 +177,12 @@ namespace NSCriticalSection
     }
     void CRITICAL_SECTION_SMART::Enter()
     {
-        if (NULL != m_pCS)
+        if (nullptr != m_pCS)
             m_pCS->Enter();
     }
     void CRITICAL_SECTION_SMART::Leave()
     {
-        if (NULL != m_pCS)
+        if (nullptr != m_pCS)
             m_pCS->Leave();
     }
 }
@@ -183,9 +198,9 @@ CTemporaryCS::~CTemporaryCS()
 }
 void CTemporaryCS::LeaveCS()
 {
-	if (NULL != m_cs)
+	if (nullptr != m_cs)
 		m_cs->Leave();
-	m_cs = NULL;
+	m_cs = nullptr;
 }
 void CTemporaryCS::EnterCS(NSCriticalSection::CRITICAL_SECTION* cs)
 {

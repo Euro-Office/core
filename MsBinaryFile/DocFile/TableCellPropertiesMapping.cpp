@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 
@@ -39,10 +54,10 @@ namespace DocFileFormat
 		_grid		=	grid;
 		_cellIndex	=	cellIndex;
 
-		_brcTop		=	NULL;
-		_brcLeft	=	NULL;
-		_brcRight	=	NULL;
-		_brcBottom	=	NULL;
+		_brcTop		=	nullptr;
+		_brcLeft	=	nullptr;
+		_brcRight	=	nullptr;
+		_brcBottom	=	nullptr;
 
         _tcPr		=	new XMLTools::XMLElement(L"w:tcPr");
         _tcMar		=	new XMLTools::XMLElement(L"w:tcMar");
@@ -74,12 +89,14 @@ namespace DocFileFormat
 		for ( std::vector<SinglePropertyModifier>::iterator iter = tapx->grpprl->begin(); iter != tapx->grpprl->end(); iter++ )
 		{
 			DWORD code = iter->OpCode;
+			(void)code;
 
 			switch(iter->OpCode)
 			{
 				case sprmPItap:
 				{
 					iTap_current = FormatUtils::BytesToUInt32( iter->Arguments, 0, iter->argumentsSize );
+					(void)iTap_current;
 				}break;
 				default:
 					break;
@@ -112,6 +129,7 @@ namespace DocFileFormat
 							}
 						}
 						int cc = tdef.numberOfColumns;
+						(void)cc;
 
 						_tGrid = tdef.rgdxaCenter;
 						_tcDef = tdef.rgTc80[(std::min)(_cellIndex,  (int)tdef.rgTc80.size() - 1)];	
@@ -147,7 +165,7 @@ namespace DocFileFormat
 						//		break;
 						//	ind1++;
 						//}
-						_ftsWidth = (Global::CellWidthType)(_tcDef.ftsWidth);
+						_ftsWidth = _tcDef.ftsWidth;
 
 						if (_cellIndex < tdef.rgTc80.size())
 						{
@@ -201,26 +219,27 @@ namespace DocFileFormat
 					unsigned char first		=	iter->Arguments[0];
 					unsigned char lim		=	iter->Arguments[1];
 					unsigned char ftsMargin	=	iter->Arguments[3];
+					(void)ftsMargin;
 					short wMargin	=	FormatUtils::BytesToInt16( iter->Arguments, 4, iter->argumentsSize );
 
 					if ( ( _cellIndex >= first ) && ( _cellIndex < lim ) )
 					{
-						if ( FormatUtils::GetBitFromInt( iter->Arguments[2], 0 ) == true )
+						if ( FormatUtils::GetBitFromInt( iter->Arguments[2], 0 ) )
 						{
                             appendDxaElement( _tcMar, L"top", FormatUtils::IntToWideString( wMargin ), true );
 						}
 
-						if ( FormatUtils::GetBitFromInt( iter->Arguments[2], 1 ) == true )
+						if ( FormatUtils::GetBitFromInt( iter->Arguments[2], 1 ) )
 						{
                             appendDxaElement( _tcMar, L"left", FormatUtils::IntToWideString( wMargin ), true );
 						}
 
-						if (  FormatUtils::GetBitFromInt( iter->Arguments[2], 2 ) == true )
+						if (  FormatUtils::GetBitFromInt( iter->Arguments[2], 2 ) )
 						{
                             appendDxaElement( _tcMar, L"bottom", FormatUtils::IntToWideString( wMargin ), true );
 						}
 
-						if ( FormatUtils::GetBitFromInt( iter->Arguments[2], 3 ) == true )
+						if ( FormatUtils::GetBitFromInt( iter->Arguments[2], 3 ) )
 						{
                             appendDxaElement( _tcMar, L"right", FormatUtils::IntToWideString( wMargin ), true );
 						}
@@ -490,7 +509,7 @@ namespace DocFileFormat
 			{
 				if ( ( cellIndex * shdLength ) < size )
 				{
-					memcpy (shdBytes, sprmArg + (cellIndex * shdLength), shdLength);
+					memcpy (shdBytes, sprmArg + (static_cast<size_t>(cellIndex) * shdLength), shdLength);
 
 					ShadingDescriptor shd (shdBytes, shdLength);
 					appendShading (_tcPr, shd);

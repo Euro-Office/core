@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "doctrenderer.h"
 #include "docbuilder.h"
@@ -232,7 +247,7 @@ namespace NSDoctRenderer
 		CDoctRenderer_Private(const std::wstring& sAllFontsPath = L"") : CDoctRendererConfig()
 		{
 			LoadConfig(NSFile::GetProcessDirectory(), sAllFontsPath);
-			m_pDrawingFile = NULL;
+			m_pDrawingFile = nullptr;
 		}
 		~CDoctRenderer_Private()
 		{
@@ -248,7 +263,7 @@ namespace NSDoctRenderer
 		}
 
 	public:
-		static void _LOGGING_ERROR_(const std::wstring& strType, const std::wstring& strError)
+		static void LoggingError(const std::wstring& strType, const std::wstring& strError)
 		{
 #if 0
 			if (m_sErrorsLogFile.empty())
@@ -288,8 +303,8 @@ namespace NSDoctRenderer
 			bool bIsBreak = false;
 			if (js_objectApi->isUndefined() || !js_objectApi->isObject())
 			{
-				_LOGGING_ERROR_(L"save_code_api", L"");
-				_LOGGING_ERROR_(L"save_api", L"");
+				LoggingError(L"save_code_api", L"");
+				LoggingError(L"save_api", L"");
 
 				strError = L"code=\"save_api\"";
 				bIsBreak = true;
@@ -314,13 +329,13 @@ namespace NSDoctRenderer
 					NSJSBase::CJSDataBuffer oBuffer = typedArray->getData();
 
 					NSFile::CFileBinary oFile;
-					if (true == oFile.CreateFileW(pParams->m_strDstFilePath))
+					if (oFile.CreateFileW(pParams->m_strDstFilePath))
 					{
 						if (pNative->m_sHeader.find(";v10;") == std::string::npos)
 						{
 							oFile.WriteFile((BYTE*)pNative->m_sHeader.c_str(), (DWORD)pNative->m_sHeader.length());
 
-							char* pDst64 = NULL;
+							char* pDst64 = nullptr;
 							int nDstLen = 0;
 							NSFile::CBase64Converter::Encode(oBuffer.Data, pNative->m_nSaveBinaryLen, pDst64, nDstLen, NSBase64::B64_BASE64_FLAG_NOCRLF);
 
@@ -369,7 +384,7 @@ namespace NSDoctRenderer
 					std::string sHTML_Utf8 = js_result2->toStringA();
 
 					NSFile::CFileBinary oFile;
-					if (true == oFile.CreateFileW(pParams->m_strDstFilePath))
+					if (oFile.CreateFileW(pParams->m_strDstFilePath))
 					{
 						oFile.WriteFile((BYTE*)sHTML_Utf8.c_str(), (DWORD)sHTML_Utf8.length());
 						oFile.CloseFile();
@@ -398,7 +413,6 @@ namespace NSDoctRenderer
 				}
 
 				// PAGESCOUNT
-				LONG lPagesCount = 0;
 				if (!bIsBreak)
 				{
 					JSSmart<CJSValue> js_result1 = js_objectApi->call_func("asc_nativePrintPagesCount", 1, args);
@@ -408,7 +422,7 @@ namespace NSDoctRenderer
 						bIsBreak = true;
 					}
 					else
-						lPagesCount = (LONG)js_result1->toInt32();
+						js_result1->toInt32();
 				}
 
 				// RENDER
@@ -449,7 +463,7 @@ namespace NSDoctRenderer
 						DWORD bufferSize = (pNative->m_nSaveBinaryLen == 0) ? (DWORD)oBuffer.Len : (DWORD)pNative->m_nSaveBinaryLen;
 
 						NSFile::CFileBinary oFile;
-						if (true == oFile.CreateFileW(pParams->m_strDstFilePath))
+						if (oFile.CreateFileW(pParams->m_strDstFilePath))
 						{
 							oFile.WriteFile(oBuffer.Data, bufferSize);
 							oFile.CloseFile();
@@ -500,7 +514,7 @@ namespace NSDoctRenderer
 								sThemeName = L"Default";
 
 							NSFile::CFileBinary oFile;
-							if (true == oFile.CreateFileW(pParams->m_strDstFilePath + L"/" + sThemeName + L".theme"))
+							if (oFile.CreateFileW(pParams->m_strDstFilePath + L"/" + sThemeName + L".theme"))
 							{
 								oFile.WriteFile(oBuffer.Data, (DWORD)nDataLen);
 								oFile.CloseFile();
@@ -536,7 +550,7 @@ namespace NSDoctRenderer
 							char* pInput = (char*)(sWatermark.c_str() + pos + 1);
 
 							int nOutputSize = 0;
-							BYTE* pOutput = NULL;
+							BYTE* pOutput = nullptr;
 
 							if (NSFile::CBase64Converter::Decode(pInput, nInputSize, pOutput, nOutputSize))
 							{
@@ -567,7 +581,6 @@ namespace NSDoctRenderer
 			bool bIsBreak = false;
 			JSSmart<CJSContext> context = NSDoctRenderer::CreateEditorContext(editorType, this);
 
-			if (true)
 			{
 				CJSContextScope scope(context);
 				CJSContext::Embed<CNativeControlEmbed>(false);
@@ -605,7 +618,7 @@ namespace NSDoctRenderer
 				args[0] = CJSContext::createInt(0);
 
 				// GET_NATIVE_ENGINE
-				if (pNative != NULL)
+				if (pNative != nullptr)
 				{
 					pNative->m_pChanges = &m_oParams.m_arChanges;
 					pNative->m_strFontsDirectory = m_oParams.m_strFontsDirectory;
@@ -622,7 +635,7 @@ namespace NSDoctRenderer
 				// Api object
 				JSSmart<CJSObject> js_objectApi;
 
-				bool bIsWatermark = (m_oParams.m_eDstFormat == NSDoctRenderer::DoctRendererFormat::WATERMARK) ? true : false;
+				bool bIsWatermark = m_oParams.m_eDstFormat == NSDoctRenderer::DoctRendererFormat::WATERMARK;
 				JSSmart<CJSValue> openOptions;
 
 				if (!bIsBreak)
@@ -716,7 +729,7 @@ namespace NSDoctRenderer
 						while (!bIsBreak)
 						{
 							nCurrentIndex = oWorker.Open(m_oParams.m_arChanges, nCurrentIndex);
-							bool bIsFull = (nCurrentIndex == m_oParams.m_arChanges.size()) ? true : false;
+							bool bIsFull = nCurrentIndex == m_oParams.m_arChanges.size();
 
 							JSSmart<CJSValue> args_changes[2];
 							args_changes[0] = oWorker.GetData()->toValue();
@@ -736,7 +749,7 @@ namespace NSDoctRenderer
 						}
 
 						// images in changes
-						if (NULL != pNative)
+						if (nullptr != pNative)
 						{
 							for (std::map<std::wstring, bool>::const_iterator iter = pNative->m_mapImagesInChanges.begin(); iter != pNative->m_mapImagesInChanges.end(); iter++)
 							{
@@ -869,7 +882,7 @@ namespace NSDoctRenderer
 
 			context->Dispose();
 
-			return bIsBreak ? false : true;
+			return !bIsBreak;
 		}
 
 		std::string ReadScriptFile(const std::wstring& strFile)
@@ -1039,7 +1052,7 @@ namespace NSDoctRenderer
 			strError = L"<result>" + sReturnParams + L"</result>";
 		}
 
-		return bResult ? true : false;
+		return bResult;
 	}
 
 	std::vector<std::wstring> CDoctrenderer::GetImagesInChanges()
@@ -1047,7 +1060,7 @@ namespace NSDoctRenderer
 		return m_pInternal->m_arImagesInChanges;
 	}
 
-	void CDoctrenderer::CreateCache(const std::wstring& sAllFontsPath, const std::wstring& sCacheDir)
+	void CDoctrenderer::CreateCache(const std::wstring& sAllFontsPath, const std::wstring&  /*sCacheDir*/)
 	{
 #ifndef JS_ENGINE_JAVASCRIPTCORE
 		LoadConfig(NSFile::GetProcessDirectory(), sAllFontsPath);
@@ -1063,7 +1076,6 @@ namespace NSDoctRenderer
 		{
 			JSSmart<CJSContext> context = new CJSContext();
 
-			if (true)
 			{
 				CJSContextScope scope(context);
 				CJSContext::Embed<CNativeControlEmbed>();

@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "Connections.h"
@@ -600,9 +615,7 @@ namespace OOX
 			int nCurDepth = oReader.GetDepth();
 			while (oReader.ReadNextSiblingNode(nCurDepth))
 			{
-				std::wstring sName = XmlUtils::GetNameNoNS(oReader.GetName());
-				//if (L"tables" == sName)
-				//	m_oTables = oReader;
+				// child nodes are not read
 			}
 		}
 		void CWebPr::fromBin(XLS::BaseObjectPtr& obj)
@@ -807,7 +820,7 @@ namespace OOX
 			else
 				ptr->data.chDecimal = '.';
 			if(m_oDelimiter.IsInit())
-				ptr->data.chCustom = m_oDelimiter.get()[0];
+				ptr->data.chCustom = m_oDelimiter.get()[0]; // NOLINT(bugprone-signed-char-misuse): delimiter is a single ASCII character; casting to unsigned char would change the stored value for bytes >= 0x80
 			else
 			{
 				ptr->data.chCustom = 0;
@@ -919,7 +932,7 @@ namespace OOX
 		}
 		void CConnection::toXML(NSStringUtils::CStringBuilder& writer) const
 		{
-			if (false == m_oName.IsInit()) return;
+			if (!m_oName.IsInit()) return;
 
 			writer.WriteString(L"<connection");
 			WritingStringNullableAttrInt(L"id", m_oId, m_oId->GetValue())
@@ -1301,7 +1314,7 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 							delete connPtr;
 							continue;
 						}
-						m_arrItems.push_back(new CConnection(connection));
+						m_arrItems.push_back(connPtr);
 					}
 				}
 			}
@@ -1330,7 +1343,7 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 		CConnectionsFile::CConnectionsFile(OOX::Document* pMain, const CPath& oRootPath, const CPath& oPath) : OOX::FileGlobalEnumerated(pMain), OOX::IFileContainer(pMain)
 		{
 			m_bSpreadsheets = true;
-			read(oRootPath, oPath);
+			CConnectionsFile::read(oRootPath, oPath);
 		}
 		CConnectionsFile::~CConnectionsFile()
 		{
@@ -1388,7 +1401,7 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 		}
 		void CConnectionsFile::write(const CPath& oPath, const CPath& oDirectory, CContentTypes& oContent) const
 		{
-			if (false == m_oConnections.IsInit() || !m_oConnections.get().m_arrItems.size()) return;
+			if (!m_oConnections.IsInit() || !m_oConnections.get().m_arrItems.size()) return;
 
 			CXlsb* xlsb = dynamic_cast<CXlsb*>(File::m_pMainDocument);
 			if ((xlsb) && (xlsb->m_bWriteToXlsb))

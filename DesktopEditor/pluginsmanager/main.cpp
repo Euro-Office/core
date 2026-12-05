@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include <iostream>
@@ -116,7 +131,7 @@ bool SplitStringAsVector(const std::wstring& sData, const std::wstring& sDelimit
 }
 
 // Manager
-enum PluginStatus
+enum PluginStatus : unsigned char
 {
 	Removed = 0,
 	Installed,
@@ -264,12 +279,6 @@ public:
 		m_sMarketplaceRepo = L"https://github.com/Euro-Office/plugins";
 
 		m_sSettingsDir = NSSystemUtils::GetAppDataDir() + L"/pluginsmanager";
-
-#ifdef LINUX
-		// GetAppDataDir creates folder with ONLYOFFICE on Linux
-		// as result - two folders in lower/upper case, working with the correct folder
-		NSStringUtils::string_replace(m_sSettingsDir, L"ONLYOFFICE", L"onlyoffice");
-#endif
 
 		m_sSettingsFile = m_sSettingsDir + L"/settings";
 	}
@@ -665,7 +674,7 @@ private:
 	// Single
 	CPluginInfo* FindLocalPlugin(const std::wstring& sPlugin, PluginStatus status = Installed)
 	{
-		CPluginInfo* pResult = NULL;
+		CPluginInfo* pResult = nullptr;
 
 		if ( sPlugin.length() )
 		{
@@ -714,7 +723,7 @@ private:
 
 	CPluginInfo* FindMarketPlugin(const std::wstring& sPlugin)
 	{
-		CPluginInfo* pResult = NULL;
+		CPluginInfo* pResult = nullptr;
 
 		if (m_arrMarketplace.size())
 		{
@@ -766,7 +775,7 @@ private:
 			}
 			else if (IsNeedDownload(sPlugin))
 			{
-				// Try downlaod as is and unzip
+				// Try download as is and unzip
 				sPackageUrl = sPlugin;
 			}
 			else if (NSFile::CFileBinary::Exists(sPlugin))
@@ -794,9 +803,9 @@ private:
 				NSDirectory::CreateDirectory(sTempDir);
 
 				// Archive
-				COfficeUtils oOfficeUtils(NULL);
+				COfficeUtils oOfficeUtils(nullptr);
 				if (S_OK == oOfficeUtils.IsArchive(sTmpFile) &&
-					S_OK == oOfficeUtils.ExtractToDirectory(sTmpFile, sTempDirExt, NULL, 0))
+					S_OK == oOfficeUtils.ExtractToDirectory(sTmpFile, sTempDirExt, nullptr, 0))
 				{
 					std::wstring sConfigFile = sTempDirExt + L"/config.json";
 
@@ -1315,7 +1324,7 @@ private:
 
 	CPluginInfo* FetchPluginInfo(const std::wstring& sPluginName)
 	{
-		CPluginInfo* pResult = NULL;
+		CPluginInfo* pResult = nullptr;
 
 		std::wstring sTmpFile = NSFile::CFileBinary::GetTempPath() + L"/temp_asc_plugin.json";
 		std::wstring sConfigUrl = m_sMarketplaceUrl + L"/sdkjs-plugins/content/" + sPluginName + L"/config.json";
@@ -1338,7 +1347,7 @@ private:
 
 	CPluginInfo* ReadPluginInfo(const std::wstring& sConfigFile)
 	{
-		CPluginInfo* pResult = NULL;
+		CPluginInfo* pResult = nullptr;
 		std::wstring sJson = L"";
 
 		if (NSFile::CFileBinary::ReadAllTextUtf8(sConfigFile, sJson))

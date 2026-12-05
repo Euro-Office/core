@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #pragma once
 
@@ -37,6 +52,7 @@ namespace NSBinPptxRW
 
 namespace OOX
 {
+// NOLINTBEGIN(bugprone-macro-parentheses): the class argument is used in declarations
 #define AssignPtrXmlContentNoMain(Ptr, Class, Content) \
 {\
 	Ptr = new Class();\
@@ -49,6 +65,7 @@ namespace OOX
 	Class *pClass = dynamic_cast<Class*>(Ptr);\
 	*pClass = Content;\
 }
+// NOLINTEND(bugprone-macro-parentheses)
 
 #define WritingElement_AdditionMethods(Class) \
 	const Class& operator =(const XmlUtils::CXmlNode &oNode)\
@@ -95,144 +112,144 @@ namespace OOX
 }\
 
 #define WritingElement_ReadNode( oRootNode, oChildNode, sNodeName, oValue ) \
-	if ( oRootNode.GetNode( sNodeName, oChildNode ) )\
-	oValue = oChildNode;
+	if ( (oRootNode).GetNode( sNodeName, oChildNode ) )\
+	(oValue) = oChildNode;
 
 #define WritingElement_WriteNode_1( sStartNodeString, oValue ) \
-	if ( oValue.IsInit() )\
+	if ( (oValue).IsInit() )\
 	{\
-	sResult += sStartNodeString;\
-	sResult += oValue->ToString();\
+	sResult += (sStartNodeString);\
+	sResult += (oValue)->ToString();\
 	sResult += _T("/>");\
 }
 
 #define WritingElement_WriteNode_2( oValue ) \
-	if ( oValue.IsInit() )\
-	sResult += oValue->toXML();
+	if ( (oValue).IsInit() )\
+	sResult += (oValue)->toXML();
 
 #define WritingElement_WriteNode_3( sStartNodeString, oValue ) \
-	if ( oValue.IsInit() )\
+	if ( (oValue).IsInit() )\
 	{\
-	sResult += sStartNodeString;\
-	sResult += oValue->ToString(false);\
+	sResult += (sStartNodeString);\
+	sResult += (oValue)->ToString(false);\
 	sResult += _T("/>");\
 }
 //-----------------------------------------------------------------------------------------------
 #define WritingElement_ReadAttributes_ReadSingle2(Reader, AttrName, Value) \
-	if ( Reader.GetAttributesCount() > 0 ){\
-	if ( Reader.MoveToFirstAttribute() ){\
-	std::wstring wsName = Reader.GetName();\
+	if ( (Reader).GetAttributesCount() > 0 ){\
+	if ( (Reader).MoveToFirstAttribute() ){\
+	std::wstring wsName = (Reader).GetName();\
 	while( !wsName.empty() )\
 	{\
-	if ( AttrName == wsName )\
+	if ( (AttrName) == wsName )\
 	{\
-	Value = Reader.GetText();\
+	(Value) = (Reader).GetText();\
 	break;\
 }\
-	if ( !Reader.MoveToNextAttribute() ) \
+	if ( !(Reader).MoveToNextAttribute() ) \
 	break;\
-	wsName = Reader.GetName();\
+	wsName = (Reader).GetName();\
 }\
-	Reader.MoveToElement();}}
+	(Reader).MoveToElement();}}
 	// The following 3 defines are used to read attributes via CXmlLiteReader
 #define WritingElement_ReadAttributes_Start(Reader) \
-	if ( Reader.GetAttributesCount() <= 0 )\
+	if ( (Reader).GetAttributesCount() <= 0 )\
 	return;\
-	if ( !Reader.MoveToFirstAttribute() )\
+	if ( !(Reader).MoveToFirstAttribute() )\
 	return;\
-	std::wstring wsName = Reader.GetName();\
+	std::wstring wsName = (Reader).GetName();\
 	while( !wsName.empty() )\
 	{
 
 #define WritingElement_ReadAttributes_StartChar(Reader) \
-	if ( Reader.GetAttributesCount() <= 0 )\
+	if ( (Reader).GetAttributesCount() <= 0 )\
 	return;\
-	if ( !Reader.MoveToFirstAttribute() )\
+	if ( !(Reader).MoveToFirstAttribute() )\
 	return;\
-	const char* wsName = Reader.GetNameChar();\
+	const char* wsName = (Reader).GetNameChar();\
 	while( strlen(wsName) != 0 )\
 	{
 
 #define WritingElement_ReadAttributes_StartChar_No_NS(Reader) \
-	if ( Reader.GetAttributesCount() <= 0 )\
+	if ( (Reader).GetAttributesCount() <= 0 )\
 	return;\
-	if ( !Reader.MoveToFirstAttribute() )\
+	if ( !(Reader).MoveToFirstAttribute() )\
 	return;\
-	const char* wsName = XmlUtils::GetNameNoNS(Reader.GetNameChar());\
+	const char* wsName = XmlUtils::GetNameNoNS((Reader).GetNameChar());\
 	while( strlen(wsName) != 0 )\
 	{
 
 #define WritingElement_ReadAttributes_Start_No_NS(Reader) \
-	if ( Reader.GetAttributesCount() <= 0 )\
+	if ( (Reader).GetAttributesCount() <= 0 )\
 	return;\
-	if ( !Reader.MoveToFirstAttribute() )\
+	if ( !(Reader).MoveToFirstAttribute() )\
 	return;\
-	std::wstring wsName = XmlUtils::GetNameNoNS(Reader.GetName());\
+	std::wstring wsName = XmlUtils::GetNameNoNS((Reader).GetName());\
 	while( !wsName.empty() )\
 	{
 
 #define WritingElement_ReadAttributes_Read_if(Reader, AttrName, Value) \
-	if ( AttrName == wsName )\
+	if ( (AttrName) == wsName )\
 	{\
-	Value = Reader.GetText();\
+	(Value) = (Reader).GetText();\
 }
 
 #define WritingElement_ReadAttributes_Read_ifChar(Reader, AttrName, Value) \
 	if ( strcmp(AttrName, wsName) == 0 )\
 	{\
-	Value = Reader.GetText();\
+	(Value) = (Reader).GetText();\
 }
 #define WritingElement_ReadAttributesA_Read_ifChar(Reader, AttrName, Value) \
 	if ( strcmp(AttrName, wsName) == 0 )\
 	{\
-	Value = Reader.GetTextA();\
+	(Value) = (Reader).GetTextA();\
 }
 #define WritingElement_ReadAttributes_Read_else_if(Reader, AttrName, Value) \
-	else if ( AttrName == wsName )\
-	Value = Reader.GetText();
+	else if ( (AttrName) == wsName )\
+	(Value) = (Reader).GetText();
 
 #define WritingElement_ReadAttributes_Read_else_ifChar(Reader, AttrName, Value) \
 	else if ( strcmp(AttrName, wsName) == 0 )\
-	Value = Reader.GetText();
+	(Value) = (Reader).GetText();
 
 #define WritingElement_ReadAttributesA_Read_else_ifChar(Reader, AttrName, Value) \
 	else if ( strcmp(AttrName, wsName) == 0 )\
-	Value = Reader.GetTextA();
+	(Value) = (Reader).GetTextA();
 
 #define WritingElement_ReadAttributes_ReadSingle(Reader, AttrName, Value) \
-	if ( AttrName == wsName )\
+	if ( (AttrName) == wsName )\
 	{\
-	Value = Reader.GetText();\
+	(Value) = (Reader).GetText();\
 	break;\
 }
 
 #define WritingElement_ReadAttributes_End(Reader) \
-	if ( !Reader.MoveToNextAttribute() ) \
+	if ( !(Reader).MoveToNextAttribute() ) \
 	break;\
-	wsName = Reader.GetName();\
+	wsName = (Reader).GetName();\
 }\
-	Reader.MoveToElement();
+	(Reader).MoveToElement();
 
 #define WritingElement_ReadAttributes_EndChar(Reader) \
-	if ( !Reader.MoveToNextAttribute() ) \
+	if ( !(Reader).MoveToNextAttribute() ) \
 	break;\
-	wsName = Reader.GetNameChar();\
+	wsName = (Reader).GetNameChar();\
 }\
-	Reader.MoveToElement();
+	(Reader).MoveToElement();
 
 #define WritingElement_ReadAttributes_EndChar_No_NS(Reader) \
-	if ( !Reader.MoveToNextAttribute() ) \
+	if ( !(Reader).MoveToNextAttribute() ) \
 	break;\
-	wsName = XmlUtils::GetNameNoNS(Reader.GetNameChar());\
+	wsName = XmlUtils::GetNameNoNS((Reader).GetNameChar());\
 }\
-	Reader.MoveToElement();
+	(Reader).MoveToElement();
 
 #define WritingElement_ReadAttributes_End_No_NS(Reader) \
-	if ( !Reader.MoveToNextAttribute() ) \
+	if ( !(Reader).MoveToNextAttribute() ) \
 	break;\
-	wsName = XmlUtils::GetNameNoNS(Reader.GetName());\
+	wsName = XmlUtils::GetNameNoNS((Reader).GetName());\
 }\
-	Reader.MoveToElement();
+	(Reader).MoveToElement();
 
 	enum EElementType
 	{
@@ -759,7 +776,7 @@ namespace OOX
 		et_c_chart, // <c:chart>
 		et_c_spPr,
 
-		et_sl_schema, // <sl:shema>
+		et_sl_schema, // <sl:schema>
 		et_sl_schemaLibrary, // <sl:schemaLibrary>
 
 		et_v_arc, // <v:arc>
@@ -1659,7 +1676,7 @@ namespace OOX
 	class WritingElement
 	{
 	public:		
-		WritingElement(OOX::Document *pMain = NULL);
+		WritingElement(OOX::Document *pMain = nullptr);
 		virtual ~WritingElement();
 
 		virtual void			fromXML(XmlUtils::CXmlNode& node)	= 0;
@@ -1681,11 +1698,11 @@ namespace OOX
 	public:
 		std::vector<ElemType *>  m_arrItems;
 
-		WritingElementWithChilds(OOX::Document *pMain = NULL) :  WritingElement(pMain){}
+		WritingElementWithChilds(OOX::Document *pMain = nullptr) :  WritingElement(pMain){}
 		
 		virtual ~WritingElementWithChilds()
 		{
-			ClearItems();
+			WritingElementWithChilds::ClearItems();
 		}
 
 		virtual void ClearItems()
