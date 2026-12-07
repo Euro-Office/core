@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "ApplicationFonts.h"
 #include "../common/File.h"
@@ -1488,7 +1503,8 @@ void CFontList::LoadFromArrayFiles(std::vector<std::wstring>& oArray, int nFlag)
 }
 void CFontList::LoadFromFolder(const std::wstring& strDirectory)
 {
-	std::vector<std::wstring> oArray = NSDirectory::GetFiles(strDirectory, true);
+	std::vector<std::wstring> oArray;
+	NSDirectory::GetFilesFollowSymlinks(strDirectory, oArray, true);
 	this->LoadFromArrayFiles(oArray);
 }
 
@@ -1804,8 +1820,8 @@ std::vector<std::wstring> CApplicationFonts::GetSetupFontFiles(const bool& bIsUs
 			GetUserNameW(sUserName, &nUserNameLen);
 			std::wstring strUserName(sUserName, nUserNameLen - 1);
 
-			NSDirectory::GetFiles2(L"C:\\Users\\" + strUserName + L"\\AppData\\Local\\Microsoft\\Windows\\Fonts", oArray2, false);
-			NSDirectory::GetFiles2(L"C:\\Users\\" + strUserName + L"\\AppData\\Local\\Microsoft\\FontCache\\4\\CloudFonts", oArray2, true);
+			NSDirectory::GetFilesFollowSymlinks(L"C:\\Users\\" + strUserName + L"\\AppData\\Local\\Microsoft\\Windows\\Fonts", oArray2, false);
+			NSDirectory::GetFilesFollowSymlinks(L"C:\\Users\\" + strUserName + L"\\AppData\\Local\\Microsoft\\FontCache\\4\\CloudFonts", oArray2, true);
 		}
 
 		for (std::vector<std::wstring>::iterator i = oArray2.begin(); i != oArray2.end(); i++)
@@ -1819,18 +1835,19 @@ std::vector<std::wstring> CApplicationFonts::GetSetupFontFiles(const bool& bIsUs
 #endif
 
 #if defined(__linux__) && !defined(_MAC) && !defined(__ANDROID__)
-	std::vector<std::wstring> _array = NSDirectory::GetFiles(L"/usr/share/fonts", true);
-	NSDirectory::GetFiles2(L"/usr/share/X11/fonts", _array, true);
-	NSDirectory::GetFiles2(L"/usr/X11R6/lib/X11/fonts", _array, true);
-	NSDirectory::GetFiles2(L"/run/host/fonts", _array, true);
+	std::vector<std::wstring> _array;
+	NSDirectory::GetFilesFollowSymlinks(L"/usr/share/fonts", _array, true);
+	NSDirectory::GetFilesFollowSymlinks(L"/usr/share/X11/fonts", _array, true);
+	NSDirectory::GetFilesFollowSymlinks(L"/usr/X11R6/lib/X11/fonts", _array, true);
+	NSDirectory::GetFilesFollowSymlinks(L"/run/host/fonts", _array, true);
 
 	if (bIsUseUserFonts)
-		NSDirectory::GetFiles2(L"/usr/local/share/fonts", _array, true);
+		NSDirectory::GetFilesFollowSymlinks(L"/usr/local/share/fonts", _array, true);
 
 #ifndef BUILDING_WASM_MODULE
 	std::wstring custom_fonts_path = NSSystemUtils::GetEnvVariable(L"CUSTOM_FONTS_PATH");
 	if (!custom_fonts_path.empty())
-		NSDirectory::GetFiles2(custom_fonts_path, _array, true);
+		NSDirectory::GetFilesFollowSymlinks(custom_fonts_path, _array, true);
 #endif
 
 	return _array;
@@ -1838,7 +1855,7 @@ std::vector<std::wstring> CApplicationFonts::GetSetupFontFiles(const bool& bIsUs
 
 #if defined(_MAC) && !defined(_IOS)
 	std::vector<std::wstring> _array = NSDirectory::GetFiles(L"/Library/Fonts", true);
-	NSDirectory::GetFiles2(L"/System/Library/Fonts", _array, true);
+	NSDirectory::GetFilesFollowSymlinks(L"/System/Library/Fonts", _array, true);
 
 	std::set<std::wstring> installedList = GetInstalledFontsMac();
 	for (const auto& sysPath : installedList) {
