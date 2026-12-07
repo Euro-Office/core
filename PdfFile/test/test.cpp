@@ -412,6 +412,23 @@ TEST_F(CPdfFileTest, Password)
 	ExpectPages(*pPdf, { c_oA4, c_oLetter });
 }
 
+// SASLprep maps a soft hyphen to nothing, the password must not become empty
+TEST_F(CPdfFileTest, PasswordSaslprepMapsToNothing)
+{
+	std::wstring wsFile = Path(L"locked.pdf");
+	WritePdf(wsFile, { c_oA4 }, [](CPdfFile& oPdf)
+	{
+		oPdf.SetPassword(L"\u00AD");
+	});
+
+	std::unique_ptr<CPdfFile> pLocked = NewPdf();
+	EXPECT_FALSE(pLocked->LoadFromFile(wsFile));
+	EXPECT_EQ(PdfFile::errorEncrypted, pLocked->GetError());
+
+	std::unique_ptr<CPdfFile> pPdf = Load(wsFile, L"\u00AD");
+	ExpectPages(*pPdf, { c_oA4 });
+}
+
 TEST_F(CPdfFileTest, ChangePassword)
 {
 	std::wstring wsFile = Path(L"open.pdf");
