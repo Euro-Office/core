@@ -65,6 +65,18 @@ TEST(XlsxToOdsHeaderFooter, FieldsWithoutSectionInParagraph)
 	EXPECT_EQ(page.find(L"<style:region-"), std::wstring::npos);
 }
 
+// ODF wants the header elements before the footer elements in a master page.
+TEST(XlsxToOdsHeaderFooter, HeaderBeforeFooter)
+{
+	const std::wstring page = master_page_with(L"<text:sheet-name");
+	ASSERT_FALSE(page.empty());
+	const size_t header = page.find(L"<style:header>");
+	const size_t footer = page.find(L"<style:footer>");
+	ASSERT_NE(header, std::wstring::npos);
+	ASSERT_NE(footer, std::wstring::npos);
+	EXPECT_LT(header, footer);
+}
+
 // A line break without a section code starts a second paragraph and keeps its text.
 TEST(XlsxToOdsHeaderFooter, LineBreakWithoutSectionKeepsBothLines)
 {

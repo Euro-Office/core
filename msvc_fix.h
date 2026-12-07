@@ -1,3 +1,8 @@
+/*
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ */
+
 #ifdef _WIN32
 #   include <winsock2.h>
 #   include <windows.h>
