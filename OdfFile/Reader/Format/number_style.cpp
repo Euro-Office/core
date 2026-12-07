@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "number_style.h"
@@ -38,6 +53,9 @@
 #include "paragraph_elements.h"
 #include "style_text_properties.h"
 #include "style_map.h"
+
+#include <algorithm>
+#include <cwctype>
 
 namespace cpdoccore { 
 
@@ -101,10 +119,47 @@ void number_style_base::oox_convert_impl(oox::num_format_context & Context)
     Context.end_format();
 }
 
+namespace
+{
+// A style:map condition in lower case and without blanks, as num_format_context compares it.
+std::wstring plain_condition(std::wstring condition)
+{
+    condition.erase(std::remove_if(condition.begin(), condition.end(),
+                                   [](wchar_t c) { return c == L' ' || c == L'\t'; }),
+                    condition.end());
+    std::transform(condition.begin(), condition.end(), condition.begin(),
+                   [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
+    return condition;
+}
+
+// True when the maps have a format for the positive numbers and one for the negative numbers.
+bool maps_cover_positive_and_negative(const office_element_ptr_array & maps)
+{
+    bool positive = false;
+    bool negative = false;
+    for (const office_element_ptr & map : maps)
+    {
+        if (const style_map * styleMap = dynamic_cast<const style_map *>(map.get()))
+        {
+            const std::wstring condition = plain_condition(styleMap->style_condition_);
+            positive = positive || condition == L"value()>0" || condition == L"value()>=0";
+            negative = negative || condition == L"value()<0" || condition == L"value()<=0";
+        }
+    }
+    return positive && negative;
+}
+}
+
 void number_style_base::oox_convert(oox::num_format_context & Context)
 {
     if (!style_map_.empty())
     {
+        // LibreOffice reads the last map of a text style as "all other numbers", whatever its condition says.
+        // When the maps cover the positive and the negative numbers, their conditions are kept: zero then goes to
+        // the first part, as in LibreOffice, which shows zero with the first part for maps "value()>0", "value()<0".
+        const bool lastMapForOtherNumbers =
+            get_type() == typeNumberTextStyle && !maps_cover_positive_and_negative(style_map_);
+
 		for (size_t i = 0; i < style_map_.size(); i++)
 		{
             if (const style_map * styleMap = dynamic_cast<const style_map *>(style_map_[i].get()))
@@ -118,8 +173,10 @@ void number_style_base::oox_convert(oox::num_format_context & Context)
                     {
                         concrete_num_style->oox_convert_impl(Context);
 
+                        const bool otherNumbers = lastMapForOtherNumbers && i + 1 == style_map_.size();
+
                         const std::wstring num_format = Context.get_last_format();
-                        Context.add_format(condition, num_format);
+                        Context.add_format(otherNumbers ? L"" : condition, num_format);
                     }
                 }
             }
@@ -128,8 +185,12 @@ void number_style_base::oox_convert(oox::num_format_context & Context)
 
     oox_convert_impl(Context);
     const std::wstring num_format = Context.get_last_format();
-    Context.add_format(L"", num_format);
 
+    // The content of a text style with maps is the text part; it must not replace the number part of the maps.
+    if (get_type() == typeNumberTextStyle && !style_map_.empty())
+        return;
+
+    Context.add_format(L"", num_format);
 }
 
 

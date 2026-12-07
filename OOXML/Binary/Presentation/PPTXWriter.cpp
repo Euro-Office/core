@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "PPTXWriter.h"
@@ -46,6 +61,7 @@ namespace NSBinPptxRW
 		{
 			m_oPresentation.m_bMacroEnabled = false;
 			m_bIsDefaultNoteMaster = true;
+			m_nDefaultNotesTheme = 0;
 			m_oDocument.main = &m_oPresentation;
 		}
 		CPPTXWriter::~CPPTXWriter()
@@ -603,12 +619,18 @@ namespace NSBinPptxRW
 					PPTX::NotesMaster elm(&m_oDocument);
 					m_arNotesMasters.push_back(elm);
 
-					m_oReader.m_pRels->Clear();
-					m_oReader.m_pRels->StartThemeNotesMaster(m_arNotesMasters_Theme[0]);
-
 					bNotesMasterPresent = true;
 					if (lCount > 0)
 					{
+						// The notes master's theme, an index into the themes. Without
+						// NotesMastersRels (or with a bad index) give it a default theme.
+						LONG nNotesTheme = m_arNotesMasters_Theme.empty() ? -1 : m_arNotesMasters_Theme[0];
+						if (nNotesTheme < 0 || nNotesTheme >= (LONG)m_arThemes.size())
+							nNotesTheme = CreateDefaultNotesTheme();
+
+						m_oReader.m_pRels->Clear();
+						m_oReader.m_pRels->StartThemeNotesMaster(nNotesTheme);
+
 						try
 						{
 							m_arNotesMasters.back().fromPPTY(&m_oReader);
@@ -633,7 +655,9 @@ namespace NSBinPptxRW
 					}
 					else
 					{
-						CreateDefaultNotesMasters(m_arNotesMasters_Theme[0]);
+						// Notes slides but no notes master, e.g. from an ODP whose master
+						// pages have no notes: there is no NotesMastersRels either
+						CreateDefaultNotesMasters();
 					}
 				}
 			}
@@ -1088,6 +1112,10 @@ namespace NSBinPptxRW
 			{
 				pContentTypes->Registration(L"application/vnd.openxmlformats-officedocument.theme+xml", L"/ppt/theme", L"theme" + std::to_wstring((int)i + 1) + L".xml");
 			}
+			if (m_nDefaultNotesTheme > 0)
+			{
+				pContentTypes->Registration(L"application/vnd.openxmlformats-officedocument.theme+xml", L"/ppt/theme", L"theme" + std::to_wstring(m_nDefaultNotesTheme) + L".xml");
+			}
 	// notes master
 			if (!m_arNotesMasters.empty())
 			{
@@ -1335,13 +1363,20 @@ namespace NSBinPptxRW
 		{
 			// nothing
 		}
-		void CPPTXWriter::CreateDefaultNotesMasters(int nIndexTheme)
+		int CPPTXWriter::CreateDefaultNotesTheme()
 		{
-			std::wstring strThemeNotes = L"theme" + std::to_wstring(nIndexTheme) + L".xml";
+			// The next free theme part: the themes of the binary are theme1.xml .. themeN.xml
+			m_nDefaultNotesTheme = (int)m_arThemes.size() + 1;
 
-			OOX::CPath pathNotesTheme = m_oReader.m_strFolderThemes + FILE_SEPARATOR_STR + strThemeNotes;
+			OOX::CPath pathNotesTheme = m_oReader.m_strFolderThemes + FILE_SEPARATOR_STR + L"theme" + std::to_wstring(m_nDefaultNotesTheme) + L".xml";
 			Writers::DefaultNotesThemeWriter notesTheme;
 			notesTheme.Write(pathNotesTheme.GetPath());
+
+			return m_nDefaultNotesTheme - 1;
+		}
+		void CPPTXWriter::CreateDefaultNotesMasters()
+		{
+			int nIndexTheme = CreateDefaultNotesTheme() + 1;
 			/////////////////////
 			OOX::CPath pathNotesMasters = m_strDstFolder + FILE_SEPARATOR_STR + L"ppt" + FILE_SEPARATOR_STR + L"notesMasters";
 			NSDirectory::CreateDirectory(pathNotesMasters.GetPath());

@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include <stdlib.h>
 #include <string.h>
@@ -92,9 +107,9 @@ namespace NSFontConverter
 		{
 			for ( int nIndex = 0; nIndex < 256; ++nIndex )
 			{
-				MemUtilsFree( m_arrEncoding[ nIndex ] );
+				MemUtilsFree( const_cast<char*>(m_arrEncoding[ nIndex ]) );
 			}
-			MemUtilsFree( (void *)m_arrEncoding );
+			MemUtilsFree( const_cast<char**>(m_arrEncoding) );
 		}
 
 		if ( m_pPrivateDicts )
@@ -117,7 +132,7 @@ namespace NSFontConverter
 		return m_seName ? m_seName->GetBuffer() : (char *)nullptr;
 	}
 
-	char **CFontFileType1C::GetEncoding()
+	const char **CFontFileType1C::GetEncoding()
 	{
 		return m_arrEncoding;
 	}
@@ -149,7 +164,7 @@ namespace NSFontConverter
 		return pMap;
 	}
 
-	void CFontFileType1C::ToType1(char *sPSName, char **ppNewEncoding, bool bASKII, FontFileOutputFunc pOutputFunc, void *pOutputStream)
+	void CFontFileType1C::ToType1(char *sPSName, const char **ppNewEncoding, bool bASKII, FontFileOutputFunc pOutputFunc, void *pOutputStream)
 	{
 		int nPSNameLen;
 		StringExt *seBuffer;
@@ -279,7 +294,7 @@ namespace NSFontConverter
 		{
 			(*pOutputFunc)( pOutputStream, "256 array\n", 10);
 			(*pOutputFunc)( pOutputStream, "0 1 255 {1 index exch /.notdef put} for\n", 40);
-			char **ppEnc = ppNewEncoding ? ppNewEncoding : m_arrEncoding;
+			const char **ppEnc = ppNewEncoding ? ppNewEncoding : m_arrEncoding;
 			for (int nIndex = 0; nIndex < 256; ++nIndex )
 			{
 				if ( ppEnc[nIndex] )
@@ -750,7 +765,7 @@ namespace NSFontConverter
 			}
 		}
 
-		delete pTables;
+		MemUtilsFree(pTables);
 	}
 
 	void CFontFileType1C::ToCIDType0(char *sPSName, FontFileOutputFunc pOutputFunc, void *pOutputStream)
@@ -1454,7 +1469,7 @@ namespace NSFontConverter
 		MemUtilsFree(arrCIDMap);
 	}
 
-	void CFontFileType1C::EexecConvertGlyph( Type1CEexecBuf *pEexecBuffer, char *sGlyphName, int nOffset, int nBytes, Type1CIndex *pSubrIndex, Type1CPrivateDict *pDict)
+	void CFontFileType1C::EexecConvertGlyph( Type1CEexecBuf *pEexecBuffer, const char *sGlyphName, int nOffset, int nBytes, Type1CIndex *pSubrIndex, Type1CPrivateDict *pDict)
 	{
 		StringExt *seCharBuffer = new StringExt();
 		ConvertGlyph( nOffset, nBytes, seCharBuffer, pSubrIndex, pDict, true);
@@ -2264,7 +2279,7 @@ namespace NSFontConverter
 		seCharBuffer->Append( (char *)sBuffer, nLen);
 	}
 
-	void CFontFileType1C::EexecWrite(Type1CEexecBuf *pEexecBuffer, char *sBuffer)
+	void CFontFileType1C::EexecWrite(Type1CEexecBuf *pEexecBuffer, const char *sBuffer)
 	{
 		unsigned char *pCharPtr;
 
@@ -2528,7 +2543,7 @@ namespace NSFontConverter
 	// and read private dict. We also extract FontMatrix.
 	void CFontFileType1C::ReadFD(int nOffset, int nLength, Type1CPrivateDict *pDict)
 	{
-		double arrdFontMatrix[6];
+		double arrdFontMatrix[6] = {};
 		bool bHasFontMatrix = false;
 		int nPrivateSize = 0, nPrivateOffset = 0;
 		int nPos = nOffset;
@@ -2777,7 +2792,7 @@ namespace NSFontConverter
 		}
 		else
 		{
-			m_arrEncoding = (char **)MemUtilsMallocArray(256, sizeof(char *));
+			m_arrEncoding = (const char **)MemUtilsMallocArray(256, sizeof(char *));
 			for (int nIndex = 0; nIndex < 256; ++nIndex)
 			{
 				m_arrEncoding[nIndex] = nullptr;
@@ -2804,7 +2819,7 @@ namespace NSFontConverter
 						return;
 					if (m_arrEncoding[ nChar ])
 					{
-						MemUtilsFree(m_arrEncoding[ nChar ]);
+						MemUtilsFree( const_cast<char*>(m_arrEncoding[ nChar ]) );
 					}
 					m_arrEncoding[ nChar ] = CopyString( GetString( m_pnCharset[ nIndex ], sBuffer, &m_bSuccessParsed));
 				}
@@ -2829,7 +2844,7 @@ namespace NSFontConverter
 						{
 							if (m_arrEncoding[ nChar ])
 							{
-								MemUtilsFree(m_arrEncoding[ nChar ]);
+								MemUtilsFree( const_cast<char*>(m_arrEncoding[ nChar ]) );
 							}
 							m_arrEncoding[ nChar ] = CopyString( GetString( m_pnCharset[nCodes], sBuffer, &m_bSuccessParsed ) );
 						}
@@ -2858,7 +2873,7 @@ namespace NSFontConverter
 
 					if (m_arrEncoding[ nChar ])
 					{
-						MemUtilsFree(m_arrEncoding[ nChar ]);
+						MemUtilsFree( const_cast<char*>(m_arrEncoding[ nChar ]) );
 					}
 					m_arrEncoding[ nChar ] = CopyString( GetString( nSID, sBuffer, &m_bSuccessParsed ) );
 				}
@@ -3133,12 +3148,12 @@ namespace NSFontConverter
 				*bSuccess = false;
 			}
 			pIndex->nStartPos = nPos + 3 + ( pIndex->nCount + 1 ) * pIndex->nOffsetSize - 1;
-			if ( pIndex->nStartPos < 0 || pIndex->nStartPos >= m_nLen )
+			if ( pIndex->nStartPos < 0 || static_cast<unsigned int>(pIndex->nStartPos) >= m_nLen )
 			{
 				*bSuccess = false;
 			}
 			pIndex->nEndPos = pIndex->nStartPos + GetUVarBE( nPos + 3 + pIndex->nCount * pIndex->nOffsetSize, pIndex->nOffsetSize, bSuccess);
-			if ( pIndex->nEndPos < pIndex->nStartPos || pIndex->nEndPos > m_nLen )
+			if ( pIndex->nEndPos < pIndex->nStartPos || static_cast<unsigned int>(pIndex->nEndPos) > m_nLen )
 			{
 				*bSuccess = false;
 			}

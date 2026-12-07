@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: Euro-Office contributors
+
 cmake_minimum_required(VERSION 3.10)
 
 project(ooxml_test)
@@ -28,18 +31,32 @@ endif()
 set(_ooxml_test_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/activex_groupname.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_x14_second_formula.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/common.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/checkbox.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_pivot_field_without_items.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/richvalue.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_cfvo_formula.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/conversion.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/csv_import.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_password_data_length.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/docx_vml_textbox_tracked_changes.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/editorbin_pivots.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_pivot_member_property_index.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/parameter_type.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_array_constant_read.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/editorbin_source_file_type.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/pivot_show_data_as.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/odp_notes_master.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xls_export.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_sort_conditions.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/workbook_facts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/vml_shape_size.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/vml_fill_relationship_id.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_workbook_flags.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_array_constant.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/docx_flat_missing_elements.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/rtf_formfield.cpp
     ${CORE_ROOT_DIR}/X2tConverter/src/dylib/x2t.cpp
 )
 

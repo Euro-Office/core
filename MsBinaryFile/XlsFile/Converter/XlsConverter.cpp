@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "XlsConverter.h"
 
@@ -125,8 +140,8 @@ typedef struct tagBITMAPCOREHEADER {
 #endif
 XlsConverter::XlsConverter() 
 {
-	output_document		= NULL;
-	xlsx_context		= NULL;
+	output_document		= nullptr;
+	xlsx_context		= nullptr;
 	
 	is_older_version	= false;
 	is_encrypted		= false;
@@ -135,8 +150,8 @@ XlsConverter::XlsConverter()
 XlsConverter::XlsConverter(const std::wstring & xlsFileName, const std::wstring & xlsxFilePath, const std::wstring & password, const std::wstring & fontsPath, const std::wstring & tempPath, const int lcid_user, bool & bMacros) 
 {
 	xlsx_path			= xlsxFilePath;
-	output_document		= NULL;
-	xlsx_context		= NULL;
+	output_document		= nullptr;
+	xlsx_context		= nullptr;
 	
 	is_older_version	= false;
 	is_encrypted		= false;
@@ -219,7 +234,7 @@ XlsConverter::XlsConverter(const std::wstring & xlsFileName, const std::wstring 
 			xls_document = boost::shared_ptr<XLS::WorkbookStreamObject>(new XLS::WorkbookStreamObject(workbook_code_page));		
 			
 			XLS::BinReaderProcessor workbook_proc(workbook_stream, xls_document.get() , true);
-			if (false == workbook_proc.mandatory(*xls_document.get()))
+			if (!workbook_proc.mandatory(*xls_document.get()))
 			{
 				// test open list
 				xls_file->getWorkbookStream()->seekFromBegin(0);
@@ -254,7 +269,7 @@ XlsConverter::XlsConverter(const std::wstring & xlsFileName, const std::wstring 
 			if (xls_global_info->decryptor)
 			{
 				is_encrypted = true;
-				if (xls_global_info->decryptor->IsVerify() == false) return;
+				if (!xls_global_info->decryptor->IsVerify()) return;
 			}
 //--------------------------------------------------------------------------------------------------------------------
 			XLS::EncryptionSummaryStream encryption_summary(xls_file->getNamedStream(L"encryption"), xls_global_info->decryptor);
@@ -281,8 +296,6 @@ XlsConverter::XlsConverter(const std::wstring & xlsFileName, const std::wstring 
 					int index = XmlUtils::GetHex(*it); //hexadecimal digits uniquely identifying
 
 					xls_global_info->mapPivotCacheStream.insert(std::make_pair(index, pivot_cache));
-
-					last_index = index;
 				}
 			}
 			if (bMacros)
@@ -434,7 +447,7 @@ void XlsConverter::write()
 	
 	output_document->write(xlsx_path);
 
-	delete output_document; output_document = NULL;
+	delete output_document; output_document = nullptr;
 }
 
 void XlsConverter::convertDocument()
@@ -452,7 +465,7 @@ void XlsConverter::convertDocument()
 
 void XlsConverter::convert(XLS::BaseObject	*xls_unknown)
 {
-	if (xls_unknown == NULL) return;
+	if (xls_unknown == nullptr) return;
 
 	XLS::ElementType type = xls_unknown->get_type();
 
@@ -471,7 +484,7 @@ void XlsConverter::convert(XLS::BaseObject	*xls_unknown)
 	case XLS::typeOBJECTS:
 		{
 			XLS::OBJECTS * obj = dynamic_cast<XLS::OBJECTS*>(xls_unknown);
-			convert(obj, NULL);
+			convert(obj, nullptr);
 		}break;
 	case XLS::typeTxO:
 		{
@@ -497,7 +510,7 @@ void XlsConverter::convert(XLS::BaseObject	*xls_unknown)
 
 void XlsConverter::convert(XLS::WorkbookStreamObject* woorkbook)
 {
-	if (woorkbook == NULL) return;
+	if (woorkbook == nullptr) return;
 
 	convert(dynamic_cast<XLS::GlobalsSubstream*>(woorkbook->m_GlobalsSubstream.get()));
 
@@ -530,7 +543,7 @@ void XlsConverter::convert(XLS::WorkbookStreamObject* woorkbook)
 
 void XlsConverter::convert_common (XLS::CommonSubstream* sheet)
 {
-	if (sheet == NULL) return;
+	if (sheet == nullptr) return;
 	
 	xls_global_info->current_sheet = sheet->ws_index_ + 1; 
 		
@@ -631,7 +644,7 @@ void XlsConverter::convert_common (XLS::CommonSubstream* sheet)
 
 void XlsConverter::convert (XLS::WorksheetSubstream* sheet)
 {
-	if (sheet == NULL) return;
+	if (sheet == nullptr) return;
 	if (xls_global_info->sheets_info.empty()) return;
 
 	std::wstring name = xls_global_info->sheets_info[sheet->ws_index_].name;
@@ -715,7 +728,7 @@ void XlsConverter::convert (XLS::WorksheetSubstream* sheet)
 
 void XlsConverter::convert (XLS::MacroSheetSubstream* sheet)
 {
-	if (sheet == NULL) return;
+	if (sheet == nullptr) return;
 
 	xls_global_info->current_sheet = sheet->ws_index_ + 1; 
 	
@@ -744,7 +757,7 @@ void XlsConverter::convert (XLS::MacroSheetSubstream* sheet)
 	}
 	convert_common(dynamic_cast<XLS::CommonSubstream*>(sheet));
 
-	convert((XLS::OBJECTS*)sheet->m_OBJECTS.get(), NULL);
+	convert((XLS::OBJECTS*)sheet->m_OBJECTS.get(), nullptr);
 
 	if (sheet->m_Dimensions)
 	{
@@ -766,7 +779,7 @@ void XlsConverter::convert (XLS::MacroSheetSubstream* sheet)
 
 void XlsConverter::convert(XLS::GlobalsSubstream* globals)
 {
-	if (globals == NULL) return;
+	if (globals == nullptr) return;
 	
 	convert_theme();
 	
@@ -814,7 +827,7 @@ void XlsConverter::convert(XLS::GlobalsSubstream* globals)
 
 void XlsConverter::convert_chart_sheet(XLS::ChartSheetSubstream* chartsheet)
 {
-	if (chartsheet == NULL) return;
+	if (chartsheet == nullptr) return;
 		
 	xls_global_info->current_sheet = chartsheet->ws_index_ + 1; 
 	
@@ -841,9 +854,9 @@ typedef boost::unordered_map<XLS::FillInfo, int>	mapFillInfo;
 typedef boost::unordered_map<XLS::BorderInfo, int>	mapBorderInfo;
 typedef boost::unordered_map<XLS::FontInfo, int>	mapFontInfo;
 
-void XlsConverter::convert(XLS::FORMATTING* formating)
+void XlsConverter::convert(XLS::FORMATTING* formatting)
 {
-	if (formating == NULL) return;
+	if (formatting == nullptr) return;
 
 	std::wstringstream strm;
     CP_XML_WRITER(strm)    
@@ -928,7 +941,7 @@ void XlsConverter::convert(XLS::FORMATTING* formating)
 				}
 			}
 
-			formating->serialize(CP_XML_STREAM());
+			formatting->serialize(CP_XML_STREAM());
 		}
 	}
     
@@ -937,7 +950,7 @@ void XlsConverter::convert(XLS::FORMATTING* formating)
 
 std::wstring XlsConverter::GetTargetMoniker(XLS::BiffStructure *moniker)
 {
-	if (moniker == NULL) return L"";
+	if (moniker == nullptr) return L"";
 
     if (moniker->getClassName() == "URLMoniker")
 	{
@@ -959,9 +972,9 @@ std::wstring XlsConverter::GetTargetMoniker(XLS::BiffStructure *moniker)
 
 void XlsConverter::convert(XLS::MSODRAWINGGROUP * mso_drawing)
 {
-	if ( mso_drawing == NULL) return;
+	if ( mso_drawing == nullptr) return;
 	XLS::MsoDrawingGroup * mso_group = dynamic_cast<XLS::MsoDrawingGroup*>(mso_drawing->m_MsoDrawingGroup.get());
-	if (mso_group == NULL) return;
+	if (mso_group == nullptr) return;
 
 	//files 
 	convert (dynamic_cast<ODRAW::OfficeArtBStoreContainer*>(mso_group->rgChildRec.m_OfficeArtBStoreContainer.get()));
@@ -1002,12 +1015,6 @@ std::wstring XlsConverter::WriteMediaFile(char *data, int size, std::wstring typ
 			frame.put_Height	(header_core->bcHeight );
 			frame.put_Width		(header_core->bcWidth );
 			
-			int sz_bitmap = header_core->bcHeight * header_core->bcWidth * header_core->bcBitCount/ 8;
-			
-			//if (header_core->bcWidth % 2 != 0 && sz_bitmap < size - offset)
-			//	header_core->bcWidth++;
-			///???? TODO it's not clear .. in biff5 need to flip the image, in biff8 it's not clear ( -
-			
 			int stride = - (size - offset) / header_core->bcHeight;
 			frame.put_Stride	(stride/*header_core->bcBitCount * header_core->bcWidth /8 */);
 
@@ -1024,11 +1031,6 @@ std::wstring XlsConverter::WriteMediaFile(char *data, int size, std::wstring typ
 
 			frame.put_Height	(header->biHeight );
 			frame.put_Width		(header->biWidth );
-			
-			int sz_bitmap = header->biHeight * header->biWidth * header->biBitCount/ 8;
-			
-			//if (header->biWidth % 2 != 0 && sz_bitmap < size -offset)
-			//	header->biWidth++;
 			
 			int stride =  -(size - offset) / header->biHeight;
 
@@ -1047,9 +1049,9 @@ std::wstring XlsConverter::WriteMediaFile(char *data, int size, std::wstring typ
 			file_name += std::wstring(L".png");
 			
 			res = frame.SaveFile(xlsx_context->get_mediaitems().media_path() + file_name, 4/*CXIMAGE_FORMAT_PNG*/);
-			frame.put_Data(NULL);
+			frame.put_Data(nullptr);
 
-			if (res = false)
+			if (!res)
 			{
 				//
 			}
@@ -1068,7 +1070,6 @@ std::wstring XlsConverter::WriteMediaFile(char *data, int size, std::wstring typ
 			
 				file.WriteFile((BYTE*)data, size);
 				file.CloseFile();
-				res = true;
 			}
 		}
 	}
@@ -1115,7 +1116,7 @@ std::wstring XlsConverter::WriteMediaFile(char *data, int size, std::wstring typ
 
 void XlsConverter::convert(ODRAW::OfficeArtBStoreContainer* art_bstore, int start_id)
 {
-	if (art_bstore == NULL) return;
+	if (art_bstore == nullptr) return;
 	if (art_bstore->rgfb.size() < 1) return;
 
     for (size_t i = 0 ; i < art_bstore->rgfb.size(); i++)
@@ -1171,15 +1172,15 @@ void XlsConverter::convert(XLS::HLINK * HLINK_)
 
 void XlsConverter::convert(XLS::LBL * def_name)
 {
-	if (def_name == NULL) return;
+	if (def_name == nullptr) return;
 
 	def_name->serialize(xlsx_context->defined_names());
 }
 void XlsConverter::convert(XLS::IMDATA * imdata)
 {
-	if (imdata == NULL) return;
+	if (imdata == nullptr) return;
 
-	if (imdata->lcb < 1 || imdata->pData == NULL) return;
+	if (imdata->lcb < 1 || imdata->pData == nullptr) return;
 	
 	bool bInternal = false;
 
@@ -1198,11 +1199,11 @@ void XlsConverter::convert(XLS::IMDATA * imdata)
 
 void XlsConverter::convert(XLS::BACKGROUND * back)
 {
-	if (back == NULL) return;
+	if (back == nullptr) return;
 
 	XLS::BkHim * bkHim = dynamic_cast<XLS::BkHim*>(back->m_BkHim.get());
 	
-	if (bkHim->lcb < 1 || bkHim->pData == NULL) return;
+	if (bkHim->lcb < 1 || bkHim->pData == nullptr) return;
 	
 	bool bInternal = false;
 
@@ -1233,25 +1234,24 @@ void XlsConverter::convert_theme()
 	output_document->get_xl_files().add_theme(content);
 }
 
-struct _group_object
+struct group_object
 {
-	_group_object() {spgr = NULL; ind = count = 0;}
+	group_object() {spgr = nullptr; ind = count = 0;}
 	ODRAW::OfficeArtSpgrContainer	*spgr;
 	int ind;
 	int count;
 };
 void XlsConverter::convert_old(XLS::OBJECTS* objects, XLS::WorksheetSubstream * sheet)
 {
-	int count = 0;
+	(void)sheet;
 	
 	for ( std::list<XLS::BaseObjectPtr>::iterator elem = objects->elements_.begin(); elem != objects->elements_.end(); elem++)
 	{
-		count++;
 		short type_object = -1;
 
 		XLS::OBJ			* OBJ			= dynamic_cast<XLS::OBJ*>		(elem->get());
-		XLS::IMDATAOBJECT	* IMDATAOBJECT	= NULL;
-		XLS::CHART			* CHART			= NULL;
+		XLS::IMDATAOBJECT	* IMDATAOBJECT	= nullptr;
+		XLS::CHART			* CHART			= nullptr;
 		
 		std::list<XLS::BaseObjectPtr>::iterator elem_next = boost::next(elem);
 		if ( elem_next !=objects->elements_.end() )
@@ -1260,9 +1260,9 @@ void XlsConverter::convert_old(XLS::OBJECTS* objects, XLS::WorksheetSubstream * 
 			CHART			= dynamic_cast<XLS::CHART*>			(elem_next->get());
 		}
 
-		XLS::Obj					* obj		= OBJ			? dynamic_cast<XLS::Obj *>(OBJ->m_Obj.get()) : NULL;
-		XLS::IMDATA					* image_obj	= IMDATAOBJECT	? dynamic_cast<XLS::IMDATA *>(IMDATAOBJECT->m_IMDATA.get())	: NULL;
-		XLS::ChartSheetSubstream	* chart		= CHART			? dynamic_cast<XLS::ChartSheetSubstream *>(CHART->m_ChartSheetSubstream.get()) : NULL;		
+		XLS::Obj					* obj		= OBJ			? dynamic_cast<XLS::Obj *>(OBJ->m_Obj.get()) : nullptr;
+		XLS::IMDATA					* image_obj	= IMDATAOBJECT	? dynamic_cast<XLS::IMDATA *>(IMDATAOBJECT->m_IMDATA.get())	: nullptr;
+		XLS::ChartSheetSubstream	* chart		= CHART			? dynamic_cast<XLS::ChartSheetSubstream *>(CHART->m_ChartSheetSubstream.get()) : nullptr;		
 		
 		if (!obj)continue;
 		
@@ -1303,23 +1303,22 @@ void XlsConverter::convert_old(XLS::OBJECTS* objects, XLS::WorksheetSubstream * 
 		if (IMDATAOBJECT || CHART)
 		{
 			elem++;
-			count++;
 		}	
 	}
 }
 void XlsConverter::convert(XLS::OBJECTS* objects, XLS::WorksheetSubstream * sheet)
 {
-	if (objects == NULL) return;
+	if (objects == nullptr) return;
 
 	if (xls_global_info->Version < 0x0600)
 		return convert_old(objects, sheet);
 
-	std::vector<_group_object> group_objects;
+	std::vector<group_object> group_objects;
 
-	_group_object gr;		
+	group_object gr;		
 	gr.spgr		= dynamic_cast<ODRAW::OfficeArtSpgrContainer*>(objects->m_MsoDrawing.get()->rgChildRec.m_OfficeArtSpgrContainer.get());
 	
-	if (gr.spgr	== NULL) 
+	if (gr.spgr	== nullptr) 
 		return;
 
 	gr.count	= gr.spgr->child_records.size();
@@ -1334,17 +1333,15 @@ void XlsConverter::convert(XLS::OBJECTS* objects, XLS::WorksheetSubstream * shee
 			if ((fsp) && (fsp->fPatriarch)) group_objects.back().ind++;
 		}
 	}
-	int count = 0;
 	
 	for ( std::list<XLS::BaseObjectPtr>::iterator elem = objects->elements_.begin(); elem != objects->elements_.end(); elem++)
 	{
-		count++;
 		short type_object = -1;
 
 		XLS::OBJ		* OBJ			= dynamic_cast<XLS::OBJ*>		(elem->get());
 
-		XLS::TEXTOBJECT	* TEXTOBJECT	= NULL;
-		XLS::CHART		* CHART			= NULL;
+		XLS::TEXTOBJECT	* TEXTOBJECT	= nullptr;
+		XLS::CHART		* CHART			= nullptr;
 		
 		std::list<XLS::BaseObjectPtr>::iterator elem_next = boost::next(elem);
 		if ( elem_next !=objects->elements_.end() )
@@ -1353,9 +1350,9 @@ void XlsConverter::convert(XLS::OBJECTS* objects, XLS::WorksheetSubstream * shee
 			CHART		= dynamic_cast<XLS::CHART*>		(elem_next->get());
 		}
 
-		XLS::Obj					* obj		= NULL;
-		XLS::TxO					* text_obj	= NULL; 
-		XLS::ChartSheetSubstream	* chart		= NULL;
+		XLS::Obj					* obj		= nullptr;
+		XLS::TxO					* text_obj	= nullptr; 
+		XLS::ChartSheetSubstream	* chart		= nullptr;
 
 		if (OBJ)		obj			= dynamic_cast<XLS::Obj *>(OBJ->m_Obj.get());		
 		if (TEXTOBJECT) text_obj	= dynamic_cast<XLS::TxO *>(TEXTOBJECT->m_TxO.get());
@@ -1376,7 +1373,7 @@ void XlsConverter::convert(XLS::OBJECTS* objects, XLS::WorksheetSubstream * shee
 
 		if (type_object == 0)
 		{
-			_group_object gr;		
+			group_object gr;		
 			if (group_objects.back().ind < group_objects.back().spgr->child_records.size())
 			{
 				gr.spgr		= dynamic_cast<ODRAW::OfficeArtSpgrContainer*>(group_objects.back().spgr->child_records[group_objects.back().ind++].get());
@@ -1392,7 +1389,7 @@ void XlsConverter::convert(XLS::OBJECTS* objects, XLS::WorksheetSubstream * shee
 			continue; // automatically inserted by the application
 		}
 		
-		ODRAW::OfficeArtSpContainer *sp = NULL;
+		ODRAW::OfficeArtSpContainer *sp = nullptr;
 
 		if ((group_objects.size() > 0) && (group_objects.back().spgr ) && ( group_objects.back().ind < group_objects.back().count))
 		{
@@ -1434,12 +1431,11 @@ void XlsConverter::convert(XLS::OBJECTS* objects, XLS::WorksheetSubstream * shee
 		if (TEXTOBJECT || CHART)
 		{
 			elem++;
-			count++;
 		}		
 		
 		while ((group_objects.size() >0) && (group_objects.back().ind >= group_objects.back().count))
 		{
-			group_objects.back().spgr = NULL;
+			group_objects.back().spgr = nullptr;
 			group_objects.pop_back();
 			
 			xlsx_context->get_drawing_context().end_group();
@@ -1448,7 +1444,7 @@ void XlsConverter::convert(XLS::OBJECTS* objects, XLS::WorksheetSubstream * shee
 }
 void XlsConverter::convert(ODRAW::OfficeArtSpgrContainer * spgr)
 {
-	if (spgr == NULL) return;
+	if (spgr == nullptr) return;
 	if (spgr->anchor_type_ != ODRAW::OfficeArtRecord::CA_HF) return;
 
 	for (size_t i = 0; i < spgr->child_records.size(); i++)
@@ -1473,7 +1469,7 @@ void XlsConverter::convert(ODRAW::OfficeArtSpgrContainer * spgr)
 }
 void XlsConverter::convert(ODRAW::OfficeArtSpContainer *sp, bool anchor_only)
 {
-	if (sp == NULL) return;
+	if (sp == nullptr) return;
 
 	if (!anchor_only)
 	{
@@ -1489,9 +1485,7 @@ void XlsConverter::convert(ODRAW::OfficeArtSpContainer *sp, bool anchor_only)
 
 void XlsConverter::convert(ODRAW::OfficeArtRecord * art)
 {
-	if (art == NULL) return;
-
-	std::wstringstream strm;
+	if (art == nullptr) return;
 
 	switch(art->get_type())
 	{
@@ -1579,7 +1573,7 @@ void XlsConverter::convert(ODRAW::OfficeArtRecord * art)
 
 void XlsConverter::convert(ODRAW::OfficeArtFSP * fsp)
 {
-	if (fsp == NULL) return;
+	if (fsp == nullptr) return;
 
 	if (fsp->fFlipH) xlsx_context->get_drawing_context().set_FlipH();
 	if (fsp->fFlipV) xlsx_context->get_drawing_context().set_FlipV();
@@ -1695,7 +1689,7 @@ void XlsConverter::convert_fill_style(std::vector<ODRAW::OfficeArtFOPTEPtr> & pr
 				else
 				{
 					bool isIternal = false;
-					std::wstring rId = xlsx_context->get_mediaitems().find_image(props[i]->op , target, isIternal);
+					xlsx_context->get_mediaitems().find_image(props[i]->op , target, isIternal);
 				}
 				xlsx_context->get_drawing_context().set_fill_texture(target);
 			}break;
@@ -1709,9 +1703,6 @@ void XlsConverter::convert_fill_style(std::vector<ODRAW::OfficeArtFOPTEPtr> & pr
 				xlsx_context->get_drawing_context().set_fill_focus(props[i]->op);
 			}break;
 			case ODRAW::fillShadeType:
-			{
-				ODRAW::FillShadeType *shadeType = dynamic_cast<ODRAW::FillShadeType*>(props[i].get());
-			}break;
 			case ODRAW::fillShadePreset:
 			{
 			}break;
@@ -1744,13 +1735,12 @@ void XlsConverter::convert_fill_style(std::vector<ODRAW::OfficeArtFOPTEPtr> & pr
 				ODRAW::FillStyleBooleanProperties * bools = (ODRAW::FillStyleBooleanProperties *)(props[i].get());
 				if (bools)
 				{
-					if (bools->fUsefFilled && bools->fFilled == false) 
+					if (bools->fUsefFilled && !bools->fFilled) 
 						xlsx_context->get_drawing_context().set_fill_type(oox::fillNone);
 				}
 			}break;
 			default:
 			{
-				i =i;
 			}break;
 		}
 	}
@@ -1828,7 +1818,7 @@ void XlsConverter::convert_line_style(std::vector<ODRAW::OfficeArtFOPTEPtr> & pr
 				ODRAW::LineStyleBooleanProperties * bools = (ODRAW::LineStyleBooleanProperties *)(props[i].get());
 				if (bools)
 				{
-					if (bools->fUsefLine && bools->fLine == false) 
+					if (bools->fUsefLine && !bools->fLine) 
 						xlsx_context->get_drawing_context().set_line_type(5); //no line
 
 					if (bools->fUsefArrowheadsOK && bools->fArrowheadsOK)
@@ -1849,6 +1839,7 @@ void XlsConverter::convert_line_style(std::vector<ODRAW::OfficeArtFOPTEPtr> & pr
 			{
 				xlsx_context->get_drawing_context().set_line_endcap(props[i]->op);
 			}break;
+			default: break;
 		}
 	}
 }
@@ -1890,6 +1881,7 @@ void XlsConverter::convert_blip(std::vector<ODRAW::OfficeArtFOPTEPtr> & props)
 						id += 3000;
 					
 					std::wstring rId = xlsx_context->get_mediaitems().find_image(id , target, isIternal);
+					(void)rId;
 					xlsx_context->get_drawing_context().set_picture(target);
 				}break;
 			case ODRAW::pibName:
@@ -1932,30 +1924,16 @@ void XlsConverter::convert_blip(std::vector<ODRAW::OfficeArtFOPTEPtr> & props)
 			}break;
 			case ODRAW::pictureBrightness:
 			{
-				int val = ((_INT32)props[i]->op * 100. + 0.5) / 0x00008000;
+				int val = (props[i]->op * 100. + 0.5) / 0x00008000;
 				xlsx_context->get_drawing_context().set_picture_brightness(val);
 			}break;
 			case ODRAW::pictureGamma:
-			{
-			}break;
 			case ODRAW::pictureId:
-			{
-			}break;
 			case ODRAW::pictureDblCrMod:
-			{
-			}break;
 			case ODRAW::pictureFillCrMod:
-			{
-			}break;
 			case ODRAW::pictureLineCrMod:
-			{
-			}break;
 			case ODRAW::pibPrint:
-			{
-			}break;
 			case ODRAW::pibPrintName:
-			{
-			}break;
 			case ODRAW::pibPrintFlags:
 			{
 			}break;
@@ -1971,6 +1949,7 @@ void XlsConverter::convert_blip(std::vector<ODRAW::OfficeArtFOPTEPtr> & props)
 				}
 
 			}break;
+			default: break;
 		}
 	}
 }
@@ -2052,6 +2031,7 @@ void XlsConverter::convert_geometry(std::vector<ODRAW::OfficeArtFOPTEPtr> & prop
 			//		ODRAW::cxk * a = (ODRAW::cxk *)(props[i].get());
 			//		xlsx_context->get_drawing_context().set_custom_cxk(a->complex.data);
 			//	}break;
+			default: break;
 		}
 	}
 	if (rect)
@@ -2108,7 +2088,8 @@ void XlsConverter::convert_geometry_text(std::vector<ODRAW::OfficeArtFOPTEPtr> &
 					xlsx_context->get_drawing_context().set_text_align(4);	break;
 				case ODRAW::alignTextLetterJust:
 					xlsx_context->get_drawing_context().set_text_align(5);	break;
-				}				
+				default: break;
+				}
 			}break;
 		case 0xff:
 			{				
@@ -2124,7 +2105,8 @@ void XlsConverter::convert_geometry_text(std::vector<ODRAW::OfficeArtFOPTEPtr> &
 					//if (bools->fUsegFShrinkFit && bools->fShrinkFit)
 				}
 			}break;
-		}
+		default: break;
+				}
 	}
 }
 void XlsConverter::convert_text(std::vector<ODRAW::OfficeArtFOPTEPtr> & props)
@@ -2136,7 +2118,7 @@ void XlsConverter::convert_text(std::vector<ODRAW::OfficeArtFOPTEPtr> & props)
 	{
 		switch(props[i]->opid)
 		{
-		case ODRAW::lTxid: break;
+		case ODRAW::lTxid:
 		case ODRAW::txdir: break;
 		case ODRAW::dxTextLeft:		text_margin.left	= props[i]->op;	break;
 		case ODRAW::dxTextRight:	text_margin.right	= props[i]->op;	break;			
@@ -2202,6 +2184,7 @@ void XlsConverter::convert_text(std::vector<ODRAW::OfficeArtFOPTEPtr> & props)
 						xlsx_context->get_drawing_context().set_text_align		(2);
 						xlsx_context->get_drawing_context().set_text_vert_align	(3);
 					}break;
+				default: break;
 				}
 			}break;
 		default:
@@ -2249,11 +2232,11 @@ void XlsConverter::convert_shadow(std::vector<ODRAW::OfficeArtFOPTEPtr> & props)
 			}break;
 			case ODRAW::shadowOffsetX:
 			{
-				xlsx_context->get_drawing_context().set_shadow_offsetX((_INT32)props[i]->op);
+				xlsx_context->get_drawing_context().set_shadow_offsetX(props[i]->op);
 			}break;
 			case ODRAW::shadowOffsetY:
 			{
-				xlsx_context->get_drawing_context().set_shadow_offsetY((_INT32)props[i]->op);
+				xlsx_context->get_drawing_context().set_shadow_offsetY(props[i]->op);
 			}break;
 			//case ODRAW::shadowSecondOffsetX:
 			//{
@@ -2267,8 +2250,6 @@ void XlsConverter::convert_shadow(std::vector<ODRAW::OfficeArtFOPTEPtr> & props)
 				xlsx_context->get_drawing_context().set_shadow_scaleX2X(fixed_point->dVal);
 			}break;
 			case ODRAW::shadowScaleYToX:
-			{
-			}break;
 			case ODRAW::shadowScaleXToY:
 			{
 			}break;
@@ -2296,6 +2277,7 @@ void XlsConverter::convert_shadow(std::vector<ODRAW::OfficeArtFOPTEPtr> & props)
 				ODRAW::FixedPoint * fixed_point = static_cast<ODRAW::FixedPoint *>(props[i].get());
 				xlsx_context->get_drawing_context().set_shadow_originY(fixed_point->dVal);
 			}break;
+			default: break;
 		}
 	}
 }
@@ -2367,13 +2349,14 @@ void XlsConverter::convert_group_shape(std::vector<ODRAW::OfficeArtFOPTEPtr> & p
 						xlsx_context->get_drawing_context().set_hidden(true);
 				}
 			}break;
+		default: break;
 		}
 	}
 }
 
 void XlsConverter::convert(XLS::Note* note)
 {
-	if (note == NULL) return;
+	if (note == nullptr) return;
 
 	note->note_sh.calculate();
 
@@ -2404,12 +2387,13 @@ void XlsConverter::convert_transform(std::vector<ODRAW::OfficeArtFOPTEPtr> & pro
 				ODRAW::FixedPoint * fixed_point = static_cast<ODRAW::FixedPoint *>(props[i].get());
 				xlsx_context->get_drawing_context().set_rotation(fixed_point->dVal);
 			}break;
+			default: break;
 		}
 	}
 }
 void XlsConverter::convert(ODRAW::OfficeArtTertiaryFOPT	* fort)
 {
-	if (fort == NULL) return;
+	if (fort == nullptr) return;
 
 	convert_shape			(fort->fopt.Shape_props);
 	convert_group_shape		(fort->fopt.GroupShape_props);
@@ -2424,7 +2408,7 @@ void XlsConverter::convert(ODRAW::OfficeArtTertiaryFOPT	* fort)
 }
 void XlsConverter::convert(ODRAW::OfficeArtFOPT * fort)
 {
-	if (fort == NULL) return;
+	if (fort == nullptr) return;
 
 	convert_shape			(fort->fopt.Shape_props);
 	convert_group_shape		(fort->fopt.GroupShape_props);
@@ -2472,7 +2456,7 @@ void XlsConverter::convert(XLS::SHAREDSTRINGS* sharedstrings)
 }
 void XlsConverter::convert(XLS::TxO * text_obj)
 {
-	if (text_obj == NULL) return;
+	if (text_obj == nullptr) return;
 	
 	int rot = text_obj->rot;
 
@@ -2498,6 +2482,7 @@ void XlsConverter::convert(XLS::TxO * text_obj)
 		
 			xlsx_context->get_drawing_context().set_text_vertical(3);
 		}break;
+		default: break;
 		}
 
 	}
@@ -2517,7 +2502,7 @@ void XlsConverter::convert(XLS::TxO * text_obj)
 
 void XlsConverter::convert(XLS::Obj * obj)
 {
-	if ( obj == NULL ) return;
+	if ( obj == nullptr ) return;
 
 //controls & objects
 	if ( obj->cmo.ot == 8 && obj->pictFmla.fExist && obj->pictFlags.fExist)
@@ -2661,7 +2646,7 @@ void XlsConverter::convert(XLS::Obj * obj)
 
 void XlsConverter::convert(XLS::ChartSheetSubstream* chart)
 {
-	if (chart == NULL) return;
+	if (chart == nullptr) return;
 
 	chart->serialize(xlsx_context->current_chart().chartData());	
 	//convert(chart->m_OBJECTSCHART.get()); some unclear textboxes - empty and without bindings
@@ -2669,7 +2654,7 @@ void XlsConverter::convert(XLS::ChartSheetSubstream* chart)
 
 void XlsConverter::convert(XLS::PIVOTVIEW* pivot_view)
 {
-	if (pivot_view == NULL) return;
+	if (pivot_view == nullptr) return;
 
 	std::wstringstream strm;
 
@@ -2687,7 +2672,7 @@ void XlsConverter::convert(XLS::PIVOTVIEW* pivot_view)
 
 void XlsConverter::convert(XLS::PIVOTCACHEDEFINITION* pivot_cached)
 {
-	if (pivot_cached == NULL) return;
+	if (pivot_cached == nullptr) return;
 
 	std::wstringstream strmD, strmR;
 
@@ -2704,8 +2689,8 @@ void XlsConverter::convert(XLS::PIVOTCACHEDEFINITION* pivot_cached)
 
 void XlsConverter::convert(XLS::SUPBOOK* external)
 {
-	if (external == NULL) return;
-	if (external->IsExternal() == false) return;
+	if (external == nullptr) return;
+	if (!external->IsExternal()) return;
 
 	xlsx_context->start_external();
 
@@ -2720,7 +2705,7 @@ void XlsConverter::convert(XLS::SUPBOOK* external)
 }
 void XlsConverter::convert(XLS::QUERYTABLE* query_table)
 {
-	if (query_table == NULL) return;
+	if (query_table == nullptr) return;
 
 	std::wstringstream strm;		
 	query_table->serialize(strm);

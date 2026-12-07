@@ -13,6 +13,12 @@ set(CORE_ROOT_DIR "${CMAKE_CURRENT_LIST_DIR}")
 
 include(${CORE_ROOT_DIR}/common.cmake)
 
+# Only the third-party libraries (build.sh --third-party-only), which
+# common.cmake built and uploaded to the remote cache
+if(EO_THIRD_PARTY_ONLY)
+    return()
+endif()
+
 option(EO_BUILD_TESTS "Build C++ unit tests and register them with CTest" OFF)
 
 if(EMSCRIPTEN)
@@ -68,6 +74,7 @@ else()
         add_subdirectory( "${CORE_ROOT_DIR}/MsBinaryFile/PptFile/test" pptfile_test )
         add_subdirectory( "${CORE_ROOT_DIR}/DesktopEditor/raster/test" raster_formats_test )
         add_subdirectory( "${CORE_ROOT_DIR}/DesktopEditor/fontengine/test" fontengine_test )
+        add_subdirectory( "${CORE_ROOT_DIR}/DesktopEditor/common/test" systemutils_test )
 
         # doctrenderer (V8) gtest suites. The V8 monolith is built in CI by
         # common.cmake (build_3rdparty.py) and is self-contained at run time:
@@ -85,6 +92,10 @@ else()
         add_subdirectory( "${CORE_ROOT_DIR}/PdfFile/test/jbig2" pdf_jbig2_test )
         add_subdirectory( "${CORE_ROOT_DIR}/DjVuFile/test" djvu_test )
         add_subdirectory( "${CORE_ROOT_DIR}/DesktopEditor/xmlsec/src/osign/test" osign_test )
+        add_subdirectory( "${CORE_ROOT_DIR}/Common/Network/tests" kernel_network_socketio_url_test )
+
+        # Python: binary format tool self-tests and template snapshots
+        add_subdirectory( "${CORE_ROOT_DIR}/Test/BinaryFormat" binformat_test )
     endif()
 
 endif()

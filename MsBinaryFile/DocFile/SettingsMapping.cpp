@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 
@@ -32,28 +47,28 @@ namespace DocFileFormat
 	std::string DecodeBase64(const std::string & value)
 	{
 		int nLength = 0;
-		unsigned char *pData = NULL;
+		unsigned char *pData = nullptr;
 		std::string result;
 
 		NSFile::CBase64Converter::Decode(value.c_str(), value.length(), pData, nLength);
 		if (pData)
 		{
 			result = std::string((char*)pData, nLength);
-			delete []pData; pData = NULL;
+			delete []pData; pData = nullptr;
 		}
 		return result;
 	}
 	std::wstring EncodeBase64(const std::string & value)
 	{
 		int nLength = 0;
-		char *pData = NULL;
+		char *pData = nullptr;
 		std::string result;
 
 		NSFile::CBase64Converter::Encode((BYTE*)value.c_str(), value.length(), pData, nLength, NSBase64::B64_BASE64_FLAG_NOCRLF);
 		if (pData)
 		{
 			result = std::string(pData, nLength);
-			delete []pData; pData = NULL;
+			delete []pData; pData = nullptr;
 		}
 		return std::wstring(result.begin(), result.end());
 	}
@@ -79,7 +94,7 @@ namespace DocFileFormat
 			CRYPT::_ecmaWriteProtectData data;
 
 			WideString* passw = static_cast<WideString*>(_ctx->_doc->AssocNames->operator[]( 17 ));			
-			if (passw && false == passw->empty())
+			if (passw && !passw->empty())
 			{
 				CRYPT::ECMAWriteProtect protect;
 				protect.SetCryptData(data);
@@ -90,7 +105,7 @@ namespace DocFileFormat
 			}
 
 			m_oXmlWriter.WriteNodeBegin(L"w:writeProtection", TRUE);
-			if (false == data.saltValue.empty())
+			if (!data.saltValue.empty())
 			{
 				//m_oXmlWriter.WriteAttribute	( L"w:cryptProviderType", L"rsaAES");
 				//m_oXmlWriter.WriteAttribute	( L"w:cryptAlgorithmSid", 14); //sha-512
@@ -103,7 +118,7 @@ namespace DocFileFormat
 				m_oXmlWriter.WriteAttribute	( L"w:saltValue", EncodeBase64(data.saltValue));				
 			}
 			m_oXmlWriter.WriteNodeEnd( L"",  TRUE, TRUE );
-			if (false == data.saltValue.empty())
+			if (!data.saltValue.empty())
 			{
 				m_oXmlWriter.WriteNodeBegin(L"w:documentProtection", TRUE);
 					m_oXmlWriter.WriteAttribute(L"w:edit", L"readOnly");
@@ -186,7 +201,7 @@ namespace DocFileFormat
 		m_oXmlWriter.WriteNodeEnd( L"",  TRUE );
 
 		//drawing grid
-		if( dop->dogrid != NULL )
+		if( dop->dogrid != nullptr )
 		{
 			m_oXmlWriter.WriteNodeBegin( L"w:displayHorizontalDrawingGridEvery",  TRUE );
 			m_oXmlWriter.WriteAttribute( L"w:val",  FormatUtils::IntToWideString( dop->dogrid->dxGridDisplay ) );
@@ -196,7 +211,7 @@ namespace DocFileFormat
 			m_oXmlWriter.WriteAttribute( L"w:val",  FormatUtils::IntToWideString( dop->dogrid->dyGridDisplay ) );
 			m_oXmlWriter.WriteNodeEnd( L"",  TRUE );
 
-			if ( dop->dogrid->fFollowMargins == false )
+			if ( !dop->dogrid->fFollowMargins )
 			{
 				m_oXmlWriter.WriteNodeBegin( L"w:doNotUseMarginsForDrawingGridOrigin",  TRUE );
 				m_oXmlWriter.WriteNodeEnd( L"",  TRUE );
@@ -204,9 +219,9 @@ namespace DocFileFormat
 		}
 
 		//typography
-		if ( dop->doptypography != NULL )
+		if ( dop->doptypography != nullptr )
 		{
-			if ( dop->doptypography->fKerningPunct == false )
+			if ( !dop->doptypography->fKerningPunct )
 			{
 				m_oXmlWriter.WriteNodeBegin( L"w:noPunctuationKerning",  TRUE );
 				m_oXmlWriter.WriteNodeEnd( L"",  TRUE );
@@ -225,6 +240,7 @@ namespace DocFileFormat
                 case 2:
                     spacingValue = L"compressPunctuationAndJapaneseKana";
                     break;
+                default: break;
                 }
 
                 m_oXmlWriter.WriteAttribute(L"w:val", spacingValue);

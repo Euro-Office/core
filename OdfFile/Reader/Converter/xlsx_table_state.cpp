@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include <cwchar>
 #include <set>
@@ -45,6 +60,27 @@
 
 namespace cpdoccore {
 namespace oox {
+
+namespace
+{
+	// sheetPr/tabColor/@rgb for an ODF tab colour, or empty when the value is not "#rrggbb"
+	// (the ODF colour type), so the other tab colour attribute still applies.
+	std::wstring tab_color_rgb(const _CP_OPT(odf_types::color) & color)
+	{
+		if (!color)
+			return std::wstring();
+		const std::wstring& value = color->get_color();
+		if (value.size() != 7 || value[0] != L'#')
+			return std::wstring();
+		for (size_t i = 1; i < value.size(); i++)
+		{
+			const wchar_t c = value[i];
+			if (!((c >= L'0' && c <= L'9') || (c >= L'a' && c <= L'f') || (c >= L'A' && c <= L'F')))
+				return std::wstring();
+		}
+		return color->get_hex_value();
+	}
+}
 
 void xlsx_data_range::serialize_autofilter(std::wostream& _Wostream)
 {
@@ -896,11 +932,20 @@ void xlsx_table_state::serialize_table_format (std::wostream & strm)
 			CP_XML_NODE(L"sheetPr")
 			{
 				//at filterMode="false">
-				if (table_prop && table_prop->content().tableooo_tab_color_)
+				// ODF 1.3 table:tab-color wins over the older tableooo:tab-color; a value
+				// that is not a colour is skipped.
+				std::wstring tab_color;
+				if (table_prop)
+				{
+					tab_color = tab_color_rgb(table_prop->content().table_tab_color_);
+					if (tab_color.empty())
+						tab_color = tab_color_rgb(table_prop->content().tableooo_tab_color_);
+				}
+				if (!tab_color.empty())
 				{
 					CP_XML_NODE(L"tabColor")
 					{
-						CP_XML_ATTR(L"rgb", table_prop->content().tableooo_tab_color_->get_hex_value());	
+						CP_XML_ATTR(L"rgb", tab_color);
 					}
 				}
 				if (fit_to_pages)

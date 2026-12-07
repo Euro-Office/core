@@ -1,31 +1,48 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "oox_drawing_fills.h"
 
 #include <xml/simple_xml_writer.h>
+
+#include <cmath>
 
 namespace cpdoccore {
 namespace oox {
@@ -290,7 +307,12 @@ void vml_serialize_gradient_fill(std::wostream & strm, const _oox_fill & val)
 					CP_XML_ATTR(L"colors", colors_value.substr(0, colors_value.length() - 1));
 				}
 			}
-			double angle =/*360 - */val.gradient->angle/* * 180./3.14159265358979323846*/;
+			// gradient->angle is a DrawingML angle (clockwise from the left, 90 = top to bottom). A VML
+			// angle counts counterclockwise from the vertical, 0 = top to bottom here (focus 100%), so
+			// it is 90 minus the DrawingML angle, which is the ODF draw:angle again.
+			double angle = std::fmod(90. - val.gradient->angle, 360.);
+			if (angle < 0)
+				angle += 360.;
 			
 			CP_XML_ATTR(L"focus", L"100%");
 			switch(val.gradient->style)
@@ -408,13 +430,21 @@ void oox_serialize_hatch_fill(std::wostream & strm, const _oox_fill & val, const
 void vml_serialize_background (std::wostream & strm, const _oox_fill & val, const std::wstring & color, int id)
 {
 	if (val.type == 0) return;
+
+	// A VML gradient runs from fillcolor to color2. In ODF a page fill replaces the page colour, so a
+	// gradient starts with its own first colour, not with fo:background-color (or white when that is
+	// transparent). A first stop without a colour keeps the page colour.
+	std::wstring fill_color = color;
+	if (val.type == 3 && val.gradient && !val.gradient->colors.empty() && !val.gradient->colors[0].color_ref.empty())
+		fill_color = val.gradient->colors[0].color_ref;
+
 	CP_XML_WRITER(strm)
 	{
 		CP_XML_NODE(L"v:background")
 		{
 			CP_XML_ATTR(L"id",			L"_x0000_s" + std::to_wstring(1024 + id));
 			CP_XML_ATTR(L"o:bwmode",	L"white");
-			CP_XML_ATTR(L"fillcolor",	L"#" + color);
+			CP_XML_ATTR(L"fillcolor",	L"#" + fill_color);
 			CP_XML_ATTR(L"o:targetscreensize", L"1024,768");
 			switch (val.type)
 			{

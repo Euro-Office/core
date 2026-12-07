@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "Animation_1995.h"
 #include "../../../../OOXML/PPTXFormat/Logic/Timing/BldP.h"
@@ -365,6 +380,8 @@ void Animation_1995::ConvertFlyIn(PPTX::Logic::ChildTnLst& oParent, PPT::Interme
         presetSub = 6;
         break;
     }
+    default:
+        break;
     }
 }
 
@@ -388,6 +405,8 @@ void Animation_1995::ConvertBlinds(PPTX::Logic::ChildTnLst& oParent, PPT::Interm
         presetSub = 10;
         break;
     }
+    default:
+        break;
     }
 }
 
@@ -411,6 +430,8 @@ void Animation_1995::ConvertShape(PPTX::Logic::ChildTnLst& oParent, PPT::Interme
         presetSub = 16;
         break;
     }
+    default:
+        break;
     }
 }
 
@@ -462,6 +483,8 @@ void Animation_1995::ConvertCrawlIn(PPTX::Logic::ChildTnLst& oParent, PPT::Inter
         presetSub = 1;
         break;
     }
+    default:
+        break;
     }
 }
 
@@ -527,6 +550,8 @@ void Animation_1995::ConvertPeekIn(PPTX::Logic::ChildTnLst& oParent, PPT::Interm
         presetSub = 1;
         break;
     }
+    default:
+        break;
     }
 }
 
@@ -550,6 +575,8 @@ void Animation_1995::ConvertRandomBars(PPTX::Logic::ChildTnLst& oParent, PPT::In
         presetSub = 5;
         break;
     }
+    default:
+        break;
     }
 }
 
@@ -610,6 +637,8 @@ void Animation_1995::ConvertSplit(PPTX::Logic::ChildTnLst& oParent, PPT::Interme
         presetSub = 21;
         break;
     }
+    default:
+        break;
     }
 }
 
@@ -676,6 +705,8 @@ void Animation_1995::ConvertStretch(PPTX::Logic::ChildTnLst& oParent, PPT::Inter
         presetSub = 1;
         break;
     }
+    default:
+        break;
     }
 }
 
@@ -713,6 +744,8 @@ void Animation_1995::ConvertStrips(PPTX::Logic::ChildTnLst& oParent, PPT::Interm
         presetSub = 3;
         break;
     }
+    default:
+        break;
     }
 }
 
@@ -761,6 +794,8 @@ void Animation_1995::ConvertWipe(PPTX::Logic::ChildTnLst& oParent, PPT::Intermed
         presetSub = 4;
         break;
     }
+    default:
+        break;
     }
 }
 
@@ -785,8 +820,8 @@ void Animation_1995::ConvertBasicZoom(PPTX::Logic::ChildTnLst& oParent, PPT::Int
                  L"ppt_w", double(0), L"#ppt_w",
                  L"ppt_h", double(0), L"#ppt_h");
         PushAnim(oParent, pOldAnim, 500,
-                 L"ppt_x", double(0.5), L"#ppt_x",
-                 L"ppt_y", double(0.5), L"#ppt_y");
+                 L"ppt_x", 0.5, L"#ppt_x",
+                 L"ppt_y", 0.5, L"#ppt_y");
 
         presetSub = 528;
         break;
@@ -815,7 +850,7 @@ void Animation_1995::ConvertBasicZoom(PPTX::Logic::ChildTnLst& oParent, PPT::Int
                  L"ppt_w", L"(6*min(max(#ppt_w*#ppt_h,.3),1)-7.4)/-.7*#ppt_w", L"#ppt_w",
                  L"ppt_h", L"(6*min(max(#ppt_w*#ppt_h,.3),1)-7.4)/-.7*#ppt_h", L"#ppt_h");
         PushAnim(oParent, pOldAnim, 500,
-                 L"ppt_x", double(0.5), L"#ppt_x",
+                 L"ppt_x", 0.5, L"#ppt_x",
                  L"ppt_y", L"1+(6*min(max(#ppt_w*#ppt_h,.3),1)-7.4)/-.7*#ppt_h/2", L"#ppt_y");
 
         presetSub = 36;
@@ -830,6 +865,8 @@ void Animation_1995::ConvertBasicZoom(PPTX::Logic::ChildTnLst& oParent, PPT::Int
         presetSub = 288;
         break;
     }
+    default:
+        break;
     }
 }
 
@@ -851,7 +888,7 @@ void Animation_1995::ConvertRandomEffect(PPTX::Logic::ChildTnLst& oParent, PPT::
     oParent.list.push_back(childTimeNode);
 }
 
-void Animation_1995::PushAnim(PPTX::Logic::ChildTnLst& oParent, PPT::Intermediate::SOldAnimation *pOldAnim, int dur,
+void Animation_1995::PushAnim(PPTX::Logic::ChildTnLst& oParent, PPT::Intermediate::SOldAnimation *pOldAnim, int  /*dur*/,
                               std::wstring attrname1, PPT::Intermediate::SValue val1, PPT::Intermediate::SValue val2,
                               std::wstring attrname2, PPT::Intermediate::SValue val3, PPT::Intermediate::SValue val4, std::wstring fmla1, std::wstring fmla2)
 {

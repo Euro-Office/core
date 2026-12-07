@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "CustomGeomShape.h"
@@ -304,7 +319,7 @@ namespace NSCustomVML
 			}
 			};
 
-			m_nCount = (WORD)mem;
+			m_nCount = mem;
 			m_nCount = (WORD)GetCountPoints2(m_eRuler, m_nCount);
 			//m_nCount = (WORD)GetCountPoints2(m_eRuler);
 		}
@@ -432,7 +447,7 @@ namespace NSCustomVML
             param_value	= ShapeSizeVML;
         }    
 
-		CCustomVML::CCustomVML() : m_arVertices(), m_arSegments(), m_arGuides(), m_pAdjustValues(NULL)
+		CCustomVML::CCustomVML() : m_arVertices(), m_arSegments(), m_arGuides(), m_pAdjustValues(nullptr)
         {
             m_ePath = ODRAW::rtCurveTo/*rtLineTo*/;
 
@@ -445,6 +460,9 @@ namespace NSCustomVML
         }
 		CCustomVML& CCustomVML::operator=(const CCustomVML& oSrc)
         {
+            if (this == &oSrc)
+                return *this;
+
             m_ePath		= oSrc.m_ePath;
 
             m_arVertices.clear();
@@ -492,7 +510,7 @@ namespace NSCustomVML
 		}
 		void CCustomVML::addAdjust(int lIndex, int lValue)
 		{
-			if (NULL == m_pAdjustValues)
+			if (nullptr == m_pAdjustValues)
 				return;
 
 			size_t lCount = m_pAdjustValues->size();
@@ -511,7 +529,7 @@ namespace NSCustomVML
 		}
 		void CCustomVML::ToCustomShape(ODRAW::CBaseShape* pShape, NSGuidesVML::CFormulasManager& oManager)
 		{
-			if ((NULL == pShape) || (!IsCustom()))
+			if ((nullptr == pShape) || (!IsCustom()))
 				return;
 
 			oManager.Clear();
@@ -622,7 +640,6 @@ namespace NSCustomVML
 						if (lMaxF > m_arVertices[nV].x )	nGuideIndex_x = (_UINT32)m_arVertices[nV].x - (_UINT32)lMinF;
 						if (lMaxF > m_arVertices[nV].y )	nGuideIndex_y = (_UINT32)m_arVertices[nV].y - (_UINT32)lMinF;
 
-						std::wstring str = _T("");
 						if (nGuideIndex_x >= 0 && nGuideIndex_x < (int)m_arGuides.size())
 						{
 							strPath += std::to_wstring(m_arGuides[nGuideIndex_x].m_param_value1) + L",";
@@ -684,14 +701,10 @@ namespace NSCustomVML
                 LONG lMaxF = (LONG)0x8000007F;
                 if (lMinF <= oPoint.x)
                 {
-                    int nGuideIndex = (_UINT32)oPoint.x - 0x80000000;
-
                     bool b = false;
                 }
                 if (lMinF <= oPoint.y)
                 {
-                    int nGuideIndex = (_UINT32)oPoint.y - 0x80000000;
-
                     bool b = false;
                 }
 
@@ -741,14 +754,10 @@ namespace NSCustomVML
                 LONG lMaxF = (LONG)0x8000007F;
                 if (lMinF <= oPoint.x)
                 {
-                    int nGuideIndex = (_UINT32)oPoint.x - 0x80000000;
-
                     bool b = false;
                 }
                 if (lMinF <= oPoint.y)
                 {
-                    int nGuideIndex = (_UINT32)oPoint.y - 0x80000000;
-
                     bool b = false;
                 }
 
@@ -790,14 +799,10 @@ namespace NSCustomVML
                 LONG lMaxF = (LONG)0x8000007F;
                 if (lMinF <= oPoint.x)
                 {
-                    int nGuideIndex = (_UINT32)oPoint.x - 0x80000000;
-
                     bool b = false;
                 }
                 if (lMinF <= oPoint.y)
                 {
-                    int nGuideIndex = (_UINT32)oPoint.y - 0x80000000;
-
                     bool b = false;
                 }
 
@@ -910,7 +915,7 @@ namespace NSCustomVML
 		}
 		void CCustomVML::LoadAdjusts(LONG lIndex, LONG lValue)
         {
-            if (NULL == m_pAdjustValues)
+            if (nullptr == m_pAdjustValues)
                 return;
 
             LONG lCount = (LONG)m_pAdjustValues->size();

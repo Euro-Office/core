@@ -1,3 +1,8 @@
+/*
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ */
+
 var _scriptSrc = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src)
     || (typeof self !== 'undefined' && self.location && self.location.href)
     || '';

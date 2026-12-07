@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include <stdlib.h>
 #include <string.h>
@@ -181,9 +196,9 @@ namespace NSFontConverter
 		{
 			for (int nIndex = 0; nIndex < 256; ++nIndex )
 			{
-				MemUtilsFree( m_arrEncoding[nIndex] );
+				MemUtilsFree( const_cast<char*>(m_arrEncoding[nIndex]) );
 			}
-			MemUtilsFree((void *)m_arrEncoding);
+			MemUtilsFree( const_cast<char**>(m_arrEncoding) );
 		}
 	}
 
@@ -195,7 +210,7 @@ namespace NSFontConverter
 		return m_sName;
 	}
 
-	char **CFontFileType1::GetEncoding()
+	const char **CFontFileType1::GetEncoding()
 	{
 		if (!m_bParsed)
 			Parse();
@@ -203,7 +218,7 @@ namespace NSFontConverter
 		return m_arrEncoding;
 	}
 
-	void CFontFileType1::WriteEncoded(char **ppNewEncoding, FontFileOutputFunc pOutputFunc, void *pOutputStream)
+	void CFontFileType1::WriteEncoded(const char **ppNewEncoding, FontFileOutputFunc pOutputFunc, void *pOutputStream)
 	{
 		char sBuffer[512];
 		char *sLine, *sLine2, *sCurChar;
@@ -370,7 +385,7 @@ namespace NSFontConverter
 			}
 			else if (!m_arrEncoding && !strncmp( sLine, "/Encoding 256 array", 19))
 			{
-				m_arrEncoding = (char **)MemUtilsMallocArray(256, sizeof(char *));
+				m_arrEncoding = (const char **)MemUtilsMallocArray(256, sizeof(char *));
 				int nJ = 0;
 				for (nJ = 0; nJ < 256; ++nJ )
 				{
@@ -588,7 +603,7 @@ namespace NSFontConverter
 							else if ( L"/StdHW" == sToken )
 							{
 								// This contains an array with one value
-								double dTemp[1];
+								double dTemp[1] = {};
 
 								if ( ReadDoubleArray<1>( sEexec + nIndex + 2, nEexecLen - nIndex - 2, dTemp ) > 0 )
 								{
@@ -599,7 +614,7 @@ namespace NSFontConverter
 							else if ( L"/StdVW" == sToken )
 							{
 								// This contains an array with one value
-								double dTemp[1];
+								double dTemp[1] = {};
 								if ( ReadDoubleArray<1>( sEexec + nIndex + 2, nEexecLen - nIndex - 2, dTemp ) > 0 )
 								{
 									m_oPrivateDict.bHasStdHW = true;
@@ -835,7 +850,12 @@ namespace NSFontConverter
 				else if ( nValue <= 254 )
 					nValue = -( ( nValue - 251 ) * 256 ) - (int)( sString[++nIndex] ) - 108;
 				else
-					nValue = ( sString[++nIndex] & 0xff ) << 24 | ( sString[++nIndex] & 0xff ) << 16 | ( sString[++nIndex] & 0xff ) << 8 | ( sString[++nIndex] & 0xff ) << 0;
+				{
+					nValue  = ( sString[++nIndex] & 0xff ) << 24;
+					nValue |= ( sString[++nIndex] & 0xff ) << 16;
+					nValue |= ( sString[++nIndex] & 0xff ) << 8;
+					nValue |= ( sString[++nIndex] & 0xff );
+				}
 
 				sCharString.push_back( Type1CharstringItem( nValue, false ) );
 			}
