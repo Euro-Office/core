@@ -168,17 +168,57 @@ size_t seconds_fraction_code_length(const office_element_ptr_array & content, si
 // Euro-Office's own ODS writer saves the built-in date-time format 22 (m/d/yy h:mm) and codes like
 // d hh:mm:ss as number:time-style, which has no day or year part: their d and yy become number:text
 // without quotes (minutes, '/', 'd', '/', 'yy', ' ', hours, ':', minutes). Older versions also saved
-// upper-case time codes as text only: HH:MM:SS as 'HH', ':', 'MM', ':', 'SS'. Such text is format code,
-// as it was read before: in a time style, a text made only of the letters d and y; in a time style
-// without any time part, a text made only of the letters d, y, h, m and s (any case). A literal text
-// of only those letters in a time style with time parts (a quoted "d") is read as code too.
-bool legacy_time_text_is_code(const office_element_ptr & elm, bool time_parts)
+// upper-case time codes as text only: HH:MM:SS as 'HH', ':', 'MM', ':', 'SS', and the upper-case parts of a
+// mixed-case code too: HH:mm:ss as 'HH', ':', minutes, ':', seconds. Such text is format code, as it was
+// read before: in a time style, a text made only of the letters d and y; in a time style without any
+// time part, a text made only of the letters d, y, h, m and s (any case); in a time style with time
+// parts, a run of one of the letters h, m or s (any case) that is a number:text of its own directly
+// before or after a number:text ':' separator. The old writer saved each run of letters and each run
+// of separators as a number:text of its own; LibreOffice writes all text between two parts as one
+// number:text, and a quoted letter next to a space (hh:mm "H") stays literal text. A literal text of
+// only the letters d and y in a time style with time parts (a quoted "d") is read as code too.
+bool time_letters_next_to_colon(const office_element_ptr_array & content, size_t i)
 {
-	const number_text * text = dynamic_cast<const number_text *>(elm.get());
+	const number_text * text = dynamic_cast<const number_text *>(content[i].get());
 	if (!text)
 		return false;
 	const std::wstring s = text->get_text();
-	return !s.empty() && s.find_first_not_of(time_parts ? L"dDyY" : L"dDyYhHmMsS") == std::wstring::npos;
+	if (s.empty())
+		return false;
+	const wchar_t letter = static_cast<wchar_t>(std::towlower(s[0]));
+	if (letter != L'h' && letter != L'm' && letter != L's')
+		return false;
+	for (wchar_t c : s)
+	{
+		if (static_cast<wchar_t>(std::towlower(c)) != letter)
+			return false;
+	}
+	if (i > 0)
+	{
+		const number_text * before = dynamic_cast<const number_text *>(content[i - 1].get());
+		if (before && !before->get_text().empty() && before->get_text().back() == L':')
+			return true;
+	}
+	if (i + 1 < content.size())
+	{
+		const number_text * after = dynamic_cast<const number_text *>(content[i + 1].get());
+		if (after && !after->get_text().empty() && after->get_text().front() == L':')
+			return true;
+	}
+	return false;
+}
+
+bool legacy_time_text_is_code(const office_element_ptr_array & content, size_t i, bool time_parts)
+{
+	const number_text * text = dynamic_cast<const number_text *>(content[i].get());
+	if (!text)
+		return false;
+	const std::wstring s = text->get_text();
+	if (s.empty())
+		return false;
+	if (s.find_first_not_of(time_parts ? L"dDyY" : L"dDyYhHmMsS") == std::wstring::npos)
+		return true;
+	return time_parts && time_letters_next_to_colon(content, i);
 }
 
 bool has_time_part(const office_element_ptr_array & content)
@@ -263,7 +303,7 @@ void number_style_base::oox_convert_impl(oox::num_format_context & Context)
 					continue;
 				}
 			}
-			if (type == typeNumberTimeStyle && legacy_time_text_is_code(content_[i], time_parts))
+			if (type == typeNumberTimeStyle && legacy_time_text_is_code(content_, i, time_parts))
 			{
 				Context.output() << static_cast<const number_text *>(content_[i].get())->get_text();
 				continue;
