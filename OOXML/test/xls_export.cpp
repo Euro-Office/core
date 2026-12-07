@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: 2026 Euro-Office contributors
+ * SPDX-FileCopyrightText: Euro-Office contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 // xlsx -> xls. Only x2t's command-line mode (two file paths, detect by
