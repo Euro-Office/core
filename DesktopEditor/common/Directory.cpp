@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #if defined(_WIN32) || defined (_WIN64)
@@ -46,6 +61,8 @@
 #endif
 
 #include <string.h>
+#include <set>
+#include <utility>
 #include "Directory.h"
 
 namespace NSDirectory
@@ -91,8 +108,111 @@ namespace NSDirectory
 	}
 #endif
 
-	void GetFiles2(std::wstring strDirectory, std::vector<std::wstring>& oArray, bool bIsRecursion)
+#ifdef __linux__
+	// Set of (st_dev, st_ino) for every directory scanned so far in one walk.
+	// Entries are never removed: each directory is read only once, whichever
+	// path (real or through a symlink) reaches it first. This both breaks
+	// symlink cycles and keeps files from being listed once per link.
+	typedef std::set<std::pair<dev_t, ino_t>> CVisitedDirs;
+
+	static void GetFilesLinux(const std::wstring& strDirectory, std::vector<std::wstring>& oArray, bool bIsRecursion, bool bFollowSymlinkDirs, CVisitedDirs& oVisited)
 	{
+		BYTE* pUtf8 = nullptr;
+		LONG lLen = 0;
+		NSFile::CUtf8Converter::GetUtf8StringFromUnicode(strDirectory.c_str(), strDirectory.length(), pUtf8, lLen, false);
+		DIR* pDir = opendir((char*)pUtf8);
+		if (pDir == nullptr)
+		{
+			delete [] pUtf8;
+			return;
+		}
+
+		struct stat stSelf;
+		if (bFollowSymlinkDirs && (0 == fstat(dirfd(pDir), &stSelf)) &&
+			!oVisited.emplace(stSelf.st_dev, stSelf.st_ino).second)
+		{
+			// already scanned through another path
+			closedir(pDir);
+			delete [] pUtf8;
+			return;
+		}
+
+		auto doRecursiveCall = [&](const char* name) {
+			if (name[0] != '.')
+			{
+				std::wstring sName = NSFile::CUtf8Converter::GetUnicodeStringFromUTF8((BYTE*)name, strlen(name));
+				GetFilesLinux(strDirectory + L"/" + sName, oArray, true, bFollowSymlinkDirs, oVisited);
+			}
+		};
+
+		auto isVisited = [&oVisited](const struct stat& st) {
+			return oVisited.count(std::make_pair(st.st_dev, st.st_ino)) != 0;
+		};
+
+		struct dirent* pEntry;
+		while ((pEntry = readdir(pDir)) != nullptr)
+		{
+			unsigned char nDType = pEntry->d_type;
+			if (DT_UNKNOWN == nDType)
+			{
+				// XFS problem: d_type is not filled in. using lstat() to avoid 
+				// possible recursion through a symlinked directory
+				struct stat buff;
+				std::string sTmp = std::string((char*)pUtf8) + "/" + std::string(pEntry->d_name);
+				if (0 == lstat(sTmp.c_str(), &buff))
+				{
+					if (S_ISREG(buff.st_mode))
+						nDType = DT_REG;
+					else if (S_ISDIR(buff.st_mode))
+						nDType = DT_DIR;
+					else if (S_ISLNK(buff.st_mode))
+						nDType = DT_LNK;
+				}
+			}
+
+			int nType = 0;
+			if (DT_REG == nDType)
+				nType = 2;
+			else if (DT_DIR == nDType)
+				nType = 1;
+			else if (DT_LNK == nDType)
+			{
+				// #128: symlinked entries are reported as DT_LNK and were dropped
+				// entirely, so fonts installed as symlinks were never picked up.
+				// stat() follows the link, so the target decides.
+				struct stat buff;
+				std::string sTmp = std::string((char*)pUtf8) + "/" + std::string(pEntry->d_name);
+				if (0 == stat(sTmp.c_str(), &buff))
+				{
+					if (S_ISREG(buff.st_mode))
+						nType = 2;
+					else if (bFollowSymlinkDirs && bIsRecursion && S_ISDIR(buff.st_mode) && !isVisited(buff))
+						doRecursiveCall(pEntry->d_name);
+				}
+			}
+
+			if (2 == nType)
+			{
+				std::wstring sName = NSFile::CUtf8Converter::GetUnicodeStringFromUTF8((BYTE*)pEntry->d_name, strlen(pEntry->d_name));
+				oArray.push_back(strDirectory + L"/" + sName);
+			}
+
+			if (bIsRecursion && (1 == nType))
+				doRecursiveCall(pEntry->d_name);
+		}
+
+		closedir(pDir);
+		delete [] pUtf8;
+	}
+#endif
+
+	static void GetFilesImpl(std::wstring strDirectory, std::vector<std::wstring>& oArray, bool bIsRecursion, bool bFollowSymlinkDirs)
+	{
+		if (strDirectory.empty())
+		{
+			return;
+		}
+
 #if defined(_WIN32) || defined (_WIN64)
 		WIN32_FIND_DATAW oFD;
 
@@ -112,7 +232,7 @@ namespace NSDirectory
 				}
 				else if (bIsRecursion)
 				{
-					GetFiles2(sSpec, oArray, bIsRecursion);
+					GetFilesImpl(sSpec, oArray, bIsRecursion, bFollowSymlinkDirs);
 				}
 			}
 		} while( FindNextFileW( hRes, &oFD ) );
@@ -120,51 +240,8 @@ namespace NSDirectory
 #endif
 
 #ifdef __linux__
-		BYTE* pUtf8 = nullptr;
-		LONG lLen = 0;
-		NSFile::CUtf8Converter::GetUtf8StringFromUnicode(strDirectory.c_str(), strDirectory.length(), pUtf8, lLen, false);
-		DIR *dp;
-		struct dirent *dirp;
-		dp = opendir((char*)pUtf8);
-		if(dp != nullptr)
-		{
-			while ((dirp = readdir(dp)) != nullptr)
-			{
-				int nType = 0;
-				if(DT_REG == dirp->d_type)
-					nType = 2;
-				else if (DT_DIR == dirp->d_type)
-					nType = 1;
-				else if (DT_UNKNOWN == dirp->d_type)
-				{
-					// XFS problem
-					struct stat buff;
-					std::string sTmp = std::string((char*)pUtf8) + "/" + std::string(dirp->d_name);
-					stat(sTmp.c_str(), &buff);
-					if (S_ISREG(buff.st_mode))
-						nType = 2;
-					else if (S_ISDIR(buff.st_mode))
-						nType = 1;
-				}
-
-				if (2 == nType)
-				{
-					std::wstring sName = NSFile::CUtf8Converter::GetUnicodeStringFromUTF8((BYTE*)dirp->d_name, strlen(dirp->d_name));
-					oArray.push_back(strDirectory + L"/" + sName);
-				}
-
-				if (bIsRecursion && (1 == nType))
-				{
-					if(dirp->d_name[0] != '.')
-					{
-						std::wstring sName = NSFile::CUtf8Converter::GetUnicodeStringFromUTF8((BYTE*)dirp->d_name, strlen(dirp->d_name));
-						GetFiles2(strDirectory + L"/" + sName, oArray, bIsRecursion);
-					}
-				}
-			}
-			closedir(dp);
-		}
-		delete [] pUtf8;
+		CVisitedDirs oVisited;
+		GetFilesLinux(strDirectory, oArray, bIsRecursion, bFollowSymlinkDirs, oVisited);
 #endif
 
 #if defined(MAC) || defined (_IOS)
@@ -188,7 +265,7 @@ namespace NSDirectory
 					if(dirp->d_name[0] != '.')
 					{
 						std::wstring sName = NSFile::CUtf8Converter::GetUnicodeStringFromUTF8((BYTE*)dirp->d_name, strlen(dirp->d_name));
-						GetFiles2(strDirectory + L"/" + sName, oArray, bIsRecursion);
+						GetFilesImpl(strDirectory + L"/" + sName, oArray, bIsRecursion, bFollowSymlinkDirs);
 					}
 				}
 			}
@@ -199,14 +276,21 @@ namespace NSDirectory
 #endif
 	}
 
+	void GetFiles2(std::wstring strDirectory, std::vector<std::wstring>& oArray, bool bIsRecursion)
+	{
+		GetFilesImpl(strDirectory, oArray, bIsRecursion, false);
+	}
+
+	void GetFilesFollowSymlinks(std::wstring strDirectory, std::vector<std::wstring>& oArray, bool bIsRecursion)
+	{
+		GetFilesImpl(strDirectory, oArray, bIsRecursion, true);
+	}
+
 	std::vector<std::wstring> GetFiles(std::wstring strDirectory, bool bIsRecursion)
 	{
 		std::vector<std::wstring> oArray;
 		
-		if (!strDirectory.empty())
-		{
-			GetFiles2(strDirectory, oArray, bIsRecursion);
-		}
+		GetFiles2(strDirectory, oArray, bIsRecursion);
 		return oArray;
 	}
 	std::vector<std::wstring> GetDirectories(std::wstring strDirectory)

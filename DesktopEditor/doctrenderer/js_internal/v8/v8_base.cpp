@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "v8_base.h"
 
 v8::Local<v8::String> CreateV8String(v8::Isolate* i, const char* str, const int& len)
