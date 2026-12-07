@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "gtest/gtest.h"
 #include "../lib/include/osign.h"
 #include "../../../../common/File.h"

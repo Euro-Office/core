@@ -1,4 +1,9 @@
 ﻿/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+/*
  * File:	ximatif.h
  * Purpose:	TIFF Image Class Loader and Writer
  */

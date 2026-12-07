@@ -23,3 +23,10 @@ add_core_gtest(
     LIBS    kernel UnicodeConverter
     GTEST_MAIN
 )
+
+add_core_gtest(
+    NAME    directory_test
+    SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
+    LIBS    kernel
+    GTEST_MAIN
+)
