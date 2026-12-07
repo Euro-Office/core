@@ -156,6 +156,11 @@ class Run(unittest.TestCase):
         self.assertIn("WARN inputs/simple.pptx: second save is not stable", out)
         self.assertIn("word/document.xml differs", out)
         self.assertNotIn("docProps", out)
+        with mock.patch.object(roundtrip, "IN_CI", True):
+            code, out = self.run_tool(env={"FAKE_UNSTABLE": "1"})
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("::warning", out)
+        self.assertIn("::notice title=sdkjs round-trip::2 case(s) do not save the same way twice", out)
         code, out = self.run_tool("--stability", "fail", env={"FAKE_UNSTABLE": "1"})
         self.assertEqual(code, 1)
 
