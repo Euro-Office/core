@@ -123,7 +123,9 @@ For each case the check requires that:
 - the facts of pass 2 and pass 3 equal those of pass 1, so nothing is lost or
   invented by either serializer;
 - `pass1` and `pass2` have the same OOXML parts, ignoring `docProps`. This
-  stability check only warns unless `--stability fail` is passed.
+  stability check only warns unless `--stability fail` is passed. Most cases
+  still warn on every run (renumbered styles, random ids), so in CI these
+  warnings stay in the log, with one notice that counts them.
 
 A failure names the case, the pass and the fact, for example
 `tableRows.length: expected 2, got 1`.
@@ -140,10 +142,21 @@ The script needs docbuilder, x2t and an sdkjs build side by side. CI
 (`build.yml`, server/amd64 leg) runs it inside the e2e overlay image: the
 nightly DocumentServer with the freshly built core binaries.
 
+CI builds that image in the step "Build overlay image with fresh core
+binaries" and removes it at the end of the job. To build it locally from a
+core build in `build/package`, save the Dockerfile written in that step as
+`overlay.Dockerfile`, then:
+
 ```bash
+docker pull ghcr.io/euro-office/documentserver:nightly
+docker build --build-arg NIGHTLY_IMAGE=ghcr.io/euro-office/documentserver:nightly \
+  -t euro-office/documentserver:e2e-core -f overlay.Dockerfile build/package
 docker run --rm --user root --entrypoint python3 -v "$PWD:/core:ro" -v /tmp/rt:/out \
   euro-office/documentserver:e2e-core /core/Test/BinaryFormat/roundtrip/roundtrip.py --out /out
 ```
+
+Without a core build, use `ghcr.io/euro-office/documentserver:nightly` itself
+in the last command: that checks the nightly x2t instead of yours.
 
 Every case's folder in `--out` keeps the script, the docbuilder log, the facts
 and the saved files. `--out/expected/` holds the first-load facts of the run;

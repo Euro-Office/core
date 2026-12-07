@@ -284,6 +284,7 @@ class Report:
     def __init__(self):
         self.failed = 0
         self.warned = 0
+        self.quiet = 0
 
     def fail(self, case, msg, details=()):
         self.failed += 1
@@ -293,11 +294,14 @@ class Report:
         for d in details:
             print(d)
 
-    def warn(self, case, msg, details=()):
+    def warn(self, case, msg, details=(), annotate=True):
+        """annotate=False keeps the warning in the log only; the summary counts it in one notice."""
         self.warned += 1
         print(f"WARN {case.name}: {msg}")
-        if IN_CI:
+        if IN_CI and annotate:
             print(f"::warning title=sdkjs round-trip::{case.name}: {msg}")
+        elif not annotate:
+            self.quiet += 1
         for d in details:
             print(d)
 
@@ -358,7 +362,9 @@ def check_case(case, work, code, log, facts, report, args):
             ok = False
             report.fail(case, msg, diff)
         else:
-            report.warn(case, msg, diff)
+            # Most cases warn here on every run (renumbered styles, random ids), so one
+            # annotation per case would only teach people to skip them: log only.
+            report.warn(case, msg, diff, annotate=False)
     if ok:
         print(f"ok   {case.name}")
 
@@ -400,6 +406,9 @@ def main():
         chown_tree(args.out)
     print(f"\n{len(cases)} case(s), {report.failed} failed, {report.warned} warning(s). "
           f"Outputs, logs and first-load facts are in {args.out}.")
+    if IN_CI and report.quiet:
+        print(f"::notice title=sdkjs round-trip::{report.quiet} case(s) do not save the same way twice "
+              "(WARN lines in the log; not a failure)")
     if report.failed:
         print("A failure names the pass and the fact that changed. If a first-load change is intended, "
               "rerun with --update (or copy <out>/expected/ from the CI artifact) and commit it.")
