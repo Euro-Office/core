@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 
@@ -36,6 +51,8 @@
 #include <boost/algorithm/string/split.hpp>
 #include <boost/algorithm/string/classification.hpp>
 #include <boost/make_shared.hpp>
+
+#include <cwctype>
 
 #include "../../Formulas/formulasconvert.h"
 
@@ -200,21 +217,49 @@ void ods_table_context::add_autofilter(std::wstring ref)
 	table_database_ranges_.elements.push_back(elm);
 
 }
-void ods_table_context::start_pivot_table(const std::wstring &name)
+// sheet!ref for oox2odf_converter, with the sheet name quoted unless it is a plain word.
+static std::wstring pivot_sheet_ref(const std::wstring &sheet, const std::wstring &ref)
 {
-	if (!table_pivots_.root) create_element(L"table", L"data-pilot-tables", table_pivots_.root, &context_);
-
+	for (wchar_t c : sheet)
+	{
+		if (!iswalnum(c) && c != L'_')
+			return L"'" + boost::algorithm::replace_all_copy(sheet, L"'", L"''") + L"'!" + ref;
+	}
+	return sheet + L"!" + ref;
+}
+office_element_ptr ods_table_context::start_pivot_table(const std::wstring &name, const std::wstring &target_ref,
+														const std::wstring &source_sheet, const std::wstring &source_ref)
+{
 	office_element_ptr elm;
+	// A pilot table without its source and place is not valid ODF; write none at all.
+	if (target_ref.empty() || source_sheet.empty() || source_ref.empty()) return elm;
+
 	create_element(L"table", L"data-pilot-table", elm, &context_);
 	table_data_pilot_table *pilot_table = dynamic_cast<table_data_pilot_table*>(elm.get());
 
-	if (!pilot_table) return;
+	if (!pilot_table) return office_element_ptr();
+
+	formulasconvert::oox2odf_converter formulas_converter;
 
 	pilot_table->table_name_ = name;
+	pilot_table->table_target_range_address_ =
+		formulas_converter.convert_named_ref(pivot_sheet_ref(state()->office_table_name_, target_ref));
 
+	office_element_ptr source_elm;
+	create_element(L"table", L"source-cell-range", source_elm, &context_);
+	table_source_cell_range *source = dynamic_cast<table_source_cell_range*>(source_elm.get());
+	if (source)
+	{
+		source->table_cell_range_address_ =
+			formulas_converter.convert_named_ref(pivot_sheet_ref(source_sheet, source_ref));
+		pilot_table->add_child_element(source_elm);
+	}
+
+	if (!table_pivots_.root) create_element(L"table", L"data-pilot-tables", table_pivots_.root, &context_);
 	table_pivots_.root->add_child_element(elm);
 
 	state()->start_pilot_table(elm);
+	return elm;
 }
 void ods_table_context::end_pivot_table()
 {
