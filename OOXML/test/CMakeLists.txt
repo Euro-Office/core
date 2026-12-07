@@ -28,6 +28,7 @@ endif()
 set(_ooxml_test_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/common.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/csv_import.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb2xlsx/conversion.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsx2xlsb/conversion.cpp
     ${CORE_ROOT_DIR}/X2tConverter/src/dylib/x2t.cpp
