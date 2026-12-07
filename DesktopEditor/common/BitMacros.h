@@ -2,6 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Euro-Office contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
+// SPDX-FileCopyrightText: Euro-Office contributors
+// Modified by Euro-Office contributors, see MODIFICATIONS.txt
+
 // Bit-field helpers shared by the binary format readers/writers (DOC, XLS, XLSB, PPT, RTF).
 // These used to be copied into several headers; keep this the only definition.
 // Every argument is parenthesized, so expressions can be passed safely.
