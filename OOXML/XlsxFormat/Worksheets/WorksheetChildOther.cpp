@@ -1377,26 +1377,28 @@ namespace OOX
 		{
 			ReadAttributes(obj);
 		}
+		// The xlsb sheet format record stores the default column width (defaultColWidth) in 1/256 of a character, or
+		// 0xFFFFFFFF when the sheet has none, and then the base column width (baseColWidth, 8 when absent) in characters.
+		// [MS-XLSB] rounds the default width down to 1/256; an invalid or out-of-range width (above Excel's limit of
+		// 255 characters) is written as none, an invalid base width as 8.
+		static _UINT32 DefaultColWidthToBin(const nullable_double& width)
+		{
+			if (width.IsInit() && *width >= 0 && *width <= 255)
+				return static_cast<_UINT32>(*width * 256.);
+			return 0xFFFFFFFF;
+		}
+		static _UINT16 BaseColWidthToBin(const nullable_uint& width)
+		{
+			if (width.IsInit() && *width <= 255)
+				return static_cast<_UINT16>(*width);
+			return 8;
+		}
 		XLS::BaseObjectPtr CSheetFormatPr::toBin()
 		{
 			auto ptr(new XLSB::WsFmtInfo);
 			XLS::BaseObjectPtr Castedptr(ptr);
-			if(m_oBaseColWidth.IsInit())
-				ptr->dxGCol = m_oBaseColWidth.get() * 256.;
-            else
-                ptr->dxGCol = 2304;
-			if(m_oDefaultColWidth.IsInit())
-			{
-				ptr->cchDefColWidth = m_oDefaultColWidth.get();
-				if(!m_oBaseColWidth.IsInit())
-				{
-                    ptr->dxGCol = m_oDefaultColWidth.get() * 256;
-				}
-			}
-            else
-            {
-                ptr->cchDefColWidth = 9;
-            }
+			ptr->dxGCol = DefaultColWidthToBin(m_oDefaultColWidth);
+			ptr->cchDefColWidth = BaseColWidthToBin(m_oBaseColWidth);
 				if (m_oDefaultRowHeight.IsInit())
 					ptr->miyDefRwHeight = m_oDefaultRowHeight.get() * 20;
 				else
@@ -1417,26 +1419,17 @@ namespace OOX
 				else ptr->fExAsc = false;
 				if (m_oZeroHeight.IsInit()) ptr->fDyZero = m_oZeroHeight.get();
 				else ptr->fDyZero = false;
-                ptr->fUnsynced = false;
+				if (m_oCustomHeight.IsInit()) ptr->fUnsynced = m_oCustomHeight.get();
+				else ptr->fUnsynced = false;
 			return Castedptr;
 		}
         void CSheetFormatPr::toBin(XLS::StreamCacheWriterPtr& writer)
         {
             auto record = writer->getNextRecord(XLSB::rt_WsFmtInfo);
             {
-                _UINT32 dxGCol =  0xFFFFFFFF;
-                if(m_oBaseColWidth.IsInit())
-                    dxGCol = m_oBaseColWidth.get() * 256.;
-                *record << dxGCol;
-            }
-            {
-                _UINT16 cchDefColWidth = 9;
-                if(m_oDefaultColWidth.IsInit())
-                {
-                    cchDefColWidth = m_oDefaultColWidth.get();
-
-                }
-                *record << cchDefColWidth;
+                _UINT32 dxGCol = DefaultColWidthToBin(m_oDefaultColWidth);
+                _UINT16 cchDefColWidth = BaseColWidthToBin(m_oBaseColWidth);
+                *record << dxGCol << cchDefColWidth;
             }
             {
                 _UINT16 miyDefRwHeight =  290;
@@ -1446,6 +1439,8 @@ namespace OOX
             }
             {
                 _UINT16 flags = 0;
+                if (m_oCustomHeight.IsInit())
+                    SETBIT(flags, 0, m_oCustomHeight.get())
                 if (m_oZeroHeight.IsInit())
                     SETBIT(flags, 1, m_oZeroHeight.get())
                 if (m_oThickTop.IsInit())
@@ -1455,14 +1450,15 @@ namespace OOX
                 *record << flags;
             }
             {
-                BYTE rowCol = 0;;
-                if (m_oOutlineLevelCol.IsInit())
-                    rowCol =  m_oOutlineLevelCol.get();
-                *record << rowCol;
+                // The record stores the row outline level first, then the column outline level.
+                BYTE rowCol = 0;
                 if (m_oOutlineLevelRow.IsInit())
                     rowCol = m_oOutlineLevelRow.get();
+                *record << rowCol;
+                if (m_oOutlineLevelCol.IsInit())
+                    rowCol = m_oOutlineLevelCol.get();
                 else
-                     rowCol = 0;
+                    rowCol = 0;
                 *record << rowCol;
             }
             writer->storeNextRecord(record);
@@ -1490,18 +1486,26 @@ namespace OOX
 			auto ptr = static_cast<XLSB::WsFmtInfo*>(obj.get());
 			if (ptr != nullptr)
 			{
-				if (ptr->dxGCol != 0xFFFFFFFF)
-                {
-					m_oDefaultColWidth =  ptr->dxGCol / 256.;
-					m_oBaseColWidth = m_oDefaultColWidth.get();
-                }
-                else
-                    m_oDefaultColWidth = ptr->cchDefColWidth;
+				// dxGCol is the default column width in 1/256 of a character (none when 0xFFFFFFFF), cchDefColWidth
+				// the base column width; 8 is the default of baseColWidth, so it is left unset like in xlsx. Values
+				// above the limits of [MS-XLSB] (65535 and 255) are ignored. [MS-XLSB] says cchDefColWidth MUST be
+				// ignored when dxGCol is set; x2t deliberately reads it anyway, like LibreOffice, because xlsx has room
+				// for both widths.
+				if (ptr->dxGCol <= 0xFFFF)
+					m_oDefaultColWidth = ptr->dxGCol / 256.;
+				if (ptr->cchDefColWidth != 8 && ptr->cchDefColWidth <= 255)
+					m_oBaseColWidth = ptr->cchDefColWidth;
 
-				if (ptr->fUnsynced)
-					m_oDefaultRowHeight = ptr->miyDefRwHeight;
+				// miyDefRwHeight is in twips; fUnsynced = the default height was set by hand (customHeight).
+				// [MS-XLSB] says the height MUST be ignored when fUnsynced is 0; x2t deliberately reads it anyway,
+				// like LibreOffice, because the writing application stores the height it computed and x2t cannot
+				// measure fonts.
+				if (ptr->miyDefRwHeight > 0)
+					m_oDefaultRowHeight = ptr->miyDefRwHeight / 20.;
 				else
 					m_oDefaultRowHeight = 14.4;
+				if (ptr->fUnsynced)
+					m_oCustomHeight = true;
 
 				if (ptr->iOutLevelCol > 0) m_oOutlineLevelCol = ptr->iOutLevelCol;
 				if (ptr->iOutLevelRw > 0) m_oOutlineLevelRow = ptr->iOutLevelRw;

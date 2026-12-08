@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "Base.h"
@@ -172,7 +177,6 @@ namespace XmlUtils
 	std::wstring ToString(double value, const wchar_t* format);
 	std::string ToString(double value, const char* format);
 
-	int Rand();
 	int GenerateInt();
 
 	std::wstring GenerateGuid();

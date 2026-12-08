@@ -50,6 +50,7 @@ set(_ooxml_test_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/odp_notes_master.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xls_export.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_sort_conditions.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_default_row_height.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/workbook_facts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_protected_ranges.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_protected_ranges_xlsx.cpp
@@ -60,6 +61,7 @@ set(_ooxml_test_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_workbook_protection.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_workbook_flags.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_array_constant.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_x14_array_constants.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/docx_flat_missing_elements.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/rtf_formfield.cpp
     ${CORE_ROOT_DIR}/X2tConverter/src/dylib/x2t.cpp

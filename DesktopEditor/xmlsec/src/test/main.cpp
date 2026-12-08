@@ -16,6 +16,68 @@
 #define USE_SIGN
 #define USE_VERIFY
 #define USE_VERIFY_LEGACY
+#define USE_VERIFY_PKCS7
+
+// Signs some data as a detached PKCS#7 signature, the way PDF signatures are
+// made, and checks what VerifyPKCS7 reports for it. Bit 0 means the data is
+// unchanged, bit 1 that the signer is trusted. Returns 0 on success.
+static int CheckVerifyPKCS7()
+{
+	int nResult = 0;
+
+	ICertificate* pSigner = NSCertificate::GenerateByAlg("rsa2048");
+	ICertificate* pOther = NSCertificate::GenerateByAlg("rsa2048");
+	if (!pSigner || !pOther)
+	{
+		printf("PKCS7: could not generate certificates\n");
+		RELEASEOBJECT(pSigner);
+		RELEASEOBJECT(pOther);
+		return 1;
+	}
+
+	std::string sData = "%PDF-1.7 signed byte range /MediaBox [0 0 595 842]";
+
+	unsigned char* pSign = NULL;
+	unsigned int nSignLen = 0;
+	if (!pSigner->SignPKCS7((unsigned char*)sData.c_str(), (unsigned int)sData.length(), pSign, nSignLen) || !pSign)
+	{
+		printf("PKCS7: signing failed\n");
+		RELEASEOBJECT(pSigner);
+		RELEASEOBJECT(pOther);
+		return 1;
+	}
+
+	// the data as signed: unchanged and trusted
+	int nRes = pSigner->VerifyPKCS7(pSign, nSignLen, (unsigned char*)sData.c_str(), (unsigned int)sData.length());
+	printf("PKCS7: unchanged data -> %d\n", nRes);
+	if (nRes != 3)
+		nResult = 1;
+
+	// one byte changed: must not be reported as unchanged
+	std::string sChanged = sData;
+	sChanged[sChanged.find("MediaBox")] = 'm';
+	nRes = pSigner->VerifyPKCS7(pSign, nSignLen, (unsigned char*)sChanged.c_str(), (unsigned int)sChanged.length());
+	printf("PKCS7: changed data -> %d\n", nRes);
+	if (nRes & 1)
+		nResult = 1;
+
+	// checked against another certificate: unchanged, but not trusted
+	nRes = pOther->VerifyPKCS7(pSign, nSignLen, (unsigned char*)sData.c_str(), (unsigned int)sData.length());
+	printf("PKCS7: unchanged data, other certificate -> %d\n", nRes);
+	if (nRes != 1)
+		nResult = 1;
+
+	// changed and checked against another certificate: nothing holds
+	nRes = pOther->VerifyPKCS7(pSign, nSignLen, (unsigned char*)sChanged.c_str(), (unsigned int)sChanged.length());
+	printf("PKCS7: changed data, other certificate -> %d\n", nRes);
+	if (nRes != 0)
+		nResult = 1;
+
+	RELEASEARRAYOBJECTS(pSign);
+	RELEASEOBJECT(pSigner);
+	RELEASEOBJECT(pOther);
+	return nResult;
+}
 
 int main()
 {
@@ -121,6 +183,11 @@ int main()
 		}
 		RELEASEARRAYOBJECTS(pLegacyData);
 	}
+#endif
+
+#ifdef USE_VERIFY_PKCS7
+	if (CheckVerifyPKCS7() != 0)
+		nResult = 1;
 #endif
 
 	RELEASEARRAYOBJECTS(pDataDst);
