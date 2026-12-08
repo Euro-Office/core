@@ -174,19 +174,21 @@ TEST(OdsToXlsxDateText, DateLettersSavedInTimeStyleStayCode)
     EXPECT_TRUE(has_legacy_format(L"HH:MM:SS")) << legacy_styles_xml();
 }
 
-// Other letters in a time style with time parts stay quoted text: hours, ':', minutes, ' ', 'H' is hh:mm "H", and
-// one text 'AM/PM' or 'A/P' (a quoted literal) is no AM/PM marker.
+// Other letters in a time style with time parts stay quoted text: hours, ':', minutes, ' ', 'H' is hh:mm "H",
+// hours, 'h', ':', minutes (a quoted lower-case letter before the colon) is hh"h":mm, and one text 'AM/PM' or 'A/P'
+// (a quoted literal) is no AM/PM marker.
 TEST(OdsToXlsxDateText, TimeLettersNextToTimePartsStayText)
 {
     ASSERT_FALSE(legacy_styles_xml().empty()) << "ODS -> XLSX conversion failed";
     EXPECT_TRUE(has_legacy_format(L"hh:mm &quot;H&quot;")) << legacy_styles_xml();
+    EXPECT_TRUE(has_legacy_format(L"hh&quot;h&quot;:mm")) << legacy_styles_xml();
     EXPECT_TRUE(has_legacy_format(L"hh:mm:ss &quot;AM/PM&quot;")) << legacy_styles_xml();
     EXPECT_TRUE(has_legacy_format(L"hh:mm:ss&quot;A/P&quot;")) << legacy_styles_xml();
 }
 
-// The upper-case parts of a mixed-case time code as older versions of the writer saved them: HH:mm:ss as 'HH', ':',
-// minutes, ':', seconds; hh:MM:ss with 'MM' and mm:SS with 'SS' as text. A run of one time letter next to a ':' text
-// is format code, so the hours, minutes and seconds come back.
+// The upper-case parts of a mixed-case time code as the writer saves them: HH:mm:ss as 'HH', ':',
+// minutes, ':', seconds; hh:MM:ss with 'MM' and mm:SS with 'SS' as text. A run of one upper-case time letter next to
+// a ':' text is format code, so the hours, minutes and seconds come back.
 TEST(OdsToXlsxDateText, TimeLettersNextToColonFromOldWriterStayCode)
 {
     ASSERT_FALSE(legacy_styles_xml().empty()) << "ODS -> XLSX conversion failed";

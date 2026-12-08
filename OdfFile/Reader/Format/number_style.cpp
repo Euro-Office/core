@@ -167,16 +167,20 @@ size_t seconds_fraction_code_length(const office_element_ptr_array & content, si
 
 // Euro-Office's own ODS writer saves the built-in date-time format 22 (m/d/yy h:mm) and codes like
 // d hh:mm:ss as number:time-style, which has no day or year part: their d and yy become number:text
-// without quotes (minutes, '/', 'd', '/', 'yy', ' ', hours, ':', minutes). Older versions also saved
-// upper-case time codes as text only: HH:MM:SS as 'HH', ':', 'MM', ':', 'SS', and the upper-case parts of a
-// mixed-case code too: HH:mm:ss as 'HH', ':', minutes, ':', seconds. Such text is format code, as it was
-// read before: in a time style, a text made only of the letters d and y; in a time style without any
-// time part, a text made only of the letters d, y, h, m and s (any case); in a time style with time
-// parts, a run of one of the letters h, m or s (any case) that is a number:text of its own directly
-// before or after a number:text ':' separator. The old writer saved each run of letters and each run
-// of separators as a number:text of its own; LibreOffice writes all text between two parts as one
-// number:text, and a quoted letter next to a space (hh:mm "H") stays literal text. A literal text of
-// only the letters d and y in a time style with time parts (a quoted "d") is read as code too.
+// without quotes (minutes, '/', 'd', '/', 'yy', ' ', hours, ':', minutes). The writer also saves a letter
+// run without a lower-case h, m or s as text only, as it does not lower-case the code first: HH:MM:SS as
+// 'HH', ':', 'MM', ':', 'SS', and the upper-case parts of a mixed-case code too: HH:mm:ss as 'HH', ':',
+// minutes, ':', seconds. Such text is format code, as it was read before: in a time style, a text made
+// only of the letters d and y; in a time style without any time part, a text made only of the letters
+// d, y, h, m and s (any case); in a time style with time parts, a run of one of the upper-case letters
+// H, M or S that is a number:text of its own directly after a number:text ending in ':' or before one
+// starting with ':'. That writer saves each run of letters and each run of separators as a number:text
+// of its own, and its letter texts are always upper-case (a run with a lower-case h, m or s became a
+// part); LibreOffice writes all text between two parts as one number:text. A quoted lower-case letter
+// before a ':' (hh"h":mm) and a quoted letter next to a space (hh:mm "H") stay literal text; a quoted
+// upper-case letter directly before or after a ':' (hh"H":mm) looks the same as that writer's text and
+// is read as code. A literal text of only the letters d and y in a time style with time parts (a quoted
+// "d") is read as code too.
 bool time_letters_next_to_colon(const office_element_ptr_array & content, size_t i)
 {
 	const number_text * text = dynamic_cast<const number_text *>(content[i].get());
@@ -185,12 +189,12 @@ bool time_letters_next_to_colon(const office_element_ptr_array & content, size_t
 	const std::wstring s = text->get_text();
 	if (s.empty())
 		return false;
-	const wchar_t letter = static_cast<wchar_t>(std::towlower(s[0]));
-	if (letter != L'h' && letter != L'm' && letter != L's')
+	const wchar_t letter = s[0];
+	if (letter != L'H' && letter != L'M' && letter != L'S')
 		return false;
 	for (wchar_t c : s)
 	{
-		if (static_cast<wchar_t>(std::towlower(c)) != letter)
+		if (c != letter)
 			return false;
 	}
 	if (i > 0)
