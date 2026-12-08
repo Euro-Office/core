@@ -215,6 +215,8 @@ namespace Oox2Odf
 		void convert_footnote		(int oox_ref_id);
 		void convert_endnote		(int oox_ref_id);
 		void convert_comment		(int oox_comm_id);
+		void convert_global_comments();
+		bool global_comments_done = false;
         void convert_hdr_ftr		(std::wstring sId);
 
 		// A header or footer is converted where its section starts, which can be inside a table of the body.
