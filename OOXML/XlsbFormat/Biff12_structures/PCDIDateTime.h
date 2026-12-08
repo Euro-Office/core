@@ -54,8 +54,9 @@ namespace XLSB
         void load(XLS::CFRecord& record) override;
 		void save(XLS::CFRecord& record) override;
 
-        unsigned short	yr = 0;
-        unsigned short	mon = 0;
+        // a date that is never set (<d> without v) is saved as 1900-01-00, the day-0 date [MS-XLSB] allows
+        unsigned short	yr = 1900;
+        unsigned short	mon = 1;
         unsigned char	dom = 0;
         unsigned char	hr = 0;
         unsigned char	min = 0;

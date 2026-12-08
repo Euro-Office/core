@@ -183,6 +183,51 @@ TEST(XlsbPivotDateRecords, SavesUnreadableDatesOfTheRecords)
 	EXPECT_EQ(records.find("<d v=\"1-01-01T"), std::string::npos) << records;
 }
 
+// A date item without a value (<d/>) is saved as 1900-01-00 as well, not as year 0, month 0, day 0.
+TEST(XlsbPivotDateRecords, SavesSharedDatesWithoutValue)
+{
+	std::wstring source;
+	ASSERT_TRUE(EditXlsxPart(kSource, kDefinition, "<sharedItems containsSemiMixedTypes=\"0\" containsString=\"1\" "
+							 "count=\"2\"><s v=\"North\"/><s v=\"South\"/></sharedItems>",
+							 "<sharedItems containsSemiMixedTypes=\"0\" containsNonDate=\"0\" containsDate=\"1\" "
+							 "containsString=\"0\" minDate=\"2023-12-31T00:00:00\" maxDate=\"2023-12-31T00:00:00\" "
+							 "count=\"2\"><d v=\"2023-12-31T00:00:00\"/><d/></sharedItems>",
+							 source));
+
+	std::string definition;
+	EXPECT_NO_THROW(definition = PartsAfterXlsb(source, "pivotCacheDefinition"));
+	ASSERT_FALSE(definition.empty()) << "the cache definition is missing";
+
+	EXPECT_NE(definition.find("<d v=\"2023-12-31T00:00:00\"/>"), std::string::npos) << definition;
+	EXPECT_NE(definition.find("<d v=\"1900-01-01T00:00:00\"/>"), std::string::npos) << definition;
+	EXPECT_EQ(definition.find("v=\"1-01-01T"), std::string::npos) << definition;
+}
+
+TEST(XlsbPivotDateRecords, SavesRecordDatesWithoutValue)
+{
+	std::wstring withDates;
+	ASSERT_TRUE(EditXlsxPart(kSource, kDefinition, "<sharedItems containsSemiMixedTypes=\"0\" containsString=\"0\" "
+							 "containsNumber=\"1\" containsInteger=\"1\" minValue=\"10\" maxValue=\"40\"/>",
+							 "<sharedItems containsSemiMixedTypes=\"0\" containsNonDate=\"0\" containsDate=\"1\" "
+							 "containsString=\"0\" minDate=\"2022-02-12T12:32:42\" maxDate=\"2024-04-14T14:34:44\"/>",
+							 withDates));
+	// The record of 10 holds a date without a value, the others 2022-02-12T12:32:42 .. 2024-04-14T14:34:44.
+	std::wstring withNumbers;
+	ASSERT_TRUE(EditXlsxPart(withDates, kRecords, "<n v=\"10\"/>", "<d/>", withNumbers));
+	std::wstring source;
+	ASSERT_TRUE(EditXlsxPart(withNumbers, kRecords, "<n v=\"([2-4])0\"/>", "<d v=\"202$1-0$1-1$1T1$1:3$1:4$1\"/>",
+							 source));
+
+	std::string records;
+	EXPECT_NO_THROW(records = PartsAfterXlsb(source, "pivotCacheRecords"));
+	ASSERT_FALSE(records.empty()) << "the cache records are missing";
+
+	EXPECT_NE(records.find("<d v=\"2022-02-12T12:32:42\"/>"), std::string::npos) << records;
+	EXPECT_NE(records.find("<d v=\"2024-04-14T14:34:44\"/>"), std::string::npos) << records;
+	EXPECT_NE(records.find("<d v=\"1900-01-01T00:00:00\"/>"), std::string::npos) << records;
+	EXPECT_EQ(records.find("<d v=\"1-01-01T"), std::string::npos) << records;
+}
+
 // A valid date whose time of day moves it past 9999-12-31 (24:00:00 is valid ISO 8601) cannot be written either.
 TEST(XlsbPivotDateRecords, SavesDatesBeyondTheCalendar)
 {
