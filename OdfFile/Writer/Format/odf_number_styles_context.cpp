@@ -1112,8 +1112,9 @@ static std::wstring replace_unwanted(boost::wsmatch const & what)
 // ([Red]) as date or time parts, and it drops unquoted text in front of the first part unless quoted or escaped text
 // comes before it. Formats like [Blue]mmmm or Month mmmm would get a wrong style, so they keep none, as before: only
 // leading locales, quoted or escaped text, the date part and unquoted text without Latin letters after the part or
-// after quoted or escaped text are accepted. A quote inside the locale ([$"-409]mmmm) or a quote that is never
-// closed is still refused.
+// after quoted or escaped text are accepted. A locale after quoted or escaped text ("x"[$-409]mmmm) would be written
+// as text, a quote inside the locale ([$"-409]mmmm) makes the month minutes, and a quote that is never closed or a
+// backslash at the end escapes nothing: these are refused.
 static bool single_date_part(const std::wstring & code)
 {
 	static const std::wstring rejected(L"0#?%@[]()^");
@@ -1145,7 +1146,7 @@ static bool single_date_part(const std::wstring & code)
 			continue;
 		}
 		part = 0;
-		if (parts == 0 && c == L'[' && i + 1 < code.size() && code[i + 1] == L'$')
+		if (parts == 0 && !literal && c == L'[' && i + 1 < code.size() && code[i + 1] == L'$')
 		{
 			const size_t close = code.find_first_of(L"]\"", i + 2);
 			if (close == std::wstring::npos || code[close] == L'"')
