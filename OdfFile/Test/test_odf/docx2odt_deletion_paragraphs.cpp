@@ -200,3 +200,15 @@ TEST_F(DocxToOdtDeletionSameIdApart, MarksStayInPlace)
 	EXPECT_LT(first, keep);
 	EXPECT_LT(keep, second);
 }
+
+TEST(DocxToOdtFormatChange, RepeatedSourceIdKeepsSeparateRanges)
+{
+	const auto dir = convert_ooxml_to_odf_dir(L"ExampleFiles/format_change_same_id.docx");
+	ASSERT_FALSE(dir.empty());
+	const auto content = read_part(dir, L"content.xml");
+	const auto ids = attribute_values(content, L"<text:changed-region", L"xml:id");
+	ASSERT_EQ(ids.size(), 2u);
+	EXPECT_NE(ids[0], ids[1]);
+	EXPECT_EQ(attribute_values(content, L"<text:change-start", L"text:change-id"), ids);
+	EXPECT_EQ(attribute_values(content, L"<text:change-end", L"text:change-id"), ids);
+}

@@ -99,6 +99,8 @@ Done:
       `odp_notes_master.cpp` saves ODPs with speaker notes, with and without a notes master
       (`ExampleFiles/odp2bin/`, built by `make_fixture.py`), from Editor.bin as PPTX and
       ODP, and checks the notes slide, the notes master and its theme in the PPTX.
+      `docx_vml_textbox_tracked_changes.cpp` round-trips `ExampleFiles/docx/` through
+      Editor.bin and checks that tracked changes inside legacy VML text boxes are kept.
 - [x] `X2tConverter/test/TestOOOXml2Odf` (`ooxml2odf_math_test`) — 45 cases for
       `StarMath::COOXml2Odf`, which converts OOXML math (`m:oMath`) to StarMath/MathML when
       OdfFormatLib writes ODF. It has a `.pro` but was missed by the first migration. Links
@@ -299,9 +301,11 @@ Done:
       `vbaProject.bin` in `.ppt` files: a compressed record too short to hold its size field,
       a claimed size the stored data cannot inflate to or above the 128 MiB ceiling, data
       that does not inflate, and stored, compressed and named objects that must still come
-      out intact. Links `PptFormatLib` with the rest of the format-library group the same
-      way `OdfFile/Test/test_odf` does. `GTEST_MAIN`. No fixtures: each case writes its own
-      compound file into a fresh temp directory with POLE.
+      out intact. Also a fill picture stored inside a shape's property table (`CProperties`),
+      which must be stepped over without losing the properties after it. Links `PptFormatLib`
+      with the rest of the format-library group the same way `OdfFile/Test/test_odf` does.
+      `GTEST_MAIN`. No fixtures: each case writes its own compound file into a fresh temp
+      directory with POLE.
 - [x] `DesktopEditor/xmlsec/src/osign/test` — deps: kernel and a new `osign` CMake library
       target (`DesktopEditor/xmlsec/src/osign/lib/CMakeLists.txt`) ported from `osign.pro`.
       No fixtures — the suite generates its own passwords and certificates at run time.

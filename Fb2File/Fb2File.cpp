@@ -1,3 +1,43 @@
+/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Fb2File.h"
 #include "../DesktopEditor/xml/include/xmlutils.h"
 #include "../DesktopEditor/xml/include/xmlencoding.h"
@@ -1760,21 +1800,27 @@ public:
 				readLi(oXml, false, arPProperties);
 			else if (sName == L"img")
 			{
-				std::wstring sId, sBinary;
+				std::wstring sId;
 				while (m_oLightReader.MoveToNextAttribute())
 				{
 					if (m_oLightReader.GetName() == L"src")
 					{
-						sBinary = m_oLightReader.GetText();
-						sBinary.erase(0, sBinary.find(L',') + 1);
+						const std::wstring sSrc = m_oLightReader.GetText();
+						const size_t nDataStart = sSrc.find(L',');
+
+						if (0 != sSrc.find(L"data:") || std::wstring::npos == nDataStart)
+							continue;
+
 						std::vector<std::wstring> vImage;
-						vImage.push_back(sBinary);
+						vImage.push_back(sSrc.substr(nDataStart + 1));
 						sId = std::to_wstring(m_mImages.size() + 1);
 						m_mImages.insert(std::make_pair(sId, vImage));
 					}
 				}
 				m_oLightReader.MoveToElement();
-				oXml.WriteString(L"<image l:href=\"#img" + sId + L".png\"/>");
+
+				if (!sId.empty())
+					oXml.WriteString(L"<image l:href=\"#img" + sId + L".png\"/>");
 			}
 			else
 				readStream(oXml, arPProperties);
