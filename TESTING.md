@@ -301,9 +301,11 @@ Done:
       `vbaProject.bin` in `.ppt` files: a compressed record too short to hold its size field,
       a claimed size the stored data cannot inflate to or above the 128 MiB ceiling, data
       that does not inflate, and stored, compressed and named objects that must still come
-      out intact. Links `PptFormatLib` with the rest of the format-library group the same
-      way `OdfFile/Test/test_odf` does. `GTEST_MAIN`. No fixtures: each case writes its own
-      compound file into a fresh temp directory with POLE.
+      out intact. Also a fill picture stored inside a shape's property table (`CProperties`),
+      which must be stepped over without losing the properties after it. Links `PptFormatLib`
+      with the rest of the format-library group the same way `OdfFile/Test/test_odf` does.
+      `GTEST_MAIN`. No fixtures: each case writes its own compound file into a fresh temp
+      directory with POLE.
 - [x] `DesktopEditor/xmlsec/src/osign/test` — deps: kernel and a new `osign` CMake library
       target (`DesktopEditor/xmlsec/src/osign/lib/CMakeLists.txt`) ported from `osign.pro`.
       No fixtures — the suite generates its own passwords and certificates at run time.

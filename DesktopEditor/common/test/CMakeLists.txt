@@ -30,3 +30,10 @@ add_core_gtest(
     LIBS    kernel
     GTEST_MAIN
 )
+
+add_core_gtest(
+    NAME    path_test
+    SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/path_test.cpp
+    LIBS    kernel
+    GTEST_MAIN
+)
