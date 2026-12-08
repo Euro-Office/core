@@ -98,7 +98,9 @@ TEST(XlsxToOds, DateStyleSingleField)
 	// quoted and escaped text is written as text, not read as date or time parts.
 	// A12 [Blue]mmmm, A16 [$-F800]dddd and A19 [$"-409]mmmm stay without a date style: the writer would read the
 	// letters in [Blue] as parts, [$-F800] is the system's long date format, and after a quote in the locale it
-	// would write the month as minutes.
+	// would write the month as minutes. So do A20 "x"[$-409]mmmm and A21 \x[$-409]yyyy (the writer cuts only a
+	// leading locale and would write [$-409] as text), A22 yyyy\ (a backslash that escapes nothing) and A23 yyyy"年
+	// (a quote that is never closed).
 	const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/date_style_single_field.xlsx");
 	ASSERT_FALSE(dir.empty()) << "XLSX -> ODS conversion failed";
 
@@ -135,7 +137,7 @@ TEST(XlsxToOds, DateStyleSingleField)
 	EXPECT_EQ(found["day-of-week"], 1) << all;
 	// A9
 	EXPECT_EQ(found["month"], 1) << all;
-	// A10 [mm] is elapsed time, not a month; A12, A16 and A19 get no date style
+	// A10 [mm] is elapsed time, not a month; A12, A16 and A19-A23 get no date style
 	EXPECT_EQ(date_styles, 14) << all;
 
 	// Every data style a cell style names exists, and the cells of A1-A9, A13-A15, A17 and A18 are dates.
@@ -155,7 +157,7 @@ TEST(XlsxToOds, DateStyleSingleField)
 	for (const std::wstring& tag : start_tags(content, L"table:table-cell"))
 		if (!attribute(tag, L"office:value-type").empty())
 			cells.push_back(tag);
-	ASSERT_EQ(cells.size(), 19u);
+	ASSERT_EQ(cells.size(), 23u);
 
 	for (size_t row : {0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 13, 14, 16, 17})
 	{
@@ -169,7 +171,7 @@ TEST(XlsxToOds, DateStyleSingleField)
 	}
 	// A11 stays a number
 	EXPECT_EQ(attribute(cells[10], L"office:value-type"), L"float");
-	for (size_t row : {11, 15, 18})
+	for (size_t row : {11, 15, 18, 19, 20, 21, 22})
 		EXPECT_NE(attribute(cells[row], L"office:value-type"), L"date") << "A" << row + 1;
 }
 
