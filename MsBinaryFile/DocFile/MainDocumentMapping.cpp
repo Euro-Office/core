@@ -158,8 +158,8 @@ namespace DocFileFormat
 			else
 			{
 				//There are no paragraphs, only text
-				int fc						=	m_document->FindFileCharPos(cp);
-				int fcEnd					=	m_document->FindFileCharPos(countTextRel);
+				int fc =	m_document->FindFileCharPos(cp);
+				int fcEnd =	m_document->FindFileCharPos(countTextRel);
 
 				//if (fc < 0 || fcEnd < 0) break;
 				//
