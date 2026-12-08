@@ -66,10 +66,12 @@ SOURCES += main.cpp\
            editorbin_source_file_type.cpp\
            pivot_show_data_as.cpp\
            xlsb_sort_conditions.cpp\
+           xlsb_default_row_height.cpp\
            vml_shape_size.cpp\
            vml_fill_relationship_id.cpp\
            xlsb_workbook_flags.cpp\
            xlsb_array_constant.cpp\
+           xlsb_x14_array_constants.cpp\
            docx_flat_missing_elements.cpp\
            workbook_facts.cpp\
 

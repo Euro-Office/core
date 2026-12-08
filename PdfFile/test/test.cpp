@@ -51,9 +51,12 @@
 #include "../PdfWriter.h"
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <map>
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace
@@ -85,6 +88,96 @@ namespace
 	{
 		return p[0] | (p[1] << 8) | (p[2] << 16) | (p[3] << 24);
 	}
+}
+
+// A one-page PDF with one signature field, built in memory for the VerifySign
+// tests. /ByteRange holds four 10-digit numbers and /Contents a zero-filled
+// hex string, both filled in later
+struct CTestSignedPdf
+{
+	std::string sData;
+	size_t nByteRangePos; // first digit of /ByteRange
+	size_t nGapStart;     // "<" of /Contents
+	size_t nGapEnd;       // just after ">" of /Contents
+};
+
+static const size_t c_nTestSignSize = 8192; // room for the signature, in bytes
+
+static CTestSignedPdf MakeSignaturePdf(const std::string& sSubFilter)
+{
+	const std::string sRange = "0000000000 0000000000 0000000000 0000000000";
+	const std::string sContents(2 * c_nTestSignSize, '0');
+
+	std::vector<std::string> arrObjects;
+	arrObjects.push_back("<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R] /SigFlags 3 >> >>");
+	arrObjects.push_back("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+	arrObjects.push_back("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Annots [4 0 R] >>");
+	arrObjects.push_back("<< /Type /Annot /Subtype /Widget /FT /Sig /T (Signature1) /F 132 /Rect [0 0 0 0] /P 3 0 R /V 5 0 R >>");
+	arrObjects.push_back("<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /" + sSubFilter +
+						 " /ByteRange [" + sRange + "] /Contents <" + sContents + "> >>");
+
+	CTestSignedPdf oPdf;
+	std::string& s = oPdf.sData;
+	s = "%PDF-1.7\n";
+
+	std::vector<size_t> arrOffsets;
+	for (size_t i = 0; i < arrObjects.size(); ++i)
+	{
+		arrOffsets.push_back(s.length());
+		s += std::to_string(i + 1) + " 0 obj\n" + arrObjects[i] + "\nendobj\n";
+	}
+
+	size_t nXref = s.length();
+	s += "xref\n0 " + std::to_string(arrObjects.size() + 1) + "\n0000000000 65535 f \n";
+	for (size_t i = 0; i < arrOffsets.size(); ++i)
+	{
+		char sEntry[32];
+		snprintf(sEntry, sizeof(sEntry), "%010u 00000 n \n", (unsigned int)arrOffsets[i]);
+		s += sEntry;
+	}
+	s += "trailer\n<< /Size " + std::to_string(arrObjects.size() + 1) + " /Root 1 0 R >>\n";
+	s += "startxref\n" + std::to_string(nXref) + "\n%%EOF\n";
+
+	oPdf.nByteRangePos = s.find("/ByteRange [") + 12;
+	oPdf.nGapStart     = s.find("/Contents <") + 10;
+	oPdf.nGapEnd       = oPdf.nGapStart + sContents.length() + 2;
+	return oPdf;
+}
+
+// Writes the four /ByteRange values over the placeholders, each 10 characters wide
+static bool SetByteRange(CTestSignedPdf& oPdf, long long nStart1, long long nLen1, long long nStart2, long long nLen2)
+{
+	char sRange[64];
+	snprintf(sRange, sizeof(sRange), "%010lld %010lld %010lld %010lld", nStart1, nLen1, nStart2, nLen2);
+	if (strlen(sRange) != 43)
+		return false;
+	oPdf.sData.replace(oPdf.nByteRangePos, 43, sRange);
+	return true;
+}
+
+// Sets /ByteRange, signs the bytes it names as a detached PKCS#7 signature and
+// writes the signature into /Contents
+static bool SignByteRange(CTestSignedPdf& oPdf, ICertificate* pCertificate, size_t nStart1, size_t nLen1, size_t nStart2, size_t nLen2)
+{
+	if (!SetByteRange(oPdf, (long long)nStart1, (long long)nLen1, (long long)nStart2, (long long)nLen2))
+		return false;
+
+	std::string sSigned = oPdf.sData.substr(nStart1, nLen1) + oPdf.sData.substr(nStart2, nLen2);
+
+	unsigned char* pSign = nullptr;
+	unsigned int nSignLen = 0;
+	if (!pCertificate->SignPKCS7((unsigned char*)sSigned.data(), (unsigned int)sSigned.length(), pSign, nSignLen) || !pSign)
+		return false;
+
+	bool bRes = nSignLen <= c_nTestSignSize;
+	const char* sHex = "0123456789ABCDEF";
+	for (unsigned int i = 0; bRes && i < nSignLen; ++i)
+	{
+		oPdf.sData[oPdf.nGapStart + 1 + 2 * i] = sHex[pSign[i] >> 4];
+		oPdf.sData[oPdf.nGapStart + 2 + 2 * i] = sHex[pSign[i] & 0x0F];
+	}
+	RELEASEARRAYOBJECTS(pSign);
+	return bRes;
 }
 
 class CPdfFileTest : public testing::Test
@@ -526,6 +619,29 @@ protected:
 		return arrRes;
 	}
 
+	// A new RSA certificate for signing; the caller releases it
+	ICertificate* NewCertificate()
+	{
+		std::map<std::wstring, std::wstring> mapProps;
+		mapProps.insert(std::make_pair(L"email", L"test@euro-office.example"));
+		return NSCertificate::GenerateByAlg("rsa2048", mapProps);
+	}
+
+	// Writes sPdf to a file and returns what VerifySign reports for its one
+	// signature field, or -1 if that fails
+	int VerifySignedPdf(const std::string& sPdf, ICertificate* pCertificate)
+	{
+		std::wstring wsFile = Path(L"signed-bytes.pdf");
+		NSFile::CFileBinary oFile;
+		if (!oFile.CreateFileW(wsFile))
+			return -1;
+		oFile.WriteFile((const BYTE*)sPdf.data(), (DWORD)sPdf.length());
+		oFile.CloseFile();
+
+		std::vector<std::pair<int, int>> arrResults = Verify(wsFile, pCertificate);
+		return arrResults.size() == 1 ? arrResults[0].second : -1;
+	}
+
 	// (widget, result) pairs from VerifySign
 	std::vector<std::pair<int, int>> Verify(const std::wstring& wsFile, ICertificate* pCertificate)
 	{
@@ -558,6 +674,84 @@ TEST_F(CPdfSignTest, SignAndVerify)
 	// Signing keeps the pages
 	std::unique_ptr<CPdfFile> pPdf = Load(wsSigned);
 	ExpectPages(*pPdf, { c_oA4, c_oLetter });
+}
+
+TEST_F(CPdfSignTest, VerifySignByteRange)
+{
+	const int nUnchanged  = PdfFile::signUnchanged;
+	const int nVerified   = PdfFile::signVerified;
+	const int nNotChecked = PdfFile::signNotChecked;
+	const int nAppended   = PdfFile::signAppended;
+
+	ICertificate* pSigner = NewCertificate();
+	ICertificate* pOther  = NewCertificate();
+	if (!pSigner || !pOther)
+	{
+		RELEASEOBJECT(pSigner);
+		RELEASEOBJECT(pOther);
+		FAIL() << "could not generate certificates";
+	}
+
+	const CTestSignedPdf oBase = MakeSignaturePdf("adbe.pkcs7.detached");
+	const size_t nGapStart = oBase.nGapStart;
+	const size_t nGapEnd   = oBase.nGapEnd;
+	const size_t nSize     = oBase.sData.length();
+
+	// signed as usual: the whole file except the /Contents string
+	CTestSignedPdf oWhole = oBase;
+	EXPECT_TRUE(SignByteRange(oWhole, pSigner, 0, nGapStart, nGapEnd, nSize - nGapEnd));
+	EXPECT_EQ(VerifySignedPdf(oWhole.sData, pSigner), nUnchanged | nVerified);
+	EXPECT_EQ(VerifySignedPdf(oWhole.sData, pOther), nUnchanged);
+
+	// a signed byte changed
+	std::string sChanged = oWhole.sData;
+	sChanged[sChanged.find("595 842")] = '4';
+	EXPECT_EQ(VerifySignedPdf(sChanged, pSigner), 0);
+
+	// data added after signing: the signed bytes still match, the file does not
+	EXPECT_EQ(VerifySignedPdf(oWhole.sData + "% added after signing\n", pSigner), nVerified | nAppended);
+	EXPECT_EQ(VerifySignedPdf(oWhole.sData + "% added after signing\n", pOther), nAppended);
+
+	// a correct signature over a range that leaves out more than /Contents
+	CTestSignedPdf oNotFromStart = oBase;
+	EXPECT_TRUE(SignByteRange(oNotFromStart, pSigner, 1, nGapStart - 1, nGapEnd, nSize - nGapEnd));
+	EXPECT_EQ(VerifySignedPdf(oNotFromStart.sData, pSigner), 0);
+
+	CTestSignedPdf oWideGap = oBase;
+	EXPECT_TRUE(SignByteRange(oWideGap, pSigner, 0, nGapStart, nGapEnd + 1, nSize - nGapEnd - 1));
+	EXPECT_EQ(VerifySignedPdf(oWideGap.sData, pSigner), 0);
+
+	// malformed /ByteRange values are refused before any data is read
+	const long long nGS = (long long)nGapStart;
+	const long long nGE = (long long)nGapEnd;
+	const long long nS  = (long long)nSize;
+	const long long arrBad[][4] = {
+		{0, nGS, nGE, nS - nGE + 1000},   // runs past the end of the file
+		{0, -1, nGE, nS - nGE},           // negative length
+		{-1, nGS, nGE, nS - nGE},         // negative offset
+		{0, nGS, 2147483647, 2147483647}, // sum does not fit in 32 bits
+		{0, nS, nGE, nS - nGE},           // first part runs into the second
+		{0, nGS, nGS + 1, nS - nGS - 1}   // no room for the /Contents string
+	};
+	for (size_t i = 0; i < sizeof(arrBad) / sizeof(arrBad[0]); ++i)
+	{
+		CTestSignedPdf oBad = oWhole;
+		EXPECT_TRUE(SetByteRange(oBad, arrBad[i][0], arrBad[i][1], arrBad[i][2], arrBad[i][3]));
+		EXPECT_EQ(VerifySignedPdf(oBad.sData, pSigner), 0) << "malformed ByteRange " << i;
+	}
+
+	// three numbers instead of four
+	CTestSignedPdf oThree = oWhole;
+	oThree.sData.replace(oThree.nByteRangePos + 33, 10, 10, ' ');
+	EXPECT_EQ(VerifySignedPdf(oThree.sData, pSigner), 0);
+
+	// a signature type that signs something else than the bytes is not checked
+	CTestSignedPdf oSha1 = MakeSignaturePdf("adbe.pkcs7.sha1");
+	EXPECT_TRUE(SignByteRange(oSha1, pSigner, 0, oSha1.nGapStart, oSha1.nGapEnd, oSha1.sData.length() - oSha1.nGapEnd));
+	EXPECT_EQ(VerifySignedPdf(oSha1.sData, pSigner), nNotChecked);
+
+	RELEASEOBJECT(pSigner);
+	RELEASEOBJECT(pOther);
 }
 
 // Covers the redaction early-return in CPdfWriter::DrawText (#224). Text that
