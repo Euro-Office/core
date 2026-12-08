@@ -1107,19 +1107,32 @@ static std::wstring replace_unwanted(boost::wsmatch const & what)
 // needs two parts, so these formats got no data style and their cells showed the serial number. Only the first
 // section counts (mmmm;@). Any other format letter, a time part, elapsed time ([mm]) or a number placeholder means
 // it is no plain date.
-// create_date_style() cuts a leading locale ([$-409]), but it reads letters in other brackets ([Red]) as date or
-// time parts, and it drops unquoted text in front of the first part. Formats like [Blue]mmmm or Month mmmm would get
-// a wrong style, so they keep none, as before: only leading locales, the date part and text after it without Latin
-// letters are accepted. Quotes and backslashes are still refused anywhere, also inside the locale ([$"-409]mmmm),
-// although create_date_style() now writes quoted and escaped text as text ("Month: "mmmm, yyyy"年").
+// create_date_style() writes quoted and escaped text as text ("Month: "mmmm, yyyy"年", \m yyyy), so those runs are
+// skipped here wherever they stand. It cuts a leading locale ([$-409]), but it reads letters in other brackets
+// ([Red]) as date or time parts, and it drops unquoted text in front of the first part unless quoted or escaped text
+// comes before it. Formats like [Blue]mmmm or Month mmmm would get a wrong style, so they keep none, as before: only
+// leading locales, quoted or escaped text, the date part and unquoted text without Latin letters after the part or
+// after quoted or escaped text are accepted. A quote inside the locale ([$"-409]mmmm) or a quote that is never
+// closed is still refused.
 static bool single_date_part(const std::wstring & code)
 {
-	static const std::wstring rejected(L"0#?%@[]\\()^\"");
+	static const std::wstring rejected(L"0#?%@[]()^");
 	size_t parts = 0;
 	wchar_t part = 0;
+	bool literal = false;
 	for (size_t i = 0; i < code.size(); ++i)
 	{
 		const wchar_t c = code[i];
+		if (c == L'"' || c == L'\\')
+		{
+			const size_t end = c == L'"' ? code.find(L'"', i + 1) : i + 1;
+			if (end == std::wstring::npos || end >= code.size())
+				return false;
+			i = end;
+			part = 0;
+			literal = true;
+			continue;
+		}
 		const wchar_t lower = (c >= L'A' && c <= L'Z') ? (wchar_t)(c - L'A' + L'a') : c;
 		const bool latin = lower >= L'a' && lower <= L'z';
 		if (c == L';')	break;
@@ -1140,7 +1153,7 @@ static bool single_date_part(const std::wstring & code)
 			i = close;
 			continue;
 		}
-		if (parts == 0 || latin || std::wstring::npos != rejected.find(c))
+		if ((parts == 0 && !literal) || latin || std::wstring::npos != rejected.find(c))
 			return false;
 	}
 	return parts == 1;
