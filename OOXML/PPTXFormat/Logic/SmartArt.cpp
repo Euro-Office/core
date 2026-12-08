@@ -63,6 +63,23 @@
 
 #include "../../../OfficeUtils/src/OfficeUtils.h"
 #include "../../../DesktopEditor/common/Directory.h"
+#include "../../../DesktopEditor/common/File.h"
+
+namespace
+{
+	// True when the file starts with a ZIP local-header or end-of-central-directory signature.
+	static bool IsZipPackageFile(const std::wstring& path)
+	{
+		NSFile::CFileBinary file;
+		if (!file.OpenFile(path))
+			return false;
+		BYTE sig[4] = {0, 0, 0, 0};
+		DWORD read = 0;
+		bool ok = file.ReadFile(sig, 4, read) && read == 4;
+		file.CloseFile();
+		return ok && sig[0] == 0x50 && sig[1] == 0x4B && (sig[2] == 3 || sig[2] == 5);
+	}
+}
 
 namespace PPTX
 {
@@ -532,8 +549,10 @@ namespace PPTX
 						pWriter->EndRecord();
 
 					}
-					else
+					else if (IsZipPackageFile(oMediaFile->filename().GetPath()))
 					{
+						// Only ZIP packages are unpacked; a chart workbook stored as an OLE compound file
+						// (oleObject*.bin) or a missing part keeps the cached chart data without an embedded workbook.
 						OOX::CPath oox_file = oMediaFile->filename();
 						OOX::CPath embed_folder = oox_file.GetDirectory(true);
 						OOX::CPath oox_unpacked = embed_folder + L"Temp_unpacked";
