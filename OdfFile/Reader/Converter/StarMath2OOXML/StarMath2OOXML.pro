@@ -66,3 +66,9 @@ HEADERS += \
     $$PWD/typeConversion.h \
     $$PWD/typeselements.h \
     $$PWD/TFormulaSize.h
+
+core_mac | core_ios {
+    LIBS += -framework Security
+}
+
+

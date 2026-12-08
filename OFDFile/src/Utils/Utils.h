@@ -198,12 +198,7 @@ inline bool CanUseThisPath(const std::wstring& wsPath, const std::wstring& wsRoo
 	if (GetStatusUsingExternalLocalFiles())
 		return true;
 
-	const std::wstring wsFullPath = NSSystemPath::ShortenPath(NSSystemPath::Combine(wsRootPath, wsPath));
-
-	if (!wsRootPath.empty())
-		return boost::starts_with(wsFullPath, wsRootPath);
-
-	return !boost::starts_with(wsFullPath, L"../");
+	return !NSSystemPath::ResolveInDirectory(wsRootPath, wsRootPath, wsPath).empty();
 }
 
 inline bool IsZeroValue(const double& dValue)

@@ -166,24 +166,26 @@ namespace DocFileFormat
 
 		while ( cpEnd > currentCp)
 		{
+			int lastCp = currentCp;
+
 			currentCp ++;
 			currentFc = m_document->FindFileCharPos(currentCp);
-			if (currentFc < oldElem)
+
+
+			if (currentFc != oldElem + m_document->GetCharSize(lastCp))
 			{
-				output.emplace_back(currentStartcp, currentCp - 1);
+				currentStart = currentFc;
+
+				output.emplace_back(currentStartcp, currentCp);
 				currentStartcp = currentCp;
 			}
-			/*else if (currentFc > oldElem)
-			{
-			}
-			else
-			{
-				// -1 //write something in the log
-			}*/
 
 			oldElem = currentFc;
 		}
-		output.emplace_back(currentStartcp, currentCp);
+		if ((currentCp > currentStartcp) || output.empty())
+		{
+			output.emplace_back(currentStartcp, currentCp);
+		}
 
 		return output;
 	}
@@ -279,8 +281,8 @@ namespace DocFileFormat
 	{
 		(void)lastBad;
 		int		cp							=	initialCp;
-		int		fc							=	m_document->FindFileCharPos(cp); 
-		int		fcEnd						=	m_document->FindFileCharPos(cpEnd);
+		int		fc							=	m_document->FindFileCharPos(cp);
+		int		fcEnd						=	(cpEnd > initialCp) ? m_document->FindFileCharPosEnd(cpEnd) : m_document->FindFileCharPos(cpEnd);
         bool    PBookmark                   = false;
 
 		ParagraphPropertyExceptions* papx	=	findValidPapx(fc);
