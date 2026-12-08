@@ -1,4 +1,9 @@
-﻿#ifndef _BUILD_NATIVE_CONTROL_V8_BASE_H_
+﻿/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+#ifndef _BUILD_NATIVE_CONTROL_V8_BASE_H_
 #define _BUILD_NATIVE_CONTROL_V8_BASE_H_
 
 #ifdef V8_INSPECTOR

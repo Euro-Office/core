@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "WorksheetChildOther.h"
@@ -1347,21 +1362,28 @@ namespace OOX
 		{
 			ReadAttributes(obj);
 		}
+		// The xlsb sheet format record stores the default column width (defaultColWidth) in 1/256 of a character, or
+		// 0xFFFFFFFF when the sheet has none, and then the base column width (baseColWidth, 8 when absent) in characters.
+		// [MS-XLSB] rounds the default width down to 1/256; an invalid or out-of-range width (above Excel's limit of
+		// 255 characters) is written as none, an invalid base width as 8.
+		static _UINT32 DefaultColWidthToBin(const nullable_double& width)
+		{
+			if (width.IsInit() && *width >= 0 && *width <= 255)
+				return static_cast<_UINT32>(*width * 256.);
+			return 0xFFFFFFFF;
+		}
+		static _UINT16 BaseColWidthToBin(const nullable_uint& width)
+		{
+			if (width.IsInit() && *width <= 255)
+				return static_cast<_UINT16>(*width);
+			return 8;
+		}
 		XLS::BaseObjectPtr CSheetFormatPr::toBin()
 		{
 			auto ptr(new XLSB::WsFmtInfo);
 			XLS::BaseObjectPtr Castedptr(ptr);
-			// dxGCol is defaultColWidth (with the cell padding), 0xFFFFFFFF if not set;
-			// cchDefColWidth is baseColWidth (characters without the padding, 8 by default).
-			// Both are at most 255 characters, the widest column Excel allows.
-			if(m_oDefaultColWidth.IsInit() && m_oDefaultColWidth.get() > 0)
-				ptr->dxGCol = (m_oDefaultColWidth.get() < 255. ? m_oDefaultColWidth.get() : 255.) * 256.;
-			else
-				ptr->dxGCol = 0xFFFFFFFF;
-			if(m_oBaseColWidth.IsInit())
-				ptr->cchDefColWidth = m_oBaseColWidth.get() < 255 ? m_oBaseColWidth.get() : 255;
-			else
-				ptr->cchDefColWidth = 8;
+			ptr->dxGCol = DefaultColWidthToBin(m_oDefaultColWidth);
+			ptr->cchDefColWidth = BaseColWidthToBin(m_oBaseColWidth);
 				if (m_oDefaultRowHeight.IsInit())
 					ptr->miyDefRwHeight = m_oDefaultRowHeight.get() * 20;
 				else
@@ -1382,25 +1404,17 @@ namespace OOX
 				else ptr->fExAsc = false;
 				if (m_oZeroHeight.IsInit()) ptr->fDyZero = m_oZeroHeight.get();
 				else ptr->fDyZero = false;
-                ptr->fUnsynced = false;
+				if (m_oCustomHeight.IsInit()) ptr->fUnsynced = m_oCustomHeight.get();
+				else ptr->fUnsynced = false;
 			return Castedptr;
 		}
         void CSheetFormatPr::toBin(XLS::StreamCacheWriterPtr& writer)
         {
             auto record = writer->getNextRecord(XLSB::rt_WsFmtInfo);
             {
-                // defaultColWidth (with the cell padding), 0xFFFFFFFF if not set, at most 255 characters
-                _UINT32 dxGCol =  0xFFFFFFFF;
-                if(m_oDefaultColWidth.IsInit() && m_oDefaultColWidth.get() > 0)
-                    dxGCol = (m_oDefaultColWidth.get() < 255. ? m_oDefaultColWidth.get() : 255.) * 256.;
-                *record << dxGCol;
-            }
-            {
-                // baseColWidth (characters without the padding), at most 255
-                _UINT16 cchDefColWidth = 8;
-                if(m_oBaseColWidth.IsInit())
-                    cchDefColWidth = m_oBaseColWidth.get() < 255 ? m_oBaseColWidth.get() : 255;
-                *record << cchDefColWidth;
+                _UINT32 dxGCol = DefaultColWidthToBin(m_oDefaultColWidth);
+                _UINT16 cchDefColWidth = BaseColWidthToBin(m_oBaseColWidth);
+                *record << dxGCol << cchDefColWidth;
             }
             {
                 _UINT16 miyDefRwHeight =  290;
@@ -1410,6 +1424,8 @@ namespace OOX
             }
             {
                 _UINT16 flags = 0;
+                if (m_oCustomHeight.IsInit())
+                    SETBIT(flags, 0, m_oCustomHeight.get())
                 if (m_oZeroHeight.IsInit())
                     SETBIT(flags, 1, m_oZeroHeight.get())
                 if (m_oThickTop.IsInit())
@@ -1419,14 +1435,15 @@ namespace OOX
                 *record << flags;
             }
             {
-                BYTE rowCol = 0;;
-                if (m_oOutlineLevelCol.IsInit())
-                    rowCol =  m_oOutlineLevelCol.get();
-                *record << rowCol;
+                // The record stores the row outline level first, then the column outline level.
+                BYTE rowCol = 0;
                 if (m_oOutlineLevelRow.IsInit())
                     rowCol = m_oOutlineLevelRow.get();
+                *record << rowCol;
+                if (m_oOutlineLevelCol.IsInit())
+                    rowCol = m_oOutlineLevelCol.get();
                 else
-                     rowCol = 0;
+                    rowCol = 0;
                 *record << rowCol;
             }
             writer->storeNextRecord(record);
@@ -1454,18 +1471,26 @@ namespace OOX
 			auto ptr = static_cast<XLSB::WsFmtInfo*>(obj.get());
 			if (ptr != nullptr)
 			{
-				// dxGCol is the default width with the cell padding (defaultColWidth), 0xFFFFFFFF if not set;
-				// cchDefColWidth counts characters without the padding (baseColWidth).
-				// Excel allows at most 255 characters.
-				if (ptr->dxGCol != 0xFFFFFFFF && ptr->dxGCol > 0)
-					m_oDefaultColWidth = (ptr->dxGCol < 255 * 256 ? ptr->dxGCol : 255 * 256) / 256.;
-				if (ptr->cchDefColWidth > 0)
-					m_oBaseColWidth = ptr->cchDefColWidth < 255 ? ptr->cchDefColWidth : 255;
+				// dxGCol is the default column width in 1/256 of a character (none when 0xFFFFFFFF), cchDefColWidth
+				// the base column width; 8 is the default of baseColWidth, so it is left unset like in xlsx. Values
+				// above the limits of [MS-XLSB] (65535 and 255) are ignored. [MS-XLSB] says cchDefColWidth MUST be
+				// ignored when dxGCol is set; x2t deliberately reads it anyway, like LibreOffice, because xlsx has room
+				// for both widths.
+				if (ptr->dxGCol <= 0xFFFF)
+					m_oDefaultColWidth = ptr->dxGCol / 256.;
+				if (ptr->cchDefColWidth != 8 && ptr->cchDefColWidth <= 255)
+					m_oBaseColWidth = ptr->cchDefColWidth;
 
-				if (ptr->fUnsynced)
-					m_oDefaultRowHeight = ptr->miyDefRwHeight;
+				// miyDefRwHeight is in twips; fUnsynced = the default height was set by hand (customHeight).
+				// [MS-XLSB] says the height MUST be ignored when fUnsynced is 0; x2t deliberately reads it anyway,
+				// like LibreOffice, because the writing application stores the height it computed and x2t cannot
+				// measure fonts.
+				if (ptr->miyDefRwHeight > 0)
+					m_oDefaultRowHeight = ptr->miyDefRwHeight / 20.;
 				else
 					m_oDefaultRowHeight = 14.4;
+				if (ptr->fUnsynced)
+					m_oCustomHeight = true;
 
 				if (ptr->iOutLevelCol > 0) m_oOutlineLevelCol = ptr->iOutLevelCol;
 				if (ptr->iOutLevelRw > 0) m_oOutlineLevelRow = ptr->iOutLevelRw;

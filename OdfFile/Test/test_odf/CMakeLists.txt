@@ -105,6 +105,7 @@ add_core_gtest(
             odf_text_meta.cpp
             math_property_values.cpp
             pptx2odp_table_styles.cpp
+            pptx2odp_master_layout_ids.cpp
             docx2odt_header_footer_margins.cpp
             entrance.cpp
             ooxml2odf_custom_props.cpp
@@ -153,6 +154,7 @@ add_core_gtest(
             docx2odt_endnote_page.cpp
             odt2docx_endnote_page.cpp
             docx2odt_table_first_cell_page_break.cpp
+            odf2ooxml_style_parent_cycle.cpp
             xlsx2ods_pivot_tables.cpp
             xlsx2ods_column_width.cpp
             ${CORE_ROOT_DIR}/Common/OfficeFileFormatChecker2.cpp
