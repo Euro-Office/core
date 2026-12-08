@@ -243,6 +243,10 @@ void docx_conversion_context::add_element_to_run(std::wstring parenStyleId)
 {
 	if (false == current_process_comment_)
 	{
+		// commentRangeStart/End are paragraph level elements: they cannot sit inside a run that is still open
+		if (state_.in_run_ && (false == get_comments_context().ref_start_.empty() || false == get_comments_context().ref_end_.empty()))
+			finish_run();
+
 		for (size_t i = 0; i < get_comments_context().ref_start_.size(); i++)
 		{
 			output_stream() << L"<w:commentRangeStart w:id=\"" << get_comments_context().ref_start_[i] << L"\"/>";
@@ -258,7 +262,7 @@ void docx_conversion_context::add_element_to_run(std::wstring parenStyleId)
 			
 			for (size_t i = 0; i < get_comments_context().ref_end_.size(); i++)
 			{
-				output_stream()<< L"<w:commentReference w:id=\"" << get_comments_context().ref_end_[i] << L"\"/>";			
+				output_stream()<< L"<w:r><w:commentReference w:id=\"" << get_comments_context().ref_end_[i] << L"\"/></w:r>";
 			}
 		
 			get_comments_context().ref_end_.clear();		
@@ -309,8 +313,14 @@ void docx_conversion_context::finish_paragraph()
 	{
 		end_changes(true);
 
-		if (false == current_process_comment_ && false == get_comments_context().ref_end_.empty())
+		if (false == current_process_comment_ && (false == get_comments_context().ref_end_.empty() || false == get_comments_context().ref_start_.empty()))
 		{
+				for (size_t i = 0; i < get_comments_context().ref_start_.size(); i++)
+				{
+					output_stream()<< L"<w:commentRangeStart w:id=\"" << get_comments_context().ref_start_[i] << L"\"/>";
+				}
+				get_comments_context().ref_start_.clear();
+
 				for (size_t i = 0; i < get_comments_context().ref_end_.size(); i++)
 				{
 					output_stream()<< L"<w:commentRangeEnd w:id=\"" << get_comments_context().ref_end_[i] << L"\"/>";
@@ -318,7 +328,7 @@ void docx_conversion_context::finish_paragraph()
 				
 				for (size_t i = 0; i < get_comments_context().ref_end_.size(); i++)
 				{
-					output_stream()<< L"<w:commentReference w:id=\"" << get_comments_context().ref_end_[i] << L"\"/>";			
+					output_stream()<< L"<w:r><w:commentReference w:id=\"" << get_comments_context().ref_end_[i] << L"\"/></w:r>";
 				}
 			
 				get_comments_context().ref_end_.clear();	
