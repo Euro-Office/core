@@ -759,6 +759,7 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 	std::list<std::wstring> result;
 	std::vector<bool> token_literal;
 	std::wstring literal_run, unquoted;
+	static const std::wstring format_letters(L"mMdDyYhHsS^()APap"); // the characters of the first group of re
 	auto add_unquoted = [&]()
 	{
 		if (unquoted.empty()) return;
@@ -775,6 +776,21 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 			result.push_back((*m)[2].str());
 			token_literal.push_back(false);
 			last = (*m)[0].second;
+		}
+		// Without a match (one run of format letters with nothing after it), separators in front of the run follow
+		// literal text (mmmm" de" yyyy): they become a token of their own, so that the run alone gives the part and
+		// its length (yy is a short year).
+		if (last == unquoted.cbegin() && false == result.empty())
+		{
+			std::wstring::const_iterator run = last;
+			while (run != unquoted.cend() && std::wstring::npos == format_letters.find(*run))
+				++run;
+			if (run != last && run != unquoted.cend())
+			{
+				result.push_back(std::wstring(last, run));
+				token_literal.push_back(false);
+				last = run;
+			}
 		}
 		result.push_back(std::wstring(last, unquoted.cend()));
 		token_literal.push_back(false);
@@ -1091,12 +1107,11 @@ static std::wstring replace_unwanted(boost::wsmatch const & what)
 // needs two parts, so these formats got no data style and their cells showed the serial number. Only the first
 // section counts (mmmm;@). Any other format letter, a time part, elapsed time ([mm]) or a number placeholder means
 // it is no plain date.
-// create_date_style() cuts a leading locale ([$-409]), but it reads letters in other brackets ([Red]), in quoted
-// text and after a backslash as date or time parts, and it drops text in front of the first part. Formats like
-// [Blue]mmmm, "Month: "mmmm or \m yyyy would get a wrong style, so they keep none, as before: only leading locales,
-// the date part and text after it without Latin letters are accepted. Quotes are refused anywhere, also inside the
-// locale: the date writer copies quoted text with its quote marks (yyyy"年" would show 2022"年"), and a quote in the
-// locale ([$"-409]mmmm) makes it read the month as minutes.
+// create_date_style() cuts a leading locale ([$-409]), but it reads letters in other brackets ([Red]) as date or
+// time parts, and it drops unquoted text in front of the first part. Formats like [Blue]mmmm or Month mmmm would get
+// a wrong style, so they keep none, as before: only leading locales, the date part and text after it without Latin
+// letters are accepted. Quotes and backslashes are still refused anywhere, also inside the locale ([$"-409]mmmm),
+// although create_date_style() now writes quoted and escaped text as text ("Month: "mmmm, yyyy"年").
 static bool single_date_part(const std::wstring & code)
 {
 	static const std::wstring rejected(L"0#?%@[]\\()^\"");
