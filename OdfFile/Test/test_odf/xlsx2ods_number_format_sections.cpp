@@ -418,6 +418,30 @@ TEST(XlsxToOdsNumberFormatSections, SignAfterCurrencySymbol)
 	EXPECT_EQ(positive->xml.find(L"-</number:text>"), std::wstring::npos) << positive->xml;
 }
 
+// #,##0.00\ [$€-407];\(#,##0.00\)\ [$€-407]: a ')' between the number and a currency symbol after it stays there, as
+// Excel shows it ("(1.234,00) €"), instead of moving behind the symbol.
+TEST(XlsxToOdsNumberFormatSections, TextBeforeTrailingCurrencySymbol)
+{
+	const std::vector<DataStyle> styles = converted_styles();
+	ASSERT_FALSE(styles.empty()) << "XLSX -> ODS conversion failed";
+
+	const std::wstring euro = L">€</number:currency-symbol>";
+	const DataStyle* negative = find_mapped(styles, L"value()&gt;=0", {euro, L"<number:text>(</number:text>"});
+	ASSERT_NE(negative, nullptr) << "#,##0.00\\ [$€-407];\\(#,##0.00\\)\\ [$€-407]";
+	EXPECT_EQ(negative->xml.find(L"<number:currency-style"), 0u) << negative->xml;
+	const size_t number = negative->xml.find(L"<number:number ");
+	const size_t close = negative->xml.find(L"<number:text>) </number:text>");
+	const size_t symbol = negative->xml.find(euro);
+	ASSERT_NE(close, std::wstring::npos) << negative->xml;
+	EXPECT_LT(number, close) << negative->xml;
+	EXPECT_LT(close, symbol) << negative->xml;
+
+	const DataStyle* positive = find_style(styles, map_target(*negative, L"value()&gt;=0"));
+	ASSERT_NE(positive, nullptr);
+	EXPECT_NE(positive->xml.find(euro), std::wstring::npos) << positive->xml;
+	EXPECT_EQ(positive->xml.find(L")"), std::wstring::npos) << positive->xml;
+}
+
 // 0.00%;[Red](0.00%): the ')' after the '%' goes into the same number:text; the schema allows no two adjacent ones.
 TEST(XlsxToOdsNumberFormatSections, NoAdjacentTexts)
 {
