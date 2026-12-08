@@ -177,10 +177,12 @@ size_t seconds_fraction_code_length(const office_element_ptr_array & content, si
 // starting with ':'. That writer saves each run of letters and each run of separators as a number:text
 // of its own, and its letter texts are always upper-case (a run with a lower-case h, m or s became a
 // part); LibreOffice writes all text between two parts as one number:text. A quoted lower-case letter
-// before a ':' (hh"h":mm) and a quoted letter next to a space (hh:mm "H") stay literal text; a quoted
-// upper-case letter directly before or after a ':' (hh"H":mm) looks the same as that writer's text and
-// is read as code. A literal text of only the letters d and y in a time style with time parts (a quoted
-// "d") is read as code too.
+// before a ':' (hh"h":mm) and a quoted letter next to a space (hh:mm "H") stay literal text, and so does
+// hh"H":mm as that writer saves it ('"', 'H', '":'). A writer that saves a quoted or escaped run as a
+// number:text of its own and the ':' as another (hh"H":mm as hours, 'H', ':', minutes) gives text that
+// looks the same as the upper-case parts above, so it is read as code (hhH:mm). Only a ':' neighbour
+// counts: HH.mm.ss saved as 'HH', '.', minutes, '.', seconds keeps "HH" quoted. A literal text of only
+// the letters d and y in a time style with time parts (a quoted "d") is read as code too.
 bool time_letters_next_to_colon(const office_element_ptr_array & content, size_t i)
 {
 	const number_text * text = dynamic_cast<const number_text *>(content[i].get());
