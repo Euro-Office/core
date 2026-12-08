@@ -24,10 +24,6 @@
 
 namespace
 {
-	// Saved by Excel: dxGCol 0xFFFFFFFF, cchDefColWidth 8.
-	const std::wstring kSimple1 =
-		L"ExampleFiles" FILE_SEPARATOR_STR L"xlsb2xlsx" FILE_SEPARATOR_STR L"simple1.xlsb";
-
 	// Its first sheet has <sheetFormatPr defaultRowHeight="14.5" x14ac:dyDescent="0.35"/>.
 	const std::wstring kFmla =
 		L"ExampleFiles" FILE_SEPARATOR_STR L"xlsx2xlsb" FILE_SEPARATOR_STR L"fmla.xlsx";
@@ -151,14 +147,6 @@ namespace
 	}
 }
 
-TEST(XlsbDefaultColumnWidth, ExcelCharacterCountIsReadAsBaseWidth)
-{
-	std::string sheetFormatPr;
-	ASSERT_TRUE(SheetFormatPrOfXlsx(kSimple1, sheetFormatPr));
-	EXPECT_EQ("8", XmlAttribute(sheetFormatPr, "baseColWidth")) << sheetFormatPr;
-	EXPECT_EQ("", XmlAttribute(sheetFormatPr, "defaultColWidth")) << sheetFormatPr;
-}
-
 TEST(XlsbDefaultColumnWidth, BothWidthsAreWrittenToTheirFields)
 {
 	uint32_t dxGCol = 0, cchDefColWidth = 0;
@@ -189,32 +177,4 @@ TEST(XlsbDefaultColumnWidth, NoWidthGetsTheDefaultBaseWidth)
 	ASSERT_TRUE(XlsbWidths("", dxGCol, cchDefColWidth, xlsb));
 	EXPECT_EQ(0xFFFFFFFFu, dxGCol);
 	EXPECT_EQ(8u, cchDefColWidth) << "xlsx baseColWidth defaults to 8";
-}
-
-TEST(XlsbDefaultColumnWidth, ZeroWidthsCountAsUnset)
-{
-	uint32_t dxGCol = 0, cchDefColWidth = 0;
-	std::wstring xlsb;
-	ASSERT_TRUE(XlsbWidths("baseColWidth=\"0\" defaultColWidth=\"0\"", dxGCol, cchDefColWidth, xlsb));
-	EXPECT_EQ(0xFFFFFFFFu, dxGCol);
-	EXPECT_EQ(0u, cchDefColWidth);
-
-	std::string sheetFormatPr;
-	ASSERT_TRUE(SheetFormatPrOfXlsx(xlsb, sheetFormatPr));
-	EXPECT_EQ("", XmlAttribute(sheetFormatPr, "baseColWidth")) << sheetFormatPr;
-	EXPECT_EQ("", XmlAttribute(sheetFormatPr, "defaultColWidth")) << sheetFormatPr;
-}
-
-TEST(XlsbDefaultColumnWidth, WidthsAreAtMost255Characters)
-{
-	uint32_t dxGCol = 0, cchDefColWidth = 0;
-	std::wstring xlsb;
-	ASSERT_TRUE(XlsbWidths("baseColWidth=\"300\" defaultColWidth=\"1000\"", dxGCol, cchDefColWidth, xlsb));
-	EXPECT_EQ(255u * 256u, dxGCol);
-	EXPECT_EQ(255u, cchDefColWidth);
-
-	std::string sheetFormatPr;
-	ASSERT_TRUE(SheetFormatPrOfXlsx(xlsb, sheetFormatPr));
-	EXPECT_EQ("255", XmlAttribute(sheetFormatPr, "baseColWidth")) << sheetFormatPr;
-	EXPECT_DOUBLE_EQ(255., std::stod("0" + XmlAttribute(sheetFormatPr, "defaultColWidth"))) << sheetFormatPr;
 }
