@@ -4,6 +4,7 @@
 // XLSX -> ODS: quoted text ("Stand: ", " de ") and backslash-escaped characters (\-, \h) in a date format are literal
 // text. Before, the date style writer read the letters inside them as date or time parts (the d of " de " became a
 // day, the m of " um " a month or minutes, "Stand" seconds and a day) and wrote the quote marks into number:text.
+// Separators between literal text and a last part (" yy) stay text, and the part keeps its length (yy is a short year).
 
 #include "gtest/gtest.h"
 
@@ -93,6 +94,8 @@ TEST(XlsxToOds, DateStyleQuotedText)
 		L"day:long '.' month:long '.' year:long ' um ' hours ':' minutes",	// A4 dd.mm.yyyy" um "hh:mm
 		L"year:long '-' month:long '-' day:long",						// A5 yyyy\-mm\-dd
 		L"day:long '.' month:long '.' year:long ' ' 'hh'",				// A6 dd\.mm\.yyyy \h\h
+		L"day '. ' month-name:long ',' ' ' year",						// A7 d. mmmm"," yy
+		L"month-name:long ' de' ' ' year:long",							// A8 mmmm" de" yyyy
 	};
 	for (const std::wstring& style : expected)
 		EXPECT_EQ(found.count(style), 1u) << "missing date style " << narrow(style) << "; found:" << all;
