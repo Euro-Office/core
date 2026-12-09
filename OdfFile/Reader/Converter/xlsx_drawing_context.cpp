@@ -200,6 +200,7 @@ void xlsx_drawing_context::clear()
 	impl_->object_description_.in_group_			= false;
 	impl_->object_description_.lined_				= false;
 	impl_->object_description_.connector_			= false;
+	impl_->object_description_.shape_type_			= 0;
     impl_->object_description_.xlink_href_			= L"";
     impl_->object_description_.name_				= L"";
 	impl_->object_description_.anchor_				= L"";
@@ -646,24 +647,35 @@ void xlsx_drawing_context::process_position_properties(drawing_object_descriptio
 			x = cell_x + obj.start_anchor_x_;
 			y = cell_y + obj.start_anchor_y_;
 
-			// A line is placed by its own coordinates, from the holding cell to the holding cell plus its size,
-			// and its end cell is ignored: documents carry lines whose end cell does not match their
-			// coordinates, so LibreOffice re-anchors every line from its coordinates as well. Any other shape
-			// spans from its start to its end cell
-			if (obj.shape_type_ == 5) // draw:line
+			// A line is placed by its own coordinates: it ends at its start (the holding cell plus the offset) plus
+			// its size, and its end cell is ignored. Documents carry lines whose end cell does not match their
+			// coordinates, so LibreOffice re-anchors every line from its coordinates as well. The coordinates
+			// count hidden rows at their full height (LibreOffice: bHiddenAsZero = false). Any other shape spans
+			// from its start to its end cell
+			const bool is_line = obj.type_ == typeShape && obj.shape_type_ == 5; // draw:line
+			xlsx_table_position line_from = {0, 0, 0, 0};
+			if (is_line)
 			{
-				double end_x = x + cx, end_y = y + cy;
+				double start_x = obj.start_anchor_x_, start_y = obj.start_anchor_y_;
+				table_metrics.update_pt_with_hidden(column_start, row_start, start_x, start_y);
+
+				double end_x = start_x + cx, end_y = start_y + cy;
 				if (end_x < 0) end_x = 0;
 				if (end_y < 0) end_y = 0;
 
-				to = table_metrics.calc(end_x, end_y);
+				// The part of a line before the sheet's top-left corner is cut off, and so is its size
+				if (start_x < 0) { start_x = 0; cx = end_x; }
+				if (start_y < 0) { start_y = 0; cy = end_y; }
+
+				line_from = table_metrics.calc_with_hidden(start_x, start_y);
+				to = table_metrics.calc_with_hidden(end_x, end_y);
 			}
 
 			// A start before the sheet's top-left corner has no cell: start at the corner
 			if (x < 0) x = 0;
 			if (y < 0) y = 0;
 
-			from = table_metrics.calc(x, y);
+			from = is_line ? line_from : table_metrics.calc(x, y);
 
 			// An offset inside the holding cell stays in that cell. So does any offset in a cell that has no size
 			// here (a hidden row, or a column of a sheet without table:table-column elements): the absolute search
