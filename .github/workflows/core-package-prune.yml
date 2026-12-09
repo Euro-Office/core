@@ -14,7 +14,9 @@ jobs:
   prune:
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    environment: build-cache
+    environment:
+      name: build-cache
+      deployment: false
     steps:
     - name: Checkout scripts
       uses: actions/checkout@v4
