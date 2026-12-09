@@ -951,20 +951,25 @@ void number_fraction::oox_convert(oox::num_format_context & Context)
 
     std::wostream & strm = Context.output();
 
-    const bool fraction = number_min_numerator_digits_.get_value_or(0) && number_min_denominator_digits_.get_value_or(0);
+    // LibreOffice writes number:denominator-value without number:min-denominator-digits for a fixed denominator.
+    const bool fraction = number_min_numerator_digits_.get_value_or(0) &&
+        (number_min_denominator_digits_.get_value_or(0) || number_denominator_value_.is_initialized());
     const int integer_digits = number_min_integer_digits_.get_value_or(0);
+    // Without number:min-integer-digits a fraction has no integer part (?/16), as in LibreOffice.
+    const bool integer_part = !fraction || number_min_integer_digits_.is_initialized();
     // format_number_number writes "General" for 0 or 1 integer digits, which is no valid Excel code in front of a
     // fraction: "General ?/8". The integer part of # ?/8 is '#', of 0 ?/8 '0'.
-    if (fraction && false == number_grouping_.get_value_or(false) && integer_digits <= 1)
+    if (fraction && integer_part && false == number_grouping_.get_value_or(false) && integer_digits <= 1)
         strm << (integer_digits == 1 ? L'0' : L'#');
-    else
+    else if (integer_part)
         format_number_number(strm,
             number_grouping_.get_value_or(false),
             integer_digits, boost::none);
 
     if (fraction)
     {
-        strm << L' ';
+        if (integer_part)
+            strm << L' ';
         strm << std::wstring(number_min_numerator_digits_.get_value_or(0), L'?');
         strm << L'/';
         

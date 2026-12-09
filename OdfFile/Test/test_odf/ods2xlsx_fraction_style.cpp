@@ -64,9 +64,18 @@ TEST(OdsToXlsxFractionStyle, FixedDenominatorHasAnIntegerPart)
     EXPECT_EQ(cell_format(L"D1"), L"0 ?/4");
 }
 
-// Without number:min-integer-digits the integer part is '#' as for 0 digits ("General ?/16" before).
+// Without number:min-integer-digits the fraction has no integer part, as in LibreOffice ("General ?/16" before).
 TEST(OdsToXlsxFractionStyle, NoIntegerDigitsAttribute)
 {
     ASSERT_FALSE(part(L"xl/styles.xml").empty()) << "ODS -> XLSX conversion failed";
-    EXPECT_EQ(cell_format(L"E1"), L"# ?/16");
+    EXPECT_EQ(cell_format(L"E1"), L"?/16");
+}
+
+// LibreOffice writes a fixed denominator as number:denominator-value without number:min-denominator-digits; such a
+// fraction was read as "General".
+TEST(OdsToXlsxFractionStyle, DenominatorValueWithoutDenominatorDigits)
+{
+    ASSERT_FALSE(part(L"xl/styles.xml").empty()) << "ODS -> XLSX conversion failed";
+    EXPECT_EQ(cell_format(L"F1"), L"# ?/8");
+    EXPECT_EQ(cell_format(L"G1"), L"?/16");
 }
