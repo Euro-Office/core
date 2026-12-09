@@ -56,6 +56,7 @@ add_core_gtest(
             xlsx2ods_date_cells.cpp
             xlsx2ods_currency_literal_bracket.cpp
             xlsx2ods_number_literal_zeros.cpp
+            xlsx2ods_number_escaped_literals.cpp
             xlsx2ods_inline_strings.cpp
             xlsx2ods_print_area.cpp
             xlsx2ods_shared_formulas.cpp

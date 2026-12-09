@@ -193,4 +193,77 @@ TEST(NumberStyleDigitsLongCode, UnclosedBracketsDoNotThrow)
 	EXPECT_NE(tag.find(L"number:min-integer-digits=\"1\""), std::wstring::npos) << tag;
 	EXPECT_NE(tag.find(L"number:decimal-places=\"2\""), std::wstring::npos) << tag;
 }
+
+// Everything written for one custom format, children included, or "".
+std::wstring written_styles(const std::wstring& format_code)
+{
+	odf_number_styles_context context;
+	context.add_or_find(164, format_code);
+
+	office_element_ptr root;
+	cpdoccore::odf_writer::create_element(L"office", L"styles", root, nullptr, true);
+	if (!root)
+		return L"";
+	context.process_styles(root);
+
+	std::wstringstream xml;
+	root->serialize(xml);
+	return xml.str();
+}
+
+struct EscapedCase
+{
+	const wchar_t*	format_code;
+	const wchar_t*	min_integer_digits;
+	const wchar_t*	decimal_places;
+	const wchar_t*	embedded;		// the embedded text elements in order, "" for none
+	const char*		name;
+};
+
+class NumberStyleEscaped : public ::testing::TestWithParam<EscapedCase>
+{
+};
+
+// A character escaped with '\' is a literal; the digits after it still belong to the number. Between
+// integer digits it is written as embedded text, counted in integer digits from the right.
+TEST_P(NumberStyleEscaped, KeepsDigitsAfterEscapedCharacters)
+{
+	const EscapedCase& expected = GetParam();
+	const std::wstring tag = written_number_element(expected.format_code);
+	ASSERT_FALSE(tag.empty());
+	EXPECT_NE(tag.find(std::wstring(L"number:min-integer-digits=\"") + expected.min_integer_digits + L"\""), std::wstring::npos) << tag;
+	EXPECT_NE(tag.find(std::wstring(L"number:decimal-places=\"") + expected.decimal_places + L"\""), std::wstring::npos) << tag;
+
+	const std::wstring xml = written_styles(expected.format_code);
+	const std::wstring close = L"</number:embedded-text>";
+	std::wstring embedded;
+	for (size_t pos = xml.find(L"<number:embedded-text"); pos != std::wstring::npos;
+		 pos = xml.find(L"<number:embedded-text", pos + 1))
+	{
+		const size_t end = xml.find(close, pos);
+		ASSERT_NE(end, std::wstring::npos) << xml;
+		embedded += xml.substr(pos, end + close.size() - pos);
+	}
+	EXPECT_EQ(std::wstring(expected.embedded), embedded) << xml;
+}
+
+const EscapedCase kEscaped[] = {
+	{ L"#\\ ##0.0",			L"1",	L"1",	L"<number:embedded-text number:position=\"3\"> </number:embedded-text>",	"SpaceInDigits" },
+	{ L"###\\ ###\\ ##0.0",	L"1",	L"1",
+		L"<number:embedded-text number:position=\"6\"> </number:embedded-text>"
+		L"<number:embedded-text number:position=\"3\"> </number:embedded-text>",										"TwoSpaces" },
+	{ L"00\\-00",			L"4",	L"0",	L"<number:embedded-text number:position=\"2\">-</number:embedded-text>",	"DashInZeros" },
+	{ L"0\\-\\-00",			L"3",	L"0",	L"<number:embedded-text number:position=\"2\">--</number:embedded-text>",	"TwoCharacters" },
+	{ L"0\\.00",			L"3",	L"0",	L"<number:embedded-text number:position=\"2\">.</number:embedded-text>",	"EscapedPoint" },
+	{ L"\\$#,##0.00",		L"1",	L"2",	L"",																	"LeadingLiteral" },
+	{ L"#,##0.0\\ ",		L"1",	L"1",	L"",																	"TrailingLiteral" },
+	{ L"0.00\\ \"EUR\"",	L"1",	L"2",	L"",																	"LiteralBeforeText" },
+};
+
+std::string EscapedCaseName(const ::testing::TestParamInfo<EscapedCase>& info)
+{
+	return info.param.name;
+}
+
+INSTANTIATE_TEST_SUITE_P(Literals, NumberStyleEscaped, ::testing::ValuesIn(kEscaped), EscapedCaseName);
 }

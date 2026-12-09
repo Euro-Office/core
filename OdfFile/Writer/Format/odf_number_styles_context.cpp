@@ -1091,6 +1091,11 @@ void odf_number_styles_context::create_numbers(number_format_state& state, offic
 	_CP_OPT(int) min_digit, min_decimal;
 	_CP_OPT(int) separate;
 
+	// Escaped characters between the integer digits (the space of #\ ##0.0), each with the number of
+	// integer digit placeholders to its left, and the number of integer digit placeholders in total.
+	std::vector<std::pair<std::wstring, int>> embedded_texts;
+	int integer_digits = 0;
+
 	switch (state.ods_type)
 	{
 	case office_value_type::Currency:
@@ -1141,12 +1146,15 @@ void odf_number_styles_context::create_numbers(number_format_state& state, offic
 		std::wstring str1;
 		boost::wregex re1(L"([^#0.,]+)");
 
-		// Bracketed tokens ([$-10409], [Color10]), quoted text and the character after _ or *
+		// Bracketed tokens ([$-10409], [Color10]), quoted text and the character after _, * or a backslash
 		// are literal parts of the code: their zeros, points and commas are not digit placeholders.
 		// A plain scan, not a regex: an unclosed '[' or '"' must not cost a rescan of the rest of the
 		// code, so once no closer is left it is not searched for again.
-		const std::wstring& code = splits[indNumber];
+		// The whole code is scanned, not only the part before the first '\': in #\ ##0.0 the digits
+		// and decimals follow the escaped space.
+		const std::wstring& code = state.format_code[0];
 		bool bracket_closed = true, quote_closed = true;
+		bool in_integer = true;
 		for (size_t i = 0; i < code.size(); ++i)
 		{
 			if ((code[i] == L'[' && bracket_closed) || (code[i] == L'"' && quote_closed))
@@ -1165,6 +1173,22 @@ void odf_number_styles_context::create_numbers(number_format_state& state, offic
 				++i;
 				continue;
 			}
+			else if (code[i] == L'\\')
+			{
+				if (i + 1 < code.size() && in_integer && integer_digits > 0)
+				{
+					if (!embedded_texts.empty() && embedded_texts.back().second == integer_digits)
+						embedded_texts.back().first += code[i + 1];
+					else
+						embedded_texts.emplace_back(std::wstring(1, code[i + 1]), integer_digits);
+				}
+				++i;
+				continue;
+			}
+			if (code[i] == L'.')
+				in_integer = false;
+			else if (in_integer && (code[i] == L'#' || code[i] == L'0' || code[i] == L'?'))
+				++integer_digits;
 			str1 += code[i];
 		}
 		str1 = boost::regex_replace(str1, re1, L"", boost::match_default | boost::format_all);
@@ -1234,6 +1258,25 @@ void odf_number_styles_context::create_numbers(number_format_state& state, offic
 
 		if (separate)
 			number_->number_grouping_ = true;
+
+		// number:position counts the integer digits to the right of the text, as LibreOffice writes it.
+		// A text after the last integer digit has no place inside the number and is left out, as before.
+		for (const std::pair<std::wstring, int>& embedded : embedded_texts)
+		{
+			const int position = integer_digits - embedded.second;
+			if (position <= 0)
+				continue;
+
+			office_element_ptr elm_embedded;
+			create_element(L"number", L"embedded-text", elm_embedded, odf_context_);
+			number_embedded_text* embedded_text_ = dynamic_cast<number_embedded_text*>(elm_embedded.get());
+			if (!embedded_text_)
+				continue;
+
+			embedded_text_->number_position_ = position;
+			embedded_text_->add_text(embedded.first);
+			number_->add_child_element(elm_embedded);
+		}
 	}
 	number_scientific_number* scientific_ = dynamic_cast<number_scientific_number*>(elm.get());
 	if (scientific_)
