@@ -215,7 +215,7 @@ TEST(DocxToOdt, TimeFieldPicturesDecideMonthByCase)
 	const std::vector<std::wstring> times = start_tags(content, L"text:time");
 	ASSERT_EQ(times.size(), 5u);
 	const std::vector<std::string> expected = {
-		"month-name:long", "day:long month:long year:long hours minutes", "day:long minutes year:long", "year:long",
+		"month-name:long", "day:long month:long year:long hours:long minutes:long", "day:long minutes:long year:long", "year:long",
 		"month:long day:long year:long"};
 	for (size_t i = 0; i < times.size(); ++i)
 	{
