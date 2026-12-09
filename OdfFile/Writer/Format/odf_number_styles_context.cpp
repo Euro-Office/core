@@ -1141,7 +1141,12 @@ void odf_number_styles_context::create_numbers(number_format_state& state, offic
 		std::wstring str1;
 		boost::wregex re1(L"([^#0.,]+)");
 
-		str1 = boost::regex_replace(splits[indNumber], re1, L"", boost::match_default | boost::format_all);
+		// Bracketed tokens ([$-10409], [Color10]), quoted text and the character after _ or *
+		// are literal parts of the code: their zeros, points and commas are not digit placeholders.
+		boost::wregex re_literal(L"(\\[[^\\]]*\\]|\"[^\"]*\"|[_*].)");
+
+		str1 = boost::regex_replace(splits[indNumber], re_literal, L"", boost::match_default | boost::format_all);
+		str1 = boost::regex_replace(str1, re1, L"", boost::match_default | boost::format_all);
 
 		size_t pos_separate_1000 = str1.find(L",");
 		size_t pos_separate_decimal = str1.find(L".");

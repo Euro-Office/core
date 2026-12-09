@@ -185,6 +185,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/number_format_long_condition.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/number_format_single_fraction.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/number_format_space_run.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/number_literal_zeros.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/sheet_margins_first_header.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/sheet_margins_header_footer.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/style_parent_cycle_cell.ods",
