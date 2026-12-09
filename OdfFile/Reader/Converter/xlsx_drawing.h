@@ -64,7 +64,8 @@ public:
 	_xlsx_drawing() : _oox_drawing(), type_anchor(1), resize_with_cell(false) {}
 	
 	int type_anchor;
-	// type_anchor 1 only: the shape has an end cell (table:end-cell-address) and resizes with its cells
+	// type_anchor 1 only: the shape has an end cell (table:end-cell-address), its style does not protect the size, so it
+	// resizes with its cells
 	bool resize_with_cell;
     
 	xlsx_drawing_position	from_;

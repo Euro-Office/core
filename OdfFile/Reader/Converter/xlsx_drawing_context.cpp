@@ -567,8 +567,11 @@ void xlsx_drawing_context::process_common_properties(drawing_object_description 
 		const bool has_end_cell = obj.anchor_rel_ == anchor_end || obj.anchor_rel_ == anchor_start_end;
 		process_position_properties	(obj, table_metrics, from, to, has_end_cell);
 
-		// ODF writes an end cell only for a shape anchored "to cell (resize with cell)"; XLSX calls that twoCell
-		drawing.resize_with_cell		= has_end_cell;
+		// LibreOffice reads a shape with an end cell as anchored "to cell (resize with cell)" unless its style protects
+		// the size (LibreOffice 6.0 and older wrote an end cell for every shape in a cell); XLSX calls that twoCell
+		_CP_OPT(bool) protect_size;
+		GetProperty(obj.additional_, L"protect-size", protect_size);
+		drawing.resize_with_cell		= has_end_cell && !protect_size.get_value_or(false);
 
 		drawing.from_.type				= xlsx_drawing_position::from;
 		drawing.from_.position.col		= from.col;
