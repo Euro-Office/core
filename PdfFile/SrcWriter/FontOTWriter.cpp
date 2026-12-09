@@ -1051,13 +1051,18 @@ namespace PdfWriter
 			return false;
 		}
 
+		int dataStart = mPrimitivesReader->Tell();
 		if (offsets[0] != 1)
 			mPrimitivesReader->Seek(offsets[0] - 1, SeekCur);
 
 		mTopDictIndex = new TopDictInfo[dictionariesCount];
 
-		for (unsigned int i = 0; i < dictionariesCount && status; ++i)
+		// only the top dicts of the fonts in the name index are read, as FreeType reads only the one of its font;
+		// the data after the index starts where its last offset points
+		for (unsigned int i = 0; i < mFontsCount && status; ++i)
 			status = ReadDict(offsets[i + 1] - offsets[i], mTopDictIndex[i].mTopDict);
+		if (status && dictionariesCount > mFontsCount)
+			mPrimitivesReader->Seek(dataStart + (int)(offsets[dictionariesCount] - 1), SeekSet);
 
 		delete[] offsets;
 		return status;
