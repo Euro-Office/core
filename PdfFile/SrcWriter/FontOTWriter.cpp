@@ -1702,6 +1702,9 @@ namespace PdfWriter
 	{
 		// locate local subr and return. also - push it to the dependendecy stack to start calculating dependencies for it
 		// also - record dependency on this subr.
+		if (!mCurrentLocalSubrs) // the private dict has no local subrs
+			return nullptr;
+
 		unsigned short biasedIndex = GetBiasedIndex(mCurrentLocalSubrs->mCharStringsCount, inSubrIndex);
 
 		if (biasedIndex < mCurrentLocalSubrs->mCharStringsCount)
@@ -2717,6 +2720,17 @@ namespace PdfWriter
 		outIndex = (size_t)inOperand.RealValue;
 		return true;
 	}
+	// Integer value of an operand; real values are truncated and kept within the 32-bit range
+	static long GetOperandAsLong(const CharStringOperand& inOperand)
+	{
+		if (inOperand.IsInteger)
+			return inOperand.IntegerValue;
+		if (!(inOperand.RealValue > -2147483648.0))
+			return inOperand.RealValue > 0 ? 2147483647L : -2147483647L - 1; // also NaN
+		if (inOperand.RealValue > 2147483647.0)
+			return 2147483647L;
+		return (long)inOperand.RealValue;
+	}
 	CharStringType2Interpreter::~CharStringType2Interpreter()
 	{
 	}
@@ -3112,7 +3126,7 @@ namespace PdfWriter
 		if (mOperandStack.size() < 1)
 			return NULL;
 
-		aCharString = mImplementationHelper->GetLocalSubr(mOperandStack.back().IntegerValue);
+		aCharString = mImplementationHelper->GetLocalSubr(GetOperandAsLong(mOperandStack.back()));
 		mOperandStack.pop_back();
 
 		if (aCharString != NULL)
@@ -3279,7 +3293,7 @@ namespace PdfWriter
 		if (mOperandStack.size() < 1)
 			return NULL;
 
-		aCharString = mImplementationHelper->GetGlobalSubr(mOperandStack.back().IntegerValue);
+		aCharString = mImplementationHelper->GetGlobalSubr(GetOperandAsLong(mOperandStack.back()));
 		mOperandStack.pop_back();
 
 		if (aCharString != NULL)
@@ -3788,10 +3802,14 @@ namespace PdfWriter
 
 		value = mOperandStack.back();
 		mOperandStack.pop_back();
-		long index = (value.IsInteger ? value.IntegerValue : (long)value.RealValue);
-		CharStringOperandList::reverse_iterator it = mOperandStack.rbegin();
+		long index = GetOperandAsLong(value);
+		if (index < 0) // a negative index copies the top element
+			index = 0;
+		if ((unsigned long)index >= mOperandStack.size())
+			return nullptr;
 
-		while (index > 0 && it != mOperandStack.rend())
+		CharStringOperandList::reverse_iterator it = mOperandStack.rbegin();
+		for (; index > 0; --index)
 			++it;
 		mOperandStack.push_back(*it);
 
@@ -3806,7 +3824,7 @@ namespace PdfWriter
 		CharStringOperand valueA;
 		CharStringOperand valueB;
 
-		if (mOperandStack.size() < 1)
+		if (mOperandStack.size() < 2)
 			return NULL;
 
 		valueB = mOperandStack.back();
@@ -3814,34 +3832,32 @@ namespace PdfWriter
 		valueA = mOperandStack.back();
 		mOperandStack.pop_back();
 
-		long shiftAmount = (valueB.IsInteger ? valueB.IntegerValue : (long)valueB.RealValue);
-		long itemsCount  = (valueA.IsInteger ? valueA.IntegerValue : (long)valueA.RealValue);
+		long shiftAmount = GetOperandAsLong(valueB);
+		long itemsCount  = GetOperandAsLong(valueA);
 
 		if (itemsCount > 0)
 		{
+			if ((unsigned long)itemsCount > mOperandStack.size())
+				return nullptr;
+
 			CharStringOperandList groupToShift;
 
-			for (long i = 0; i < itemsCount && mOperandStack.size() > 0; ++i)
+			for (long i = 0; i < itemsCount; ++i)
 			{
 				groupToShift.push_front(mOperandStack.back());
 				mOperandStack.pop_back();
 			}
 
-			if (shiftAmount > 0)
+			// rolling by itemsCount gives the same order, so roll by the remainder only;
+			// a negative amount rolls the other way, the same as itemsCount minus its size
+			long upwardShift = shiftAmount % itemsCount;
+			if (upwardShift < 0)
+				upwardShift += itemsCount;
+
+			for (long j = 0; j < upwardShift; ++j)
 			{
-				for (long j = 0; j < shiftAmount; ++j)
-				{
-					groupToShift.push_front(groupToShift.back());
-					groupToShift.pop_back();
-				}
-			}
-			else
-			{
-				for (long j = 0; j < -shiftAmount; ++j)
-				{
-					groupToShift.push_back(groupToShift.front());
-					groupToShift.pop_front();
-				}
+				groupToShift.push_front(groupToShift.back());
+				groupToShift.pop_back();
 			}
 
 			// put back the rolled group
