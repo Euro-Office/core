@@ -1061,8 +1061,8 @@ namespace PdfWriter
 		if (!status || !offsets)
 			return false;
 
-		// every font of the name index has its top dict, and the font count sizes everything that follows
-		if (dictionariesCount != mFontsCount)
+		// every font of the name index needs its top dict, and the font count sizes everything that follows
+		if (dictionariesCount < mFontsCount)
 		{
 			delete[] offsets;
 			return false;
@@ -1239,7 +1239,7 @@ namespace PdfWriter
 	long CCFFReader::GetSingleIntegerValueFromDict(const UShortToDictOperandListMap& inDict, unsigned short inKey, long inDefault)
 	{
 		UShortToDictOperandListMap::const_iterator it = inDict.find(inKey);
-		if (it != inDict.end())
+		if (it != inDict.end() && !it->second.empty())
 			return it->second.front().IntegerValue;
 		return inDefault;
 	}
@@ -1263,7 +1263,7 @@ namespace PdfWriter
 		UShortToDictOperandListMap::const_iterator it = inReferencingDict.find(scPrivate);
 
 		outPrivateDict->mLocalSubrs = nullptr;
-		if (it == inReferencingDict.end())
+		if (it == inReferencingDict.end() || it->second.empty())
 		{
 			outPrivateDict->mPrivateDictStart = 0;
 			outPrivateDict->mPrivateDictEnd   = 0;
@@ -1306,8 +1306,12 @@ namespace PdfWriter
 				charStrings->mCharStringsType = inCharStringType;
 				mPrimitivesReader->Seek(inPrivateDict->mPrivateDictStart + subrsPosition, SeekSet);
 				status = ReadSubrsFromIndex(charStrings->mCharStringsCount, &(charStrings->mCharStringsIndex));
-				if (status)
-					it = mLocalSubrs.insert(LongFilePositionTypeToCharStringsMap::value_type(inPrivateDict->mPrivateDictStart + subrsPosition, charStrings)).first;
+				if (!status)
+				{
+					delete charStrings;
+					return false;
+				}
+				it = mLocalSubrs.insert(LongFilePositionTypeToCharStringsMap::value_type(inPrivateDict->mPrivateDictStart + subrsPosition, charStrings)).first;
 			}
 			inPrivateDict->mLocalSubrs = it->second;
 		}
