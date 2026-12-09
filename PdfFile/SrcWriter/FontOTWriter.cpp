@@ -563,6 +563,7 @@ namespace PdfWriter
 			TopDictInfo()
 			{
 				mFDArray = nullptr;
+				mFDArrayCount = 0;
 				mFDSelect = nullptr;
 				mCharSet = nullptr;
 				mEncoding = nullptr;
@@ -572,7 +573,8 @@ namespace PdfWriter
 			CharSetInfo* mCharSet;
 			EncodingsInfo* mEncoding;
 			FontDictInfo* mFDArray;
-			FontDictInfo** mFDSelect; // size is like glyphsize. each cell references the relevant FontDict
+			unsigned short mFDArrayCount;
+			FontDictInfo** mFDSelect; // size is like glyphsize. each cell references the relevant FontDict, or is nullptr
 		};
 		typedef std::vector<EncodingsInfo*> EncodingsInfoVector;
 		struct StringLess
@@ -665,6 +667,7 @@ namespace PdfWriter
 		long long GetFDSelectPosition(unsigned short inFontIndex);
 		unsigned short GetGlyphSID(unsigned short inFontIndex, unsigned short inGlyphIndex);
 		bool PrepareForGlyphInterpretation(unsigned short inFontIndex, unsigned short inCharStringIndex);
+		FontDictInfo* GetGlyphFontDict(unsigned short inFontIndex, unsigned int inGlyphIndex);
 		CharString* GetGlyphCharString(unsigned short inFontIndex, unsigned short inCharStringIndex);
 		bool ReadCharString(long long inCharStringStart, long long inCharStringEnd, BYTE** outCharString);
 		CharString* GetLocalSubr(long inSubrIndex);
@@ -1555,6 +1558,7 @@ namespace PdfWriter
 			mPrimitivesReader->Seek(offsets[0] - 1, SeekCur);
 
 		mTopDictIndex[inFontIndex].mFDArray = new FontDictInfo[dictionariesCount];
+		mTopDictIndex[inFontIndex].mFDArrayCount = dictionariesCount;
 
 		for (i = 0; i < dictionariesCount && status; ++i)
 		{
@@ -1590,7 +1594,10 @@ namespace PdfWriter
 		if (0 == fdSelectLocation)
 			return false;
 
-		mTopDictIndex[inFontIndex].mFDSelect = new FontDictInfo*[glyphCount];
+		// every entry starts as nullptr: a glyph the FDSelect does not cover has no font dict
+		mTopDictIndex[inFontIndex].mFDSelect = new FontDictInfo*[glyphCount]();
+		FontDictInfo* fdArray = mTopDictIndex[inFontIndex].mFDArray;
+		unsigned short fdArrayCount = mTopDictIndex[inFontIndex].mFDArrayCount;
 		mPrimitivesReader->Seek(fdSelectLocation, SeekSet);
 
 		BYTE format = mPrimitivesReader->ReadUChar();
@@ -1601,11 +1608,14 @@ namespace PdfWriter
 			for (unsigned int i = 0; i < glyphCount && !mPrimitivesReader->IsEof(); ++i)
 			{
 				fdIndex = mPrimitivesReader->ReadUChar();
-				if (!mPrimitivesReader->IsEof())
-					mTopDictIndex[inFontIndex].mFDSelect[i] = mTopDictIndex[inFontIndex].mFDArray + fdIndex;
+				if (mPrimitivesReader->IsEof())
+					break;
+				if (fdIndex >= fdArrayCount)
+					return false;
+				mTopDictIndex[inFontIndex].mFDSelect[i] = fdArray + fdIndex;
 			}
 		}
-		else // format 3
+		else if (3 == format)
 		{
 			unsigned short rangesCount;
 			unsigned short firstGlyphIndex;
@@ -1620,13 +1630,19 @@ namespace PdfWriter
 				{
 					fdIndex = mPrimitivesReader->ReadUChar();
 					nextRangeGlyphIndex = mPrimitivesReader->ReadUShort();
-					if (!mPrimitivesReader->IsEof())
-						for (unsigned int j = firstGlyphIndex; j < nextRangeGlyphIndex; ++j)
-							mTopDictIndex[inFontIndex].mFDSelect[j] = mTopDictIndex[inFontIndex].mFDArray + fdIndex;
+					if (mPrimitivesReader->IsEof())
+						break;
+					// ranges come in increasing glyph order and end at the glyph count, so a glyph is in one range at most
+					if (fdIndex >= fdArrayCount || nextRangeGlyphIndex < firstGlyphIndex || nextRangeGlyphIndex > glyphCount)
+						return false;
+					for (unsigned int j = firstGlyphIndex; j < nextRangeGlyphIndex; ++j)
+						mTopDictIndex[inFontIndex].mFDSelect[j] = fdArray + fdIndex;
 					firstGlyphIndex = nextRangeGlyphIndex;
 				}
 			}
 		}
+		else
+			return false;
 
 		return status;
 	}
@@ -1674,6 +1690,8 @@ namespace PdfWriter
 		{
 			if (mTopDictIndex[inFontIndex].mFDSelect) // CIDs have FDSelect
 			{
+				if (!mTopDictIndex[inFontIndex].mFDSelect[inCharStringIndex])
+					return false;
 				mCurrentLocalSubrs = mTopDictIndex[inFontIndex].mFDSelect[inCharStringIndex]->mPrivateDict.mLocalSubrs;
 				mCurrentCharsetInfo = mTopDictIndex[inFontIndex].mCharSet;
 				mCurrentDependencies = nullptr;
@@ -1687,6 +1705,14 @@ namespace PdfWriter
 			return true;
 		}
 		return false;
+	}
+	FontDictInfo* CCFFReader::GetGlyphFontDict(unsigned short inFontIndex, unsigned int inGlyphIndex)
+	{
+		if (inFontIndex >= mFontsCount || !mTopDictIndex[inFontIndex].mFDSelect)
+			return nullptr;
+		if (mCharStrings[inFontIndex].mCharStringsCount <= inGlyphIndex)
+			return nullptr;
+		return mTopDictIndex[inFontIndex].mFDSelect[inGlyphIndex];
 	}
 	CharString* CCFFReader::GetGlyphCharString(unsigned short inFontIndex, unsigned short inCharStringIndex)
 	{
@@ -4841,8 +4867,8 @@ namespace PdfWriter
 		FontDictInfoSet fontDictInfos;
 
 		for (; itGlyphs != inSubsetGlyphIDs.end(); ++itGlyphs)
-			if (mOpenTypeInput.mCFF.mTopDictIndex[0].mFDSelect[*itGlyphs])
-				fontDictInfos.insert(mOpenTypeInput.mCFF.mTopDictIndex[0].mFDSelect[*itGlyphs]);
+			if (FontDictInfo* fontDict = mOpenTypeInput.mCFF.GetGlyphFontDict(0, *itGlyphs))
+				fontDictInfos.insert(fontDict);
 
 		FontDictInfoSet::iterator itFontInfos;
 		BYTE i = 0;
@@ -4865,7 +4891,7 @@ namespace PdfWriter
 		unsigned short rangesCount = 1;
 		BYTE currentFD, newFD;
 		unsigned short glyphIndex = 1;
-		FontDictInfoToByteMap::const_iterator itNewIndex = inNewFontDictsIndexes.find(mOpenTypeInput.mCFF.mTopDictIndex[0].mFDSelect[*itGlyphs]);
+		FontDictInfoToByteMap::const_iterator itNewIndex = inNewFontDictsIndexes.find(mOpenTypeInput.mCFF.GetGlyphFontDict(0, *itGlyphs));
 
 		// k. seems like i probably just imagine exceptions here. i guess there must
 		// be a proper FDSelect with FDs for all...so i'm defaulting to some 0
@@ -4876,7 +4902,7 @@ namespace PdfWriter
 
 		for (; itGlyphs != inSubsetGlyphIDs.end(); ++itGlyphs, ++glyphIndex)
 		{
-			itNewIndex = inNewFontDictsIndexes.find(mOpenTypeInput.mCFF.mTopDictIndex[0].mFDSelect[*itGlyphs]);
+			itNewIndex = inNewFontDictsIndexes.find(mOpenTypeInput.mCFF.GetGlyphFontDict(0, *itGlyphs));
 			newFD = (itNewIndex == inNewFontDictsIndexes.end() ? 0 : itNewIndex->second);
 			if (newFD != currentFD)
 			{
