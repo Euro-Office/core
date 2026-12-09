@@ -7,7 +7,6 @@
 import os
 import sys
 import subprocess
-import shutil
 from pathlib import Path
 
 import build_3rdparty_common as nc
@@ -150,6 +149,7 @@ for i in range( 1, argc ):
             sys.exit( 1 )
         # Read by build_3rdparty_common in every dep script
         os.environ[ "EO_3RDPARTY_TARGET" ] = target
+        nc.CROSS_TARGET = target
 
     elif sys.argv[ i ] == "--list":
         for subfolder in subfolders:
@@ -179,11 +179,7 @@ if last_consumed_arg_idx >= argc - 2:
 work_dir = Path( sys.argv[ argc - 2 ] ).resolve()
 install_dir = Path( sys.argv[ argc - 1 ] ).resolve()
 
-if sys.platform == "win32" and shutil.which( "nmake" ) is None:
-    raise RuntimeError(
-        "MSVC environment is not set up: 'nmake' not found in PATH.\n"
-        "Run 'vcvars64.bat' or use 'x64 Native Tools Command Prompt'."
-    )
+nc.require_msvc_env()
 
 
 
