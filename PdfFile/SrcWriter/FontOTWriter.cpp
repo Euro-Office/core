@@ -2676,6 +2676,12 @@ namespace PdfWriter
 		if (it == mTables.end())
 			return false;
 
+		// a font with a non-empty 'CFF2' table is drawn from that table, as FreeType does,
+		// so a subset made from its 'CFF ' table would not show the glyphs that are drawn
+		UIntToTableEntryMap::iterator itCFF2 = mTables.find(GetTag("CFF2"));
+		if (itCFF2 != mTables.end() && itCFF2->second.Length > 0)
+			return false;
+
 		mPrimitivesReader->Seek(it->second.Offset, SeekSet);
 
 		return mCFF.ReadCFFFile(mPrimitivesReader, it->second.Length);
