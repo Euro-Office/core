@@ -606,7 +606,7 @@ namespace PdfWriter
 		~CCFFReader();
 
 		// parses the whole CFF file, with all contained fonts
-		bool ReadCFFFile(CMemoryStream* inCFFFile, unsigned long inCFFLength);
+		bool ReadCFFFile(CMemoryStream* inCFFFile);
 
 		void FreeData();
 		void Reset();
@@ -890,17 +890,16 @@ namespace PdfWriter
 		return false; // not an operand
 	}
 
-	bool CCFFReader::ReadCFFFile(CMemoryStream* inCFFFile, unsigned long inCFFLength)
+	bool CCFFReader::ReadCFFFile(CMemoryStream* inCFFFile)
 	{
 		FreeData();
 
-		// the CFF data starts inside the file and is read only up to the end of its table
+		// the CFF data starts inside the file and may be read up to the end of the file: FreeType,
+		// which draws the glyphs, does not limit it to the length of its table either
 		int cffPosition = inCFFFile->Tell();
 		if (cffPosition < 0 || (unsigned int)cffPosition >= inCFFFile->Size())
 			return false;
 		unsigned int cffLength = inCFFFile->Size() - (unsigned int)cffPosition;
-		if (inCFFLength < cffLength)
-			cffLength = (unsigned int)inCFFLength;
 
 		mCFFOffset = cffPosition;
 		mPrimitivesReader = new CMemoryStream(inCFFFile->GetCurBuffer(), cffLength);
@@ -2684,7 +2683,7 @@ namespace PdfWriter
 
 		mPrimitivesReader->Seek(it->second.Offset, SeekSet);
 
-		return mCFF.ReadCFFFile(mPrimitivesReader, it->second.Length);
+		return mCFF.ReadCFFFile(mPrimitivesReader);
 	}
 	//----------------------------------------------------------------------------------------
 	// IType2InterpreterImplementation
