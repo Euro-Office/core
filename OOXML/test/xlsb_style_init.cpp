@@ -5,10 +5,10 @@
 // xlsx -> xlsb: style fields that the XLSX source does not set must still be written with a fixed value.
 //
 // Each test reads a font, a differential format (dxf) or a cell style from XML and lets the XLSB writer build the
-// record (toBin). While the record is built, this file's operator new fills every new block with 0xA5, so a field
-// that nothing sets reads 0xA5 instead of whatever the heap held before. The converter library only uses this
-// operator new where the executable's definition replaces the library's (ELF platforms); where it does not, no block
-// is filled while the record is built and the tests are skipped.
+// record (toBin). While the record is built, the program's operator new (filled_heap.cpp) fills every new block with
+// 0xA5, so a field that nothing sets reads 0xA5 instead of whatever the heap held before. The converter library only
+// uses this operator new where the executable's definition replaces the library's (ELF platforms); where it does not,
+// no block is filled while the record is built and the tests are skipped.
 
 #include "../../OOXML/XlsxFormat/Styles/CellStyles.h"
 #include "../../OOXML/XlsxFormat/Styles/Fonts.h"
@@ -23,50 +23,11 @@
 #include "../../MsBinaryFile/XlsFile/Format/Logic/Biff_structures/XFPropBorder.h"
 #include "../../MsBinaryFile/XlsFile/Format/Logic/Biff_structures/XFPropColor.h"
 #include "../../DesktopEditor/xml/include/xmlutils.h"
+#include "filled_heap.h"
 
 #include <gtest/gtest.h>
 
-#include <atomic>
-#include <cstdlib>
-#include <cstring>
-#include <new>
 #include <string>
-
-namespace
-{
-	std::atomic<bool> g_fillNewBlocks{false};
-	std::atomic<unsigned> g_filledBlocks{0};
-
-	// Fills the blocks allocated during its lifetime.
-	struct FilledHeap
-	{
-		FilledHeap() { g_fillNewBlocks = true; }
-		~FilledHeap() { g_fillNewBlocks = false; }
-	};
-}
-
-void* operator new(std::size_t size)
-{
-	void* block = std::malloc(size ? size : 1);
-	if (!block)
-		throw std::bad_alloc();
-	if (g_fillNewBlocks)
-	{
-		std::memset(block, 0xA5, size);
-		++g_filledBlocks;
-	}
-	return block;
-}
-
-void operator delete(void* block) noexcept
-{
-	std::free(block);
-}
-
-void operator delete(void* block, std::size_t) noexcept
-{
-	std::free(block);
-}
 
 namespace
 {
@@ -78,8 +39,8 @@ namespace
 			return XLS::BaseObjectPtr();
 		T item;
 		item.fromXML(reader);
-		g_filledBlocks = 0;
-		FilledHeap filled;
+		test_heap::ResetFilledBlocks();
+		test_heap::FilledHeap filled(0xA5);
 		return item.toBin();
 	}
 
@@ -91,15 +52,15 @@ namespace
 			return XLS::BaseObjectPtr();
 		OOX::Spreadsheet::CColor item;
 		item.fromXML(reader);
-		g_filledBlocks = 0;
-		FilledHeap filled;
+		test_heap::ResetFilledBlocks();
+		test_heap::FilledHeap filled(0xA5);
 		return item.toBin14();
 	}
 
-	// True when the library allocated the last record through this file's operator new.
+	// True when the library allocated the last record through the program's operator new.
 	bool RecordWasFilled()
 	{
-		return g_filledBlocks > 0;
+		return test_heap::FilledBlocks() > 0;
 	}
 
 	// The colour of the dxf property of the given type: 0x0002 fill background, 0x0005 font, 0x0006 to 0x000C border

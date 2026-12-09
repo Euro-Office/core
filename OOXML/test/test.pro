@@ -52,6 +52,7 @@ SOURCES += main.cpp\
            activex_groupname.cpp\
            xlsb_x14_second_formula.cpp\
            common.cpp\
+           filled_heap.cpp\
            checkbox.cpp\
            xlsb_pivot_field_without_items.cpp\
            richvalue.cpp\
@@ -81,7 +82,7 @@ SOURCES += main.cpp\
            xlsb_mixed_protected_ranges.cpp\
            xlsx_protected_range_title.cpp\
 
-HEADERS += common.h workbook_facts.h
+HEADERS += common.h filled_heap.h workbook_facts.h
 
 DESTDIR = $$CORE_BUILDS_BINARY_PATH
 
