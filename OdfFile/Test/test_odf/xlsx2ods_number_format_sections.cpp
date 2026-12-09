@@ -499,3 +499,84 @@ TEST(XlsxToOdsNumberFormatSections, LongRunsConvertInLinearTime)
 		EXPECT_TRUE(found);
 	}
 }
+
+namespace
+{
+	std::vector<DataStyle> round_trip_styles()
+	{
+		const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/number_format_section_round_trip.xlsx");
+		if (dir.empty())
+			return {};
+		const std::wstring xml = read_part(dir, L"styles.xml");
+		EXPECT_TRUE(is_well_formed(xml));
+		return data_styles(xml);
+	}
+
+	const std::wstring kGeneral = L"<number:number number:min-integer-digits=\"1\"/>";
+}
+
+// [>100]0;[<-100]-0: both sections keep their own condition, and the values that match neither are shown as General
+// (LibreOffice reads the code the same way). Before, the second section was the style itself, so 5 showed -5.
+TEST(XlsxToOdsNumberFormatSections, RoundTripBothSectionsConditional)
+{
+	const std::vector<DataStyle> styles = round_trip_styles();
+	ASSERT_FALSE(styles.empty()) << "XLSX -> ODS conversion failed";
+
+	const DataStyle* main = find_mapped(styles, L"value()&gt;100", {L"style:condition=\"value()&lt;-100\""});
+	ASSERT_NE(main, nullptr);
+	EXPECT_NE(main->xml.find(kGeneral), std::wstring::npos) << main->xml;
+	EXPECT_EQ(main->xml.find(kMinus), std::wstring::npos) << main->xml;
+	EXPECT_EQ(map_target(*main, L"value()&gt;100"), main->name + L"P0");
+	EXPECT_EQ(map_target(*main, L"value()&lt;-100"), main->name + L"P1");
+
+	const DataStyle* negative = find_style(styles, main->name + L"P1");
+	ASSERT_NE(negative, nullptr);
+	EXPECT_NE(negative->xml.find(kMinus), std::wstring::npos) << negative->xml;
+	EXPECT_NE(find_style(styles, main->name + L"P0"), nullptr);
+}
+
+// 0;[<-100]-0: a first section without a condition gets > 0 when the second has one, the rest is General.
+TEST(XlsxToOdsNumberFormatSections, RoundTripOnlySecondSectionConditional)
+{
+	const std::vector<DataStyle> styles = round_trip_styles();
+	ASSERT_FALSE(styles.empty()) << "XLSX -> ODS conversion failed";
+
+	const DataStyle* main = find_mapped(styles, L"value()&gt;0", {L"style:condition=\"value()&lt;-100\""});
+	ASSERT_NE(main, nullptr);
+	EXPECT_NE(main->xml.find(kGeneral), std::wstring::npos) << main->xml;
+	EXPECT_EQ(map_target(*main, L"value()&gt;0"), main->name + L"P0");
+	EXPECT_EQ(map_target(*main, L"value()&lt;-100"), main->name + L"P1");
+}
+
+// # ?/?;-# ?/?: each section is a number:fraction. Before, it was a number:number without integer digits, which an ODF
+// reader shows as nothing.
+TEST(XlsxToOdsNumberFormatSections, RoundTripFractionSections)
+{
+	const std::vector<DataStyle> styles = round_trip_styles();
+	ASSERT_FALSE(styles.empty()) << "XLSX -> ODS conversion failed";
+
+	const std::wstring fraction = L"<number:fraction number:min-integer-digits=\"0\" number:min-numerator-digits=\"1\" "
+								  L"number:min-denominator-digits=\"1\"/>";
+	const DataStyle* main = find_mapped(styles, L"value()&gt;=0", {kMinus, fraction});
+	ASSERT_NE(main, nullptr);
+	EXPECT_EQ(main->xml.find(L"<number:number "), std::wstring::npos) << main->xml;
+	const DataStyle* positive = find_style(styles, map_target(*main, L"value()&gt;=0"));
+	ASSERT_NE(positive, nullptr);
+	EXPECT_NE(positive->xml.find(fraction), std::wstring::npos) << positive->xml;
+	EXPECT_EQ(positive->xml.find(kMinus), std::wstring::npos) << positive->xml;
+}
+
+// # ?/8;-# ?/8: a fixed denominator is number:denominator-value.
+TEST(XlsxToOdsNumberFormatSections, RoundTripFixedDenominator)
+{
+	const std::vector<DataStyle> styles = round_trip_styles();
+	ASSERT_FALSE(styles.empty()) << "XLSX -> ODS conversion failed";
+
+	const std::wstring fraction = L"<number:fraction number:min-integer-digits=\"0\" number:denominator-value=\"8\" "
+								  L"number:min-numerator-digits=\"1\" number:min-denominator-digits=\"1\"/>";
+	const DataStyle* main = find_mapped(styles, L"value()&gt;=0", {kMinus, fraction});
+	ASSERT_NE(main, nullptr);
+	const DataStyle* positive = find_style(styles, map_target(*main, L"value()&gt;=0"));
+	ASSERT_NE(positive, nullptr);
+	EXPECT_NE(positive->xml.find(fraction), std::wstring::npos) << positive->xml;
+}

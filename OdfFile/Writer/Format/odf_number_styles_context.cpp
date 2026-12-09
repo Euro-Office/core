@@ -50,6 +50,8 @@
 
 #include <boost/algorithm/string.hpp>
 
+#include <algorithm>
+
 namespace cpdoccore {
 
 	using namespace odf_types;
@@ -317,6 +319,59 @@ namespace
 			return L"value()" + (o == L"<>" ? std::wstring(L"!=") : o) + limit;
 		}
 		return L"";
+	}
+
+	// A fraction section: "# ?/?", "?/?", "0 ??/??", "#,##0 ?/8" = an optional integer part ended by spaces, the
+	// numerator digits, '/', and the denominator digits or a fixed denominator (a number that starts with 1-9).
+	// Anything else in the code (text, a second '/', a decimal point) means it is no fraction.
+	struct fraction_parts
+	{
+		_CP_OPT(int) integer_digits;	// minimum integer digits, none without an integer part
+		bool grouping = false;
+		int numerator_digits = 0;
+		int denominator_digits = 0;
+		_CP_OPT(int) denominator_value;
+	};
+
+	bool parse_fraction(const std::wstring & code, fraction_parts & result)
+	{
+		auto is_digit_token = [](wchar_t c) { return c == L'#' || c == L'0' || c == L'?'; };
+
+		const size_t slash = code.find(L'/');
+		if (slash == std::wstring::npos || code.find(L'/', slash + 1) != std::wstring::npos)
+			return false;
+
+		const std::wstring denominator = code.substr(slash + 1);
+		if (denominator.empty())
+			return false;
+		if (denominator[0] >= L'1' && denominator[0] <= L'9')
+		{
+			if (denominator.size() > 9 || denominator.find_first_not_of(L"0123456789") != std::wstring::npos)
+				return false;
+			result.denominator_value = std::stoi(denominator);
+		}
+		else if (std::find_if_not(denominator.begin(), denominator.end(), is_digit_token) != denominator.end())
+			return false;
+		result.denominator_digits = (int)denominator.size();
+
+		size_t numerator = slash;
+		while (numerator > 0 && is_digit_token(code[numerator - 1]))
+			--numerator;
+		result.numerator_digits = (int)(slash - numerator);
+		if (result.numerator_digits == 0)
+			return false;
+
+		if (numerator == 0)
+			return true;
+		const size_t integer_end = code.find_last_not_of(L' ', numerator - 1);
+		if (integer_end == std::wstring::npos || integer_end == numerator - 1)
+			return false;
+		const std::wstring integer = code.substr(0, integer_end + 1);
+		if (integer.find_first_not_of(L"#0?,") != std::wstring::npos || integer.find_first_of(L"#0?") == std::wstring::npos)
+			return false;
+		result.integer_digits = (int)std::count(integer.begin(), integer.end(), L'0');
+		result.grouping = integer.find(L',') != std::wstring::npos;
+		return true;
 	}
 
 	struct format_section
@@ -760,8 +815,12 @@ void odf_number_styles_context::create_section_styles(number_format_state & stat
 	for (size_t i = 0; i < state.format_code.size() && i < 3; ++i)
 		sections.push_back(parse_format_section(state.format_code[i]));
 
-	const size_t last = sections.size() - 1;
+	size_t last = sections.size() - 1;
 	const bool default_conditions = sections[0].condition.empty() && sections[last > 1 ? 1 : 0].condition.empty();
+	// [>100]0;[<-100]-0: when the second of two sections has its own condition, the values that match neither condition
+	// are shown as General (LibreOffice adds the same third section). Both sections become sub-styles with their own
+	// condition, and the style itself is General.
+	const bool general_rest = sections.size() == 2 && false == sections[1].condition.empty();
 
 	std::vector<office_element_ptr> parts;
 	std::vector<std::wstring> names;
@@ -784,11 +843,30 @@ void odf_number_styles_context::create_section_styles(number_format_state & stat
 			if (style_text_properties* props = dynamic_cast<style_text_properties*>(style->style_text_properties_.get()))
 				props->content_.fo_color_ = odf_types::color(sections[i].color);
 		}
-		std::wstring name = (i < last) ? state.style_name + L"P" + std::to_wstring(i) : state.style_name;
+		std::wstring name = (i < last || general_rest) ? state.style_name + L"P" + std::to_wstring(i) : state.style_name;
 		style->set_style_name(name);
 
 		parts.push_back(elm);
 		names.push_back(name);
+	}
+
+	if (general_rest)
+	{
+		office_element_ptr elm;
+		create_element(L"number", L"number-style", elm, odf_context_);
+		office_element_ptr elm_number;
+		create_element(L"number", L"number", elm_number, odf_context_);
+		number_style_base* style = dynamic_cast<number_style_base*>(elm.get());
+		number_number* number = dynamic_cast<number_number*>(elm_number.get());
+		if (!style || !number)
+			return;
+		number->number_min_integer_digits_ = 1;	// no decimal places: General
+		elm->add_child_element(elm_number);
+		style->set_style_name(state.style_name);
+
+		parts.push_back(elm);
+		names.push_back(state.style_name);
+		last = parts.size() - 1;
 	}
 
 	number_style_base* main_style = dynamic_cast<number_style_base*>(parts[last].get());
@@ -878,7 +956,27 @@ void odf_number_styles_context::create_section_part(number_format_state & part, 
 	}
 
 	part.format_code[0] = core;
-	switch (type)
+	fraction_parts fraction;
+	if (type == office_value_type::Float && parse_fraction(core, fraction))
+	{
+		// # ?/? is a number:fraction, as LibreOffice writes it; as a number:number it would lose the fraction, and an
+		// ODF reader that reads such a number without integer digits shows nothing at all.
+		create_element(L"number", L"number-style", elm, odf_context_);
+		office_element_ptr elm_fraction;
+		create_element(L"number", L"fraction", elm_fraction, odf_context_);
+		if (number_fraction* number = dynamic_cast<number_fraction*>(elm_fraction.get()))
+		{
+			number->number_min_integer_digits_ = fraction.integer_digits;
+			if (fraction.grouping)
+				number->number_grouping_ = true;
+			number->number_min_numerator_digits_ = fraction.numerator_digits;
+			number->number_min_denominator_digits_ = fraction.denominator_digits;
+			number->number_denominator_value_ = fraction.denominator_value;
+		}
+		if (elm)
+			elm->add_child_element(elm_fraction);
+	}
+	else switch (type)
 	{
 	case office_value_type::Currency:	create_currency_style	(part, elm);	break;
 	case office_value_type::Percentage:	create_percentage_style	(part, elm);	break;

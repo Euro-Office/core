@@ -110,6 +110,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/number_format_long_condition.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/number_format_bracket_run.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/number_format_space_run.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/number_format_section_round_trip.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/currency_literal_bracket.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/sheet_margins_first_header.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/sheet_margins_header_footer.xlsx",
