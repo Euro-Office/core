@@ -222,23 +222,19 @@ public:
 			const double last_pos	= last_r.start_pos + last_r.count * last_r.length;
             double diff = pos + skip_length - last_r.start_pos - (last_r.count * last_r.length);
            
-			if (diff < 0)
-				diff = 0;
+            // Rows without a row height have no size to measure the position in: keep it in the cell it names
+            if (!(last_r.length > 0))
+                return std::pair<int, double>(offset < 0 ? 0 : (offset < max_cell_ ? offset : max_cell_), 0);
 
-			const int cell =  diff / last_r.length;
-            double offset_cell	= diff - cell * last_r.length;
-			
-			if (offset_cell < 0)
-			{
-				offset_cell = 0;
-			}
-            return std::pair<int, double>(last_cell + cell , offset_cell);                                    
+            return search_tail(last_cell, diff, last_r.length);
         }
         else
             return std::pair<int, double>(offset, pos);
     }
-    std::pair<int, double> search(double pos) 
+    std::pair<int, double> search(double pos)
     {
+        if (!(pos >= 0)) // also NaN
+            pos = 0;
 		for (size_t i = 0; i < region_.size(); i++)
         {
 			region & r = region_[i];
@@ -260,22 +256,37 @@ public:
         if (region_.size() > 0)
         {
             region const & last_r = region_[region_.size() - 1];
-            const size_t last_cell = last_r.start_cell + last_r.count;
+            const int last_cell = last_r.start_cell + last_r.count;
             const double last_pos = last_r.start_pos + last_r.count * last_r.length;
-            
-			const double	diff	= pos - last_pos;
-            const int		cell	= diff / last_r.length;
-            double			offset	= diff - cell * last_r.length;
-			if (offset < 0)
-			{
-				offset =0;
-			}
-            return std::pair<int, double>(last_cell + cell, offset);                                    
+
+            return search_tail(last_cell, pos - last_pos, last_r.length);
         }
         else
             return std::pair<int, double>(0, pos);
     }
 private:
+    // Cell and offset of a position diff past the end of the last region; last_cell is the first cell after it and
+    // length its cell size. Without a size (rows without a row height) the position stays in last_cell. A position
+    // past the last cell of the sheet ends at the far edge of that cell. Both are checked before the conversion to
+    // int, which would overflow for a position far outside the sheet or a division by zero.
+    std::pair<int, double> search_tail(int last_cell, double diff, double length) const
+    {
+        if (!(diff > 0)) // also NaN
+            diff = 0;
+        if (!(length > 0))
+            return std::pair<int, double>(last_cell < max_cell_ ? last_cell : max_cell_, 0);
+
+        const double cells = diff / length;
+        if (!(cells < (double)max_cell_ - last_cell + 1))
+            return std::pair<int, double>(max_cell_, length);
+
+        const int cell = (int)cells;
+        double offset = diff - cell * length;
+        if (offset < 0)
+            offset = 0;
+        return std::pair<int, double>(last_cell + cell, offset);
+    }
+
     int next_cell_;
     double next_pos_;
     double next_full_pos_;
