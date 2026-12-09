@@ -33,6 +33,7 @@
 #include "../../DjVuFile/DjVu.h"
 #include "../PdfFile.h"
 #include "../PdfWriter.h"
+#include "../../OfficeUtils/src/OfficeUtils.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -1226,6 +1227,16 @@ namespace
 	void PutU16(std::string& s, unsigned int n) { PutU8(s, n >> 8); PutU8(s, n); }
 	void PutU32(std::string& s, unsigned int n) { PutU16(s, n >> 16); PutU16(s, n); }
 
+	// CFF INDEX with the given 4-byte offsets and data, as they are
+	std::string CffIndexRaw(const std::vector<unsigned int>& arrOffsets, const std::string& sData)
+	{
+		std::string s;
+		PutU16(s, (unsigned int)arrOffsets.size() - 1);
+		PutU8(s, 4);
+		for (unsigned int nOffset : arrOffsets)
+			PutU32(s, nOffset);
+		return s + sData;
+	}
 	// CFF INDEX with 4-byte offsets
 	std::string CffIndex(const std::vector<std::string>& arrItems)
 	{
@@ -1269,24 +1280,29 @@ namespace
 		return CffNum(100) + CffNum(0) + "\x15" + CffNum(400) + CffNum(0) + CffNum(0) + CffNum(600) +
 			   CffNum(-400) + CffNum(0) + "\x05" + c_sCffEndChar;
 	}
+	// the same box as the subsetter writes it: every number in its shortest form
+	const std::string c_sCffBoxInSubset("\xef\x8b\x15\xf8\x24\x8b\x8b\xf8\xec\xfc\x24\x8b\x05\x0e", 14);
 
 	struct CCffSpec
 	{
 		std::vector<std::string> arrGlyphs; // charstrings of glyphs 1..n
+		std::string sNotdef = c_sCffEndChar; // charstring of glyph 0 (.notdef)
 		std::string sEncoding;              // custom Encoding data, empty = standard encoding
 		bool bCID = false;                  // CID-keyed, with one Font DICT
 		std::string sFDSelect;              // FDSelect data of a CID-keyed font
+		std::string sStrings;               // String INDEX of a font that is not CID-keyed, empty = no strings
+		std::string sTopPrefix;             // DICT data put before the Top DICT's own entries
 	};
 
 	std::string MakeCff(const CCffSpec& oSpec)
 	{
 		const unsigned int nGlyphs = (unsigned int)oSpec.arrGlyphs.size() + 1;
-		std::vector<std::string> arrCharStrings(1, c_sCffEndChar);
+		std::vector<std::string> arrCharStrings(1, oSpec.sNotdef);
 		arrCharStrings.insert(arrCharStrings.end(), oSpec.arrGlyphs.begin(), oSpec.arrGlyphs.end());
 
 		const std::string sHeader("\x01\x00\x04\x04", 4);
 		const std::string sName = CffIndex({ "TestCff" });
-		const std::string sStrings = oSpec.bCID ? CffIndex({ "Adobe", "Identity" }) : CffIndex({});
+		const std::string sStrings = oSpec.bCID ? CffIndex({ "Adobe", "Identity" }) : (oSpec.sStrings.empty() ? CffIndex({}) : oSpec.sStrings);
 		const std::string sGlobalSubrs = CffIndex({});
 		std::string sCharset;
 		PutU8(sCharset, 0);
@@ -1296,7 +1312,7 @@ namespace
 		const std::string sPrivate("\x8b\x14", 2); // defaultWidthX 0
 
 		// Top DICT: [ROS] charset [Encoding] CharStrings Private | FDArray FDSelect
-		const size_t nTopSize = (oSpec.bCID ? 17 : 0) + 6 + (oSpec.sEncoding.empty() ? 0 : 6) + 6 + (oSpec.bCID ? 14 : 11);
+		const size_t nTopSize = oSpec.sTopPrefix.size() + (oSpec.bCID ? 17 : 0) + 6 + (oSpec.sEncoding.empty() ? 0 : 6) + 6 + (oSpec.bCID ? 14 : 11);
 		const size_t nTopIndexSize = 2 + 1 + 8 + nTopSize;
 		const size_t nFDArraySize = oSpec.bCID ? 2 + 1 + 8 + 11 : 0;
 
@@ -1309,7 +1325,7 @@ namespace
 		const size_t nPrivate = nPos;
 
 		const std::string sPrivateRef = CffDictInt((int)sPrivate.size()) + CffDictInt((int)nPrivate) + "\x12";
-		std::string sTop;
+		std::string sTop = oSpec.sTopPrefix;
 		if (oSpec.bCID)
 			sTop += CffDictInt(391) + CffDictInt(392) + CffDictInt(0) + "\x0c\x1e";
 		sTop += CffDictInt((int)nCharset) + "\x0f";
@@ -1465,8 +1481,10 @@ protected:
 
 	std::wstring m_wsDir;
 
-	// Writes the font, draws its glyph 1 into a new PDF, saves the PDF and reads it back
-	void SaveWithFont(const std::wstring& wsName, const CCffSpec& oSpec)
+	// Writes the font, draws its glyph 1 (a box) into a new PDF, saves the PDF and
+	// reads it back. bKept: the font's CFF subset in the PDF holds the box; otherwise
+	// the subset stopped early and the box is not in the PDF.
+	void SaveWithFont(const std::wstring& wsName, const CCffSpec& oSpec, bool bKept)
 	{
 		const std::string sFont = MakeOpenTypeCff(MakeCff(oSpec), (unsigned int)oSpec.arrGlyphs.size() + 1);
 		const std::wstring wsFont = Path(wsName + L".otf");
@@ -1492,15 +1510,44 @@ protected:
 		const std::string sPdf((const char*)pData, dwSize);
 		RELEASEARRAYOBJECTS(pData);
 		EXPECT_NE(std::string::npos, sPdf.find("/CIDFontType0C")) << "the font is embedded as CFF data";
+		EXPECT_EQ(bKept, CffSubset(sPdf).find(c_sCffBoxInSubset) != std::string::npos)
+			<< (bKept ? "the CFF subset holds the box" : "no CFF subset with the box");
 
 		std::unique_ptr<CPdfFile> pRead = Load(wsPdf);
 		EXPECT_EQ(1, pRead->GetPagesCount());
 	}
+
+	// The inflated data of the CIDFontType0C stream, empty when there is none
+	static std::string CffSubset(const std::string& sPdf)
+	{
+		const size_t nType = sPdf.find("/CIDFontType0C");
+		if (std::string::npos == nType)
+			return std::string();
+		size_t nStart = sPdf.find("stream", nType);
+		if (std::string::npos == nStart)
+			return std::string();
+		nStart += 6;
+		if (nStart < sPdf.size() && '\r' == sPdf[nStart])
+			++nStart;
+		if (nStart < sPdf.size() && '\n' == sPdf[nStart])
+			++nStart;
+		const size_t nEnd = sPdf.find("endstream", nStart);
+		if (std::string::npos == nEnd || nEnd <= nStart)
+			return std::string();
+
+		std::vector<BYTE> arrSource(sPdf.begin() + nStart, sPdf.begin() + nEnd);
+		std::vector<BYTE> arrData(1 << 20);
+		ULONG nSize = (ULONG)arrData.size();
+		COfficeUtils oUtils;
+		if (S_OK != oUtils.Uncompress(arrData.data(), &nSize, arrSource.data(), (ULONG)arrSource.size()))
+			return std::string();
+		return std::string((const char*)arrData.data(), nSize);
+	}
 };
 
 // The charstring operator put stores a value in a transient array of 32
-// entries. A glyph that names an entry outside it is left out of the subset
-// (the interpreter stops with that glyph) and the PDF is still written.
+// entries. A glyph that names an entry outside it stops the interpreter, so the
+// font's CFF subset stops before its glyphs, and the PDF is still written.
 TEST_F(CPdfCffFontTest, PutOutsideTheTransientArray)
 {
 	for (int nIndex : { 31, 32, -1 })
@@ -1508,14 +1555,15 @@ TEST_F(CPdfCffFontTest, PutOutsideTheTransientArray)
 		SCOPED_TRACE(nIndex);
 		CCffSpec oSpec;
 		oSpec.arrGlyphs.push_back(CffNum(1) + CffNum(nIndex) + c_sCffPut + CffBox());
-		SaveWithFont(L"put" + std::to_wstring(nIndex + 1), oSpec);
+		SaveWithFont(L"put" + std::to_wstring(nIndex), oSpec, 31 == nIndex);
 	}
 }
 
 // FDSelect maps glyphs (format 0) or glyph ranges (format 3) to Font DICTs.
 // A font whose ranges end past its glyphs or go backwards, or that names a
-// Font DICT it doesn't have, is not read. A glyph without a Font DICT is left
-// out of the subset. The PDF is still written.
+// Font DICT it doesn't have, is not read. A glyph without a Font DICT stops the
+// interpreter. In both cases the CFF subset stops before the glyphs, and the PDF
+// is still written.
 TEST_F(CPdfCffFontTest, FDSelectOutsideTheFont)
 {
 	// pairs of (Font DICT, first glyph of the next range); the last one is the sentinel
@@ -1546,13 +1594,14 @@ TEST_F(CPdfCffFontTest, FDSelectOutsideTheFont)
 		oSpec.bCID = true;
 		oSpec.sFDSelect = oCase.second;
 		oSpec.arrGlyphs.push_back(CffBox());
-		SaveWithFont(oCase.first, oSpec);
+		SaveWithFont(oCase.first, oSpec, oCase.first == L"fds-valid" || oCase.first == L"fds0-valid");
 	}
 }
 
 // A format 1 Encoding lists ranges of codes, and their sum can be larger than
-// its one-byte code count. Codes past 255 are left out and the PDF is still
-// written.
+// its one-byte code count. Codes past 255 are not read, and the font is
+// subset as usual. Supplements after the codes are read from where the codes
+// end.
 TEST_F(CPdfCffFontTest, EncodingWithMoreCodesThanItsCount)
 {
 	// format 1, then pairs of (first code, codes left in the range)
@@ -1569,13 +1618,74 @@ TEST_F(CPdfCffFontTest, EncodingWithMoreCodesThanItsCount)
 	};
 	const std::vector<std::pair<std::wstring, std::string>> arrCases = {
 		{ L"enc-valid", encoding({ { 0x41, 1 } }) },
-		{ L"enc-many",  encoding({ { 0x20, 255 }, { 0x20, 255 }, { 0x20, 2 } }) } };
+		{ L"enc-many",  encoding({ { 0x20, 255 }, { 0x20, 255 }, { 0x20, 2 } }) },
+		// format 0 with supplements: one code (A), then one supplement (B for the glyph named A)
+		{ L"enc-supplement", std::string("\x80\x01\x41\x01\x42\x00\x22", 7) } };
 	for (const auto& oCase : arrCases)
 	{
 		SCOPED_TRACE(U_TO_UTF8(oCase.first));
 		CCffSpec oSpec;
 		oSpec.sEncoding = oCase.second;
 		oSpec.arrGlyphs.push_back(CffBox());
-		SaveWithFont(oCase.first, oSpec);
+		SaveWithFont(oCase.first, oSpec, true);
 	}
+}
+
+// Every subset also carries glyph 0 (.notdef), and its charstring runs through
+// the same interpreter. Operators that find too few operands, a subroutine that
+// does not exist, an integer division by zero, a get outside the transient
+// array or a stack that grows past its limit stop the interpreter: the CFF
+// subset stops before the glyphs, and the PDF is still written.
+TEST_F(CPdfCffFontTest, NotdefProgramsThatStopTheInterpreter)
+{
+	const std::string sMul("\x0c\x18", 2), sDiv("\x0c\x0c", 2), sGet("\x0c\x15", 2);
+	const std::string sDup("\x0c\x1b", 2), sIndex("\x0c\x1d", 2), sRoll("\x0c\x1e", 2);
+	std::string sManyDup = CffNum(1);
+	for (int i = 0; i < 60; ++i)
+		sManyDup += sDup;
+	const std::vector<std::pair<std::wstring, std::string>> arrCases = {
+		{ L"notdef-valid",    CffNum(6) + CffNum(3) + sDiv + "\x0c\x12" + c_sCffEndChar }, // 6 3 div drop
+		{ L"notdef-roll",     CffNum(1) + sRoll + c_sCffEndChar },
+		{ L"notdef-index",    CffNum(5) + sIndex + c_sCffEndChar },
+		{ L"notdef-callsubr", CffNum(0) + "\x0a" + c_sCffEndChar },
+		{ L"notdef-div",      CffNum(1) + CffNum(0) + sDiv + c_sCffEndChar },
+		{ L"notdef-get",      CffNum(30000) + CffNum(30000) + sMul + sGet + c_sCffEndChar },
+		{ L"notdef-dup",      sManyDup + c_sCffEndChar } };
+	for (const auto& oCase : arrCases)
+	{
+		SCOPED_TRACE(U_TO_UTF8(oCase.first));
+		CCffSpec oSpec;
+		oSpec.sNotdef = oCase.second;
+		oSpec.arrGlyphs.push_back(CffBox());
+		SaveWithFont(oCase.first, oSpec, oCase.first == L"notdef-valid");
+	}
+}
+
+// The offsets of a CFF INDEX start at 1 and never go down. A String INDEX whose
+// offsets go down is not read, so no CFF subset is written, and the PDF is still
+// written. A font with ordinary strings is subset as usual.
+TEST_F(CPdfCffFontTest, StringIndexWithOffsetsThatGoDown)
+{
+	const std::vector<std::pair<std::wstring, std::string>> arrCases = {
+		{ L"strings-valid", CffIndexRaw({ 1, 3, 5, 7 }, "abcdef") },
+		{ L"strings-down",  CffIndexRaw({ 1, 3, 2, 7 }, "abcdef") } };
+	for (const auto& oCase : arrCases)
+	{
+		SCOPED_TRACE(U_TO_UTF8(oCase.first));
+		CCffSpec oSpec;
+		oSpec.sStrings = oCase.second;
+		oSpec.arrGlyphs.push_back(CffBox());
+		SaveWithFont(oCase.first, oSpec, oCase.first == L"strings-valid");
+	}
+}
+
+// When a Top DICT names a key twice, the last value counts, as in FreeType,
+// which renders the glyphs: here the first CharStrings offset points into the
+// header and the second one to the real CharStrings. The font is subset as usual.
+TEST_F(CPdfCffFontTest, TopDictWithARepeatedKey)
+{
+	CCffSpec oSpec;
+	oSpec.sTopPrefix = CffDictInt(1) + "\x11";
+	oSpec.arrGlyphs.push_back(CffBox());
+	SaveWithFont(L"dict-repeated", oSpec, true);
 }
