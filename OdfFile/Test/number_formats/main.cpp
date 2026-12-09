@@ -210,6 +210,45 @@ void percentage_custom_formats()
     }
 }
 
+void fraction_formats()
+{
+    using cpdoccore::odf_types::office_value_type;
+    cpdoccore::oox::xlsx_num_fmts formats;
+    require(formats.add_or_find(L"# ?/?", office_value_type::Fraction) == 12,
+            "Exact one-digit fraction format must use built-in ID 12");
+    require(formats.add_or_find(L"# ??/??", office_value_type::Fraction) == 13,
+            "Exact two-digit fraction format must use built-in ID 13");
+
+    // Each of these contains "?/?" or "??/??" but shows numbers differently from the built-in formats.
+    const std::vector<std::wstring> codes = {
+        L"# ???/???",
+        L"0 ?/?",
+        L"#,##0 ??/??",
+        L"?/?",
+        L"??/??",
+        L"# ?/4",
+        L"# ??/??;[Red]-# ??/??"
+    };
+    std::set<unsigned int> ids;
+    for (const auto& code : codes)
+    {
+        const auto id = formats.add_or_find(code, office_value_type::Fraction);
+        require(id >= 164, "Fraction format that is not a built-in one must use a custom ID");
+        require(ids.insert(id).second, "Distinct fraction formats must have distinct IDs");
+        require(formats.add_or_find(code, office_value_type::Fraction) == id,
+                "Repeated fraction formats must reuse their ID");
+    }
+
+    std::wostringstream xml;
+    formats.serialize(xml);
+    for (const auto& code : codes)
+        require(xml.str().find(L"formatCode=\"" + code + L"\"") != std::wstring::npos,
+                "Custom fraction format code must survive serialization unchanged");
+    require(xml.str().find(L"formatCode=\"# ?/?\"") == std::wstring::npos &&
+                xml.str().find(L"formatCode=\"# ??/??\"") == std::wstring::npos,
+            "Built-in fraction formats must not need a custom XML entry");
+}
+
 void number_format_colours()
 {
     struct Colour
@@ -256,6 +295,7 @@ int main()
         {"scientific repeated lookup", scientific_repeated_lookup},
         {"percentage built-in formats", percentage_builtin_formats},
         {"percentage custom formats", percentage_custom_formats},
+        {"fraction formats", fraction_formats},
         {"number format colours", number_format_colours}
     };
     int failures = 0;

@@ -48,12 +48,13 @@ std::wstring cell_format(const std::wstring& ref)
 }
 }
 
-// # ?/? and 0 ??/?? stay the built-in formats 12 and 13.
+// # ?/? stays the built-in format 12. 0 ??/?? is not the built-in format 13 (# ??/??): it shows a 0 in front of a
+// fraction below 1, so it keeps its own code.
 TEST(OdsToXlsxFractionStyle, BuiltInFractions)
 {
     ASSERT_FALSE(part(L"xl/styles.xml").empty()) << "ODS -> XLSX conversion failed";
     EXPECT_EQ(cell_format(L"A1"), L"id 12");
-    EXPECT_EQ(cell_format(L"C1"), L"id 13");
+    EXPECT_EQ(cell_format(L"C1"), L"0 ??/??");
 }
 
 // A fixed denominator: # ?/8 and 0 ?/4 were "General ?/8" and "General ?/4".
