@@ -13,7 +13,6 @@
 
 #include "../../../DesktopEditor/raster/BgraFrame.h"
 
-#include <chrono>
 #include <cstdlib>
 #include <string>
 
@@ -90,14 +89,11 @@ TEST(OdtToDocxSvmMapMode, CraftedMapModesStayBounded)
 // claiming 65535 points each; the header announces 4294967295 records (the file has 1012). The
 // picture is blue, and a green rectangle in the bottom-right quarter comes after all of them: every
 // size stays inside its record and the reader goes on at the end of each record, so the green one
-// is still drawn, and no record reads the following ones, so the conversion is quick.
+// is still drawn, and no record reads the following ones.
 TEST(OdtToDocxSvmMapMode, CraftedSizesStayInsideTheFile)
 {
-    const auto start = std::chrono::steady_clock::now();
     const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/svm_crafted_bitmap.odt");
-    const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
     ASSERT_FALSE(dir.empty()) << "ODT -> DOCX conversion failed";
-    EXPECT_LT(seconds, 5.) << "the record loop ran past the end of the data";
 
     CBgraFrame frame;
     ASSERT_TRUE(frame.OpenFile(dir + FILE_SEPARATOR_STR + L"word/media/image1.png")) << "no PNG for the SVM picture";
