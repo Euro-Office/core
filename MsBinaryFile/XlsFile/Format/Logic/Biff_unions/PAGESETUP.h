@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "../CompositeObject.h"
@@ -70,6 +75,8 @@ public:
 
 	BaseObjectPtr m_Pls;
 
+	// the page setup of a chart sheet, which has no page order in XLSX
+	bool chart_sheet = false;
 };
 
 } // namespace XLS

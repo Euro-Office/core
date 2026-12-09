@@ -301,6 +301,9 @@ int PAGESETUP::serialize(std::wostream & stream)
 					if (setup->iFitHeight > 0 && setup->iFitHeight < 32767)
 						CP_XML_ATTR(L"fitToHeight", setup->iFitHeight);					
 
+					if (setup->fLeftToRight && !chart_sheet)
+						CP_XML_ATTR(L"pageOrder", L"overThenDown");
+
 					CP_XML_ATTR(L"orientation", setup->fPortrait ? L"portrait" : L"landscape");
 
 					if (setup->fUsePage)
@@ -308,6 +311,14 @@ int PAGESETUP::serialize(std::wostream & stream)
 					
 					CP_XML_ATTR(L"horizontalDpi", setup->iRes);
 					CP_XML_ATTR(L"verticalDpi", setup->iVRes);					
+				}
+			}
+			else if (setup->fLeftToRight && !chart_sheet)
+			{
+				// without printer settings the page order still counts (it does not depend on fNoPls)
+				CP_XML_NODE(L"pageSetup")
+				{
+					CP_XML_ATTR(L"pageOrder", L"overThenDown");
 				}
 			}
 		}
