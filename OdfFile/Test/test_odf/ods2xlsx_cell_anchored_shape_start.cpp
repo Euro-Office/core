@@ -32,6 +32,8 @@ namespace
 	//     rows, which its coordinates count at their full height)
 	// G10 line LineStartBelowHidden from 0.5 cm / 3.2 cm to 1.5 cm / 3.4 cm, ends in G16 at 1.5 cm / 0.4 cm (its start
 	//     offset crosses the hidden rows)
+	// A6  line LineFarOutside from 0.5 cm / 0.1 cm to 9999999999 cm / 9999999999 cm, ends in B7 at 1 cm / 0.2 cm (ends far
+	//     right of and below the last cell an XLSX sheet can hold)
 	// H9  picture PictureAfterLine at 0.5 cm / 0.1 cm, 1 x 1 cm, ends in H16 at 1.5 cm / 0.1 cm (converted right after
 	//     the G9 line; its size does not match its end cell, which decides as for every shape that is not a line)
 	// Sheet2 has no table:table-column: B2 rectangle RectNoColumns at -1 cm / 0.1 cm, ends in B4 at 0 cm / 0.1 cm;
@@ -272,4 +274,18 @@ TEST(OdsToXlsxCellAnchoredShapeStart, PictureAfterALineEndsInItsEndCell)
 	EXPECT_NE(anchor.find(L"<xdr:pic>"), std::wstring::npos);
 	expect_position(anchor, L"from", 7, 0.5, 8, 0.1);
 	expect_position(anchor, L"to", 7, 1.5, 15, 0.1);
+}
+
+TEST(OdsToXlsxCellAnchoredShapeStart, LinePastTheSheetEndsInItsLastCell)
+{
+	const std::wstring xml = drawing_xml();
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+	EXPECT_TRUE(is_well_formed(xml));
+
+	const std::wstring anchor = anchor_of(xml, L"LineFarOutside");
+	ASSERT_FALSE(anchor.empty());
+	expect_position(anchor, L"from", 0, 0.5, 5, 0.1);
+	// the end is clamped to the far corner of the last column (XFD) and row (1048576), as LibreOffice exports it; the
+	// offsets are the size of the sheet's last column (2 cm) and row (0.5 cm)
+	expect_position(anchor, L"to", 16383, 2.0, 1048575, 0.5);
 }
