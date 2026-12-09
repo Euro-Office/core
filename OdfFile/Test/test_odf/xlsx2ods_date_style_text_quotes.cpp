@@ -91,7 +91,7 @@ TEST(XlsxToOds, DateStyleQuotedText)
 		L"'Stand: ' day:long '.' month:long '.' year:long",				// A1 "Stand: "dd.mm.yyyy
 		L"day ' de ' month-name:long ' de ' year:long",					// A2 d" de "mmmm" de "yyyy
 		L"'Datum ' month-name:long ' ' year:long",						// A3 "Datum "mmmm yyyy
-		L"day:long '.' month:long '.' year:long ' um ' hours ':' minutes",	// A4 dd.mm.yyyy" um "hh:mm
+		L"day:long '.' month:long '.' year:long ' um ' hours:long ':' minutes:long",	// A4 dd.mm.yyyy" um "hh:mm
 		L"year:long '-' month:long '-' day:long",						// A5 yyyy\-mm\-dd
 		L"day:long '.' month:long '.' year:long ' ' 'hh'",				// A6 dd\.mm\.yyyy \h\h
 		L"day '. ' month-name:long ',' ' ' year",						// A7 d. mmmm"," yy
@@ -107,4 +107,32 @@ TEST(XlsxToOds, DateStyleQuotedText)
 		EXPECT_EQ(part->find(L"\\</number:text>"), std::wstring::npos) << "a number:text keeps a backslash";
 		EXPECT_EQ(part->find(L"<number:text>\\"), std::wstring::npos) << "a number:text keeps a backslash";
 	}
+}
+
+// XLSX -> ODS: hh, mm (minutes) and ss of a date format with a time show two digits. Before, the date style writer gave
+// number:hours, number:minutes and number:seconds no number:style, so a saved 09:05:04 showed as 9:5:4. h, m and s
+// stay short.
+TEST(XlsxToOds, DateStyleTimePartsKeepTheirLength)
+{
+	const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/date_style_time_parts.xlsx");
+	ASSERT_FALSE(dir.empty()) << "XLSX -> ODS conversion failed";
+
+	const std::wstring content = read_part(dir, L"content.xml");
+	const std::wstring styles = read_part(dir, L"styles.xml");
+
+	std::set<std::wstring> found = date_styles(content);
+	for (const std::wstring& style : date_styles(styles))
+		found.insert(style);
+	std::string all;
+	for (const std::wstring& style : found)
+		all += "\n  " + narrow(style);
+
+	const std::wstring expected[] = {
+		L"day:long '.' month:long '.' year:long ' ' hours:long ':' minutes:long",						// A1 dd.mm.yyyy hh:mm
+		L"year:long '-' month:long '-' day:long ' ' hours:long ':' minutes:long ':' seconds:long",	// A2 yyyy-mm-dd hh:mm:ss
+		L"day '.' month '.' year:long ' ' hours ':' minutes ':' seconds",								// A3 d.m.yyyy h:m:s
+		L"day:long '.' month:long '.' year:long ' ' hours ':' minutes:long",							// A4 dd.mm.yyyy h:mm
+	};
+	for (const std::wstring& style : expected)
+		EXPECT_EQ(found.count(style), 1u) << "missing date style " << narrow(style) << "; found:" << all;
 }
