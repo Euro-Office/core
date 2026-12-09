@@ -942,7 +942,14 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 			}
 			else
 			{
+				// mm, hh and ss show two digits, as in create_time_style(); without number:style ODF shows one (9:5)
 				create_element(L"number", L"minutes", elm, odf_context_);
+				number_minutes* number_minutes_ = dynamic_cast<number_minutes*>(elm.get());
+				if (number_minutes_)
+				{
+					if (sz == 1) number_minutes_->number_style_ = L"short";
+					if (sz == 2) number_minutes_->number_style_ = L"long";
+				}
 			}
 		}
 		else if (std::wstring::npos != s.find(L"h") || std::wstring::npos != s.find(L"H"))
@@ -950,12 +957,24 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 			bTime = true;
 
 			create_element(L"number", L"hours", elm, odf_context_);
+			number_hours* number_hours_ = dynamic_cast<number_hours*>(elm.get());
+			if (number_hours_)
+			{
+				if (sz == 1) number_hours_->number_style_ = L"short";
+				if (sz == 2) number_hours_->number_style_ = L"long";
+			}
 		}
 		else if (std::wstring::npos != s.find(L"s") || std::wstring::npos != s.find(L"S"))
 		{
 			bTime = true;
 
 			create_element(L"number", L"seconds", elm, odf_context_);
+			number_seconds* number_seconds_ = dynamic_cast<number_seconds*>(elm.get());
+			if (number_seconds_)
+			{
+				if (sz == 1) number_seconds_->number_style_ = L"short";
+				if (sz == 2) number_seconds_->number_style_ = L"long";
+			}
 		}
 		else if (std::wstring::npos != s.find(L"d") || std::wstring::npos != s.find(L"D"))
 		{
