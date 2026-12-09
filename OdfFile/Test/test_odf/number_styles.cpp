@@ -258,6 +258,8 @@ const EscapedCase kEscaped[] = {
 	{ L"\\$#,##0.00",		L"1",	L"2",	L"",																	"LeadingLiteral" },
 	{ L"#,##0.0\\ ",		L"1",	L"1",	L"",																	"TrailingLiteral" },
 	{ L"0.00\\ \"EUR\"",	L"1",	L"2",	L"",																	"LiteralBeforeText" },
+	{ L"0\\",				L"1",	L"0",	L"",																	"LoneBackslashAtEnd" },
+	{ L"0\\&00",			L"3",	L"0",	L"<number:embedded-text number:position=\"2\">&amp;</number:embedded-text>",	"XmlCharacter" },
 };
 
 std::string EscapedCaseName(const ::testing::TestParamInfo<EscapedCase>& info)

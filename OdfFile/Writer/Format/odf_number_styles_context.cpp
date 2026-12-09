@@ -1150,8 +1150,8 @@ void odf_number_styles_context::create_numbers(number_format_state& state, offic
 		// are literal parts of the code: their zeros, points and commas are not digit placeholders.
 		// A plain scan, not a regex: an unclosed '[' or '"' must not cost a rescan of the rest of the
 		// code, so once no closer is left it is not searched for again.
-		// The whole code is scanned, not only the part before the first '\': in #\ ##0.0 the digits
-		// and decimals follow the escaped space.
+		// The whole first section is scanned, not only its part before the first '\': in #\ ##0.0 the
+		// digits and decimals follow the escaped space.
 		const std::wstring& code = state.format_code[0];
 		bool bracket_closed = true, quote_closed = true;
 		bool in_integer = true;
@@ -1260,7 +1260,8 @@ void odf_number_styles_context::create_numbers(number_format_state& state, offic
 			number_->number_grouping_ = true;
 
 		// number:position counts the integer digits to the right of the text, as LibreOffice writes it.
-		// A text after the last integer digit has no place inside the number and is left out, as before.
+		// A text after the last integer digit (before the decimal point, among the decimals or at the end)
+		// has no place inside the number and is left out, as before; LibreOffice writes position 0 or less.
 		for (const std::pair<std::wstring, int>& embedded : embedded_texts)
 		{
 			const int position = integer_digits - embedded.second;
