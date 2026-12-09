@@ -78,6 +78,21 @@ namespace
 		return std::wcstol(anchor.c_str() + pos + open.size(), nullptr, 10);
 	}
 
+	// The editAs attribute of an anchor element from anchor_of, empty if it has none.
+	std::wstring edit_as(const std::wstring& anchor)
+	{
+		const std::wstring attr = L"editAs=\"";
+		const size_t tag_end = anchor.find(L'>');
+		const size_t pos = anchor.find(attr);
+		if (pos == std::wstring::npos || pos > tag_end)
+			return std::wstring();
+		const size_t begin = pos + attr.size();
+		const size_t end = anchor.find(L'"', begin);
+		if (end == std::wstring::npos)
+			return std::wstring();
+		return anchor.substr(begin, end - begin);
+	}
+
 	const long emu_per_cm = 360000;
 	const long tolerance = emu_per_cm / 100; // x2t converts through points
 
@@ -322,4 +337,30 @@ TEST(OdsToXlsxCellAnchoredShapeStart, ShapeOnRowsWithoutHeightStaysInTheSheet)
 	expect_position(anchor, L"from", 1, 0.5, 1, 0.3);
 	EXPECT_EQ(value(anchor, L"to", L"col"), 2);
 	EXPECT_EQ(value(anchor, L"to", L"row"), 2);
+}
+
+TEST(OdsToXlsxCellAnchoredShapeStart, ShapeWithAnEndCellResizesWithItsCells)
+{
+	const std::wstring xml = drawing_xml();
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+
+	// ODF writes table:end-cell-address only for a shape anchored "to cell (resize with cell)"; in XLSX that is
+	// editAs="twoCell" (the size follows the from and to cells), for shapes, text frames and lines alike
+	for (const std::wstring name : {L"RectPlain", L"RectHidden", L"FrameHidden", L"LineUpRight"})
+	{
+		const std::wstring anchor = anchor_of(xml, name);
+		ASSERT_FALSE(anchor.empty()) << std::string(name.begin(), name.end());
+		EXPECT_EQ(edit_as(anchor), L"twoCell") << std::string(name.begin(), name.end());
+	}
+}
+
+TEST(OdsToXlsxCellAnchoredShapeStart, ShapeWithoutAnEndCellKeepsItsSize)
+{
+	const std::wstring xml = drawing_xml(L"xl/drawings/drawing3.xml");
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+
+	// a shape in a cell without an end cell is anchored "to cell": it moves with its cell but keeps its size
+	const std::wstring anchor = anchor_of(xml, L"RectFarBelowCell");
+	ASSERT_FALSE(anchor.empty());
+	EXPECT_EQ(edit_as(anchor), L"oneCell");
 }

@@ -564,7 +564,11 @@ void xlsx_drawing_context::process_common_properties(drawing_object_description 
 	{
 		xlsx_table_position from, to;
 		
-		process_position_properties	(obj, table_metrics, from, to, obj.anchor_rel_ == anchor_end || obj.anchor_rel_ == anchor_start_end);
+		const bool has_end_cell = obj.anchor_rel_ == anchor_end || obj.anchor_rel_ == anchor_start_end;
+		process_position_properties	(obj, table_metrics, from, to, has_end_cell);
+
+		// ODF writes an end cell only for a shape anchored "to cell (resize with cell)"; XLSX calls that twoCell
+		drawing.resize_with_cell		= has_end_cell;
 
 		drawing.from_.type				= xlsx_drawing_position::from;
 		drawing.from_.position.col		= from.col;
