@@ -23,13 +23,15 @@ namespace
 	// J2  rectangle RectRoll at 0.5 cm / 0.7 cm, ends in J5 at 1.5 cm / 0.1 cm (offset below its 0.5 cm row)
 	// B12 rectangle RectInHidden at 0.5 cm / 0.1 cm, ends in B13 at 1 cm / 0.2 cm (held by a hidden row)
 	// A1  rectangle RectClampTop at 0.2 cm / -0.3 cm, ends in A2 at 1 cm / 0.2 cm (starts above the sheet)
-	// B1  line LineFarBefore from -20 cm to -14.5 cm at -10 cm, ends in H9 at 1 cm / 0.2 cm (starts far before the sheet)
 	// D2  rectangle RectEndBefore at 0.5 cm / 0.3 cm, ends in D2 at 0.2 cm / 0.1 cm (end left of and above the start)
+	// Lines, whose end cell is ignored:
+	// B1  line LineFarBefore from -20 cm to -14.5 cm at -10 cm, ends in H9 at 1 cm / 0.2 cm (wholly before the sheet)
+	// J1  line LineInJ1 from -17 cm to -11.5 cm at 0.2 cm, ends in H9 at 1 cm / 0.2 cm (end cell does not match)
+	// H2  line LineUpRight from 0.5 cm / 1.2 cm to 1.5 cm / 0.2 cm, ends in H4 at 1.5 cm / 0.2 cm (end cell matches)
 	// Sheet2 has no table:table-column: B2 rectangle RectNoColumns at -1 cm / 0.1 cm, ends in B4 at 0 cm / 0.1 cm;
 	// C2 rectangle RectNoColumnsInside at 1 cm / 0.1 cm, ends in C4 at 1.5 cm / 0.1 cm
-	// Except for RectPlain, no shape's size equals the distance between its start and its end, so a start derived
-	// from the end minus the size fails these tests. Only on an axis where the start lies before the sheet
-	// (RectClampTop vertically, LineFarBefore on both axes) is the start the end minus the size.
+	// Except for RectPlain and LineUpRight, no shape's start is its end minus its size, so a start derived that way
+	// fails these tests (RectClampTop only vertically). RectPlain and LineUpRight guard documents whose sizes match.
 	std::wstring drawing_xml(const std::wstring& part = L"xl/drawings/drawing1.xml")
 	{
 		static const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/sheet_cell_anchored_shape_start.ods");
@@ -159,30 +161,58 @@ TEST(OdsToXlsxCellAnchoredShapeStart, ShapeInAHiddenRowStartsInThatRow)
 	EXPECT_LE(value(anchor, L"from", L"row"), value(anchor, L"to", L"row"));
 }
 
-TEST(OdsToXlsxCellAnchoredShapeStart, StartAboveTheSheetKeepsItsSize)
+TEST(OdsToXlsxCellAnchoredShapeStart, StartAboveTheSheetIsClamped)
 {
 	const std::wstring xml = drawing_xml();
 	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
 
-	// Horizontally the offset fits A1; vertically the start lies above the sheet, so it is the end (row 2 at
-	// 0.2 cm = 0.7 cm) minus the 0.5 cm height
+	// Horizontally the offset fits A1; vertically the start lies above the sheet and starts at the top of row 1.
+	// The shape spans from its start to its end cell; its svg:height is not used
 	const std::wstring anchor = anchor_of(xml, L"RectClampTop");
 	ASSERT_FALSE(anchor.empty());
-	expect_position(anchor, L"from", 0, 0.2, 0, 0.2);
+	expect_position(anchor, L"from", 0, 0.2, 0, 0.0);
 	expect_position(anchor, L"to", 0, 1.0, 1, 0.2);
 }
 
-TEST(OdsToXlsxCellAnchoredShapeStart, StartFarBeforeTheSheetKeepsItsSize)
+TEST(OdsToXlsxCellAnchoredShapeStart, LineBeforeTheSheetCollapsesAtTheCorner)
 {
 	const std::wstring xml = drawing_xml();
 	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
 
-	// The start lies 18 cm left of and 10 cm above the sheet. It must not be clamped to A1, which would stretch the
-	// line over columns A..H and rows 1..9: the start is the end (15 cm / 4.2 cm) minus the 5.5 cm x 0 cm size
+	// The line lies wholly 12.5 cm left of and 10 cm above the sheet. Its end cell H9 is ignored, so it is not
+	// stretched over columns A..H and rows 1..9, and not moved next to H9 either: both ends clamp to A1
 	const std::wstring anchor = anchor_of(xml, L"LineFarBefore");
 	ASSERT_FALSE(anchor.empty());
-	expect_position(anchor, L"from", 4, 1.5, 8, 0.2);
-	expect_position(anchor, L"to", 7, 1.0, 8, 0.2);
+	expect_position(anchor, L"from", 0, 0.0, 0, 0.0);
+	expect_position(anchor, L"to", 0, 0.0, 0, 0.0);
+}
+
+TEST(OdsToXlsxCellAnchoredShapeStart, LineFollowsItsCoordinatesNotItsEndCell)
+{
+	const std::wstring xml = drawing_xml();
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+
+	// J1 starts at 18 cm: the line runs from 1 cm to 6.5 cm in row 1, 0.2 cm down. Its end cell H9 does not match
+	// these coordinates and must not turn the horizontal line into a diagonal down to row 9
+	const std::wstring anchor = anchor_of(xml, L"LineInJ1");
+	ASSERT_FALSE(anchor.empty());
+	expect_position(anchor, L"from", 0, 1.0, 0, 0.2);
+	expect_position(anchor, L"to", 3, 0.5, 0, 0.2);
+}
+
+TEST(OdsToXlsxCellAnchoredShapeStart, LineGoingUpKeepsItsAnchors)
+{
+	const std::wstring xml = drawing_xml();
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+
+	// The line runs from H2 + 0.5 cm / 1.2 cm up to H2 + 1.5 cm / 0.2 cm: the anchor spans its bounding box,
+	// H2 + 0.2 cm .. H4 + 0.2 cm, and the direction is kept as a vertical flip
+	const std::wstring anchor = anchor_of(xml, L"LineUpRight");
+	ASSERT_FALSE(anchor.empty());
+	expect_position(anchor, L"from", 7, 0.5, 1, 0.2);
+	expect_position(anchor, L"to", 7, 1.5, 3, 0.2);
+	EXPECT_NE(anchor.find(L"flipV="), std::wstring::npos);
+	EXPECT_EQ(anchor.find(L"flipH="), std::wstring::npos);
 }
 
 TEST(OdsToXlsxCellAnchoredShapeStart, ReversedShapeKeepsItsSize)
