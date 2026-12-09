@@ -23,11 +23,13 @@ namespace
 	// J2  rectangle RectRoll at 0.5 cm / 0.7 cm, ends in J5 at 1.5 cm / 0.1 cm (offset below its 0.5 cm row)
 	// B12 rectangle RectInHidden at 0.5 cm / 0.1 cm, ends in B13 at 1 cm / 0.2 cm (held by a hidden row)
 	// A1  rectangle RectClampTop at 0.2 cm / -0.3 cm, ends in A2 at 1 cm / 0.2 cm (starts above the sheet)
+	// B1  line LineFarBefore from -20 cm to -14.5 cm at -10 cm, ends in H9 at 1 cm / 0.2 cm (starts far before the sheet)
 	// D2  rectangle RectEndBefore at 0.5 cm / 0.3 cm, ends in D2 at 0.2 cm / 0.1 cm (end left of and above the start)
 	// Sheet2 has no table:table-column: B2 rectangle RectNoColumns at -1 cm / 0.1 cm, ends in B4 at 0 cm / 0.1 cm;
 	// C2 rectangle RectNoColumnsInside at 1 cm / 0.1 cm, ends in C4 at 1.5 cm / 0.1 cm
 	// Except for RectPlain, no shape's size equals the distance between its start and its end, so a start derived
-	// from the end minus the size fails these tests.
+	// from the end minus the size fails these tests. Only on an axis where the start lies before the sheet
+	// (RectClampTop vertically, LineFarBefore on both axes) is the start the end minus the size.
 	std::wstring drawing_xml(const std::wstring& part = L"xl/drawings/drawing1.xml")
 	{
 		static const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/sheet_cell_anchored_shape_start.ods");
@@ -157,15 +159,30 @@ TEST(OdsToXlsxCellAnchoredShapeStart, ShapeInAHiddenRowStartsInThatRow)
 	EXPECT_LE(value(anchor, L"from", L"row"), value(anchor, L"to", L"row"));
 }
 
-TEST(OdsToXlsxCellAnchoredShapeStart, StartAboveTheSheetIsClamped)
+TEST(OdsToXlsxCellAnchoredShapeStart, StartAboveTheSheetKeepsItsSize)
 {
 	const std::wstring xml = drawing_xml();
 	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
 
+	// Horizontally the offset fits A1; vertically the start lies above the sheet, so it is the end (row 2 at
+	// 0.2 cm = 0.7 cm) minus the 0.5 cm height
 	const std::wstring anchor = anchor_of(xml, L"RectClampTop");
 	ASSERT_FALSE(anchor.empty());
-	expect_position(anchor, L"from", 0, 0.2, 0, 0.0);
+	expect_position(anchor, L"from", 0, 0.2, 0, 0.2);
 	expect_position(anchor, L"to", 0, 1.0, 1, 0.2);
+}
+
+TEST(OdsToXlsxCellAnchoredShapeStart, StartFarBeforeTheSheetKeepsItsSize)
+{
+	const std::wstring xml = drawing_xml();
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+
+	// The start lies 18 cm left of and 10 cm above the sheet. It must not be clamped to A1, which would stretch the
+	// line over columns A..H and rows 1..9: the start is the end (15 cm / 4.2 cm) minus the 5.5 cm x 0 cm size
+	const std::wstring anchor = anchor_of(xml, L"LineFarBefore");
+	ASSERT_FALSE(anchor.empty());
+	expect_position(anchor, L"from", 4, 1.5, 8, 0.2);
+	expect_position(anchor, L"to", 7, 1.0, 8, 0.2);
 }
 
 TEST(OdsToXlsxCellAnchoredShapeStart, ReversedShapeKeepsItsSize)
