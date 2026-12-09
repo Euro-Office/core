@@ -62,6 +62,18 @@ namespace XLSB
     {
         return BiffStructurePtr(new LPByteBuf(*this));
     }
+	void LPByteBuf::SetBase64(const std::wstring& value)
+	{
+		const std::string data(value.begin(), value.end());
+		BYTE* bytes = nullptr;
+		int length = 0;
+		rgbData.clear();
+		if (NSFile::CBase64Converter::Decode(data.c_str(), static_cast<int>(data.size()), bytes, length) && bytes &&
+			length > 0)
+			rgbData.assign(bytes, bytes + length);
+		delete[] bytes;
+		cbLength = static_cast<_UINT32>(rgbData.size());
+	}
 	std::wstring LPByteBuf::GetBase64()
 	{
 		if (rgbData.empty()) return L"";
