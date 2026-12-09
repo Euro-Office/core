@@ -638,13 +638,19 @@ void xlsx_drawing_context::process_position_properties(drawing_object_descriptio
 			to = pos_anchor;
 
 			// An offset that is negative or larger than the holding cell moves the start to another cell: search
-			// its absolute position, clamped at the sheet's top-left corner as the end-minus-size path does
+			// its absolute position
 			double cell_x = 0, cell_y = 0, next_x = 0, next_y = 0;
 			table_metrics.update_pt(column_start, row_start, cell_x, cell_y);
 			table_metrics.update_pt(column_start + 1, row_start + 1, next_x, next_y);
 
 			x = cell_x + obj.start_anchor_x_;
 			y = cell_y + obj.start_anchor_y_;
+
+			// A start before the sheet's top-left corner has no cell. On that axis keep the size and start at the
+			// end minus the size, as for a shape without a start cell; clamping the start to the corner would
+			// stretch a shape whose offset lies far outside the sheet up to the first row or column
+			if (x < 0) x = obj.anchor_x_ - cx;
+			if (y < 0) y = obj.anchor_y_ - cy;
 
 			if (x < 0) x = 0;
 			if (y < 0) y = 0;
