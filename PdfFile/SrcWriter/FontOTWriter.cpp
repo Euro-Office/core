@@ -147,7 +147,7 @@ namespace PdfWriter
 	typedef std::map<unsigned short, ByteList> UShortToByteList;
 	struct EncodingsInfo
 	{
-		EncodingsInfo() { mEncoding = NULL; mEncodingsCount = 0; }
+		EncodingsInfo() { mEncodingStart = 0; mEncodingEnd = 0; mType = eEncodingStandard; mEncoding = nullptr; mEncodingsCount = 0; }
 
 		long long mEncodingStart;
 		long long mEncodingEnd;
@@ -1418,9 +1418,10 @@ namespace PdfWriter
 				}
 			}
 		}
+		// the codes end here; supplements, if any, follow them
+		inEncoding->mEncodingEnd = mPrimitivesReader->Tell();
 		if ((encodingFormat & 0x80) !=  0) // supplaments exist, need to add to encoding end
 		{
-			mPrimitivesReader->Seek(inEncoding->mEncodingEnd, SeekSet); // set position to end of encoding, and start of supplamental, so that can read their count
 			BYTE supplamentalsCount = mPrimitivesReader->ReadUChar();
 			if (supplamentalsCount > 0)
 			{
