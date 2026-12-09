@@ -1711,10 +1711,15 @@ namespace PdfWriter
 	bool CCFFReader::ReadCharString(long long inCharStringStart, long long inCharStringEnd, BYTE** outCharString)
 	{
 		bool status = true;
-		mPrimitivesReader->Seek(inCharStringStart, SeekSet);
-		*outCharString = NULL;
+		*outCharString = nullptr;
 
-		unsigned int nReadLength = inCharStringEnd - inCharStringStart;
+		// the charstring has to lie inside the font data
+		if (inCharStringStart < 0 || inCharStringEnd < inCharStringStart || inCharStringEnd > (long long)mPrimitivesReader->Size())
+			return false;
+
+		mPrimitivesReader->Seek(inCharStringStart, SeekSet);
+
+		unsigned int nReadLength = (unsigned int)(inCharStringEnd - inCharStringStart);
 		*outCharString = new BYTE[nReadLength];
 
 		mPrimitivesReader->Read(*outCharString, &nReadLength);
@@ -1722,7 +1727,10 @@ namespace PdfWriter
 			status = false;
 
 		if (!status && *outCharString)
+		{
 			delete[] *outCharString;
+			*outCharString = nullptr;
+		}
 
 		return status;
 	}

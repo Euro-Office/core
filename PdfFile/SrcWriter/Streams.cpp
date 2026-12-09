@@ -62,7 +62,12 @@ namespace PdfWriter
 	//----------------------------------------------------------------------------------------
 	bool           CStream::CheckSize(unsigned int unSize)
 	{
-		if (Size() - Tell() >= unSize)
+		// a position before the start or past the end leaves nothing to read
+		int nPos = Tell();
+		if (nPos < 0 || (unsigned int)nPos > Size())
+			return false;
+
+		if (Size() - (unsigned int)nPos >= unSize)
 			return true;
 
 		return false;
@@ -787,8 +792,8 @@ namespace PdfWriter
 	}
 	bool         CMemoryStream::IsEof()
 	{
-		int nRemainBytes = Size() - Tell();
-		if (nRemainBytes <= 0)
+		int nPos = Tell();
+		if (nPos < 0 || (unsigned int)nPos >= Size())
 			return true;
 
 		return false;
@@ -807,7 +812,9 @@ namespace PdfWriter
 	}
 	void         CMemoryStream::Read(BYTE* pBuffer, unsigned int* punSize)
 	{
-		unsigned int unRemainBytes = m_unSize - Tell();
+		// a position before the start or past the end leaves nothing to read
+		int nPos = Tell();
+		unsigned int unRemainBytes = (nPos < 0 || (unsigned int)nPos > m_unSize) ? 0 : m_unSize - (unsigned int)nPos;
         unsigned int unReadedBytes = (punSize ? std::min(*punSize, unRemainBytes) : unRemainBytes);
 		MemCpy(pBuffer, m_pCur, unReadedBytes);
 		m_pCur += unReadedBytes;
