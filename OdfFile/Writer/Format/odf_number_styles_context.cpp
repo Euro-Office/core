@@ -1086,10 +1086,55 @@ void odf_number_styles_context::create_number_style(number_format_state & state,
 		create_numbers(state, elm, root_elm);
 	}
 }
+// Position of the exponent marker (E+, E-, e+ or e-) of a scientific format code, or npos. Bracketed tokens,
+// quoted text and the character after _, * or a backslash are literal parts of the code and are skipped, as
+// in create_numbers; the marker must follow a digit placeholder.
+static size_t find_exponent(const std::wstring& code)
+{
+	bool bracket_closed = true, quote_closed = true;
+	bool placeholder_seen = false;
+	for (size_t i = 0; i < code.size(); ++i)
+	{
+		if ((code[i] == L'[' && bracket_closed) || (code[i] == L'"' && quote_closed))
+		{
+			const bool bracket = code[i] == L'[';
+			const size_t end = code.find(bracket ? L']' : L'"', i + 1);
+			if (end != std::wstring::npos)
+			{
+				i = end;
+				continue;
+			}
+			(bracket ? bracket_closed : quote_closed) = false;
+		}
+		else if (code[i] == L'_' || code[i] == L'*' || code[i] == L'\\')
+		{
+			++i;
+			continue;
+		}
+		else if (code[i] == L'#' || code[i] == L'0' || code[i] == L'?')
+		{
+			placeholder_seen = true;
+		}
+		else if ((code[i] == L'E' || code[i] == L'e') && placeholder_seen &&
+				 i + 1 < code.size() && (code[i + 1] == L'+' || code[i + 1] == L'-'))
+		{
+			return i;
+		}
+	}
+	return std::wstring::npos;
+}
 void odf_number_styles_context::create_numbers(number_format_state& state, office_element_ptr& elm, office_element_ptr& root_elm)
 {
 	_CP_OPT(int) min_digit, min_decimal;
 	_CP_OPT(int) separate;
+
+	// Scientific codes: the mantissa ends at the exponent marker. The digit placeholders after the decimal
+	// point (all of them, and the ones left when the trailing # and ? are dropped), the ones after the marker,
+	// and whether the marker forces the sign (E+) or shows only a minus (E-), as LibreOffice exports them.
+	const bool scientific = state.ods_type == office_value_type::Scientific;
+	size_t exponent_pos = std::wstring::npos;
+	int decimal_placeholders = 0, optional_decimal_tail = 0, exponent_digits = 0;
+	bool forced_exponent_sign = true;
 
 	// Escaped characters between the integer digits (the space of #\ ##0.0), each with the number of
 	// integer digit placeholders to its left, and the number of integer digit placeholders in total.
@@ -1155,8 +1200,17 @@ void odf_number_styles_context::create_numbers(number_format_state& state, offic
 		const std::wstring& code = state.format_code[0];
 		bool bracket_closed = true, quote_closed = true;
 		bool in_integer = true;
+		if (scientific)
+			exponent_pos = find_exponent(code);
 		for (size_t i = 0; i < code.size(); ++i)
 		{
+			if (i == exponent_pos)
+			{
+				forced_exponent_sign = code[i + 1] == L'+';
+				in_integer = false;
+				++i;
+				continue;
+			}
 			if ((code[i] == L'[' && bracket_closed) || (code[i] == L'"' && quote_closed))
 			{
 				const bool bracket = code[i] == L'[';
@@ -1185,10 +1239,22 @@ void odf_number_styles_context::create_numbers(number_format_state& state, offic
 				++i;
 				continue;
 			}
+			const bool placeholder = code[i] == L'#' || code[i] == L'0' || code[i] == L'?';
+			if (exponent_pos != std::wstring::npos && i > exponent_pos)
+			{
+				if (placeholder)
+					++exponent_digits;
+				continue;
+			}
 			if (code[i] == L'.')
 				in_integer = false;
-			else if (in_integer && (code[i] == L'#' || code[i] == L'0' || code[i] == L'?'))
+			else if (in_integer && placeholder)
 				++integer_digits;
+			else if (placeholder)
+			{
+				++decimal_placeholders;
+				optional_decimal_tail = code[i] == L'0' ? 0 : optional_decimal_tail + 1;
+			}
 			str1 += code[i];
 		}
 		str1 = boost::regex_replace(str1, re1, L"", boost::match_default | boost::format_all);
@@ -1282,11 +1348,15 @@ void odf_number_styles_context::create_numbers(number_format_state& state, offic
 	number_scientific_number* scientific_ = dynamic_cast<number_scientific_number*>(elm.get());
 	if (scientific_)
 	{
-		scientific_->number_min_integer_digits_ = min_digit;
-		scientific_->number_decimal_places_ = min_decimal;
-		scientific_->number_min_exponent_digits_ = min_digit;
-		scientific_->number_min_decimal_places_ = min_decimal;
-		scientific_->number_forced_exponent_sign_ = true;
+		// min-integer-digits counts the integer zeros, exponent-interval all integer placeholders (3 in the
+		// engineering notation ##0.0E+0), as LibreOffice writes them.
+		scientific_->number_min_integer_digits_ = min_digit.get_value_or(0);
+		scientific_->number_decimal_places_ = decimal_placeholders;
+		scientific_->number_min_decimal_places_ = decimal_placeholders - optional_decimal_tail;
+		scientific_->number_min_exponent_digits_ = exponent_digits;
+		if (integer_digits > 0)
+			scientific_->number_exponent_interval_ = integer_digits;
+		scientific_->number_forced_exponent_sign_ = forced_exponent_sign;
 
 		if (separate)
 			scientific_->number_grouping_ = true;
@@ -2171,6 +2241,12 @@ void odf_number_styles_context::detect_format(number_format_state & state)
 		if (std::wstring::npos != strFormatCode.find(L"%"))
 		{
 			state.ods_type = office_value_type::Percentage;
+			return;
+		}
+		// The raw first section: find_exponent skips the escaped and quoted parts itself.
+		if (std::wstring::npos != find_exponent(state.format_code[0]))
+		{
+			state.ods_type = office_value_type::Scientific;
 			return;
 		}
 		if (std::wstring::npos != strFormatCode.find(L"#") ||
