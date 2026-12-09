@@ -606,7 +606,7 @@ namespace PdfWriter
 		~CCFFReader();
 
 		// parses the whole CFF file, with all contained fonts
-		bool ReadCFFFile(CMemoryStream* inCFFFile);
+		bool ReadCFFFile(CMemoryStream* inCFFFile, unsigned long inCFFLength);
 
 		void FreeData();
 		void Reset();
@@ -890,12 +890,20 @@ namespace PdfWriter
 		return false; // not an operand
 	}
 
-	bool CCFFReader::ReadCFFFile(CMemoryStream* inCFFFile)
+	bool CCFFReader::ReadCFFFile(CMemoryStream* inCFFFile, unsigned long inCFFLength)
 	{
 		FreeData();
 
-		mCFFOffset = inCFFFile->Tell();
-		mPrimitivesReader = new CMemoryStream(inCFFFile->GetCurBuffer(), inCFFFile->Size() - inCFFFile->Tell());
+		// the CFF data starts inside the file and is read only up to the end of its table
+		int cffPosition = inCFFFile->Tell();
+		if (cffPosition < 0 || (unsigned int)cffPosition >= inCFFFile->Size())
+			return false;
+		unsigned int cffLength = inCFFFile->Size() - (unsigned int)cffPosition;
+		if (inCFFLength < cffLength)
+			cffLength = (unsigned int)inCFFLength;
+
+		mCFFOffset = cffPosition;
+		mPrimitivesReader = new CMemoryStream(inCFFFile->GetCurBuffer(), cffLength);
 		mPrimitivesReader->Seek(0, SeekSet);
 
 		bool status = ReadHeader();
@@ -2162,6 +2170,7 @@ namespace PdfWriter
 		// skip the next 6
 		mPrimitivesReader->Seek(6, SeekCur);
 
+		unsigned long fileSize = mPrimitivesReader->Size();
 		for (unsigned int i = 0; i < mTablesCount; ++i)
 		{
 			tableTag = mPrimitivesReader->ReadUInt();
@@ -2169,6 +2178,16 @@ namespace PdfWriter
 			tableEntry.Offset = mPrimitivesReader->ReadUInt();
 			tableEntry.Length = mPrimitivesReader->ReadUInt();
 			tableEntry.Offset += mTableOffset;
+			// a table that does not lie inside the file is left out, so a later entry with the same tag can be used;
+			// metrics tables are only cut to the file, as other font readers do
+			if (tableEntry.Offset > fileSize)
+				continue;
+			if (tableEntry.Length > fileSize - tableEntry.Offset)
+			{
+				if (tableTag != GetTag("hmtx") && tableTag != GetTag("vmtx"))
+					continue;
+				tableEntry.Length = fileSize - tableEntry.Offset;
+			}
 			mTables.insert(UIntToTableEntryMap::value_type(tableTag, tableEntry));
 		}
 
@@ -2195,6 +2214,10 @@ namespace PdfWriter
 			unsigned int offsetTable;
 			for (int i = 0; i <= mFaceIndex; ++i)
 				offsetTable = mPrimitivesReader->ReadUInt();
+
+			// the face table lies after the collection header and inside the file
+			if (0 == offsetTable || offsetTable >= mPrimitivesReader->Size() - mHeaderOffset)
+				return false;
 
 			mHeaderOffset = mHeaderOffset + offsetTable;
 
@@ -2651,7 +2674,7 @@ namespace PdfWriter
 
 		mPrimitivesReader->Seek(it->second.Offset, SeekSet);
 
-		return mCFF.ReadCFFFile(mPrimitivesReader);
+		return mCFF.ReadCFFFile(mPrimitivesReader, it->second.Length);
 	}
 	//----------------------------------------------------------------------------------------
 	// IType2InterpreterImplementation
