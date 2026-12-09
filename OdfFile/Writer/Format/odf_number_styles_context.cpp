@@ -1143,9 +1143,30 @@ void odf_number_styles_context::create_numbers(number_format_state& state, offic
 
 		// Bracketed tokens ([$-10409], [Color10]), quoted text and the character after _ or *
 		// are literal parts of the code: their zeros, points and commas are not digit placeholders.
-		boost::wregex re_literal(L"(\\[[^\\]]*\\]|\"[^\"]*\"|[_*].)");
-
-		str1 = boost::regex_replace(splits[indNumber], re_literal, L"", boost::match_default | boost::format_all);
+		// A plain scan, not a regex: an unclosed '[' or '"' must not cost a rescan of the rest of the
+		// code, so once no closer is left it is not searched for again.
+		const std::wstring& code = splits[indNumber];
+		bool bracket_closed = true, quote_closed = true;
+		for (size_t i = 0; i < code.size(); ++i)
+		{
+			if ((code[i] == L'[' && bracket_closed) || (code[i] == L'"' && quote_closed))
+			{
+				const bool bracket = code[i] == L'[';
+				const size_t end = code.find(bracket ? L']' : L'"', i + 1);
+				if (end != std::wstring::npos)
+				{
+					i = end;
+					continue;
+				}
+				(bracket ? bracket_closed : quote_closed) = false;
+			}
+			else if (code[i] == L'_' || code[i] == L'*')
+			{
+				++i;
+				continue;
+			}
+			str1 += code[i];
+		}
 		str1 = boost::regex_replace(str1, re1, L"", boost::match_default | boost::format_all);
 
 		size_t pos_separate_1000 = str1.find(L",");

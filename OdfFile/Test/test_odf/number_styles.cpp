@@ -10,7 +10,9 @@
 #include "gtest/gtest.h"
 
 #include "OdfFile/Writer/Format/odf_number_styles_context.h"
+#include "OdfFile/Writer/Format/office_elements_create.h"
 
+#include <sstream>
 #include <string>
 
 namespace
@@ -18,6 +20,7 @@ namespace
 using cpdoccore::odf_types::office_value_type;
 using cpdoccore::odf_writer::number_format_state;
 using cpdoccore::odf_writer::odf_number_styles_context;
+using cpdoccore::odf_writer::office_element_ptr;
 
 struct NumberFormatCase
 {
@@ -116,5 +119,78 @@ TEST(NumberFormatDetectionLongCode, UnclosedCurrencyTokensAreNoCurrency)
 	ASSERT_NE(nullptr, state);
 	EXPECT_EQ(office_value_type::Float, state->ods_type);
 	EXPECT_EQ(std::wstring(), state->currency_str);
+}
+// The digit counts of a number style come from the 0 placeholders of the code (create_numbers, run by
+// process_styles). Returns the number:number element written for one custom format, or "".
+std::wstring written_number_element(const std::wstring& format_code)
+{
+	odf_number_styles_context context;
+	context.add_or_find(164, format_code);
+
+	office_element_ptr root;
+	cpdoccore::odf_writer::create_element(L"office", L"styles", root, nullptr, true);
+	if (!root)
+		return L"";
+	context.process_styles(root);
+
+	std::wstringstream xml;
+	root->serialize(xml);
+	const std::wstring text = xml.str();
+	const size_t number = text.find(L"<number:number ");
+	if (number == std::wstring::npos)
+		return L"";
+	return text.substr(number, text.find(L">", number) - number);
+}
+
+struct DigitsCase
+{
+	const wchar_t*	format_code;
+	const wchar_t*	min_integer_digits;
+	const wchar_t*	decimal_places;
+	const char*		name;
+};
+
+class NumberStyleDigits : public ::testing::TestWithParam<DigitsCase>
+{
+};
+
+TEST_P(NumberStyleDigits, CountsOnlyDigitPlaceholders)
+{
+	const DigitsCase& expected = GetParam();
+	const std::wstring tag = written_number_element(expected.format_code);
+	ASSERT_FALSE(tag.empty());
+	EXPECT_NE(tag.find(std::wstring(L"number:min-integer-digits=\"") + expected.min_integer_digits + L"\""), std::wstring::npos) << tag;
+	EXPECT_NE(tag.find(std::wstring(L"number:decimal-places=\"") + expected.decimal_places + L"\""), std::wstring::npos) << tag;
+}
+
+// Zeros inside a condition, a colour, or after the fill (*) and space (_) markers are literal characters.
+const DigitsCase kDigits[] = {
+	{ L"[>=100]0.00",		L"1",	L"2",	"Condition" },
+	{ L"[Color10]0.0",		L"1",	L"1",	"Colour" },
+	{ L"*0#,##0",			L"1",	L"0",	"FillCharacter" },
+	{ L"0_0.00",			L"1",	L"2",	"SpaceCharacter" },
+	{ L"#,##0.00_)",		L"1",	L"2",	"TrailingSpace" },
+};
+
+std::string DigitsCaseName(const ::testing::TestParamInfo<DigitsCase>& info)
+{
+	return info.param.name;
+}
+
+INSTANTIATE_TEST_SUITE_P(Literals, NumberStyleDigits, ::testing::ValuesIn(kDigits), DigitsCaseName);
+
+// The literal parts are skipped by a scan whose cost does not grow with the number of unclosed brackets.
+TEST(NumberStyleDigitsLongCode, UnclosedBracketsDoNotThrow)
+{
+	std::wstring format_code;
+	for (int i = 0; i < 50000; ++i)
+		format_code += L"[";
+	format_code += L"0.00";
+
+	std::wstring tag;
+	EXPECT_NO_THROW(tag = written_number_element(format_code));
+	ASSERT_FALSE(tag.empty());
+	EXPECT_NE(tag.find(L"number:min-integer-digits=\"1\""), std::wstring::npos) << tag;
+	EXPECT_NE(tag.find(L"number:decimal-places=\"2\""), std::wstring::npos) << tag;
 }
 }
