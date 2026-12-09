@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #include "xlsx_table_metrics.h"
 
 #include <vector>
@@ -42,30 +47,82 @@ namespace oox
 
 struct region
 {
-    region(int sCell, double sPos, int c, double l) : start_cell(sCell),
+    region(int sCell, double sPos, int c, double l, double fPos, double fl) : start_cell(sCell),
         start_pos(sPos),
         count(c),
-        length(l)
+        length(l),
+        full_start_pos(fPos),
+        full_length(fl)
     {}
 
     int start_cell;
     double start_pos;
     int count;
     double length;
+    double full_start_pos;	// start_pos and length with hidden cells at their full size
+    double full_length;
 };
 
 class regions
 {
 public:
-    regions() : next_cell_(0), next_pos_(0)
+    regions() : next_cell_(0), next_pos_(0), next_full_pos_(0)
     {}
 
 public:
-    void add(int count, double length_pt)
+    void add(int count, double length_pt, bool hidden = false)
     {
-        region_.push_back(region(next_cell_, next_pos_, count, length_pt));
+        const double visible_pt = hidden ? 0.0 : length_pt;
+        region_.push_back(region(next_cell_, next_pos_, count, visible_pt, next_full_pos_, length_pt));
         next_cell_ += count;
-        next_pos_ += count * length_pt;
+        next_pos_ += count * visible_pt;
+        next_full_pos_ += count * length_pt;
+    }
+    // Position of the start of a cell, hidden cells at their full size
+    double search_full(int cell)
+    {
+        if (cell <= 0 || region_.empty())
+            return 0;
+        for (size_t i = 0; i < region_.size(); i++)
+        {
+            const region & r = region_[i];
+            if (cell <= r.start_cell + r.count)
+                return r.full_start_pos + (cell - r.start_cell) * r.full_length;
+        }
+        const region & last_r = region_.back();
+        return last_r.full_start_pos + (cell - last_r.start_cell) * last_r.full_length;
+    }
+    // Cell and offset of a position, hidden cells at their full size
+    std::pair<int, double> search_full(double pos)
+    {
+        if (pos < 0)
+            pos = 0;
+        for (size_t i = 0; i < region_.size(); i++)
+        {
+            const region & r = region_[i];
+            if (r.full_length > 0 && pos < r.full_start_pos + r.count * r.full_length)
+            {
+                const int cell = (int)((pos - r.full_start_pos) / r.full_length);
+                double offset = pos - r.full_start_pos - cell * r.full_length;
+                if (offset < 0)
+                    offset = 0;
+                return std::pair<int, double>(r.start_cell + cell, offset);
+            }
+        }
+        if (region_.empty())
+            return std::pair<int, double>(0, pos);
+
+        const region & last_r = region_.back();
+        const int last_cell = last_r.start_cell + last_r.count;
+        const double diff = pos - (last_r.full_start_pos + last_r.count * last_r.full_length);
+        if (last_r.full_length <= 0)
+            return std::pair<int, double>(last_cell, diff > 0 ? diff : 0);
+
+        const int cell = (int)(diff / last_r.full_length);
+        double offset = diff - cell * last_r.full_length;
+        if (offset < 0)
+            offset = 0;
+        return std::pair<int, double>(last_cell + cell, offset);
     }
     double search(int cell)
     {
@@ -214,6 +271,7 @@ public:
 private:
     int next_cell_;
     double next_pos_;
+    double next_full_pos_;
     std::vector<region> region_;
 };
 
@@ -257,15 +315,30 @@ public:
 		x_pt += cols_.search (offset_col);
 		y_pt += rows_.search (offset_row);
      }
+
+    xlsx_table_position calc_with_hidden(double x_pt, double y_pt)
+    {
+        const std::pair<int, double> c = cols_.search_full(x_pt);
+        const std::pair<int, double> r = rows_.search_full(y_pt);
+
+        xlsx_table_position res = {(size_t)c.first, c.second, (size_t)r.first, r.second};
+        return res;
+    }
+
+    void update_pt_with_hidden(int offset_col, int offset_row, double &x_pt, double &y_pt)
+    {
+        x_pt += cols_.search_full(offset_col);
+        y_pt += rows_.search_full(offset_row);
+    }
 	 
 	 void add_cols(int count, double widht_pt)
     {
         return cols_.add(count, widht_pt);
     }
 
-    void add_rows(int count, double height_pt)
+    void add_rows(int count, double height_pt, bool hidden)
     {
-        return rows_.add(count, height_pt);
+        return rows_.add(count, height_pt, hidden);
     }
 
 private:
@@ -300,14 +373,22 @@ void xlsx_table_metrics::update_pt(int offset_col,int offset_row,double &x_pt, d
 {
     return impl_->update_pt (offset_col, offset_row, x_pt, y_pt);
 }
+xlsx_table_position xlsx_table_metrics::calc_with_hidden(double x_pt, double y_pt)
+{
+    return impl_->calc_with_hidden (x_pt, y_pt);
+}
+void xlsx_table_metrics::update_pt_with_hidden(int offset_col, int offset_row, double &x_pt, double &y_pt)
+{
+    return impl_->update_pt_with_hidden (offset_col, offset_row, x_pt, y_pt);
+}
 void xlsx_table_metrics::add_cols(int count, double width_pt)
 {
     return impl_->add_cols (count, width_pt);
 }
 
-void xlsx_table_metrics::add_rows(int count, double height_pt)
+void xlsx_table_metrics::add_rows(int count, double height_pt, bool hidden)
 {
-    return impl_->add_rows (count, height_pt);
+    return impl_->add_rows (count, height_pt, hidden);
 }
 
 }

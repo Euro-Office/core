@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include <boost/noncopyable.hpp>
@@ -57,8 +62,13 @@ public:
 
 	void update_pt (int offset_col, int offset_row, double &x_pt, double &y_pt);
 
+	// The same as calc (x_pt, y_pt) and update_pt, but hidden rows count with their full height (the other
+	// functions count them as 0), as the svg coordinates of a drawing object do
+	xlsx_table_position calc_with_hidden (double x_pt, double y_pt);
+	void update_pt_with_hidden (int offset_col, int offset_row, double &x_pt, double &y_pt);
+
     void add_cols (int count, double widht_pt);
-    void add_rows (int count, double height_pt);
+    void add_rows (int count, double height_pt, bool hidden = false);
 
 private:
     class Impl;

@@ -287,7 +287,7 @@ void table_table_row::xlsx_convert(oox::xlsx_conversion_context & Context)
 		}
     }
 
-    Context.get_table_metrics().add_rows(attlist_.table_number_rows_repeated_, !hidden ? row_height : 0.0);
+    Context.get_table_metrics().add_rows(attlist_.table_number_rows_repeated_, row_height, hidden);
 
 }
 

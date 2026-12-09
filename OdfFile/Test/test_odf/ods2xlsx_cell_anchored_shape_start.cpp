@@ -28,6 +28,12 @@ namespace
 	// B1  line LineFarBefore from -20 cm to -14.5 cm at -10 cm, ends in H9 at 1 cm / 0.2 cm (wholly before the sheet)
 	// J1  line LineInJ1 from -17 cm to -11.5 cm at 0.2 cm, ends in H9 at 1 cm / 0.2 cm (end cell does not match)
 	// H2  line LineUpRight from 0.5 cm / 1.2 cm to 1.5 cm / 0.2 cm, ends in H4 at 1.5 cm / 0.2 cm (end cell matches)
+	// G9  line LineHidden from 0.5 cm / 0.2 cm to 0.5 cm / 3.7 cm, ends in G16 at 0.5 cm / 0.2 cm (crosses the hidden
+	//     rows, which its coordinates count at their full height)
+	// G10 line LineStartBelowHidden from 0.5 cm / 3.2 cm to 1.5 cm / 3.4 cm, ends in G16 at 1.5 cm / 0.4 cm (its start
+	//     offset crosses the hidden rows)
+	// H9  picture PictureAfterLine at 0.5 cm / 0.1 cm, 1 x 1 cm, ends in H16 at 1.5 cm / 0.1 cm (converted right after
+	//     the G9 line; its size does not match its end cell, which decides as for every shape that is not a line)
 	// Sheet2 has no table:table-column: B2 rectangle RectNoColumns at -1 cm / 0.1 cm, ends in B4 at 0 cm / 0.1 cm;
 	// C2 rectangle RectNoColumnsInside at 1 cm / 0.1 cm, ends in C4 at 1.5 cm / 0.1 cm
 	// Except for RectPlain and LineUpRight, no shape's start is its end minus its size, so a start derived that way
@@ -185,6 +191,8 @@ TEST(OdsToXlsxCellAnchoredShapeStart, LineBeforeTheSheetCollapsesAtTheCorner)
 	ASSERT_FALSE(anchor.empty());
 	expect_position(anchor, L"from", 0, 0.0, 0, 0.0);
 	expect_position(anchor, L"to", 0, 0.0, 0, 0.0);
+	// and so does its size: nothing of it is left on the sheet
+	EXPECT_NE(anchor.find(L"<a:ext cx=\"0\" cy=\"0\""), std::wstring::npos);
 }
 
 TEST(OdsToXlsxCellAnchoredShapeStart, LineFollowsItsCoordinatesNotItsEndCell)
@@ -225,4 +233,42 @@ TEST(OdsToXlsxCellAnchoredShapeStart, ReversedShapeKeepsItsSize)
 	ASSERT_FALSE(anchor.empty());
 	expect_position(anchor, L"from", 3, 0.2, 1, 0.1);
 	expect_position(anchor, L"to", 3, 0.5, 1, 0.3);
+}
+
+TEST(OdsToXlsxCellAnchoredShapeStart, LineAcrossHiddenRowsEndsAtItsCoordinates)
+{
+	const std::wstring xml = drawing_xml();
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+
+	// The line runs 3.5 cm down from G9 + 0.2 cm. Its coordinates count the hidden rows 11..14 at their full height,
+	// so it ends in G16 + 0.2 cm, not four rows further down
+	const std::wstring anchor = anchor_of(xml, L"LineHidden");
+	ASSERT_FALSE(anchor.empty());
+	expect_position(anchor, L"from", 6, 0.5, 8, 0.2);
+	expect_position(anchor, L"to", 6, 0.5, 15, 0.2);
+}
+
+TEST(OdsToXlsxCellAnchoredShapeStart, LineStartAcrossHiddenRows)
+{
+	const std::wstring xml = drawing_xml();
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+
+	// The start offset of 3.2 cm from G10 crosses the hidden rows as well: G16 + 0.2 cm .. G16 + 0.4 cm
+	const std::wstring anchor = anchor_of(xml, L"LineStartBelowHidden");
+	ASSERT_FALSE(anchor.empty());
+	expect_position(anchor, L"from", 6, 0.5, 15, 0.2);
+	expect_position(anchor, L"to", 6, 1.5, 15, 0.4);
+}
+
+TEST(OdsToXlsxCellAnchoredShapeStart, PictureAfterALineEndsInItsEndCell)
+{
+	const std::wstring xml = drawing_xml();
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+
+	// The picture is converted right after the G9 line and is not placed like a line: it ends in its end cell H16
+	const std::wstring anchor = anchor_of(xml, L"PictureAfterLine");
+	ASSERT_FALSE(anchor.empty());
+	EXPECT_NE(anchor.find(L"<xdr:pic>"), std::wstring::npos);
+	expect_position(anchor, L"from", 7, 0.5, 8, 0.1);
+	expect_position(anchor, L"to", 7, 1.5, 15, 0.1);
 }
