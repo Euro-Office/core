@@ -2442,16 +2442,19 @@ namespace PdfWriter
 
 		mHMtx = new HMtxTableEntry[mMaxp.NumGlyphs];
 
+		// the table holds metrics for at most as many glyphs as the font has
+		unsigned int longMetricsCount = std::min<unsigned int>(mHHea.NumberOfHMetrics, mMaxp.NumGlyphs);
 		unsigned int i = 0;
-		for (; i < mHHea.NumberOfHMetrics; ++i)
+		for (; i < longMetricsCount; ++i)
 		{
 			mHMtx[i].AdvanceWidth    = mPrimitivesReader->ReadUShort();
 			mHMtx[i].LeftSideBearing = mPrimitivesReader->ReadUShort();
 		}
 
+		// the remaining glyphs take the advance width of the last full entry, if there is one
 		for (; i < mMaxp.NumGlyphs; ++i)
 		{
-			mHMtx[i].AdvanceWidth = mHMtx[mHHea.NumberOfHMetrics - 1].AdvanceWidth;
+			mHMtx[i].AdvanceWidth = longMetricsCount > 0 ? mHMtx[longMetricsCount - 1].AdvanceWidth : 0;
 			mHMtx[i].LeftSideBearing = mPrimitivesReader->ReadUShort();
 		}
 
