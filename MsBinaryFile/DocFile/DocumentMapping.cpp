@@ -161,7 +161,6 @@ namespace DocFileFormat
 		int currentFc      = fcStars;
 		int currentCp      = cpStart;
 		int oldElem        = fcStars;
-		int currentStart   = fcStars;
 		int currentStartcp = cpStart;
 
 		while ( cpEnd > currentCp)
@@ -174,8 +173,6 @@ namespace DocFileFormat
 
 			if (currentFc != oldElem + m_document->GetCharSize(lastCp))
 			{
-				currentStart = currentFc;
-
 				output.emplace_back(currentStartcp, currentCp);
 				currentStartcp = currentCp;
 			}
