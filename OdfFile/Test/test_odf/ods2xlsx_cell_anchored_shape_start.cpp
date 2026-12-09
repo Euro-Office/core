@@ -38,6 +38,10 @@ namespace
 	//     the G9 line; its size does not match its end cell, which decides as for every shape that is not a line)
 	// Sheet2 has no table:table-column: B2 rectangle RectNoColumns at -1 cm / 0.1 cm, ends in B4 at 0 cm / 0.1 cm;
 	// C2 rectangle RectNoColumnsInside at 1 cm / 0.1 cm, ends in C4 at 1.5 cm / 0.1 cm
+	// Sheet3 (columns 2 cm, rows 0.5 cm): A1 rectangle RectFarBelowCell at 0.5 cm / 9999999999 cm, 1 x 1 cm, no end
+	// cell (lies far below the last row an XLSX sheet can hold)
+	// Sheet4 (columns 2 cm, rows without a row height): B2 rectangle RectNoRowHeights at 0.5 cm / 0.3 cm, ends in C3
+	// at 0.5 cm / 0.1 cm
 	// Except for RectPlain and LineUpRight, no shape's start is its end minus its size, so a start derived that way
 	// fails these tests (RectClampTop only vertically). RectPlain and LineUpRight guard documents whose sizes match.
 	std::wstring drawing_xml(const std::wstring& part = L"xl/drawings/drawing1.xml")
@@ -288,4 +292,35 @@ TEST(OdsToXlsxCellAnchoredShapeStart, LinePastTheSheetEndsInItsLastCell)
 	// the end is clamped to the far corner of the last column (XFD) and row (1048576), as LibreOffice exports it; the
 	// offsets are the size of the sheet's last column (2 cm) and row (0.5 cm)
 	expect_position(anchor, L"to", 16383, 2.0, 1048575, 0.5);
+}
+
+TEST(OdsToXlsxCellAnchoredShapeStart, ShapeFarBelowTheSheetEndsInItsLastRow)
+{
+	const std::wstring xml = drawing_xml(L"xl/drawings/drawing3.xml");
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+	EXPECT_TRUE(is_well_formed(xml));
+
+	// both corners are clamped to the far edge of the last row (1048576), as for a line past the sheet; the offset is
+	// the size of the sheet's last row (0.5 cm)
+	const std::wstring anchor = anchor_of(xml, L"RectFarBelowCell");
+	ASSERT_FALSE(anchor.empty());
+	expect_position(anchor, L"from", 0, 0.5, 1048575, 0.5);
+	expect_position(anchor, L"to", 0, 1.5, 1048575, 0.5);
+}
+
+TEST(OdsToXlsxCellAnchoredShapeStart, ShapeOnRowsWithoutHeightStaysInTheSheet)
+{
+	const std::wstring xml = drawing_xml(L"xl/drawings/drawing4.xml");
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+	EXPECT_TRUE(is_well_formed(xml));
+
+	// rows without a row height have no size to measure in: the end stays in the end cell C3 of the document and no
+	// row lies outside the sheet
+	const std::wstring anchor = anchor_of(xml, L"RectNoRowHeights");
+	ASSERT_FALSE(anchor.empty());
+	const long from_row = value(anchor, L"from", L"row");
+	EXPECT_GE(from_row, 0);
+	EXPECT_LE(from_row, 2);
+	EXPECT_EQ(value(anchor, L"to", L"col"), 2);
+	EXPECT_EQ(value(anchor, L"to", L"row"), 2);
 }
