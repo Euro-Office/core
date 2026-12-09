@@ -886,10 +886,11 @@ void CSvmFile::Read_META_FLOATTRANSPARENT()
 
 	pBrush->BrushStyleEx = 90 + gradient.angle % 3600; //check on different
 
+	// Copy first: RegisterObject may delete the brush.
+	CSvmBrush* pBrushCopy = new CSvmBrush(*pBrush);
 	m_oPlayer.RegisterObject((CSvmObjectBase*)pBrush);
 
 //---------------------------------------------------------
-	CSvmBrush* pBrushCopy = new CSvmBrush(*pBrush);
 	subMetaFile.m_oPlayer.RegisterObject((CSvmObjectBase*)pBrushCopy);
 	
 //---------------------------------------------------------
