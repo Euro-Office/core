@@ -617,6 +617,7 @@ namespace PdfWriter
 		bool ReadDictOperand(BYTE inFirstByte, DictOperand& outOperand);
 
 		bool ReadHeader();
+		bool CanRead(unsigned long inBytesCount);
 		bool ReadIndexHeader(unsigned long** outOffsets, unsigned short& outItemsCount);
 		bool ReadNameIndex();
 		bool ReadTopDictIndex();
@@ -953,23 +954,48 @@ namespace PdfWriter
 		mHeader.offSize = mPrimitivesReader->ReadUChar();
 		return true;
 	}
+	bool CCFFReader::CanRead(unsigned long inBytesCount)
+	{
+		int position = mPrimitivesReader->Tell();
+		if (position < 0 || (unsigned int)position > mPrimitivesReader->Size())
+			return false;
+		return (unsigned long)(mPrimitivesReader->Size() - (unsigned int)position) >= inBytesCount;
+	}
 	bool CCFFReader::ReadIndexHeader(unsigned long** outOffsets, unsigned short& outItemsCount)
 	{
+		*outOffsets = nullptr;
 		outItemsCount = mPrimitivesReader->ReadUShort();
 		if (0 == outItemsCount)
-		{
-			*outOffsets = NULL;
 			return true;
+
+		// an index needs an offset size of 1 to 4 bytes and room for all its offsets
+		BYTE offSizeForIndex = mPrimitivesReader->ReadUChar();
+		if (offSizeForIndex < 1 || offSizeForIndex > 4 ||
+			!CanRead(((unsigned long)outItemsCount + 1) * offSizeForIndex))
+		{
+			outItemsCount = 0;
+			return false;
 		}
 
-		if (mPrimitivesReader->IsEof())
+		unsigned long* offsets = new unsigned long[outItemsCount + 1];
+		for (unsigned int i = 0; i <= outItemsCount; ++i)
+			offsets[i] = mPrimitivesReader->ReadOffset(offSizeForIndex);
+
+		// offsets start at 1 or later and never go down, and the data they describe ends inside the font
+		bool valid = (offsets[0] >= 1);
+		for (unsigned int i = 0; i < outItemsCount && valid; ++i)
+			valid = (offsets[i + 1] >= offsets[i]);
+		if (valid)
+			valid = CanRead(offsets[outItemsCount] - 1);
+
+		if (!valid)
+		{
+			delete[] offsets;
+			outItemsCount = 0;
 			return false;
-		BYTE offSizeForIndex = mPrimitivesReader->ReadUChar();
-		*outOffsets = new unsigned long[outItemsCount + 1];
+		}
 
-		for (unsigned int i = 0; i <= outItemsCount && !mPrimitivesReader->IsEof(); ++i)
-			(*outOffsets)[i] = mPrimitivesReader->ReadOffset(offSizeForIndex);
-
+		*outOffsets = offsets;
 		return true;
 	}
 	bool CCFFReader::ReadNameIndex()
@@ -987,12 +1013,12 @@ namespace PdfWriter
 		BYTE* buffer;
 		for (unsigned int i = 0; i < mFontsCount; ++i)
 		{
-			unsigned int nLength = offsets[i + 1] - offsets[i];
+			unsigned int nLength = (unsigned int)(offsets[i + 1] - offsets[i]);
 			buffer = new BYTE[nLength];
 			mPrimitivesReader->Read(buffer, &nLength);
 			std::string aName((char*)buffer, nLength);
 			mName.push_back(aName);
-			if (buffer[0] != 0) // put in map only valid names
+			if (nLength > 0 && buffer[0] != 0) // put in map only valid names
 				mNameToIndex.insert(StringToUShort::value_type(aName, i));
 			delete[] buffer;
 		}
@@ -1009,6 +1035,13 @@ namespace PdfWriter
 		bool status = ReadIndexHeader(&offsets, dictionariesCount);
 		if (!status || !offsets)
 			return false;
+
+		// every font of the name index has its top dict, and the font count sizes everything that follows
+		if (dictionariesCount != mFontsCount)
+		{
+			delete[] offsets;
+			return false;
+		}
 
 		if (offsets[0] != 1)
 			mPrimitivesReader->Seek(offsets[0] - 1, SeekCur);
@@ -1032,6 +1065,12 @@ namespace PdfWriter
 
 		while (status && (mPrimitivesReader->Tell() - dictStartPosition < (long long)inReadAmount))
 		{
+			// a dict that runs past the end of the font data is broken; reading on would not move forward
+			if (mPrimitivesReader->IsEof())
+			{
+				status = false;
+				break;
+			}
 			aBuffer = mPrimitivesReader->ReadUChar();
 			if (IsDictOperator(aBuffer))
 			{ // operator
@@ -1075,22 +1114,23 @@ namespace PdfWriter
 		unsigned long i;
 		for (i = 0; i < mStringsCount && status; ++i)
 		{
-			unsigned int nLength = offsets[i + 1] - offsets[i];
-			mStrings[i] = new char[nLength + 1];
-			if (mPrimitivesReader->IsEof())
-			{
-				status = false;
-				break;
-			}
+			size_t nExpected = (size_t)(offsets[i + 1] - offsets[i]);
+			unsigned int nLength = (unsigned int)nExpected;
+			mStrings[i] = new char[nExpected + 1];
 			mPrimitivesReader->Read((BYTE*)mStrings[i], &nLength);
 			mStrings[i][nLength] = 0;
+			if (nLength != nExpected)
+				status = false;
 		}
 
-		// failure case, null all the rest of the strings for later delete to not perofrm errors
+		// failure case, null all the rest of the strings for later delete to not perofrm errors,
+		// and leave the string map empty: it must not hold a null string
 		if (!status)
 		{
 			for (; i < mStringsCount; ++i)
 				mStrings[i] = NULL;
+			delete[] offsets;
+			return false;
 		}
 
 		// now create the string to SID map
@@ -1258,6 +1298,12 @@ namespace PdfWriter
 		for (unsigned int i = 0; i < mFontsCount && status; ++i)
 		{
 			long long charsetPosition = GetCharsetPosition(i);
+			// a charset is one of the three predefined ones or lies in the font, and a font has at least .notdef
+			if (charsetPosition < 0 || 0 == mCharStrings[i].mCharStringsCount)
+			{
+				status = false;
+				break;
+			}
 			it = offsetToIndex.find(charsetPosition);
 			if (it == offsetToIndex.end())
 			{
@@ -1537,7 +1583,7 @@ namespace PdfWriter
 		unsigned short dictionariesCount;
 		unsigned short i;
 		bool status = ReadIndexHeader(&offsets, dictionariesCount);
-		if (!status)
+		if (!status || !offsets) // a CID font needs at least one font dict
 			return false;
 
 		if (offsets[0] != 1)
