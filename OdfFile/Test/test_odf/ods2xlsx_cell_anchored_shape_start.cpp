@@ -191,8 +191,9 @@ TEST(OdsToXlsxCellAnchoredShapeStart, LineBeforeTheSheetCollapsesAtTheCorner)
 	ASSERT_FALSE(anchor.empty());
 	expect_position(anchor, L"from", 0, 0.0, 0, 0.0);
 	expect_position(anchor, L"to", 0, 0.0, 0, 0.0);
-	// and so does its size: nothing of it is left on the sheet
-	EXPECT_NE(anchor.find(L"<a:ext cx=\"0\" cy=\"0\""), std::wstring::npos);
+	// and so does its size: nothing of it is left on the sheet. A shape of size 0 is written without <a:ext>
+	EXPECT_NE(anchor.find(L"<a:xfrm>"), std::wstring::npos);
+	EXPECT_EQ(anchor.find(L"<a:ext "), std::wstring::npos);
 }
 
 TEST(OdsToXlsxCellAnchoredShapeStart, LineFollowsItsCoordinatesNotItsEndCell)
