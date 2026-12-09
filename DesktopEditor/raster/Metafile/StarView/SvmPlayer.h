@@ -89,6 +89,7 @@ private:
 	ESvnRasterOp				m_eRasterOp;
 	unsigned int                m_unIndex;
 	std::vector<unsigned int>   m_vAvailableIndexes;
+	CSvmObjectBase*             m_arLastObjects[4]; // by ESvmObjectType: the newest object after index 0
 
 };
 

@@ -85,6 +85,8 @@ CSvmPlayer::CSvmPlayer(CSvmFile* pFile)
 	m_nFlags = 0;
 	m_eRasterOp = ROP_OVERPAINT;
 	m_unIndex = 0;
+	for (CSvmObjectBase*& pLast : m_arLastObjects)
+		pLast = NULL;
 
 	InitStockObjects();
 }
@@ -135,6 +137,8 @@ void    CSvmPlayer::Clear()
 	m_pDC = pDC;
 	m_vDCStack.push_back(pDC);
 	m_vAvailableIndexes.clear();
+	for (CSvmObjectBase*& pLast : m_arLastObjects)
+		pLast = NULL;
 
 	InitStockObjects();
 }
@@ -156,16 +160,12 @@ void CSvmPlayer::SelectObject(unsigned int unIndex)
 }
 CSvmObjectBase *CSvmPlayer::GetLastObject (ESvmObjectType type)
 {
-	CSvmObjectMap::iterator oIterator = m_mObjects.end();
-	oIterator--;
-	for (; oIterator != m_mObjects.begin(); oIterator--)
-	{
-		if (oIterator->second->GetType() == type)
-		{
-			return oIterator->second;
-		}
-	}
-	return NULL;
+	// RegisterObject keeps the newest object of each type, so this does not walk all objects for
+	// every line record. As before, the object at index 0 (the stock brush) is not returned.
+	const int nType = type;
+	if (nType < 0 || nType >= (int)(sizeof(m_arLastObjects) / sizeof(m_arLastObjects[0])))
+		return NULL;
+	return m_arLastObjects[nType];
 }
 CSvmDC* CSvmPlayer::SaveDC()
 {
@@ -238,11 +238,18 @@ void CSvmPlayer::RegisterObject(CSvmObjectBase* pObject)
 	if (m_mObjects.end() != oPos)
 	{
 		CSvmObjectBase* pOldObject = oPos->second;
+		for (CSvmObjectBase*& pLast : m_arLastObjects)
+			if (pLast == pOldObject)
+				pLast = NULL;
 		delete pOldObject;
 		m_mObjects.erase(unIndex);
 	}
 
 	m_mObjects.insert(std::pair<unsigned int, CSvmObjectBase*>(unIndex, pObject));
+
+	const int nType = pObject->GetType();
+	if (0 != unIndex && nType >= 0 && nType < (int)(sizeof(m_arLastObjects) / sizeof(m_arLastObjects[0])))
+		m_arLastObjects[nType] = pObject;
 
 	if (-1 != nAvailableIndex)
 		m_vAvailableIndexes.erase(m_vAvailableIndexes.begin() + nAvailableIndex);
