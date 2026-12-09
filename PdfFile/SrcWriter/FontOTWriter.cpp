@@ -1077,7 +1077,7 @@ namespace PdfWriter
 				status = ReadDictOperator(aBuffer, anOperator);
 				if (!status)
 					break;
-				outDict.insert(UShortToDictOperandListMap::value_type(anOperator, operands));
+				outDict[anOperator] = operands; // a repeated key keeps its last value, as FreeType reads it
 				operands.clear();
 			}
 			else // operand
