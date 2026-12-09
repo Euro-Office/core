@@ -44,9 +44,11 @@ namespace
 	// at 0.5 cm / 0.1 cm
 	// Sheet5 (columns 2 cm, rows 0.5 cm): each at 0.5 cm / 0.1 cm, 1 x 1 cm, ends in row 4 at 1.5 cm / 0.1 cm:
 	// B2 rectangle RectProtectSize (style:protect "size"), C2 rectangle RectProtectPosition (style:protect "position"),
-	// D2 text frame FrameProtectSize (style:protect "position size")
-	// Except for RectPlain and LineUpRight, no shape's start is its end minus its size, so a start derived that way
-	// fails these tests (RectClampTop only vertically). RectPlain and LineUpRight guard documents whose sizes match.
+	// D2 text frame FrameProtectSize (style:protect "position size"), E2 line LineProtectSize (style:protect "size") from
+	// 0.5 cm / 0.1 cm to 1.5 cm / 1.1 cm
+	// Except for RectPlain, LineUpRight and the Sheet5 shapes, no shape's start is its end minus its size, so a start
+	// derived that way fails these tests (RectClampTop only vertically). RectPlain and LineUpRight guard documents whose
+	// sizes match; the Sheet5 shapes only check editAs.
 	std::wstring drawing_xml(const std::wstring& part = L"xl/drawings/drawing1.xml")
 	{
 		static const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/sheet_cell_anchored_shape_start.ods");
@@ -375,14 +377,17 @@ TEST(OdsToXlsxCellAnchoredShapeStart, ShapeWithAProtectedSizeKeepsItsSize)
 
 	// LibreOffice 6.0 and older wrote an end cell for every shape in a cell; LibreOffice reads an end cell together with
 	// a protected size as anchored "to cell", which keeps its size: oneCell. Protecting only the position does not
-	// change the anchor.
+	// change the anchor, and a line stays "to cell (resize with cell)" also with a protected size.
 	for (const std::wstring name : {L"RectProtectSize", L"FrameProtectSize"})
 	{
 		const std::wstring anchor = anchor_of(xml, name);
 		ASSERT_FALSE(anchor.empty()) << std::string(name.begin(), name.end());
 		EXPECT_EQ(edit_as(anchor), L"oneCell") << std::string(name.begin(), name.end());
 	}
-	const std::wstring anchor = anchor_of(xml, L"RectProtectPosition");
-	ASSERT_FALSE(anchor.empty());
-	EXPECT_EQ(edit_as(anchor), L"twoCell");
+	for (const std::wstring name : {L"RectProtectPosition", L"LineProtectSize"})
+	{
+		const std::wstring anchor = anchor_of(xml, name);
+		ASSERT_FALSE(anchor.empty()) << std::string(name.begin(), name.end());
+		EXPECT_EQ(edit_as(anchor), L"twoCell") << std::string(name.begin(), name.end());
+	}
 }
