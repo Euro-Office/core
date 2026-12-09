@@ -66,7 +66,8 @@ struct region
 class regions
 {
 public:
-    regions() : next_cell_(0), next_pos_(0), next_full_pos_(0)
+    // max_cell: index of the last cell (row or column) an XLSX sheet can hold
+    explicit regions(int max_cell) : next_cell_(0), next_pos_(0), next_full_pos_(0), max_cell_(max_cell)
     {}
 
 public:
@@ -95,7 +96,7 @@ public:
     // Cell and offset of a position, hidden cells at their full size
     std::pair<int, double> search_full(double pos)
     {
-        if (pos < 0)
+        if (!(pos >= 0)) // also NaN
             pos = 0;
         for (size_t i = 0; i < region_.size(); i++)
         {
@@ -118,7 +119,13 @@ public:
         if (last_r.full_length <= 0)
             return std::pair<int, double>(last_cell, diff > 0 ? diff : 0);
 
-        const int cell = (int)(diff / last_r.full_length);
+        // A position past the last cell of the sheet ends at the far edge of that cell, as LibreOffice exports it.
+        // Checked before the conversion to int, which would overflow for a position far outside the sheet.
+        const double cells = diff / last_r.full_length;
+        if (!(cells < (double)max_cell_ - last_cell + 1))
+            return std::pair<int, double>(max_cell_, last_r.full_length);
+
+        const int cell = (int)cells;
         double offset = diff - cell * last_r.full_length;
         if (offset < 0)
             offset = 0;
@@ -272,12 +279,16 @@ private:
     int next_cell_;
     double next_pos_;
     double next_full_pos_;
+    int max_cell_;
     std::vector<region> region_;
 };
 
 class xlsx_table_metrics::Impl
 {
 public:
+    Impl() : cols_(16383), rows_(1048575)
+    {}
+
     xlsx_table_position calc(double x_pt, double y_pt)
     {
         const std::pair<int, double> c = cols_.search (x_pt);
