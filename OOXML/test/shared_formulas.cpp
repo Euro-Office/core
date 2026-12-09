@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 // xlsx -> Editor.bin -> xlsx. x2t writes vertical runs of "the same formula shifted by one row" as shared formulas
-// on the Editor.bin path. The round trip shows what was written: a master carries the text and the block range,
-// the cells below it carry the id only. Cells that must not be shared have to come back as plain formulas, and
+// on the Editor.bin path. The round trip shows what was written: a master carries the text and the exact range of
+// its run, the cells below it carry the id only. Cells that must not be shared have to come back as plain formulas, and
 // every cell has to expand to the formula it had in the source.
 
 #include "common.h"
@@ -83,15 +83,16 @@ namespace
 		{
 			std::string sheet = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
 								"<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>";
-			std::map<int, std::map<std::string, Source>> byRow;
+			// cells of a row in column order: shorter column names first ("B" before "AA")
+			std::map<int, std::map<std::pair<size_t, std::string>, Source>> byRow;
 			for (auto& col : source)
 				for (auto& row : col.second)
-					byRow[row.first][col.first] = row.second;
+					byRow[row.first][{col.first.size(), col.first}] = row.second;
 			for (auto& row : byRow)
 			{
 				sheet += "<row r=\"" + std::to_string(row.first) + "\">";
 				for (auto& cell : row.second)
-					sheet += "<c r=\"" + cell.first + std::to_string(row.first) + "\"><f" + cell.second.attrs + ">" +
+					sheet += "<c r=\"" + cell.first.second + std::to_string(row.first) + "\"><f" + cell.second.attrs + ">" +
 							 Escape(cell.second.text) + "</f><v>1</v></c>";
 				sheet += "</row>";
 			}
@@ -166,6 +167,38 @@ namespace
 			}
 		}
 
+		// Every master states exactly the rows of its run: the run is contiguous, starts at the master and ends at
+		// its last follower. So no follower is outside its range and no range reaches into another run.
+		void ExpectExactRanges()
+		{
+			for (auto& col : result)
+			{
+				std::map<std::string, std::pair<int, int>> rows; // si -> first and last row
+				std::map<std::string, int> count;
+				std::map<std::string, std::string> ref;
+				for (auto& row : col.second)
+				{
+					const CellOut& c = row.second;
+					if (!c.shared)
+						continue;
+					auto it = rows.find(c.si);
+					if (it == rows.end())
+						rows[c.si] = {row.first, row.first};
+					else
+						it->second.second = row.first;
+					++count[c.si];
+					if (c.master)
+						ref[c.si] = c.ref;
+				}
+				for (auto& r : rows)
+				{
+					const std::string expected = col.first + std::to_string(r.second.first) + ":" + col.first + std::to_string(r.second.second);
+					EXPECT_EQ(expected, ref[r.first]) << "si " << r.first;
+					EXPECT_EQ(r.second.second - r.second.first + 1, count[r.first]) << "si " << r.first << " is not contiguous";
+				}
+			}
+		}
+
 		int Masters(const std::string& col)
 		{
 			int n = 0;
@@ -193,9 +226,10 @@ TEST_F(SharedFormulas, RunsAreSharedInBlocksOf64)
 	EXPECT_EQ(196, Followers("B"));
 	EXPECT_EQ("B1:B64", result["B"][1].ref);
 	EXPECT_EQ("B65:B128", result["B"][65].ref);
-	// the last block states the whole block, even though the run ends at row 200
-	EXPECT_EQ("B193:B256", result["B"][193].ref);
+	// the last block ends where the run ends, not at the end of the block
+	EXPECT_EQ("B193:B200", result["B"][193].ref);
 	ExpectExpandsToSource();
+	ExpectExactRanges();
 }
 
 TEST_F(SharedFormulas, MixedAbsoluteAndRelativeReferences)
@@ -214,6 +248,7 @@ TEST_F(SharedFormulas, MixedAbsoluteAndRelativeReferences)
 		EXPECT_EQ(9, Followers(col)) << col;
 	}
 	ExpectExpandsToSource();
+	ExpectExactRanges();
 }
 
 TEST_F(SharedFormulas, ThreeDimensionalReferencesNamesAndWholeColumns)
@@ -234,6 +269,7 @@ TEST_F(SharedFormulas, ThreeDimensionalReferencesNamesAndWholeColumns)
 		EXPECT_EQ(7, Followers(col)) << col;
 	}
 	ExpectExpandsToSource();
+	ExpectExactRanges();
 }
 
 TEST_F(SharedFormulas, FormulasThatMustStayPlain)
@@ -267,6 +303,7 @@ TEST_F(SharedFormulas, NotAdjacentRowsAreNotOneRun)
 	EXPECT_EQ(2, Masters("B"));
 	EXPECT_EQ(4, Followers("B"));
 	ExpectExpandsToSource();
+	ExpectExactRanges();
 }
 
 TEST_F(SharedFormulas, DifferentFormulaStartsANewRun)
@@ -276,6 +313,10 @@ TEST_F(SharedFormulas, DifferentFormulaStartsANewRun)
 	Run();
 	EXPECT_EQ(2, Masters("B"));
 	EXPECT_EQ(4, Followers("B"));
+	// the first run's range must not reach into the second one
+	EXPECT_EQ("B1:B3", result["B"][1].ref);
+	EXPECT_EQ("B4:B6", result["B"][4].ref);
+	ExpectExactRanges();
 	ExpectExpandsToSource();
 }
 
@@ -341,8 +382,37 @@ TEST_F(SharedFormulas, RunningTotalIsSharedFromTheAnchorRowDown)
 	EXPECT_FALSE(result["B"][2].shared);
 	EXPECT_EQ(1, Masters("B"));
 	EXPECT_EQ(5, Followers("B"));
-	EXPECT_EQ("B3:B66", result["B"][3].ref);
+	EXPECT_EQ("B3:B8", result["B"][3].ref);
 	ExpectExpandsToSource();
+	ExpectExactRanges();
+}
+
+// A sheet too wide to hold one block of rows back (more than 8192 waiting cells): the runs end early and the rows are
+// written, so the runs are shorter than a block, but every range is still exact and every cell expands to its source.
+TEST_F(SharedFormulas, WideSheetEndsRunsEarly)
+{
+	std::vector<std::string> cols;
+	for (int c = 0; c < 200; ++c)
+	{
+		std::string name;
+		for (int n = c + 2; n > 0; n = (n - 1) / 26)
+			name.insert(name.begin(), (char)('A' + (n - 1) % 26));
+		cols.push_back(name);
+	}
+	for (const std::string& col : cols)
+		for (int r = 1; r <= 100; ++r)
+			source[col][r] = {"", "A" + std::to_string(r) + "+1"};
+	Run();
+	int masters = 0, followers = 0;
+	for (const std::string& col : cols)
+	{
+		masters += Masters(col);
+		followers += Followers(col);
+	}
+	EXPECT_GT(masters, 2 * 200); // without the cap, two blocks per column
+	EXPECT_EQ(200 * 100, masters + followers);
+	ExpectExpandsToSource();
+	ExpectExactRanges();
 }
 
 TEST_F(SharedFormulas, NativeSharedFormulasAreLeftAlone)

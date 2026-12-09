@@ -39,8 +39,7 @@ namespace OOX
 			// 2048. A shared master that fails to parse would silently turn all its followers into constants, so
 			// longer formulas are never grouped. Staying under the smaller limit covers both.
 			const LONG c_nMaxFormulaLength = 2048;
-			// Excel and sdkjs write shared formulas in blocks of 64 rows. A master can only state its range up front,
-			// so x2t uses the same block size: the range is known when the master is written.
+			// Excel and sdkjs write shared formulas in blocks of 64 rows; x2t starts a new master after the same number.
 			const _UINT32 c_nBlockRows = 64;
 			// Shared formula ids written by x2t start here, far above the small sequential ids that Excel writes,
 			// so they cannot collide with the ids of shared formulas that are already in the sheet.
@@ -447,7 +446,7 @@ namespace OOX
 					if (nRowDigits > 0 || bHasDollar)
 					{
 						// "A1_x" or "A$": the start looks like a reference, the rest does not.
-						// "A:A" and "$A:$C" never get here: a column alone has no '$' after its letters.
+						// The one exception is an absolute column alone ("$A" in "$A:$C"), accepted here.
 						if (q == j && nRowDigits == 0 && !bAbsRow && s[i] == L'$' && p == j)
 						{
 							key.append(s + i, j - i);

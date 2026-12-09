@@ -41,6 +41,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <deque>
 #include <memory>
 #include <vector>
 
@@ -952,23 +953,24 @@ namespace OOX
 		// formula millions of times, and sdkjs has to decode each copy and compare it with the cell above to find the
 		// sharing again. Here the runs are found while the sheet is streamed, so the copies are never written.
 		//
-		// A master has to be written before the cells that follow it, but whether it has followers is only known when
-		// the next row has been read. So the rows are written one row late: the previous row waits until the current
-		// row has been compared with it. Rows without a candidate formula are written at once and nothing waits.
+		// A master carries its range, and its range has to be exact: sdkjs keeps the range it reads and writes it back
+		// when the workbook is saved, and x2t copies it as it is when it turns Editor.bin into xlsx. A range that is
+		// too long would overlap the next run in the same column; one that is too short would leave the cells below it
+		// outside, which other readers may refuse. So a row is written only when every run that starts in it has
+		// ended. Rows wait in a queue until then: at most one block of rows, and at most c_nMaxBufferedCells cells.
+		// When the queue holds more cells than that (very wide sheets), the open runs end where they are and the
+		// queue is written; the formulas stay the same, only the runs are shorter.
 		//
-		// Excel and sdkjs write shared formulas in blocks of 64 rows; this does the same. The master states the whole
-		// block as its range. The last block of a run can be shorter than its range, which is what Excel produces too
-		// when a cell inside a shared range is edited.
+		// Excel and sdkjs write shared formulas in blocks of 64 rows; this does the same.
 		//
 		// sdkjs reads such a formula through the branch for native shared formulas (the master carries the text, the
-		// range and the id; the followers carry the id only), and ignores the range of any master it can merge into
-		// the block before it.
+		// range and the id; the followers carry the id only).
 		class CSharedFormulaRows
 		{
 		public:
 			explicit CSharedFormulaRows(NSBinPptxRW::CXlsbBinaryWriter& oStream) :
-				m_oStream(oStream), m_pCur(&m_oRows[0]), m_pPrev(&m_oRows[1]), m_bPrevPending(false),
-				m_bDisabled(false), m_nNextSi(SharedFormula::c_nFirstSi)
+				m_oStream(oStream), m_nBufferedCells(0), m_nAllocatedSlots(0), m_bDisabled(false),
+				m_nNextSi(SharedFormula::c_nFirstSi)
 			{
 			}
 
@@ -976,8 +978,7 @@ namespace OOX
 			// Returns the 0-based row.
 			_UINT32 ReadRow(XmlUtils::CXmlLiteReader& oReader, _UINT32 nDefaultRow)
 			{
-				Row& oRow = *m_pCur;
-				oRow.Reset();
+				Row& oRow = Acquire();
 				oRow.m_oRow.Clean();
 				oRow.m_oRow.m_nR = nDefaultRow;
 				oRow.m_oRow.fromXMLAttributes(oReader);
@@ -994,7 +995,7 @@ namespace OOX
 						if (strcmp("c", sName) != 0)
 							continue;
 
-						Slot& oSlot = oRow.Next();
+						Slot& oSlot = oRow.Next(m_nAllocatedSlots);
 						oSlot.m_oCell.Clean();
 						oSlot.m_oCell.m_nCol = nLastCol + 1;
 						oSlot.m_oCell.fromXML(oReader);
@@ -1017,11 +1018,7 @@ namespace OOX
 			// Writes what is still waiting.
 			void Finish()
 			{
-				if (m_bPrevPending)
-				{
-					Flush(*m_pPrev);
-					m_bPrevPending = false;
-				}
+				FlushAll();
 			}
 
 		private:
@@ -1031,6 +1028,7 @@ namespace OOX
 				roleMaster,
 				roleFollower
 			};
+			struct Row;
 			struct Slot
 			{
 				CCellXLSB m_oCell;
@@ -1038,15 +1036,22 @@ namespace OOX
 				bool m_bCandidate = false;
 				Role m_eRole = roleNone;
 				_INT32 m_nSi = -1;
-				_UINT32 m_nBlockPos = 0; // 0 for the master, 1 for the cell below it, ...
-				_UINT32 m_nLastRow = 0;  // master only: last row of its block, 1-based
+				_UINT32 m_nBlockPos = 0;    // 0 for the master, 1 for the cell below it, ...
+				Slot* m_pMaster = nullptr;  // master and followers: the master of the run
+				// master only:
+				Row* m_pRow = nullptr;      // the row it is in
+				_UINT32 m_nLastRow = 0;     // last row of the run so far, 1-based
+				bool m_bOpen = false;       // the run can still grow
 				void Reset()
 				{
 					m_bCandidate = false;
 					m_eRole = roleNone;
 					m_nSi = -1;
 					m_nBlockPos = 0;
+					m_pMaster = nullptr;
+					m_pRow = nullptr;
 					m_nLastRow = 0;
+					m_bOpen = false;
 				}
 			};
 			struct Row
@@ -1054,26 +1059,35 @@ namespace OOX
 				CRowXLSB m_oRow;
 				std::vector<std::unique_ptr<Slot>> m_arSlots;
 				size_t m_nCount = 0;
+				size_t m_nOpenMasters = 0;
 				bool m_bCandidates = false;
 				bool m_bUnordered = false;
 
 				void Reset()
 				{
 					m_nCount = 0;
+					m_nOpenMasters = 0;
 					m_bCandidates = false;
 					m_bUnordered = false;
 				}
-				Slot& Next()
+				Slot& Next(size_t& nAllocated)
 				{
 					if (m_nCount == m_arSlots.size())
+					{
 						m_arSlots.emplace_back(new Slot());
+						++nAllocated;
+					}
 					Slot& oSlot = *m_arSlots[m_nCount++];
 					oSlot.Reset();
 					return oSlot;
 				}
 			};
 
-			// Slots are kept for reuse; a sheet with one very wide row must not hold on to all of them.
+			// A waiting cell costs a few kilobytes (CCellXLSB keeps its own text buffers).
+			static const size_t c_nMaxBufferedCells = 8192;
+			// Slots are kept for reuse. When more than this are allocated, a released row gives back all but
+			// c_nKeptSlots of its slots, so a sheet with some very wide rows does not hold on to all of them.
+			static const size_t c_nMaxAllocatedSlots = 2 * c_nMaxBufferedCells;
 			static const size_t c_nKeptSlots = 256;
 
 			static bool IsCandidate(CCellXLSB& oCell)
@@ -1087,30 +1101,69 @@ namespace OOX
 					   !oCell.m_oCellMetadata.IsInit() && !oCell.m_oValueMetadata.IsInit() && !oCell.m_oRichText.IsInit();
 			}
 
-			void CompleteRow(Row& oCur)
+			Row& Acquire()
 			{
-				const bool bUsable = oCur.m_bCandidates && !oCur.m_bUnordered;
-				if (bUsable && m_bPrevPending && m_pPrev->m_oRow.m_nR + 1 == oCur.m_oRow.m_nR)
-					Group(*m_pPrev, oCur);
-				if (m_bPrevPending)
+				Row* pRow;
+				if (m_arFree.empty())
 				{
-					Flush(*m_pPrev);
-					m_bPrevPending = false;
-				}
-				if (bUsable)
-				{
-					std::swap(m_pCur, m_pPrev);
-					m_bPrevPending = true;
+					m_arPool.emplace_back(new Row());
+					pRow = m_arPool.back().get();
 				}
 				else
 				{
-					Flush(oCur);
+					pRow = m_arFree.back();
+					m_arFree.pop_back();
 				}
+				pRow->Reset();
+				return *pRow;
+			}
+			void Release(Row& oRow)
+			{
+				oRow.Reset();
+				if (m_nAllocatedSlots > c_nMaxAllocatedSlots && oRow.m_arSlots.size() > c_nKeptSlots)
+				{
+					m_nAllocatedSlots -= oRow.m_arSlots.size() - c_nKeptSlots;
+					oRow.m_arSlots.resize(c_nKeptSlots);
+				}
+				m_arFree.push_back(&oRow);
 			}
 
-			// Marks the cells of oCur that continue a run of oPrev, and the cells of oPrev that start one.
+			void CompleteRow(Row& oCur)
+			{
+				const bool bUsable = oCur.m_bCandidates && !oCur.m_bUnordered;
+				Row* pTail = m_arQueue.empty() ? nullptr : m_arQueue.back();
+				if (bUsable && pTail && pTail->m_oRow.m_nR + 1 == oCur.m_oRow.m_nR)
+				{
+					Group(*pTail, oCur);
+				}
+				else
+				{
+					// Nothing can continue a run across this row.
+					FlushAll();
+				}
+				if (!bUsable)
+				{
+					Flush(oCur);
+					Release(oCur);
+					return;
+				}
+				m_arQueue.push_back(&oCur);
+				m_nBufferedCells += oCur.m_nCount;
+				if (m_nBufferedCells > c_nMaxBufferedCells)
+				{
+					FlushAll();
+					return;
+				}
+				// Write the rows whose runs have all ended. The last row stays: the next row may continue it.
+				while (m_arQueue.size() > 1 && 0 == m_arQueue.front()->m_nOpenMasters)
+					FlushFront();
+			}
+
+			// Marks the cells of oCur that continue a run of oPrev, and the cells of oPrev that start one, then ends
+			// the runs of oPrev that oCur does not continue.
 			void Group(Row& oPrev, Row& oCur)
 			{
+				const _UINT32 nCurRow = oCur.m_oRow.m_nR + 1;
 				size_t nPrev = 0;
 				for (size_t i = 0; i < oCur.m_nCount; ++i)
 				{
@@ -1138,18 +1191,58 @@ namespace OOX
 						oAbove.m_eRole = roleMaster;
 						oAbove.m_nSi = m_nNextSi++;
 						oAbove.m_nBlockPos = 0;
-						const _UINT32 nMasterRow = oPrev.m_oRow.m_nR + 1;
-						oAbove.m_nLastRow = std::min<_UINT32>(nMasterRow + SharedFormula::c_nBlockRows - 1, SharedFormula::c_nMaxRow);
+						oAbove.m_pMaster = &oAbove;
+						oAbove.m_pRow = &oPrev;
+						oAbove.m_bOpen = true;
+						++oPrev.m_nOpenMasters;
 					}
-					else if (oAbove.m_nBlockPos + 1 >= SharedFormula::c_nBlockRows)
+					else if (!oAbove.m_pMaster->m_bOpen || oAbove.m_nBlockPos + 1 >= SharedFormula::c_nBlockRows)
 					{
-						// The block is full: this cell can only start the next one.
+						// The run has ended or its block is full: this cell can only start the next one.
 						continue;
 					}
 					oSlot.m_eRole = roleFollower;
 					oSlot.m_nSi = oAbove.m_nSi;
 					oSlot.m_nBlockPos = oAbove.m_nBlockPos + 1;
+					oSlot.m_pMaster = oAbove.m_pMaster;
+					oSlot.m_pMaster->m_nLastRow = nCurRow;
 				}
+				for (size_t i = 0; i < oPrev.m_nCount; ++i)
+				{
+					Slot& oSlot = *oPrev.m_arSlots[i];
+					if (roleNone != oSlot.m_eRole && oSlot.m_pMaster->m_bOpen && oSlot.m_pMaster->m_nLastRow != nCurRow)
+						Close(*oSlot.m_pMaster);
+				}
+			}
+
+			static void Close(Slot& oMaster)
+			{
+				oMaster.m_bOpen = false;
+				--oMaster.m_pRow->m_nOpenMasters;
+			}
+
+			// Ends every open run and writes every waiting row.
+			void FlushAll()
+			{
+				for (Row* pRow : m_arQueue)
+				{
+					for (size_t i = 0; i < pRow->m_nCount; ++i)
+					{
+						Slot& oSlot = *pRow->m_arSlots[i];
+						if (roleMaster == oSlot.m_eRole && oSlot.m_bOpen)
+							Close(oSlot);
+					}
+				}
+				while (!m_arQueue.empty())
+					FlushFront();
+			}
+			void FlushFront()
+			{
+				Row& oFront = *m_arQueue.front();
+				m_arQueue.pop_front();
+				m_nBufferedCells -= oFront.m_nCount;
+				Flush(oFront);
+				Release(oFront);
 			}
 
 			void Flush(Row& oRow)
@@ -1165,8 +1258,9 @@ namespace OOX
 						oFormula.m_nSi = oSlot.m_nSi;
 						if (roleMaster == oSlot.m_eRole)
 						{
-							oFormula.m_oRef.m_nLen = SharedFormula::WriteColumnRange(oSlot.m_oCell.m_nCol, oRow.m_oRow.m_nR + 1,
-																					 oSlot.m_nLastRow, oFormula.m_oRef.m_sBuffer);
+							// Every master has at least one follower, so its range spans at least two rows.
+							oFormula.m_oRef.m_nLen = SharedFormula::WriteColumnRange(
+								oSlot.m_oCell.m_nCol, oRow.m_oRow.m_nR + 1, oSlot.m_nLastRow, oFormula.m_oRef.m_sBuffer);
 						}
 						else
 						{
@@ -1175,17 +1269,15 @@ namespace OOX
 					}
 					oSlot.m_oCell.toXLSB(m_oStream);
 				}
-				oRow.m_nCount = 0;
-				if (oRow.m_arSlots.size() > c_nKeptSlots)
-					oRow.m_arSlots.resize(c_nKeptSlots);
 			}
 
 			NSBinPptxRW::CXlsbBinaryWriter& m_oStream;
 			SharedFormula::CKeyBuilder m_oKeyBuilder;
-			Row m_oRows[2];
-			Row* m_pCur;
-			Row* m_pPrev;
-			bool m_bPrevPending;
+			std::vector<std::unique_ptr<Row>> m_arPool;
+			std::vector<Row*> m_arFree;
+			std::deque<Row*> m_arQueue;
+			size_t m_nBufferedCells;
+			size_t m_nAllocatedSlots;
 			bool m_bDisabled;
 			_INT32 m_nNextSi;
 		};
