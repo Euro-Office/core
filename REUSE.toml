@@ -109,8 +109,10 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/currency_literal_bracket.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/sheet_margins_first_header.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/sheet_margins_header_footer.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/style_parent_cycle_cell.ods",
     "OdfFile/Test/test_odf/ExampleFiles/style_parent_cycle_character.docx",
     "OdfFile/Test/test_odf/ExampleFiles/style_parent_cycle_paragraph.docx",
+    "OdfFile/Test/test_odf/ExampleFiles/style_parent_cycle_paragraph.odt",
     "OdfFile/Test/test_odf/ExampleFiles/flat_paragraph_style.xml",
     "OdfFile/Test/test_odf/ExampleFiles/flat_picture_bullet.xml",
     "OdfFile/Test/test_odf/ExampleFiles/flat_theme_color.xml",
@@ -139,6 +141,8 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/print_area_local_sheet.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/print_area_local_sheet_past_end.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/print_area_no_local_sheet.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/print_area_sheet_name_space.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/print_area_sheet_name_space_two_areas.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/sheet_header_footer_no_section.xlsx",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
@@ -457,6 +461,11 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
 path = "OdfFile/Test/test_odf/ExampleFiles/table_builtin_style_no_part.pptx"
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
+path = "OdfFile/Test/test_odf/ExampleFiles/master_layout_shape_ids.pptx"
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
 

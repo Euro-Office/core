@@ -40,6 +40,9 @@
 
 #include "WorksheetChildOther.h"
 
+#include <deque>
+#include <unordered_map>
+
 #include "../../XlsbFormat/Biff12_records/WsDim.h"
 #include "../../XlsbFormat/Biff12_records/WsFmtInfo.h"
 #include "../../XlsbFormat/Biff12_unions/WSVIEWS2.h"
@@ -124,7 +127,7 @@ namespace OOX
 		void CProtectedRange::toXML(NSStringUtils::CStringBuilder& writer) const
 		{
 			writer.WriteString(L"<protectedRange");
-			WritingStringNullableAttrString(L"name", m_oName, m_oName.get());
+			WritingStringNullableAttrEncodeXmlString(L"name", m_oName, m_oName.get());
 			WritingStringNullableAttrString(L"sqref", m_oSqref, m_oSqref.get());
 			WritingStringNullableAttrString(L"algorithmName", m_oAlgorithmName, m_oAlgorithmName->ToString());
 			WritingStringNullableAttrString(L"hashValue", m_oHashValue, m_oHashValue.get());
@@ -215,63 +218,35 @@ namespace OOX
 		}
         void CProtectedRange::toBin(XLS::StreamCacheWriterPtr& writer)
         {
-            XLS::CFRecordPtr rangeProtRecord;
-            std::vector<BYTE> dataBuffer;
-            if(m_oSpinCount.IsInit() || m_oSaltValue.IsInit())
+            XLSB::UncheckedSqRfX ref;
+            if(m_oSqref.IsInit())
+                ref.strValue = m_oSqref.get();
+            XLSB::RangeProtectionTitleSDRel rangeProtectionTitleSDRel;
+            if (m_oName.IsInit())
+                rangeProtectionTitleSDRel.rgchTitle = m_oName.get();
+
+            XLSB::IsoPasswordData ipdPasswordData;
+            if(m_oHashValue.IsInit() && m_oAlgorithmName.IsInit())
+                ipdPasswordData.rgbHash.SetBase64(m_oHashValue.get());
+            // BrtRangeProtectionIso needs a hash and the name of its algorithm; it is followed by a BrtRangeProtection
+            // with the same range and title.
+            if(!ipdPasswordData.rgbHash.rgbData.empty())
             {
-                rangeProtRecord = writer->getNextRecord(XLSB::rt_RangeProtectionIso);
+                if(m_oSaltValue.IsInit())
+                    ipdPasswordData.rgbSalt.SetBase64(m_oSaltValue.get());
+                ipdPasswordData.szAlgName = m_oAlgorithmName->ToString();
+
+                auto rangeProtIsoRecord = writer->getNextRecord(XLSB::rt_RangeProtectionIso);
                 _UINT32 dwSpinCount = 0;
                 if(m_oSpinCount.IsInit())
                     dwSpinCount = m_oSpinCount->GetValue();
-                *rangeProtRecord << dwSpinCount;
+                *rangeProtIsoRecord << dwSpinCount << ref << rangeProtectionTitleSDRel << ipdPasswordData;
+                writer->storeNextRecord(rangeProtIsoRecord);
             }
-            else
-            {
-                rangeProtRecord = writer->getNextRecord(XLSB::rt_RangeProtection);
-                _UINT16 protpwd = 0;
-                *rangeProtRecord << protpwd;
-            }
-            {
-                XLSB::UncheckedSqRfX ref;
-                if(m_oSqref.IsInit())
-                        ref.strValue = m_oSqref.get();
-                *rangeProtRecord << ref;
-            }
-            {
-                XLSB::RangeProtectionTitleSDRel rangeProtectionTitleSDRel;
-                if (m_oName.IsInit())
-                    rangeProtectionTitleSDRel.rgchTitle = m_oName.get();
-                *rangeProtRecord << rangeProtectionTitleSDRel;
-            }
-            if(rangeProtRecord->getTypeId() ==  XLSB::rt_RangeProtectionIso)
-            {
-                dataBuffer.reserve(rangeProtRecord->getDataSize() - 4);
-                std::memcpy(dataBuffer.data(), rangeProtRecord->getData() + 4, rangeProtRecord->getDataSize() - 4);
-                XLSB::IsoPasswordData ipdPasswordData;
-                BYTE * temp;
-                auto tempSize = 0;
-                NSFile::CBase64Converter::CBase64Converter::Decode(std::string{m_oHashValue.get().begin(),
-                    m_oHashValue.get().end()}.c_str(), m_oHashValue.get().size(), temp, tempSize);
-                ipdPasswordData.rgbHash.cbLength = tempSize;
-                ipdPasswordData.rgbHash.rgbData = std::vector<BYTE>(temp, temp + tempSize);
-                delete[] temp;
-
-                NSFile::CBase64Converter::Decode(std::string{m_oSaltValue.get().begin(),
-                    m_oSaltValue.get().end()}.c_str(), m_oSaltValue.get().size(), temp, tempSize);
-                ipdPasswordData.rgbSalt.cbLength = tempSize;
-                ipdPasswordData.rgbSalt.rgbData = std::vector<BYTE>(temp, temp + tempSize);
-                delete[] temp;
-            }
+            auto rangeProtRecord = writer->getNextRecord(XLSB::rt_RangeProtection);
+            _UINT16 protpwd = 0;
+            *rangeProtRecord << protpwd << ref << rangeProtectionTitleSDRel;
             writer->storeNextRecord(rangeProtRecord);
-            if(rangeProtRecord->getTypeId() ==  XLSB::rt_RangeProtectionIso)
-            {
-                rangeProtRecord.reset();
-                rangeProtRecord = writer->getNextRecord(XLSB::rt_RangeProtection);
-                _UINT16 protpwd = 0;
-                *rangeProtRecord << protpwd;
-                rangeProtRecord->appendRawDataToStatic(dataBuffer.data(), dataBuffer.size());
-                writer->storeNextRecord(rangeProtRecord);
-            }
         }
 		void CProtectedRange::fromBin(XLS::BaseObjectPtr& obj)
 		{
@@ -396,6 +371,46 @@ namespace OOX
 		{
 			for (auto &protRange : obj)
 				m_arrItems.push_back(new CProtectedRange(protRange));
+		}
+		void CProtectedRanges::fromBin(std::vector<XLS::BaseObjectPtr>& iso, std::vector<XLS::BaseObjectPtr>& plain)
+		{
+			// A range with a password has a BrtRangeProtectionIso followed by a BrtRangeProtection with the same cell
+			// reference and title (MS-XLSB 2.4.767); a range without a password has only the BrtRangeProtection.
+			// One range per BrtRangeProtection, taken from the BrtRangeProtectionIso of the same range if there is one.
+			// The BrtRangeProtectionIso records not used yet, by cell reference and title, in file order. A map keeps the
+			// pairing linear in the number of records.
+			std::vector<bool> used(iso.size(), false);
+			std::unordered_map<std::wstring, std::deque<size_t>> unusedIso;
+			for (size_t i = 0; i < iso.size(); ++i)
+			{
+				auto isoRange = static_cast<XLSB::RangeProtectionIso*>(iso[i].get());
+				if (isoRange != nullptr)
+					unusedIso[isoRange->sqRfX.strValue + L'\n' + isoRange->rangeProtectionTitleSDRel.rgchTitle.value()]
+						.push_back(i);
+			}
+			for (auto &protRange : plain)
+			{
+				XLS::BaseObjectPtr item = protRange;
+				auto range = static_cast<XLSB::RangeProtection*>(protRange.get());
+				if (range != nullptr)
+				{
+					auto found =
+						unusedIso.find(range->sqRfX.strValue + L'\n' + range->rangeProtectionTitleSDRel.rgchTitle.value());
+					if (found != unusedIso.end() && !found->second.empty())
+					{
+						const size_t i = found->second.front();
+						found->second.pop_front();
+						used[i] = true;
+						item = iso[i];
+					}
+				}
+				m_arrItems.push_back(new CProtectedRange(item));
+			}
+			for (size_t i = 0; i < iso.size(); ++i)
+			{
+				if (!used[i])
+					m_arrItems.push_back(new CProtectedRange(iso[i]));
+			}
 		}
 		EElementType CProtectedRanges::getType() const
 		{
@@ -1362,26 +1377,28 @@ namespace OOX
 		{
 			ReadAttributes(obj);
 		}
+		// The xlsb sheet format record stores the default column width (defaultColWidth) in 1/256 of a character, or
+		// 0xFFFFFFFF when the sheet has none, and then the base column width (baseColWidth, 8 when absent) in characters.
+		// [MS-XLSB] rounds the default width down to 1/256; an invalid or out-of-range width (above Excel's limit of
+		// 255 characters) is written as none, an invalid base width as 8.
+		static _UINT32 DefaultColWidthToBin(const nullable_double& width)
+		{
+			if (width.IsInit() && *width >= 0 && *width <= 255)
+				return static_cast<_UINT32>(*width * 256.);
+			return 0xFFFFFFFF;
+		}
+		static _UINT16 BaseColWidthToBin(const nullable_uint& width)
+		{
+			if (width.IsInit() && *width <= 255)
+				return static_cast<_UINT16>(*width);
+			return 8;
+		}
 		XLS::BaseObjectPtr CSheetFormatPr::toBin()
 		{
 			auto ptr(new XLSB::WsFmtInfo);
 			XLS::BaseObjectPtr Castedptr(ptr);
-			if(m_oBaseColWidth.IsInit())
-				ptr->dxGCol = m_oBaseColWidth.get() * 256.;
-            else
-                ptr->dxGCol = 2304;
-			if(m_oDefaultColWidth.IsInit())
-			{
-				ptr->cchDefColWidth = m_oDefaultColWidth.get();
-				if(!m_oBaseColWidth.IsInit())
-				{
-                    ptr->dxGCol = m_oDefaultColWidth.get() * 256;
-				}
-			}
-            else
-            {
-                ptr->cchDefColWidth = 9;
-            }
+			ptr->dxGCol = DefaultColWidthToBin(m_oDefaultColWidth);
+			ptr->cchDefColWidth = BaseColWidthToBin(m_oBaseColWidth);
 				if (m_oDefaultRowHeight.IsInit())
 					ptr->miyDefRwHeight = m_oDefaultRowHeight.get() * 20;
 				else
@@ -1402,26 +1419,17 @@ namespace OOX
 				else ptr->fExAsc = false;
 				if (m_oZeroHeight.IsInit()) ptr->fDyZero = m_oZeroHeight.get();
 				else ptr->fDyZero = false;
-                ptr->fUnsynced = false;
+				if (m_oCustomHeight.IsInit()) ptr->fUnsynced = m_oCustomHeight.get();
+				else ptr->fUnsynced = false;
 			return Castedptr;
 		}
         void CSheetFormatPr::toBin(XLS::StreamCacheWriterPtr& writer)
         {
             auto record = writer->getNextRecord(XLSB::rt_WsFmtInfo);
             {
-                _UINT32 dxGCol =  0xFFFFFFFF;
-                if(m_oBaseColWidth.IsInit())
-                    dxGCol = m_oBaseColWidth.get() * 256.;
-                *record << dxGCol;
-            }
-            {
-                _UINT16 cchDefColWidth = 9;
-                if(m_oDefaultColWidth.IsInit())
-                {
-                    cchDefColWidth = m_oDefaultColWidth.get();
-
-                }
-                *record << cchDefColWidth;
+                _UINT32 dxGCol = DefaultColWidthToBin(m_oDefaultColWidth);
+                _UINT16 cchDefColWidth = BaseColWidthToBin(m_oBaseColWidth);
+                *record << dxGCol << cchDefColWidth;
             }
             {
                 _UINT16 miyDefRwHeight =  290;
@@ -1431,6 +1439,8 @@ namespace OOX
             }
             {
                 _UINT16 flags = 0;
+                if (m_oCustomHeight.IsInit())
+                    SETBIT(flags, 0, m_oCustomHeight.get())
                 if (m_oZeroHeight.IsInit())
                     SETBIT(flags, 1, m_oZeroHeight.get())
                 if (m_oThickTop.IsInit())
@@ -1440,14 +1450,15 @@ namespace OOX
                 *record << flags;
             }
             {
-                BYTE rowCol = 0;;
-                if (m_oOutlineLevelCol.IsInit())
-                    rowCol =  m_oOutlineLevelCol.get();
-                *record << rowCol;
+                // The record stores the row outline level first, then the column outline level.
+                BYTE rowCol = 0;
                 if (m_oOutlineLevelRow.IsInit())
                     rowCol = m_oOutlineLevelRow.get();
+                *record << rowCol;
+                if (m_oOutlineLevelCol.IsInit())
+                    rowCol = m_oOutlineLevelCol.get();
                 else
-                     rowCol = 0;
+                    rowCol = 0;
                 *record << rowCol;
             }
             writer->storeNextRecord(record);
@@ -1475,18 +1486,26 @@ namespace OOX
 			auto ptr = static_cast<XLSB::WsFmtInfo*>(obj.get());
 			if (ptr != nullptr)
 			{
-				if (ptr->dxGCol != 0xFFFFFFFF)
-                {
-					m_oDefaultColWidth =  ptr->dxGCol / 256.;
-					m_oBaseColWidth = m_oDefaultColWidth.get();
-                }
-                else
-                    m_oDefaultColWidth = ptr->cchDefColWidth;
+				// dxGCol is the default column width in 1/256 of a character (none when 0xFFFFFFFF), cchDefColWidth
+				// the base column width; 8 is the default of baseColWidth, so it is left unset like in xlsx. Values
+				// above the limits of [MS-XLSB] (65535 and 255) are ignored. [MS-XLSB] says cchDefColWidth MUST be
+				// ignored when dxGCol is set; x2t deliberately reads it anyway, like LibreOffice, because xlsx has room
+				// for both widths.
+				if (ptr->dxGCol <= 0xFFFF)
+					m_oDefaultColWidth = ptr->dxGCol / 256.;
+				if (ptr->cchDefColWidth != 8 && ptr->cchDefColWidth <= 255)
+					m_oBaseColWidth = ptr->cchDefColWidth;
 
-				if (ptr->fUnsynced)
-					m_oDefaultRowHeight = ptr->miyDefRwHeight;
+				// miyDefRwHeight is in twips; fUnsynced = the default height was set by hand (customHeight).
+				// [MS-XLSB] says the height MUST be ignored when fUnsynced is 0; x2t deliberately reads it anyway,
+				// like LibreOffice, because the writing application stores the height it computed and x2t cannot
+				// measure fonts.
+				if (ptr->miyDefRwHeight > 0)
+					m_oDefaultRowHeight = ptr->miyDefRwHeight / 20.;
 				else
 					m_oDefaultRowHeight = 14.4;
+				if (ptr->fUnsynced)
+					m_oCustomHeight = true;
 
 				if (ptr->iOutLevelCol > 0) m_oOutlineLevelCol = ptr->iOutLevelCol;
 				if (ptr->iOutLevelRw > 0) m_oOutlineLevelRow = ptr->iOutLevelRw;

@@ -236,37 +236,12 @@ jobs:
 
     - name: Build overlay image with fresh core binaries
       if: matrix.product == 'server' && matrix.arch == 'amd64'
+      # Shared with DocumentServer CI, see documentserver/e2e/overlay.sh. The CI
+      # build emits a flat build/package (binaries, tools and libs together), so
+      # replace same-named files under server/; it fails when none matches.
       run: |
-        set -euo pipefail
-        cat > overlay.Dockerfile <<'EOF'
-        ARG NIGHTLY_IMAGE
-        FROM ${NIGHTLY_IMAGE}
-        COPY . /tmp/core/
-        # The CI build emits a flat build/package (binaries, tools and .so libs
-        # together), unlike the bake which splits bin/tools. Rather than assume a
-        # layout, overlay by filename: replace each same-named file already present
-        # in the image's server tree (FileConverter/bin, FileConverter/lib,
-        # server/tools). Fail if nothing matched, so a layout drift can't silently
-        # pass. The install path is brand-derived; locate it via the sdkjs dir.
-        RUN set -eu; \
-            root="$(dirname "$(find /var/www -maxdepth 5 -type d -name sdkjs -path '*documentserver*' | head -n1)")"; \
-            test -n "$root"; \
-            count=0; \
-            for f in $(find /tmp/core -type f); do \
-              name="$(basename "$f")"; \
-              for t in $(find "$root/server" -type f -name "$name"); do \
-                cp -af "$f" "$t"; count=$((count+1)); echo "overlaid $name -> $t"; \
-              done; \
-            done; \
-            echo "total files replaced: $count"; \
-            [ "$count" -gt 0 ]; \
-            rm -rf /tmp/core
-        EOF
-        docker build \
-          --build-arg NIGHTLY_IMAGE=ghcr.io/euro-office/documentserver:nightly \
-          -t euro-office/documentserver:e2e-core-${{ github.run_id }} \
-          -f overlay.Dockerfile \
-          build/package
+        sh documentserver/e2e/overlay.sh ghcr.io/euro-office/documentserver:nightly \
+          euro-office/documentserver:e2e-core-${{ github.run_id }} build/package --by-name . server
 
     - name: Install e2e dependencies
       if: matrix.product == 'server' && matrix.arch == 'amd64'
@@ -300,6 +275,15 @@ jobs:
       with:
         name: playwright-report-${{ github.sha }}
         path: documentserver/e2e/playwright-report/
+        retention-days: 14
+
+    - name: Upload server logs
+      if: always() && matrix.product == 'server' && matrix.arch == 'amd64'
+      uses: actions/upload-artifact@v4
+      with:
+        name: server-logs-${{ github.sha }}
+        path: documentserver/e2e/server-logs/
+        if-no-files-found: ignore
         retention-days: 14
 
     # Last, so a leg that fails any test, E2E included, publishes nothing
