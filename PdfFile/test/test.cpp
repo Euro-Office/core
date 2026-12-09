@@ -1256,6 +1256,13 @@ namespace
 			s += sItem;
 		return s;
 	}
+	// CFF2 INDEX: a 4-byte count, then as CffIndex
+	std::string Cff2Index(const std::vector<std::string>& arrItems)
+	{
+		std::string s;
+		PutU32(s, (unsigned int)arrItems.size());
+		return s + CffIndex(arrItems).substr(2);
+	}
 	// DICT operand, always 5 bytes, so the DICT sizes are known before the offsets
 	std::string CffDictInt(int n)
 	{
@@ -1295,6 +1302,8 @@ namespace
 		std::string sTopSuffix;             // DICT data put after the Top DICT's own entries
 		std::string sExtraTopDict;          // a second Top DICT for a font that has only one name, empty = none
 		std::string sLocalSubrs;            // local Subrs INDEX after the Private DICT, empty = none
+		std::string sCidTopSubrs;           // CID-keyed: a Private DICT named only by the Top DICT, with this Subrs
+		                                    // INDEX right after it at the end of the data, empty = none
 	};
 
 	std::string MakeCff(const CCffSpec& oSpec)
@@ -1317,7 +1326,10 @@ namespace
 			sPrivate += CffDictInt((int)sPrivate.size() + 6) + "\x13"; // Subrs, right after this DICT
 
 		// Top DICT: [ROS] charset [Encoding] CharStrings Private | FDArray FDSelect
-		const size_t nTopSize = oSpec.sTopPrefix.size() + (oSpec.bCID ? 17 : 0) + 6 + (oSpec.sEncoding.empty() ? 0 : 6) + 6 + (oSpec.bCID ? 14 : 11) + oSpec.sTopSuffix.size();
+		const bool bTopPrivate = oSpec.bCID && !oSpec.sCidTopSubrs.empty();
+		const std::string sTopPrivate = bTopPrivate ? CffDictInt(6) + "\x13" : std::string(); // Subrs, right after this DICT
+		const size_t nTopSize = oSpec.sTopPrefix.size() + (oSpec.bCID ? 17 : 0) + 6 + (oSpec.sEncoding.empty() ? 0 : 6) + 6 + (oSpec.bCID ? 14 : 11) +
+								(bTopPrivate ? 11 : 0) + oSpec.sTopSuffix.size();
 		const size_t nTopIndexSize = 2 + 1 + (oSpec.sExtraTopDict.empty() ? 8 : 12) + nTopSize + oSpec.sExtraTopDict.size();
 		const size_t nFDArraySize = oSpec.bCID ? 2 + 1 + 8 + 11 : 0;
 
@@ -1327,7 +1339,8 @@ namespace
 		const size_t nFDSelect = nPos;    nPos += oSpec.sFDSelect.size();
 		const size_t nCharStrings = nPos; nPos += sCharStrings.size();
 		const size_t nFDArray = nPos;     nPos += nFDArraySize;
-		const size_t nPrivate = nPos;
+		const size_t nPrivate = nPos;     nPos += sPrivate.size() + oSpec.sLocalSubrs.size();
+		const size_t nTopPrivate = nPos;
 
 		const std::string sPrivateRef = CffDictInt((int)sPrivate.size()) + CffDictInt((int)nPrivate) + "\x12";
 		std::string sTop = oSpec.sTopPrefix;
@@ -1341,6 +1354,8 @@ namespace
 			sTop += CffDictInt((int)nFDArray) + "\x0c\x24" + CffDictInt((int)nFDSelect) + "\x0c\x25";
 		else
 			sTop += sPrivateRef;
+		if (bTopPrivate)
+			sTop += CffDictInt((int)sTopPrivate.size()) + CffDictInt((int)nTopPrivate) + "\x12";
 		sTop += oSpec.sTopSuffix;
 		const std::string sTopIndex = oSpec.sExtraTopDict.empty() ? CffIndex({ sTop }) : CffIndex({ sTop, oSpec.sExtraTopDict });
 		const std::string sFDArray = oSpec.bCID ? CffIndex({ sPrivateRef }) : std::string();
@@ -1348,7 +1363,23 @@ namespace
 		EXPECT_EQ(nFDArraySize, sFDArray.size());
 
 		return sHeader + sName + sTopIndex + sStrings + sGlobalSubrs + sCharset + oSpec.sEncoding + oSpec.sFDSelect +
-			   sCharStrings + sFDArray + sPrivate + oSpec.sLocalSubrs;
+			   sCharStrings + sFDArray + sPrivate + oSpec.sLocalSubrs + (bTopPrivate ? sTopPrivate + oSpec.sCidTopSubrs : std::string());
+	}
+
+	// CFF2 data with these charstrings: Top DICT, empty Global Subrs INDEX, CharStrings and one Font DICT
+	// without a Private DICT
+	std::string MakeCff2(const std::vector<std::string>& arrCharStrings)
+	{
+		const size_t nTopSize = 6 + 7;
+		std::string s("\x02\x00\x05", 3);
+		PutU16(s, (unsigned int)nTopSize);
+		const std::string sGlobalSubrs = Cff2Index({});
+		const std::string sCharStrings = Cff2Index(arrCharStrings);
+		const size_t nCharStrings = s.size() + nTopSize + sGlobalSubrs.size();
+		const size_t nFDArray = nCharStrings + sCharStrings.size();
+		s += CffDictInt((int)nCharStrings) + "\x11" + CffDictInt((int)nFDArray) + "\x0c\x24";
+		EXPECT_EQ(5 + nTopSize, s.size());
+		return s + sGlobalSubrs + sCharStrings + Cff2Index({ CffDictInt(0) + CffDictInt(0) + "\x12" });
 	}
 
 	struct COpenTypeSpec
@@ -1357,6 +1388,10 @@ namespace
 		bool bLeadingCff = false;   // put a 'CFF ' entry at nLeadingCffOffset before the real one
 		unsigned int nLeadingCffOffset = 0;
 		unsigned int nLeadingCffLength = 0;
+		bool bCff2 = false;         // add a 'CFF2' table with the data sCff2 (empty: an entry of length 0)
+		std::string sCff2;
+		int nCffLength = -1;        // length in the 'CFF ' entry, -1 = the size of the CFF data
+		bool bCffLast = false;      // put the CFF data last in the file, with no padding after it
 	};
 
 	// OpenType wrapper (OTTO) around CFF data, with every table FreeType and the
@@ -1428,9 +1463,11 @@ namespace
 		sPost.resize(32, '\0');
 
 		// sorted by tag
-		const std::vector<std::pair<std::string, std::string>> arrTables = {
+		std::vector<std::pair<std::string, std::string>> arrTables = {
 			{ "CFF ", sCff }, { "OS/2", sOS2 }, { "cmap", sCmap }, { "head", sHead }, { "hhea", sHhea },
 			{ "hmtx", sHmtx }, { "maxp", sMaxp }, { "name", sName }, { "post", sPost } };
+		if (oSpec.bCff2)
+			arrTables.insert(arrTables.begin() + 1, { "CFF2", oSpec.sCff2 });
 
 		const size_t nEntries = arrTables.size() + (oSpec.bLeadingCff ? 1 : 0);
 		std::string sFont = "OTTO";
@@ -1443,16 +1480,28 @@ namespace
 			PutU32(sFont, oSpec.nLeadingCffOffset);
 			PutU32(sFont, oSpec.nLeadingCffLength);
 		}
+		// the data in directory order, or with the CFF data last; padded to 4 bytes between tables
+		std::vector<size_t> arrOrder;
+		for (size_t i = oSpec.bCffLast ? 1 : 0; i < arrTables.size(); ++i)
+			arrOrder.push_back(i);
+		if (oSpec.bCffLast)
+			arrOrder.push_back(0);
+		std::vector<size_t> arrOffsets(arrTables.size());
 		std::string sData;
-		size_t nOffset = 12 + 16 * nEntries;
-		for (const auto& oTable : arrTables)
+		for (size_t i = 0; i < arrOrder.size(); ++i)
 		{
-			sFont += oTable.first;
+			if (i > 0)
+				sData.resize((sData.size() + 3) & ~(size_t)3, '\0');
+			arrOffsets[arrOrder[i]] = 12 + 16 * nEntries + sData.size();
+			sData += arrTables[arrOrder[i]].second;
+		}
+		for (size_t i = 0; i < arrTables.size(); ++i)
+		{
+			const bool bCff = (0 == i && oSpec.nCffLength >= 0);
+			sFont += arrTables[i].first;
 			PutU32(sFont, 0);
-			PutU32(sFont, (unsigned int)(nOffset + sData.size()));
-			PutU32(sFont, (unsigned int)oTable.second.size());
-			sData += oTable.second;
-			sData.resize((sData.size() + 3) & ~(size_t)3, '\0');
+			PutU32(sFont, (unsigned int)arrOffsets[i]);
+			PutU32(sFont, bCff ? (unsigned int)oSpec.nCffLength : (unsigned int)arrTables[i].second.size());
 		}
 		return sFont + sData;
 	}
@@ -1782,13 +1831,22 @@ TEST_F(CPdfCffFontTest, TableDirectoryEntryOutsideTheFile)
 }
 
 // A Top DICT INDEX needs one entry per name in the Name INDEX; more entries are
-// not needed but allowed. The font is subset as usual.
+// not needed but allowed, and only the entries of the fonts are read, as FreeType
+// does. The font is subset as usual, also when the extra entry holds a byte that
+// is no DICT data.
 TEST_F(CPdfCffFontTest, TopDictIndexWithMoreDictsThanFonts)
 {
-	CCffSpec oSpec;
-	oSpec.sExtraTopDict = CffDictInt(0) + "\x0f"; // charset 0
-	oSpec.arrGlyphs.push_back(CffBox());
-	SaveWithFont(L"topdict-extra", oSpec, true);
+	const std::vector<std::pair<std::wstring, std::string>> arrCases = {
+		{ L"topdict-extra", CffDictInt(0) + "\x0f" }, // charset 0
+		{ L"topdict-extra-unknown", std::string("\xff", 1) } };
+	for (const auto& oCase : arrCases)
+	{
+		SCOPED_TRACE(U_TO_UTF8(oCase.first));
+		CCffSpec oSpec;
+		oSpec.sExtraTopDict = oCase.second;
+		oSpec.arrGlyphs.push_back(CffBox());
+		SaveWithFont(oCase.first, oSpec, true);
+	}
 }
 
 // A local Subrs INDEX is read with the font. One whose offsets go down is not
@@ -1810,16 +1868,16 @@ TEST_F(CPdfCffFontTest, LocalSubrsIndexThatCannotBeRead)
 }
 
 // The Top DICT of a CID-keyed font may name a Private DICT, which FreeType does
-// not read. One whose offset lies before the start of the CFF data is not read
-// either, so no CFF subset is written, and the PDF is still written.
-TEST_F(CPdfCffFontTest, CidTopDictWithAPrivateDictBeforeTheCffData)
+// not read. One whose offset lies outside the CFF data is not read either, so no
+// CFF subset is written, and the PDF is still written.
+TEST_F(CPdfCffFontTest, CidTopDictWithAPrivateDictOutsideTheCffData)
 {
 	CCffSpec oSpec;
 	oSpec.bCID = true;
 	oSpec.sFDSelect = std::string("\x00\x00\x00", 3);
 	oSpec.sTopPrefix = CffDictInt(2) + CffDictInt(-2) + "\x12"; // Private: 2 bytes at offset 0xFFFFFFFE
 	oSpec.arrGlyphs.push_back(CffBox());
-	SaveWithFont(L"cid-top-dict-before", oSpec, false);
+	SaveWithFont(L"cid-top-dict-outside", oSpec, false);
 }
 
 // A charset offset below 0 points before the start of the CFF data. The font is
@@ -1830,4 +1888,63 @@ TEST_F(CPdfCffFontTest, CharsetBeforeTheCffData)
 	oSpec.sTopSuffix = std::string("\x89\x0f", 2); // charset -2, after the font's own charset entry
 	oSpec.arrGlyphs.push_back(CffBox());
 	SaveWithFont(L"charset-before", oSpec, false);
+}
+
+// The local Subrs INDEX of a Private DICT that only the Top DICT of a CID-keyed
+// font names is read with the font, though FreeType does not read it. Here the
+// CFF data is last in the file and the INDEX ends at the end of the file. When
+// its last offset points one byte past the end, the INDEX is not read, so no CFF
+// subset is written, and the PDF is still written. With the right last offset the
+// font is subset as usual.
+TEST_F(CPdfCffFontTest, CidTopDictSubrsAtTheEndOfTheFile)
+{
+	const std::vector<std::pair<std::wstring, std::string>> arrCases = {
+		{ L"cid-top-subrs-end", CffIndexRaw({ 1, 2 }, "\x0b") },
+		{ L"cid-top-subrs-past", CffIndexRaw({ 1, 3 }, "\x0b") } };
+	for (const auto& oCase : arrCases)
+	{
+		SCOPED_TRACE(U_TO_UTF8(oCase.first));
+		CCffSpec oSpec;
+		oSpec.bCID = true;
+		oSpec.sFDSelect = std::string("\x00\x00\x00", 3);
+		oSpec.sCidTopSubrs = oCase.second;
+		oSpec.arrGlyphs.push_back(CffBox());
+		COpenTypeSpec oOpenType;
+		oOpenType.bCffLast = true;
+		SaveWithFont(oCase.first, oSpec, oCase.first == L"cid-top-subrs-end", oOpenType);
+	}
+}
+
+// The length of the 'CFF ' table in the table directory is not used: FreeType,
+// which draws the glyphs, reads the CFF data without it. A font whose 'CFF '
+// entry names a length that is too short is subset as usual.
+TEST_F(CPdfCffFontTest, CffTableWithAShortLength)
+{
+	CCffSpec oSpec;
+	oSpec.arrGlyphs.push_back(CffBox());
+	COpenTypeSpec oOpenType;
+	oOpenType.nCffLength = 4;
+	SaveWithFont(L"cff-short-length", oSpec, true, oOpenType);
+}
+
+// FreeType draws the glyphs of a font that has a 'CFF2' table from that table,
+// not from the 'CFF ' table. Such a font gets no CFF subset, and the PDF is still
+// written. An empty 'CFF2' table counts as missing, so that font is subset as
+// usual.
+TEST_F(CPdfCffFontTest, FontWithACff2Table)
+{
+	const std::string sBox = CffBox();
+	const std::vector<std::pair<std::wstring, std::string>> arrCases = {
+		{ L"cff2-table", MakeCff2({ std::string(), sBox.substr(0, sBox.size() - 1) }) }, // no endchar in CFF2
+		{ L"cff2-empty", std::string() } };
+	for (const auto& oCase : arrCases)
+	{
+		SCOPED_TRACE(U_TO_UTF8(oCase.first));
+		CCffSpec oSpec;
+		oSpec.arrGlyphs.push_back(sBox);
+		COpenTypeSpec oOpenType;
+		oOpenType.bCff2 = true;
+		oOpenType.sCff2 = oCase.second;
+		SaveWithFont(oCase.first, oSpec, oCase.first == L"cff2-empty", oOpenType);
+	}
 }
