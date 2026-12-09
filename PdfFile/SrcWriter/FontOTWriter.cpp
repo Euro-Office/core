@@ -43,6 +43,7 @@
 #include <vector>
 #include <list>
 #include <set>
+#include <climits>
 #include "./../../OOXML/Base/Rand.h"
 
 namespace PdfWriter
@@ -2876,10 +2877,11 @@ namespace PdfWriter
 				pointer = InterpretNumber(pointer, readLimit);
 				if (!pointer)
 					status = false;
-
-				if (mOperandStack.size() > MAX_ARGUMENTS_STACK_SIZE)
-					status = false;
 			}
+
+			// numbers and operators such as dup, index and get push onto the stack
+			if (mOperandStack.size() > MAX_ARGUMENTS_STACK_SIZE)
+				status = false;
 		}
 		return status;
 	}
@@ -3631,6 +3633,9 @@ namespace PdfWriter
 		}
 		else
 		{
+			// an integer division by zero (or of the smallest value by -1) has no result
+			if (0 == valueB.IntegerValue || (LONG_MIN == valueA.IntegerValue && -1 == valueB.IntegerValue))
+				return nullptr;
 			newOperand.IsInteger = true;
 			newOperand.IntegerValue = valueA.IntegerValue / valueB.IntegerValue;
 		}
