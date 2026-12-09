@@ -1214,3 +1214,364 @@ TEST_F(CPdfFileTest, GlyphIdOutsideTheFont)
 	ASSERT_TRUE(oRead.LoadFromFile(wsPdf));
 	EXPECT_EQ(1, oRead.GetPagesCount());
 }
+
+// A small OpenType font with CFF outlines, built in memory for the CFF subset
+// tests below. Glyph 0 is .notdef; the other glyphs take the given charstrings.
+// When a text command uses such a font, SaveToFile writes a subset of its CFF
+// data (CIDFontType0C) and runs each used glyph's charstring through the
+// subsetter's own interpreter.
+namespace
+{
+	void PutU8(std::string& s, unsigned int n) { s.push_back((char)(n & 0xFF)); }
+	void PutU16(std::string& s, unsigned int n) { PutU8(s, n >> 8); PutU8(s, n); }
+	void PutU32(std::string& s, unsigned int n) { PutU16(s, n >> 16); PutU16(s, n); }
+
+	// CFF INDEX with 4-byte offsets
+	std::string CffIndex(const std::vector<std::string>& arrItems)
+	{
+		std::string s;
+		PutU16(s, (unsigned int)arrItems.size());
+		if (arrItems.empty())
+			return s;
+		PutU8(s, 4);
+		unsigned int nOffset = 1;
+		PutU32(s, nOffset);
+		for (const std::string& sItem : arrItems)
+		{
+			nOffset += (unsigned int)sItem.size();
+			PutU32(s, nOffset);
+		}
+		for (const std::string& sItem : arrItems)
+			s += sItem;
+		return s;
+	}
+	// DICT operand, always 5 bytes, so the DICT sizes are known before the offsets
+	std::string CffDictInt(int n)
+	{
+		std::string s;
+		PutU8(s, 29);
+		PutU32(s, (unsigned int)n);
+		return s;
+	}
+	// charstring operand, 3 bytes
+	std::string CffNum(int n)
+	{
+		std::string s;
+		PutU8(s, 28);
+		PutU16(s, (unsigned int)(n & 0xFFFF));
+		return s;
+	}
+	const std::string c_sCffPut     = "\x0c\x14";
+	const std::string c_sCffEndChar = "\x0e";
+	// a 400 x 600 box, then endchar
+	std::string CffBox()
+	{
+		return CffNum(100) + CffNum(0) + "\x15" + CffNum(400) + CffNum(0) + CffNum(0) + CffNum(600) +
+			   CffNum(-400) + CffNum(0) + "\x05" + c_sCffEndChar;
+	}
+
+	struct CCffSpec
+	{
+		std::vector<std::string> arrGlyphs; // charstrings of glyphs 1..n
+		std::string sEncoding;              // custom Encoding data, empty = standard encoding
+		bool bCID = false;                  // CID-keyed, with one Font DICT
+		std::string sFDSelect;              // FDSelect data of a CID-keyed font
+	};
+
+	std::string MakeCff(const CCffSpec& oSpec)
+	{
+		const unsigned int nGlyphs = (unsigned int)oSpec.arrGlyphs.size() + 1;
+		std::vector<std::string> arrCharStrings(1, c_sCffEndChar);
+		arrCharStrings.insert(arrCharStrings.end(), oSpec.arrGlyphs.begin(), oSpec.arrGlyphs.end());
+
+		const std::string sHeader("\x01\x00\x04\x04", 4);
+		const std::string sName = CffIndex({ "TestCff" });
+		const std::string sStrings = oSpec.bCID ? CffIndex({ "Adobe", "Identity" }) : CffIndex({});
+		const std::string sGlobalSubrs = CffIndex({});
+		std::string sCharset;
+		PutU8(sCharset, 0);
+		for (unsigned int i = 1; i < nGlyphs; ++i)
+			PutU16(sCharset, oSpec.bCID ? i : 33 + i); // CIDs, or the standard strings "A", "B", ...
+		const std::string sCharStrings = CffIndex(arrCharStrings);
+		const std::string sPrivate("\x8b\x14", 2); // defaultWidthX 0
+
+		// Top DICT: [ROS] charset [Encoding] CharStrings Private | FDArray FDSelect
+		const size_t nTopSize = (oSpec.bCID ? 17 : 0) + 6 + (oSpec.sEncoding.empty() ? 0 : 6) + 6 + (oSpec.bCID ? 14 : 11);
+		const size_t nTopIndexSize = 2 + 1 + 8 + nTopSize;
+		const size_t nFDArraySize = oSpec.bCID ? 2 + 1 + 8 + 11 : 0;
+
+		size_t nPos = sHeader.size() + sName.size() + nTopIndexSize + sStrings.size() + sGlobalSubrs.size();
+		const size_t nCharset = nPos;     nPos += sCharset.size();
+		const size_t nEncoding = nPos;    nPos += oSpec.sEncoding.size();
+		const size_t nFDSelect = nPos;    nPos += oSpec.sFDSelect.size();
+		const size_t nCharStrings = nPos; nPos += sCharStrings.size();
+		const size_t nFDArray = nPos;     nPos += nFDArraySize;
+		const size_t nPrivate = nPos;
+
+		const std::string sPrivateRef = CffDictInt((int)sPrivate.size()) + CffDictInt((int)nPrivate) + "\x12";
+		std::string sTop;
+		if (oSpec.bCID)
+			sTop += CffDictInt(391) + CffDictInt(392) + CffDictInt(0) + "\x0c\x1e";
+		sTop += CffDictInt((int)nCharset) + "\x0f";
+		if (!oSpec.sEncoding.empty())
+			sTop += CffDictInt((int)nEncoding) + "\x10";
+		sTop += CffDictInt((int)nCharStrings) + "\x11";
+		if (oSpec.bCID)
+			sTop += CffDictInt((int)nFDArray) + "\x0c\x24" + CffDictInt((int)nFDSelect) + "\x0c\x25";
+		else
+			sTop += sPrivateRef;
+		const std::string sTopIndex = CffIndex({ sTop });
+		const std::string sFDArray = oSpec.bCID ? CffIndex({ sPrivateRef }) : std::string();
+		EXPECT_EQ(nTopIndexSize, sTopIndex.size());
+		EXPECT_EQ(nFDArraySize, sFDArray.size());
+
+		return sHeader + sName + sTopIndex + sStrings + sGlobalSubrs + sCharset + oSpec.sEncoding + oSpec.sFDSelect +
+			   sCharStrings + sFDArray + sPrivate;
+	}
+
+	// OpenType wrapper (OTTO) around CFF data, with every table FreeType and the
+	// PDF writer read
+	std::string MakeOpenTypeCff(const std::string& sCff, unsigned int nGlyphs)
+	{
+		std::string sOS2;
+		PutU16(sOS2, 4);   // version
+		PutU16(sOS2, 600); // xAvgCharWidth
+		PutU16(sOS2, 400); // usWeightClass
+		PutU16(sOS2, 5);   // usWidthClass
+		sOS2.resize(68, '\0'); // fsType 0 (embedding allowed) ... usLastCharIndex
+		PutU16(sOS2, 800);    // sTypoAscender
+		PutU16(sOS2, 0xFF38); // sTypoDescender -200
+		PutU16(sOS2, 0);      // sTypoLineGap
+		PutU16(sOS2, 800);    // usWinAscent
+		PutU16(sOS2, 200);    // usWinDescent
+		sOS2.resize(96, '\0');
+
+		std::string sCmap; // format 4, 'A' -> glyph 1
+		PutU16(sCmap, 0); PutU16(sCmap, 1);
+		PutU16(sCmap, 3); PutU16(sCmap, 1); PutU32(sCmap, 12);
+		PutU16(sCmap, 4); PutU16(sCmap, 32); PutU16(sCmap, 0);
+		PutU16(sCmap, 4); PutU16(sCmap, 4); PutU16(sCmap, 1); PutU16(sCmap, 0);
+		PutU16(sCmap, 0x41); PutU16(sCmap, 0xFFFF); // end codes
+		PutU16(sCmap, 0);                           // reserved
+		PutU16(sCmap, 0x41); PutU16(sCmap, 0xFFFF); // start codes
+		PutU16(sCmap, 0xFFC0); PutU16(sCmap, 1);    // deltas
+		PutU16(sCmap, 0); PutU16(sCmap, 0);         // range offsets
+
+		std::string sHead;
+		PutU32(sHead, 0x00010000); PutU32(sHead, 0x00010000); PutU32(sHead, 0); PutU32(sHead, 0x5F0F3CF5);
+		PutU16(sHead, 0); PutU16(sHead, 1000);    // flags, unitsPerEm
+		sHead.resize(36, '\0');                   // created, modified
+		PutU16(sHead, 0); PutU16(sHead, 0xFF38); PutU16(sHead, 600); PutU16(sHead, 800); // bbox
+		PutU16(sHead, 0); PutU16(sHead, 8); PutU16(sHead, 2); PutU16(sHead, 0); PutU16(sHead, 0);
+
+		std::string sHhea;
+		PutU32(sHhea, 0x00010000);
+		PutU16(sHhea, 800); PutU16(sHhea, 0xFF38); PutU16(sHhea, 0); PutU16(sHhea, 600);
+		PutU16(sHhea, 0); PutU16(sHhea, 0); PutU16(sHhea, 600); PutU16(sHhea, 1); PutU16(sHhea, 0); PutU16(sHhea, 0);
+		sHhea.resize(34, '\0');
+		PutU16(sHhea, nGlyphs); // numberOfHMetrics
+
+		std::string sHmtx;
+		for (unsigned int i = 0; i < nGlyphs; ++i)
+		{
+			PutU16(sHmtx, 600);
+			PutU16(sHmtx, 0);
+		}
+
+		std::string sMaxp;
+		PutU32(sMaxp, 0x00005000);
+		PutU16(sMaxp, nGlyphs);
+
+		std::string sName; // PostScript name, Windows platform
+		const std::string sPsName("\0T\0e\0s\0t\0C\0f\0f", 14);
+		PutU16(sName, 0); PutU16(sName, 1); PutU16(sName, 18);
+		PutU16(sName, 3); PutU16(sName, 1); PutU16(sName, 0x409); PutU16(sName, 6);
+		PutU16(sName, (unsigned int)sPsName.size()); PutU16(sName, 0);
+		sName += sPsName;
+
+		std::string sPost;
+		PutU32(sPost, 0x00030000);
+		sPost.resize(32, '\0');
+
+		// sorted by tag
+		const std::vector<std::pair<std::string, std::string>> arrTables = {
+			{ "CFF ", sCff }, { "OS/2", sOS2 }, { "cmap", sCmap }, { "head", sHead }, { "hhea", sHhea },
+			{ "hmtx", sHmtx }, { "maxp", sMaxp }, { "name", sName }, { "post", sPost } };
+
+		std::string sFont = "OTTO";
+		PutU16(sFont, (unsigned int)arrTables.size());
+		PutU16(sFont, 128); PutU16(sFont, 3); PutU16(sFont, (unsigned int)arrTables.size() * 16 - 128);
+		std::string sData;
+		size_t nOffset = 12 + 16 * arrTables.size();
+		for (const auto& oTable : arrTables)
+		{
+			sFont += oTable.first;
+			PutU32(sFont, 0);
+			PutU32(sFont, (unsigned int)(nOffset + sData.size()));
+			PutU32(sFont, (unsigned int)oTable.second.size());
+			sData += oTable.second;
+			sData.resize((sData.size() + 3) & ~(size_t)3, '\0');
+		}
+		return sFont + sData;
+	}
+
+	// Size of the pages the font cases draw on, in mm
+	struct CffTestPage
+	{
+		double dWidthMM;
+		double dHeightMM;
+	};
+	const CffTestPage c_oA4 = { 210.0, 297.0 };
+}
+
+
+class CPdfCffFontTest : public CPdfFileTest
+{
+protected:
+	// Each case writes its fonts and PDFs into a folder of its own, kept when the case fails
+	void SetUp() override
+	{
+		CPdfFileTest::SetUp();
+		const testing::TestInfo* pInfo = testing::UnitTest::GetInstance()->current_test_info();
+		m_wsDir = NSFile::GetProcessDirectory() + L"/pdffile_test_out/" + UTF8_TO_U(std::string(pInfo->name()));
+		if (NSDirectory::Exists(m_wsDir))
+			NSDirectory::DeleteDirectory(m_wsDir);
+		NSDirectory::CreateDirectories(m_wsDir);
+	}
+	void TearDown() override
+	{
+		if (!HasFailure())
+			NSDirectory::DeleteDirectory(m_wsDir);
+		CPdfFileTest::TearDown();
+	}
+
+	std::wstring Path(const std::wstring& wsName) { return m_wsDir + L"/" + wsName; }
+
+	std::unique_ptr<CPdfFile> NewPdf()
+	{
+		std::unique_ptr<CPdfFile> pPdf(new CPdfFile(pApplicationFonts));
+		const std::wstring wsTemp = Path(L"temp");
+		NSDirectory::CreateDirectory(wsTemp);
+		pPdf->SetTempDirectory(wsTemp);
+		return pPdf;
+	}
+
+	std::unique_ptr<CPdfFile> Load(const std::wstring& wsPath)
+	{
+		std::unique_ptr<CPdfFile> pPdf = NewPdf();
+		EXPECT_TRUE(pPdf->LoadFromFile(wsPath)) << U_TO_UTF8(wsPath);
+		return pPdf;
+	}
+
+	std::wstring m_wsDir;
+
+	// Writes the font, draws its glyph 1 into a new PDF, saves the PDF and reads it back
+	void SaveWithFont(const std::wstring& wsName, const CCffSpec& oSpec)
+	{
+		const std::string sFont = MakeOpenTypeCff(MakeCff(oSpec), (unsigned int)oSpec.arrGlyphs.size() + 1);
+		const std::wstring wsFont = Path(wsName + L".otf");
+		NSFile::CFileBinary oFile;
+		ASSERT_TRUE(oFile.CreateFileW(wsFont));
+		oFile.WriteFile((const BYTE*)sFont.data(), (DWORD)sFont.size());
+		oFile.CloseFile();
+
+		const std::wstring wsPdf = Path(wsName + L".pdf");
+		std::unique_ptr<CPdfFile> pPdf = NewPdf();
+		pPdf->CreatePdf();
+		pPdf->NewPage();
+		pPdf->put_Width(c_oA4.dWidthMM);
+		pPdf->put_Height(c_oA4.dHeightMM);
+		pPdf->put_FontPath(wsFont);
+		pPdf->put_FontSize(12);
+		EXPECT_EQ(S_OK, pPdf->CommandDrawTextExCHAR(L'A', 1, 10, 10, 10, 10));
+		ASSERT_EQ(0, pPdf->SaveToFile(wsPdf));
+
+		BYTE* pData = nullptr;
+		DWORD dwSize = 0;
+		ASSERT_TRUE(NSFile::CFileBinary::ReadAllBytes(wsPdf, &pData, dwSize));
+		const std::string sPdf((const char*)pData, dwSize);
+		RELEASEARRAYOBJECTS(pData);
+		EXPECT_NE(std::string::npos, sPdf.find("/CIDFontType0C")) << "the font is embedded as CFF data";
+
+		std::unique_ptr<CPdfFile> pRead = Load(wsPdf);
+		EXPECT_EQ(1, pRead->GetPagesCount());
+	}
+};
+
+// The charstring operator put stores a value in a transient array of 32
+// entries. A glyph that names an entry outside it is left out of the subset
+// (the interpreter stops with that glyph) and the PDF is still written.
+TEST_F(CPdfCffFontTest, PutOutsideTheTransientArray)
+{
+	for (int nIndex : { 31, 32, -1 })
+	{
+		SCOPED_TRACE(nIndex);
+		CCffSpec oSpec;
+		oSpec.arrGlyphs.push_back(CffNum(1) + CffNum(nIndex) + c_sCffPut + CffBox());
+		SaveWithFont(L"put" + std::to_wstring(nIndex + 1), oSpec);
+	}
+}
+
+// FDSelect (format 3) maps glyph ranges to Font DICTs. A font whose ranges end
+// past its glyphs, go backwards or name a Font DICT it doesn't have is not
+// read, and the PDF is still written.
+TEST_F(CPdfCffFontTest, FDSelectOutsideTheFont)
+{
+	// pairs of (Font DICT, first glyph of the next range); the last one is the sentinel
+	auto fdselect = [](const std::vector<std::pair<unsigned int, unsigned int>>& arrRanges) {
+		std::string s;
+		PutU8(s, 3);
+		PutU16(s, (unsigned int)arrRanges.size());
+		PutU16(s, 0);
+		for (const auto& oRange : arrRanges)
+		{
+			PutU8(s, oRange.first);
+			PutU16(s, oRange.second);
+		}
+		return s;
+	};
+	const std::vector<std::pair<std::wstring, std::string>> arrCases = {
+		{ L"fds-valid",     fdselect({ { 0, 2 } }) },
+		{ L"fds-past",      fdselect({ { 0, 0xFFFF } }) },
+		{ L"fds-backwards", fdselect({ { 0, 2 }, { 0, 0 }, { 0, 2 } }) },
+		{ L"fds-dict",      fdselect({ { 3, 2 } }) } };
+	for (const auto& oCase : arrCases)
+	{
+		SCOPED_TRACE(U_TO_UTF8(oCase.first));
+		CCffSpec oSpec;
+		oSpec.bCID = true;
+		oSpec.sFDSelect = oCase.second;
+		oSpec.arrGlyphs.push_back(CffBox());
+		SaveWithFont(oCase.first, oSpec);
+	}
+}
+
+// A format 1 Encoding lists ranges of codes, and their sum can be larger than
+// its one-byte code count. Codes past 255 are left out and the PDF is still
+// written.
+TEST_F(CPdfCffFontTest, EncodingWithMoreCodesThanItsCount)
+{
+	// format 1, then pairs of (first code, codes left in the range)
+	auto encoding = [](const std::vector<std::pair<unsigned int, unsigned int>>& arrRanges) {
+		std::string s;
+		PutU8(s, 1);
+		PutU8(s, (unsigned int)arrRanges.size());
+		for (const auto& oRange : arrRanges)
+		{
+			PutU8(s, oRange.first);
+			PutU8(s, oRange.second);
+		}
+		return s;
+	};
+	const std::vector<std::pair<std::wstring, std::string>> arrCases = {
+		{ L"enc-valid", encoding({ { 0x41, 1 } }) },
+		{ L"enc-many",  encoding({ { 0x20, 255 }, { 0x20, 255 }, { 0x20, 2 } }) } };
+	for (const auto& oCase : arrCases)
+	{
+		SCOPED_TRACE(U_TO_UTF8(oCase.first));
+		CCffSpec oSpec;
+		oSpec.sEncoding = oCase.second;
+		oSpec.arrGlyphs.push_back(CffBox());
+		SaveWithFont(oCase.first, oSpec);
+	}
+}
