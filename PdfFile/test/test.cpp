@@ -1292,6 +1292,8 @@ namespace
 		std::string sFDSelect;              // FDSelect data of a CID-keyed font
 		std::string sStrings;               // String INDEX of a font that is not CID-keyed, empty = no strings
 		std::string sTopPrefix;             // DICT data put before the Top DICT's own entries
+		std::string sExtraTopDict;          // a second Top DICT for a font that has only one name, empty = none
+		std::string sLocalSubrs;            // local Subrs INDEX after the Private DICT, empty = none
 	};
 
 	std::string MakeCff(const CCffSpec& oSpec)
@@ -1309,11 +1311,13 @@ namespace
 		for (unsigned int i = 1; i < nGlyphs; ++i)
 			PutU16(sCharset, oSpec.bCID ? i : 33 + i); // CIDs, or the standard strings "A", "B", ...
 		const std::string sCharStrings = CffIndex(arrCharStrings);
-		const std::string sPrivate("\x8b\x14", 2); // defaultWidthX 0
+		std::string sPrivate("\x8b\x14", 2); // defaultWidthX 0
+		if (!oSpec.sLocalSubrs.empty())
+			sPrivate += CffDictInt((int)sPrivate.size() + 6) + "\x13"; // Subrs, right after this DICT
 
 		// Top DICT: [ROS] charset [Encoding] CharStrings Private | FDArray FDSelect
 		const size_t nTopSize = oSpec.sTopPrefix.size() + (oSpec.bCID ? 17 : 0) + 6 + (oSpec.sEncoding.empty() ? 0 : 6) + 6 + (oSpec.bCID ? 14 : 11);
-		const size_t nTopIndexSize = 2 + 1 + 8 + nTopSize;
+		const size_t nTopIndexSize = 2 + 1 + (oSpec.sExtraTopDict.empty() ? 8 : 12) + nTopSize + oSpec.sExtraTopDict.size();
 		const size_t nFDArraySize = oSpec.bCID ? 2 + 1 + 8 + 11 : 0;
 
 		size_t nPos = sHeader.size() + sName.size() + nTopIndexSize + sStrings.size() + sGlobalSubrs.size();
@@ -1336,19 +1340,28 @@ namespace
 			sTop += CffDictInt((int)nFDArray) + "\x0c\x24" + CffDictInt((int)nFDSelect) + "\x0c\x25";
 		else
 			sTop += sPrivateRef;
-		const std::string sTopIndex = CffIndex({ sTop });
+		const std::string sTopIndex = oSpec.sExtraTopDict.empty() ? CffIndex({ sTop }) : CffIndex({ sTop, oSpec.sExtraTopDict });
 		const std::string sFDArray = oSpec.bCID ? CffIndex({ sPrivateRef }) : std::string();
 		EXPECT_EQ(nTopIndexSize, sTopIndex.size());
 		EXPECT_EQ(nFDArraySize, sFDArray.size());
 
 		return sHeader + sName + sTopIndex + sStrings + sGlobalSubrs + sCharset + oSpec.sEncoding + oSpec.sFDSelect +
-			   sCharStrings + sFDArray + sPrivate;
+			   sCharStrings + sFDArray + sPrivate + oSpec.sLocalSubrs;
 	}
+
+	struct COpenTypeSpec
+	{
+		int nHMetrics = -1;         // numberOfHMetrics in hhea, -1 = one per glyph
+		bool bLeadingCff = false;   // put an empty 'CFF ' entry at nLeadingCffOffset before the real one
+		unsigned int nLeadingCffOffset = 0;
+	};
 
 	// OpenType wrapper (OTTO) around CFF data, with every table FreeType and the
 	// PDF writer read
-	std::string MakeOpenTypeCff(const std::string& sCff, unsigned int nGlyphs)
+	std::string MakeOpenTypeCff(const std::string& sCff, unsigned int nGlyphs, const COpenTypeSpec& oSpec = COpenTypeSpec())
 	{
+		const unsigned int nHMetrics = oSpec.nHMetrics < 0 ? nGlyphs : (unsigned int)oSpec.nHMetrics;
+
 		std::string sOS2;
 		PutU16(sOS2, 4);   // version
 		PutU16(sOS2, 600); // xAvgCharWidth
@@ -1385,14 +1398,16 @@ namespace
 		PutU16(sHhea, 800); PutU16(sHhea, 0xFF38); PutU16(sHhea, 0); PutU16(sHhea, 600);
 		PutU16(sHhea, 0); PutU16(sHhea, 0); PutU16(sHhea, 600); PutU16(sHhea, 1); PutU16(sHhea, 0); PutU16(sHhea, 0);
 		sHhea.resize(34, '\0');
-		PutU16(sHhea, nGlyphs); // numberOfHMetrics
+		PutU16(sHhea, nHMetrics); // numberOfHMetrics
 
-		std::string sHmtx;
-		for (unsigned int i = 0; i < nGlyphs; ++i)
+		std::string sHmtx; // full entries, then left side bearings for the remaining glyphs
+		for (unsigned int i = 0; i < nHMetrics; ++i)
 		{
 			PutU16(sHmtx, 600);
 			PutU16(sHmtx, 0);
 		}
+		for (unsigned int i = nHMetrics; i < nGlyphs; ++i)
+			PutU16(sHmtx, 0);
 
 		std::string sMaxp;
 		PutU32(sMaxp, 0x00005000);
@@ -1414,11 +1429,19 @@ namespace
 			{ "CFF ", sCff }, { "OS/2", sOS2 }, { "cmap", sCmap }, { "head", sHead }, { "hhea", sHhea },
 			{ "hmtx", sHmtx }, { "maxp", sMaxp }, { "name", sName }, { "post", sPost } };
 
+		const size_t nEntries = arrTables.size() + (oSpec.bLeadingCff ? 1 : 0);
 		std::string sFont = "OTTO";
-		PutU16(sFont, (unsigned int)arrTables.size());
-		PutU16(sFont, 128); PutU16(sFont, 3); PutU16(sFont, (unsigned int)arrTables.size() * 16 - 128);
+		PutU16(sFont, (unsigned int)nEntries);
+		PutU16(sFont, 128); PutU16(sFont, 3); PutU16(sFont, (unsigned int)nEntries * 16 - 128);
+		if (oSpec.bLeadingCff)
+		{
+			sFont += "CFF ";
+			PutU32(sFont, 0);
+			PutU32(sFont, oSpec.nLeadingCffOffset);
+			PutU32(sFont, 0);
+		}
 		std::string sData;
-		size_t nOffset = 12 + 16 * arrTables.size();
+		size_t nOffset = 12 + 16 * nEntries;
 		for (const auto& oTable : arrTables)
 		{
 			sFont += oTable.first;
@@ -1484,9 +1507,10 @@ protected:
 	// Writes the font, draws its glyph 1 (a box) into a new PDF, saves the PDF and
 	// reads it back. bKept: the font's CFF subset in the PDF holds the box; otherwise
 	// the subset stopped early and the box is not in the PDF.
-	void SaveWithFont(const std::wstring& wsName, const CCffSpec& oSpec, bool bKept)
+	void SaveWithFont(const std::wstring& wsName, const CCffSpec& oSpec, bool bKept, const COpenTypeSpec& oOpenType = COpenTypeSpec())
 	{
-		const std::string sFont = MakeOpenTypeCff(MakeCff(oSpec), (unsigned int)oSpec.arrGlyphs.size() + 1);
+		m_sSubset.clear();
+		const std::string sFont = MakeOpenTypeCff(MakeCff(oSpec), (unsigned int)oSpec.arrGlyphs.size() + 1, oOpenType);
 		const std::wstring wsFont = Path(wsName + L".otf");
 		NSFile::CFileBinary oFile;
 		ASSERT_TRUE(oFile.CreateFileW(wsFont));
@@ -1510,12 +1534,16 @@ protected:
 		const std::string sPdf((const char*)pData, dwSize);
 		RELEASEARRAYOBJECTS(pData);
 		EXPECT_NE(std::string::npos, sPdf.find("/CIDFontType0C")) << "the font is embedded as CFF data";
-		EXPECT_EQ(bKept, CffSubset(sPdf).find(c_sCffBoxInSubset) != std::string::npos)
+		m_sSubset = CffSubset(sPdf);
+		EXPECT_EQ(bKept, m_sSubset.find(c_sCffBoxInSubset) != std::string::npos)
 			<< (bKept ? "the CFF subset holds the box" : "no CFF subset with the box");
 
 		std::unique_ptr<CPdfFile> pRead = Load(wsPdf);
 		EXPECT_EQ(1, pRead->GetPagesCount());
 	}
+
+	// The CFF subset of the last SaveWithFont, empty when there is none
+	std::string m_sSubset;
 
 	// The inflated data of the CIDFontType0C stream, empty when there is none
 	static std::string CffSubset(const std::string& sPdf)
@@ -1628,6 +1656,13 @@ TEST_F(CPdfCffFontTest, EncodingWithMoreCodesThanItsCount)
 		oSpec.sEncoding = oCase.second;
 		oSpec.arrGlyphs.push_back(CffBox());
 		SaveWithFont(oCase.first, oSpec, true);
+		if (oCase.first == L"enc-supplement")
+		{
+			// format 0 with supplements, one code, then one supplement: code B for SID 34 (A)
+			const size_t nSupplement = m_sSubset.find(std::string("\x01\x42\x00\x22", 4));
+			EXPECT_TRUE(std::string::npos != nSupplement && nSupplement >= 3 && '\x80' == m_sSubset[nSupplement - 3])
+				<< "the subset encoding keeps the supplement";
+		}
 	}
 }
 
@@ -1688,4 +1723,75 @@ TEST_F(CPdfCffFontTest, TopDictWithARepeatedKey)
 	oSpec.sTopPrefix = CffDictInt(1) + "\x11";
 	oSpec.arrGlyphs.push_back(CffBox());
 	SaveWithFont(L"dict-repeated", oSpec, true);
+}
+
+// The hhea table names how many glyphs have a full metrics entry, and maxp how
+// many glyphs the font has. Only entries for the font's glyphs are read; with no
+// full entry at all, the other glyphs get an advance width of 0. The font is
+// subset as usual.
+TEST_F(CPdfCffFontTest, HorizontalMetricsForMoreGlyphsThanTheFontHas)
+{
+	const std::vector<std::pair<std::wstring, int>> arrCases = {
+		{ L"hmtx-valid", -1 },
+		{ L"hmtx-more",  4096 },
+		{ L"hmtx-none",  0 } };
+	for (const auto& oCase : arrCases)
+	{
+		SCOPED_TRACE(U_TO_UTF8(oCase.first));
+		CCffSpec oSpec;
+		oSpec.arrGlyphs.push_back(CffBox());
+		COpenTypeSpec oOpenType;
+		oOpenType.nHMetrics = oCase.second;
+		SaveWithFont(oCase.first, oSpec, true, oOpenType);
+	}
+}
+
+// A table directory entry that points outside the file is left out, and a later
+// entry with the same tag is used, as FreeType, which renders the glyphs, does.
+// Here an empty 'CFF ' entry outside the file comes before the real one. The font
+// is subset as usual.
+TEST_F(CPdfCffFontTest, TableDirectoryEntryOutsideTheFile)
+{
+	const std::vector<std::pair<std::wstring, unsigned int>> arrCases = {
+		{ L"table-high", 0xFFFFFF00 },
+		{ L"table-half", 0x80000000 },
+		{ L"table-past", 0x00100000 } };
+	for (const auto& oCase : arrCases)
+	{
+		SCOPED_TRACE(U_TO_UTF8(oCase.first));
+		CCffSpec oSpec;
+		oSpec.arrGlyphs.push_back(CffBox());
+		COpenTypeSpec oOpenType;
+		oOpenType.bLeadingCff = true;
+		oOpenType.nLeadingCffOffset = oCase.second;
+		SaveWithFont(oCase.first, oSpec, true, oOpenType);
+	}
+}
+
+// A Top DICT INDEX needs one entry per name in the Name INDEX; more entries are
+// not needed but allowed. The font is subset as usual.
+TEST_F(CPdfCffFontTest, TopDictIndexWithMoreDictsThanFonts)
+{
+	CCffSpec oSpec;
+	oSpec.sExtraTopDict = CffDictInt(0) + "\x0f"; // charset 0
+	oSpec.arrGlyphs.push_back(CffBox());
+	SaveWithFont(L"topdict-extra", oSpec, true);
+}
+
+// A local Subrs INDEX is read with the font. One whose offsets go down is not
+// read, so no CFF subset is written, and the PDF is still written. A font with an
+// ordinary local Subrs INDEX is subset as usual.
+TEST_F(CPdfCffFontTest, LocalSubrsIndexThatCannotBeRead)
+{
+	const std::vector<std::pair<std::wstring, std::string>> arrCases = {
+		{ L"subrs-valid", CffIndexRaw({ 1, 2, 3, 4 }, "\x0b\x0b\x0b") },
+		{ L"subrs-down",  CffIndexRaw({ 1, 3, 2, 4 }, "\x0b\x0b\x0b") } };
+	for (const auto& oCase : arrCases)
+	{
+		SCOPED_TRACE(U_TO_UTF8(oCase.first));
+		CCffSpec oSpec;
+		oSpec.sLocalSubrs = oCase.second;
+		oSpec.arrGlyphs.push_back(CffBox());
+		SaveWithFont(oCase.first, oSpec, oCase.first == L"subrs-valid");
+	}
 }
