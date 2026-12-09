@@ -348,6 +348,17 @@ const ScientificCase kScientificStyles[] = {
 	{ 164,	L"0.00E+00\" m0\"",
 		L"number:min-exponent-digits=\"2\" number:decimal-places=\"2\" number:min-decimal-places=\"2\" number:exponent-interval=\"1\" "
 		L"number:min-integer-digits=\"1\" number:forced-exponent-sign=\"true\"",											"QuotedTextAfter" },
+	// No integer placeholder: no exponent-interval (the schema allows only a positive one).
+	{ 164,	L".00E+00",
+		L"number:min-exponent-digits=\"2\" number:decimal-places=\"2\" number:min-decimal-places=\"2\" "
+		L"number:min-integer-digits=\"0\" number:forced-exponent-sign=\"true\"",											"NoIntegerDigit" },
+	// The thousands separator groups the mantissa; the interval counts the four integer placeholders.
+	{ 164,	L"#,##0.0E+0",
+		L"number:min-exponent-digits=\"1\" number:decimal-places=\"1\" number:min-decimal-places=\"1\" number:exponent-interval=\"4\" "
+		L"number:min-integer-digits=\"1\" number:grouping=\"true\" number:forced-exponent-sign=\"true\"",					"GroupedInterval" },
+	{ 164,	L"[Red]0.0E+00",
+		L"number:min-exponent-digits=\"2\" number:decimal-places=\"1\" number:min-decimal-places=\"1\" number:exponent-interval=\"1\" "
+		L"number:min-integer-digits=\"1\" number:forced-exponent-sign=\"true\"",											"ColourPrefix" },
 };
 
 std::string ScientificCaseName(const ::testing::TestParamInfo<ScientificCase>& info)
