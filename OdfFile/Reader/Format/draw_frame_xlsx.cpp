@@ -207,6 +207,10 @@ void draw_frame::xlsx_convert(oox::xlsx_conversion_context & Context)
 		if (properties)
 		{
 			properties->apply_to(Context.get_drawing_context().get_properties());
+
+			if (properties->style_protect_ && properties->style_protect_->find(L"size") != std::wstring::npos)
+				Context.get_drawing_context().set_property(odf_reader::_property(L"protect-size", true));
+
 			Compute_GraphicFill(properties->common_draw_fill_attlist_, properties->style_background_image_, Context.root(), fill);
 
 			if (properties->fo_clip_)
