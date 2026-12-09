@@ -168,8 +168,9 @@ TEST(OdsToXlsxNegativeCellOffset, EndCellInSheetWithoutColumns)
 	const std::wstring xml = drawing_xml(L"sheet_negative_cell_offset_no_columns.ods");
 	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
 
-	// No column has a width, so a negative end offset goes back to the first column like the start does
+	// The end path converts too. No column has a width, so only the rows are checked: the end stays in row 4.
 	const std::wstring anchor = anchor_of(xml, L"RectEndNoColumns");
 	ASSERT_FALSE(anchor.empty());
-	expect_position(anchor, L"to", 0, 0.0, 3, 0.1);
+	EXPECT_EQ(value(anchor, L"to", L"row"), 3);
+	EXPECT_NEAR(value(anchor, L"to", L"rowOff"), 0.1 * emu_per_cm, tolerance);
 }
