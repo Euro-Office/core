@@ -1346,26 +1346,28 @@ namespace PdfWriter
 				BYTE firstCode;
 				BYTE left;
 
-				inEncoding->mEncodingsCount = 0;
-				// get the encoding count (yap, reading twice here)
+				// get the encoding count (yap, reading twice here); the count is a BYTE, so keep at most 255 codes
+				unsigned int encodingsCount = 0;
 				for (BYTE i = 0; i < rangesCount; ++i)
 				{
 					firstCode = mPrimitivesReader->ReadUChar();
 					left = mPrimitivesReader->ReadUChar();
-					inEncoding->mEncodingsCount += left;
+					encodingsCount += left;
 				}
-				inEncoding->mEncoding = new BYTE[inEncoding->mEncodingsCount];
+				if (encodingsCount > 255)
+					encodingsCount = 255;
+				inEncoding->mEncodingsCount = (BYTE)encodingsCount;
+				inEncoding->mEncoding = new BYTE[encodingsCount];
 				mPrimitivesReader->Seek(inEncodingPosition + 2, SeekSet); // reset encoding to beginning of range reading
 
 				// now read the encoding array
-				BYTE encodingIndex = 0;
+				unsigned int encodingIndex = 0;
 				for (BYTE i = 0; i < rangesCount; ++i)
 				{
 					firstCode = mPrimitivesReader->ReadUChar();
 					left = mPrimitivesReader->ReadUChar();
-					for (BYTE j = 0;j < left; ++j)
-						inEncoding->mEncoding[encodingIndex + j] = firstCode + j;
-					encodingIndex += left;
+					for (BYTE j = 0; j < left && encodingIndex < encodingsCount; ++j, ++encodingIndex)
+						inEncoding->mEncoding[encodingIndex] = firstCode + j;
 				}
 			}
 		}
