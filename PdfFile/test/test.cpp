@@ -1292,6 +1292,7 @@ namespace
 		std::string sFDSelect;              // FDSelect data of a CID-keyed font
 		std::string sStrings;               // String INDEX of a font that is not CID-keyed, empty = no strings
 		std::string sTopPrefix;             // DICT data put before the Top DICT's own entries
+		std::string sTopSuffix;             // DICT data put after the Top DICT's own entries
 		std::string sExtraTopDict;          // a second Top DICT for a font that has only one name, empty = none
 		std::string sLocalSubrs;            // local Subrs INDEX after the Private DICT, empty = none
 	};
@@ -1316,7 +1317,7 @@ namespace
 			sPrivate += CffDictInt((int)sPrivate.size() + 6) + "\x13"; // Subrs, right after this DICT
 
 		// Top DICT: [ROS] charset [Encoding] CharStrings Private | FDArray FDSelect
-		const size_t nTopSize = oSpec.sTopPrefix.size() + (oSpec.bCID ? 17 : 0) + 6 + (oSpec.sEncoding.empty() ? 0 : 6) + 6 + (oSpec.bCID ? 14 : 11);
+		const size_t nTopSize = oSpec.sTopPrefix.size() + (oSpec.bCID ? 17 : 0) + 6 + (oSpec.sEncoding.empty() ? 0 : 6) + 6 + (oSpec.bCID ? 14 : 11) + oSpec.sTopSuffix.size();
 		const size_t nTopIndexSize = 2 + 1 + (oSpec.sExtraTopDict.empty() ? 8 : 12) + nTopSize + oSpec.sExtraTopDict.size();
 		const size_t nFDArraySize = oSpec.bCID ? 2 + 1 + 8 + 11 : 0;
 
@@ -1340,6 +1341,7 @@ namespace
 			sTop += CffDictInt((int)nFDArray) + "\x0c\x24" + CffDictInt((int)nFDSelect) + "\x0c\x25";
 		else
 			sTop += sPrivateRef;
+		sTop += oSpec.sTopSuffix;
 		const std::string sTopIndex = oSpec.sExtraTopDict.empty() ? CffIndex({ sTop }) : CffIndex({ sTop, oSpec.sExtraTopDict });
 		const std::string sFDArray = oSpec.bCID ? CffIndex({ sPrivateRef }) : std::string();
 		EXPECT_EQ(nTopIndexSize, sTopIndex.size());
@@ -1352,8 +1354,9 @@ namespace
 	struct COpenTypeSpec
 	{
 		int nHMetrics = -1;         // numberOfHMetrics in hhea, -1 = one per glyph
-		bool bLeadingCff = false;   // put an empty 'CFF ' entry at nLeadingCffOffset before the real one
+		bool bLeadingCff = false;   // put a 'CFF ' entry at nLeadingCffOffset before the real one
 		unsigned int nLeadingCffOffset = 0;
+		unsigned int nLeadingCffLength = 0;
 	};
 
 	// OpenType wrapper (OTTO) around CFF data, with every table FreeType and the
@@ -1438,7 +1441,7 @@ namespace
 			sFont += "CFF ";
 			PutU32(sFont, 0);
 			PutU32(sFont, oSpec.nLeadingCffOffset);
-			PutU32(sFont, 0);
+			PutU32(sFont, oSpec.nLeadingCffLength);
 		}
 		std::string sData;
 		size_t nOffset = 12 + 16 * nEntries;
@@ -1697,13 +1700,14 @@ TEST_F(CPdfCffFontTest, NotdefProgramsThatStopTheInterpreter)
 }
 
 // The offsets of a CFF INDEX start at 1 and never go down. A String INDEX whose
-// offsets go down is not read, so no CFF subset is written, and the PDF is still
-// written. A font with ordinary strings is subset as usual.
+// offsets start elsewhere or go down is not read, so no CFF subset is written,
+// and the PDF is still written. A font with ordinary strings is subset as usual.
 TEST_F(CPdfCffFontTest, StringIndexWithOffsetsThatGoDown)
 {
 	const std::vector<std::pair<std::wstring, std::string>> arrCases = {
 		{ L"strings-valid", CffIndexRaw({ 1, 3, 5, 7 }, "abcdef") },
-		{ L"strings-down",  CffIndexRaw({ 1, 3, 2, 7 }, "abcdef") } };
+		{ L"strings-down",  CffIndexRaw({ 1, 3, 2, 7 }, "abcdef") },
+		{ L"strings-first", CffIndexRaw({ 0, 3, 5, 7 }, "abcdef") } };
 	for (const auto& oCase : arrCases)
 	{
 		SCOPED_TRACE(U_TO_UTF8(oCase.first));
@@ -1746,25 +1750,34 @@ TEST_F(CPdfCffFontTest, HorizontalMetricsForMoreGlyphsThanTheFontHas)
 	}
 }
 
-// A table directory entry that points outside the file is left out, and a later
-// entry with the same tag is used, as FreeType, which renders the glyphs, does.
-// Here an empty 'CFF ' entry outside the file comes before the real one. The font
-// is subset as usual.
+// A table directory entry that points outside the file or runs past its end is
+// left out, and a later entry with the same tag is used, as FreeType, which
+// renders the glyphs, does. Here a 'CFF ' entry outside the file, or one that
+// starts at the beginning of the file and is longer than it, comes before the
+// real one. The font is subset as usual.
 TEST_F(CPdfCffFontTest, TableDirectoryEntryOutsideTheFile)
 {
-	const std::vector<std::pair<std::wstring, unsigned int>> arrCases = {
-		{ L"table-high", 0xFFFFFF00 },
-		{ L"table-half", 0x80000000 },
-		{ L"table-past", 0x00100000 } };
+	struct CCase
+	{
+		std::wstring wsName;
+		unsigned int nOffset;
+		unsigned int nLength;
+	};
+	const std::vector<CCase> arrCases = {
+		{ L"table-high", 0xFFFFFF00, 0 },
+		{ L"table-half", 0x80000000, 0 },
+		{ L"table-past", 0x00100000, 0 },
+		{ L"table-long", 0, 0xFFFFFFFF } };
 	for (const auto& oCase : arrCases)
 	{
-		SCOPED_TRACE(U_TO_UTF8(oCase.first));
+		SCOPED_TRACE(U_TO_UTF8(oCase.wsName));
 		CCffSpec oSpec;
 		oSpec.arrGlyphs.push_back(CffBox());
 		COpenTypeSpec oOpenType;
 		oOpenType.bLeadingCff = true;
-		oOpenType.nLeadingCffOffset = oCase.second;
-		SaveWithFont(oCase.first, oSpec, true, oOpenType);
+		oOpenType.nLeadingCffOffset = oCase.nOffset;
+		oOpenType.nLeadingCffLength = oCase.nLength;
+		SaveWithFont(oCase.wsName, oSpec, true, oOpenType);
 	}
 }
 
@@ -1794,4 +1807,27 @@ TEST_F(CPdfCffFontTest, LocalSubrsIndexThatCannotBeRead)
 		oSpec.arrGlyphs.push_back(CffBox());
 		SaveWithFont(oCase.first, oSpec, oCase.first == L"subrs-valid");
 	}
+}
+
+// The Top DICT of a CID-keyed font may name a Private DICT, which FreeType does
+// not read. One whose offset lies before the start of the CFF data is not read
+// either, so no CFF subset is written, and the PDF is still written.
+TEST_F(CPdfCffFontTest, CidTopDictWithAPrivateDictBeforeTheCffData)
+{
+	CCffSpec oSpec;
+	oSpec.bCID = true;
+	oSpec.sFDSelect = std::string("\x00\x00\x00", 3);
+	oSpec.sTopPrefix = CffDictInt(2) + CffDictInt(-2) + "\x12"; // Private: 2 bytes at offset 0xFFFFFFFE
+	oSpec.arrGlyphs.push_back(CffBox());
+	SaveWithFont(L"cid-top-dict-before", oSpec, false);
+}
+
+// A charset offset below 0 points before the start of the CFF data. The font is
+// not read, so no CFF subset is written, and the PDF is still written.
+TEST_F(CPdfCffFontTest, CharsetBeforeTheCffData)
+{
+	CCffSpec oSpec;
+	oSpec.sTopSuffix = std::string("\x89\x0f", 2); // charset -2, after the font's own charset entry
+	oSpec.arrGlyphs.push_back(CffBox());
+	SaveWithFont(L"charset-before", oSpec, false);
 }
