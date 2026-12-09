@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # SPDX-FileCopyrightText: Euro-Office contributors
 
+import argparse
 import sys
 import re
 import shutil
@@ -49,30 +50,46 @@ install_dir = None
 force_redo = False
 dep_version = ""
 
+def parse_dep_args( depname: str ) -> argparse.Namespace:
+    """Command line of every nc-build.py, as build_3rdparty.py calls it."""
+    parser = argparse.ArgumentParser(
+        prog = Path( sys.argv[ 0 ] ).parent.name + "/nc-build.py",
+        description = f"Build '{depname}' dependency.",
+    )
+    parser.add_argument( "work_dir", type = Path, help = "where sources are fetched and built" )
+    parser.add_argument( "install_dir", type = Path, help = "where the dependency is installed" )
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument( "--force-redo", action = "store_true",
+                       help = "rebuild even if the install dir looks complete" )
+    mode.add_argument( "--query-deps", action = "store_true",
+                       help = "print the dependencies this one needs built first, and exit" )
+    return parser.parse_args()
+
 def init_for_dep(
     depname : str,
-    workdir : Path,
-    installdir : Path,
-    forceredo : bool,
     version : str = "", # Arbitrary version string. Integer numbers suggested.
                         # If a deps version/branch/tag/patch changes, bump this in the respective build script.
                         # This will force that dep to be rebuilt.
     debugmode : bool = True,
     deps : list | None = None,  # Names of other subfolders this dep requires to be built first.
+    same_work_and_install_dir : bool = False, # Fetch sources straight into the install dir
+                                              # (its work_dir argument is then ignored).
 ):
     global dep_name, work_dir, install_dir, force_redo, debug_mode, dep_version, log_cleared
 
-    # Query mode: build_3rdparty.py calls us with "query-deps" to discover the
+    args = parse_dep_args(depname)
+
+    # Query mode: build_3rdparty.py calls us with --query-deps to discover the
     # dependency graph without running the actual build.
-    if len( sys.argv ) > 3 and sys.argv[ 3 ] == "query-deps":
+    if args.query_deps:
         for dep in ( deps or [] ):
             print( dep )
         sys.exit( 0 )
 
     dep_name = depname
-    work_dir = workdir
-    install_dir = installdir
-    force_redo = forceredo
+    install_dir = args.install_dir.resolve()
+    work_dir = install_dir if same_work_and_install_dir else args.work_dir.resolve()
+    force_redo = args.force_redo
     # Every dep, so one that is added later gets it too and an old install
     # (local marker or remote archive) built without the baseline flag misses.
     dep_version = version + baseline_version_tag()
@@ -387,7 +404,7 @@ class MeasurementObj:
 # It relies on the module state that init_for_dep() already sets:
 #   - install_dir              (the resolved install dir; confirmed used elsewhere)
 #   - install_dir_looks_ok()   (the ok-marker check)
-#   - the force-redo flag       (read defensively below)
+#   - force_redo               (from --force-redo)
 #
 # Everything is configured through the environment so nothing is committed.
 # Archives are stored under <BASE_REMOTE_PATH>/<PLATFORM_TAG>/<dep>/<version>/
@@ -477,13 +494,7 @@ def _cache_tag_arch() -> str:
 PLATFORM_TAG = _cache_tag_platform()
 
 def _force_redo_flag():
-    # init_for_dep() stores the forceredo flag in a module global; accept a few
-    # likely names so this works without knowing the exact one.
-    g = globals()
-    for nm in ( "force_redo", "forceredo", "_force_redo" ):
-        if nm in g:
-            return bool( g[ nm ] )
-    return False
+    return bool( force_redo )
 
 
 def _cache_key():

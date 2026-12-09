@@ -201,12 +201,12 @@ for sf in subfolders:
         continue
     result = subprocess.run(
         [ sys.executable, str( sub_script ),
-          str( work_dir / sf ), str( install_dir / sf ), "query-deps" ],
+          str( work_dir / sf ), str( install_dir / sf ), "--query-deps" ],
         capture_output=True, text=True,
     )
     if result.returncode != 0:
-        deps_map[ sf ] = []
-        continue
+        print( f"Error: could not query the dependencies of '{sf}':\n{ result.stderr.strip() }" )
+        sys.exit( 1 )
     declared = [ line.strip() for line in result.stdout.splitlines() if line.strip() ]
     for dep in declared:
         if dep not in subfolders:
@@ -273,8 +273,11 @@ for subfolder in ordered_subfolders:
         try:
             time_meas = nc.MeasurementObj( subfolder )
 
+            cmd = [ sys.executable, "-u", sub_script, work_dir / subfolder, install_dir / subfolder ]
+            if force_redo:
+                cmd.append( "--force-redo" )
             subprocess.run(
-                [sys.executable, "-u", sub_script, work_dir / subfolder, install_dir / subfolder, "force-redo" if force_redo else "" ],
+                cmd,
                 check=True,
                 text=True,
                 stdout=None,

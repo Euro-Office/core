@@ -20,9 +20,6 @@ import build_3rdparty_common as nc
 # (e.g. from sioxx).
 nc.init_for_dep(
     depname = "nlohmann_json",
-    workdir = Path( sys.argv[1] ).resolve(),
-    installdir = Path( sys.argv[2] ).resolve(),
-    forceredo = len(sys.argv) > 3 and sys.argv[3] == "force-redo",
     version = "2"
 )
 
