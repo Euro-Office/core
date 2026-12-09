@@ -646,12 +646,20 @@ void xlsx_drawing_context::process_position_properties(drawing_object_descriptio
 			x = cell_x + obj.start_anchor_x_;
 			y = cell_y + obj.start_anchor_y_;
 
-			// A start before the sheet's top-left corner has no cell. On that axis keep the size and start at the
-			// end minus the size, as for a shape without a start cell; clamping the start to the corner would
-			// stretch a shape whose offset lies far outside the sheet up to the first row or column
-			if (x < 0) x = obj.anchor_x_ - cx;
-			if (y < 0) y = obj.anchor_y_ - cy;
+			// A line is placed by its own coordinates, from the holding cell to the holding cell plus its size,
+			// and its end cell is ignored: documents carry lines whose end cell does not match their
+			// coordinates, so LibreOffice re-anchors every line from its coordinates as well. Any other shape
+			// spans from its start to its end cell
+			if (obj.shape_type_ == 5) // draw:line
+			{
+				double end_x = x + cx, end_y = y + cy;
+				if (end_x < 0) end_x = 0;
+				if (end_y < 0) end_y = 0;
 
+				to = table_metrics.calc(end_x, end_y);
+			}
+
+			// A start before the sheet's top-left corner has no cell: start at the corner
 			if (x < 0) x = 0;
 			if (y < 0) y = 0;
 
