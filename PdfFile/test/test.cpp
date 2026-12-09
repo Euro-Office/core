@@ -1512,9 +1512,10 @@ TEST_F(CPdfCffFontTest, PutOutsideTheTransientArray)
 	}
 }
 
-// FDSelect (format 3) maps glyph ranges to Font DICTs. A font whose ranges end
-// past its glyphs, go backwards or name a Font DICT it doesn't have is not
-// read, and the PDF is still written.
+// FDSelect maps glyphs (format 0) or glyph ranges (format 3) to Font DICTs.
+// A font whose ranges end past its glyphs or go backwards, or that names a
+// Font DICT it doesn't have, is not read. A glyph without a Font DICT is left
+// out of the subset. The PDF is still written.
 TEST_F(CPdfCffFontTest, FDSelectOutsideTheFont)
 {
 	// pairs of (Font DICT, first glyph of the next range); the last one is the sentinel
@@ -1534,7 +1535,10 @@ TEST_F(CPdfCffFontTest, FDSelectOutsideTheFont)
 		{ L"fds-valid",     fdselect({ { 0, 2 } }) },
 		{ L"fds-past",      fdselect({ { 0, 0xFFFF } }) },
 		{ L"fds-backwards", fdselect({ { 0, 2 }, { 0, 0 }, { 0, 2 } }) },
-		{ L"fds-dict",      fdselect({ { 3, 2 } }) } };
+		{ L"fds-dict",      fdselect({ { 3, 2 } }) },
+		{ L"fds-uncovered", fdselect({ { 0, 1 } }) },
+		{ L"fds0-valid",    std::string("\x00\x00\x00", 3) },
+		{ L"fds0-dict",     std::string("\x00\x03\x03", 3) } };
 	for (const auto& oCase : arrCases)
 	{
 		SCOPED_TRACE(U_TO_UTF8(oCase.first));
