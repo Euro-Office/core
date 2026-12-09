@@ -109,3 +109,22 @@ TEST(OdtToDocxSvmMapMode, CraftedSizesStayInsideTheFile)
     EXPECT_TRUE(is(bottom_left, 0, 0, 255)) << "bottom left " << bottom_left.r << "," << bottom_left.g << "," << bottom_left.b;
     EXPECT_TRUE(is(bottom_right, 0, 255, 0)) << "bottom right " << bottom_right.r << "," << bottom_right.g << "," << bottom_right.b;
 }
+
+// An SVM that sets the fill colour red, saves the state (PUSH), then has 1,049,576 fill colour
+// records (green), more than the reader keeps objects for, restores the state (POP) and draws a
+// rectangle in the bottom-right quarter. Each colour record adds an object; the saved state still
+// points to the red one, so no later object may take its place: the rectangle is red.
+TEST(OdtToDocxSvmMapMode, ManyColoursKeepTheSavedState)
+{
+    const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/svm_many_colours.odt");
+    ASSERT_FALSE(dir.empty()) << "ODT -> DOCX conversion failed";
+
+    CBgraFrame frame;
+    ASSERT_TRUE(frame.OpenFile(dir + FILE_SEPARATOR_STR + L"word/media/image1.png")) << "no PNG for the SVM picture";
+    ASSERT_GT(frame.get_Width(), 0);
+
+    const Rgb top_left = colour_at(frame, 0.25, 0.25);
+    const Rgb bottom_right = colour_at(frame, 0.75, 0.75);
+    EXPECT_TRUE(is(top_left, 0, 0, 255)) << "top left " << top_left.r << "," << top_left.g << "," << top_left.b;
+    EXPECT_TRUE(is(bottom_right, 255, 0, 0)) << "bottom right " << bottom_right.r << "," << bottom_right.g << "," << bottom_right.b;
+}

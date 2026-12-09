@@ -84,7 +84,7 @@ CSvmPlayer::CSvmPlayer(CSvmFile* pFile)
 
 	m_nFlags = 0;
 	m_eRasterOp = ROP_OVERPAINT;
-	m_ushIndex = 0;
+	m_unIndex = 0;
 
 	InitStockObjects();
 }
@@ -130,7 +130,7 @@ void    CSvmPlayer::Clear()
 	}
 	m_nFlags = 0;
 	m_eRasterOp = ROP_OVERPAINT;
-	m_ushIndex = 0;
+	m_unIndex = 0;
 
 	m_pDC = pDC;
 	m_vDCStack.push_back(pDC);
@@ -138,9 +138,9 @@ void    CSvmPlayer::Clear()
 
 	InitStockObjects();
 }
-void CSvmPlayer::SelectObject(unsigned short ushIndex)
+void CSvmPlayer::SelectObject(unsigned int unIndex)
 {
-	CSvmObjectMap::const_iterator oPos = m_mObjects.find(ushIndex);
+	CSvmObjectMap::const_iterator oPos = m_mObjects.find(unIndex);
 	if (m_mObjects.end() != oPos)
 	{
 		CSvmObjectBase* pObject = oPos->second;
@@ -209,38 +209,48 @@ CSvmDC* CSvmPlayer::GetDC()
 
 void CSvmPlayer::RegisterObject(CSvmObjectBase* pObject)
 {
+	// Every colour, font and gradient record adds an object, and a state saved by PUSH may still
+	// point to any earlier one, so an index is never given out twice. Past the limit the picture
+	// keeps the colours and fonts it has: a new object is dropped.
+	static const unsigned int c_unMaxObjects = 1 << 20;
+	if (m_unIndex >= c_unMaxObjects)
+	{
+		delete pObject;
+		return;
+	}
+
 	// Find the smallest available index
-	unsigned short ushIndex = m_ushIndex;
+	unsigned int unIndex = m_unIndex;
 	int nAvailableIndex = -1;
 	if (m_vAvailableIndexes.size() > 0)
 	{
 		for (std::size_t nIterator = 0; nIterator != m_vAvailableIndexes.size(); ++nIterator)
 		{
-			if (ushIndex > m_vAvailableIndexes[nIterator])
+			if (unIndex > m_vAvailableIndexes[nIterator])
 			{
-				ushIndex = m_vAvailableIndexes[nIterator];
+				unIndex = m_vAvailableIndexes[nIterator];
 				nAvailableIndex = (int)nIterator;
 			}
 		}
 	}
 
-	CSvmObjectMap::const_iterator oPos = m_mObjects.find(ushIndex);
+	CSvmObjectMap::const_iterator oPos = m_mObjects.find(unIndex);
 	if (m_mObjects.end() != oPos)
 	{
 		CSvmObjectBase* pOldObject = oPos->second;
 		delete pOldObject;
-		m_mObjects.erase(ushIndex);
+		m_mObjects.erase(unIndex);
 	}
 
-	m_mObjects.insert(std::pair<unsigned int, CSvmObjectBase*>(ushIndex, pObject));
+	m_mObjects.insert(std::pair<unsigned int, CSvmObjectBase*>(unIndex, pObject));
 
 	if (-1 != nAvailableIndex)
 		m_vAvailableIndexes.erase(m_vAvailableIndexes.begin() + nAvailableIndex);
 
-	if (ushIndex == m_ushIndex)
-		m_ushIndex++;
+	if (unIndex == m_unIndex)
+		m_unIndex++;
 
-	SelectObject(m_ushIndex-1);
+	SelectObject(m_unIndex-1);
 }
 void CSvmPlayer::SetRasterOp(int op)
 {
