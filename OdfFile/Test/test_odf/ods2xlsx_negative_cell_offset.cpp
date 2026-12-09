@@ -21,7 +21,9 @@ namespace
 	// B2 RectFar         at -5 cm / -1.2 cm, 6 x 2 cm (left of and above the sheet)
 	// L2 RectPastColumns at -1 cm / 0.1 cm,  1 x 1 cm (in a column after the last table:table-column)
 	// G2 RectPositive    at 0.5 cm / 0.1 cm, 1 x 1 cm
-	// sheet_negative_cell_offset_no_columns.ods: no table:table-column, B2 RectNoColumns at -1 cm / 0.1 cm, 1 x 1 cm
+	// C2 RectEndPastColumns at 0.5 cm / 0.1 cm, end cell L4 at -1 cm / 0.1 cm (end in a column after the last one)
+	// sheet_negative_cell_offset_no_columns.ods: no table:table-column, B2 RectNoColumns at -1 cm / 0.1 cm, 1 x 1 cm,
+	// C2 RectEndNoColumns at 0.5 cm / 0.1 cm, end cell D4 at -1 cm / 0.1 cm
 	std::wstring drawing_xml(const std::wstring& file)
 	{
 		const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/" + file);
@@ -147,4 +149,27 @@ TEST(OdsToXlsxNegativeCellOffset, SheetWithoutColumnsConverts)
 	const std::wstring anchor = anchor_of(xml, L"RectNoColumns");
 	ASSERT_FALSE(anchor.empty());
 	expect_position(anchor, L"from", 0, 0.0, 1, 0.1);
+}
+
+TEST(OdsToXlsxNegativeCellOffset, EndCellAfterTheLastColumnElement)
+{
+	const std::wstring& xml = columns_xml();
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+
+	// The end goes back from column 11 (after the last table:table-column) by half a column of 2 cm
+	const std::wstring anchor = anchor_of(xml, L"RectEndPastColumns");
+	ASSERT_FALSE(anchor.empty());
+	expect_position(anchor, L"from", 2, 0.5, 1, 0.1);
+	expect_position(anchor, L"to", 10, 1.0, 3, 0.1);
+}
+
+TEST(OdsToXlsxNegativeCellOffset, EndCellInSheetWithoutColumns)
+{
+	const std::wstring xml = drawing_xml(L"sheet_negative_cell_offset_no_columns.ods");
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+
+	// No column has a width, so a negative end offset goes back to the first column like the start does
+	const std::wstring anchor = anchor_of(xml, L"RectEndNoColumns");
+	ASSERT_FALSE(anchor.empty());
+	expect_position(anchor, L"to", 0, 0.0, 3, 0.1);
 }
