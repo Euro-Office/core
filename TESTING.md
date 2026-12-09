@@ -220,6 +220,12 @@ Done:
       Carries the regression case (`Utf8TrailingLineBreakAddsNoEmptyRow`) for the #160
       ghost-row bug fixed in #170. The binary links the system `libstdc++` ahead of the
       converter chain on Linux (ICU interposition, #173).
+- [x] `UnicodeConverter/tests` — new suite (`unicodeconverter_test`), not a `.pro` migration.
+      Characters outside the BMP through `fromUnicode` and `SASLprepToUtf8` (UChar buffers
+      sized for 4-byte `wchar_t`).
+- [x] `DesktopEditor/common/test` (`mathutils_test`) — new suite, not a `.pro` migration.
+      Compiles `MathUtils.h` with Windows' empty `near`/`far` macros and checks
+      `perspectivex`.
 - [x] `OdfFile/Test/test_odf` — deps: OdfFormatLib (for `ConvertODF2OOXml`), kernel,
       graphics, UnicodeConverter; `OfficeFileFormatChecker2.cpp`, `pole.cpp` and
       `unicode_util.cpp` are compiled into the target (as `x2tTester` does). Owns its
