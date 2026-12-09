@@ -85,11 +85,13 @@ TEST(OdtToDocxSvmMapMode, CraftedMapModesStayBounded)
 // A crafted SVM whose sizes come from the file and point far beyond it: a text array with 0x04000000
 // DX entries (two in the file), a compressed bitmap of 0xFFFFFF00 coded and 0xFFFFFFF0 uncoded bytes
 // (8 in the file), uncompressed bitmaps with an image or a header of 0xFFFFFF00 bytes, a valid
-// bitmap with a 124-byte header, a bitmap header of 0x1000 bytes and 1000 one-point polygons
-// claiming 65535 points each; the header announces 4294967295 records (the file has 1012). The
-// picture is blue, and a green rectangle in the bottom-right quarter comes after all of them: every
-// size stays inside its record and the reader goes on at the end of each record, so the green one
-// is still drawn, and no record reads the following ones.
+// bitmap with a 124-byte header, a bitmap header of 0x1000 bytes, 1000 one-point polygons
+// claiming 65535 points each, and a 2000 x 2 red bitmap stored top-down (height -2) in each of
+// the four bitmap records, the two scaled ones drawn in the top-left corner; the header announces
+// 4294967295 records (the file has 1016). The picture is blue, and a green rectangle in the
+// bottom-right quarter comes after all of them: every size stays inside its record and the reader
+// goes on at the end of each record, so the green one is still drawn, and no record reads the
+// following ones. The top-down bitmaps count with their 2 rows, so the picture keeps its 2:1 shape.
 TEST(OdtToDocxSvmMapMode, CraftedSizesStayInsideTheFile)
 {
     const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/svm_crafted_bitmap.odt");
@@ -98,9 +100,12 @@ TEST(OdtToDocxSvmMapMode, CraftedSizesStayInsideTheFile)
     CBgraFrame frame;
     ASSERT_TRUE(frame.OpenFile(dir + FILE_SEPARATOR_STR + L"word/media/image1.png")) << "no PNG for the SVM picture";
     ASSERT_GT(frame.get_Width(), 0);
+    EXPECT_NEAR(frame.get_Height() * 2, frame.get_Width(), 4) << "size " << frame.get_Width() << "x" << frame.get_Height();
 
+    const Rgb top_left = colour_at(frame, 0.01, 0.01);
     const Rgb bottom_left = colour_at(frame, 0.25, 0.75);
     const Rgb bottom_right = colour_at(frame, 0.75, 0.75);
+    EXPECT_TRUE(is(top_left, 255, 0, 0)) << "top left " << top_left.r << "," << top_left.g << "," << top_left.b;
     EXPECT_TRUE(is(bottom_left, 0, 0, 255)) << "bottom left " << bottom_left.r << "," << bottom_left.g << "," << bottom_left.b;
     EXPECT_TRUE(is(bottom_right, 0, 255, 0)) << "bottom right " << bottom_right.r << "," << bottom_right.g << "," << bottom_right.b;
 }
