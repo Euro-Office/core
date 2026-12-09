@@ -318,9 +318,8 @@ TEST(OdsToXlsxCellAnchoredShapeStart, ShapeOnRowsWithoutHeightStaysInTheSheet)
 	// row lies outside the sheet
 	const std::wstring anchor = anchor_of(xml, L"RectNoRowHeights");
 	ASSERT_FALSE(anchor.empty());
-	const long from_row = value(anchor, L"from", L"row");
-	EXPECT_GE(from_row, 0);
-	EXPECT_LE(from_row, 2);
+	// the start is the shape's own cell B2 and its offset in that cell, as for a shape in a hidden row
+	expect_position(anchor, L"from", 1, 0.5, 1, 0.3);
 	EXPECT_EQ(value(anchor, L"to", L"col"), 2);
 	EXPECT_EQ(value(anchor, L"to", L"row"), 2);
 }
