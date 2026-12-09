@@ -343,8 +343,10 @@ namespace
 				quoted = !quoted;
 			if (!quoted && c == L'[')
 			{
-				const size_t end = code.find(L']', i);
-				if (end != std::wstring::npos)
+				// A colour or a condition has no '[' inside, so the search stops at the next bracket: a long run of '['
+				// is scanned once, not once per '['.
+				const size_t end = code.find_first_of(L"[]", i + 1);
+				if (end != std::wstring::npos && code[end] == L']')
 				{
 					const std::wstring token = code.substr(i + 1, end - i - 1);
 					std::wstring color;
@@ -449,16 +451,28 @@ namespace
 
 		// The nearest token that is not a space, looking outwards from the number: a space before the number belongs to the
 		// prefix when that token is literal text, a space after the number to the suffix.
-		auto outer_is_literal = [&tokens, first](size_t i)
+		// Found in one pass per side, so a long run of spaces costs linear time.
+		std::vector<bool> outer_is_literal(tokens.size(), false);
+		bool literal_outside = false;
+		for (size_t i = 0; i < first; ++i)
 		{
-			while (i < tokens.size() && tokens[i].type == space)
-				i = (i < first) ? (i == 0 ? tokens.size() : i - 1) : i + 1;
-			return i < tokens.size() && tokens[i].type == literal;
-		};
+			if (tokens[i].type == space)
+				outer_is_literal[i] = literal_outside;
+			else
+				literal_outside = tokens[i].type == literal;
+		}
+		literal_outside = false;
+		for (size_t i = tokens.size(); i-- > last + 1;)
+		{
+			if (tokens[i].type == space)
+				outer_is_literal[i] = literal_outside;
+			else
+				literal_outside = tokens[i].type == literal;
+		}
 		for (size_t i = 0; i < tokens.size(); ++i)
 		{
 			const bool outside = i < first || i > last;
-			if (outside && (tokens[i].type == literal || (tokens[i].type == space && outer_is_literal(i))))
+			if (outside && (tokens[i].type == literal || (tokens[i].type == space && outer_is_literal[i])))
 			{
 				if (i < first)
 					(token_end != std::wstring::npos && tokens[i].pos > token_end ? inner_prefix : prefix) += tokens[i].text;

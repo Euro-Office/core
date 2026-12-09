@@ -10,6 +10,7 @@
 
 #include "common.h"
 
+#include <chrono>
 #include <string>
 #include <vector>
 
@@ -476,4 +477,25 @@ TEST(XlsxToOdsNumberFormatSections, LongConditionLimitIsNoNumber)
 		EXPECT_NE(style.xml.find(kMinus), std::wstring::npos) << style.xml.substr(0, 300);
 	}
 	EXPECT_TRUE(found) << "[>111...x]0;-0";
+}
+
+// Format codes far above Excel's limit of 255 characters: 0; + 150,000 '[' + ]0 and 0; + 300,000 spaces + 0. Both
+// convert in well under a second; reading them took time quadratic in their length (about 30 s each).
+TEST(XlsxToOdsNumberFormatSections, LongRunsConvertInLinearTime)
+{
+	for (const std::wstring file : {L"ExampleFiles/number_format_bracket_run.xlsx", L"ExampleFiles/number_format_space_run.xlsx"})
+	{
+		const auto start = std::chrono::steady_clock::now();
+		const std::wstring dir = convert_ooxml_to_odf_dir(file);
+		const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+		ASSERT_FALSE(dir.empty()) << "XLSX -> ODS conversion failed";
+		EXPECT_LT(seconds, 5.0);
+		const std::wstring xml = read_part(dir, L"styles.xml");
+		ASSERT_TRUE(is_well_formed(xml));
+
+		bool found = false;
+		for (const DataStyle& style : data_styles(xml))
+			found = found || false == map_target(style, L"value()&gt;=0").empty();
+		EXPECT_TRUE(found);
+	}
 }
