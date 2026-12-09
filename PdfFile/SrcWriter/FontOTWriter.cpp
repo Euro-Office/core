@@ -2626,6 +2626,7 @@ namespace PdfWriter
 		#define MAX_ARGUMENTS_STACK_SIZE 48
 		#define MAX_STEM_HINTS_SIZE 96
 		#define MAX_SUBR_NESTING_STACK_SIZE 10
+		#define TRANSIENT_ARRAY_SIZE 32 // the Type 2 format gives put/get 32 elements
 
 		CharStringOperandList mOperandStack;
 		unsigned short mStemsCount;
@@ -2698,6 +2699,23 @@ namespace PdfWriter
 	CharStringType2Interpreter::CharStringType2Interpreter()
 	{
 		mImplementationHelper = NULL;
+		mStorage.resize(TRANSIENT_ARRAY_SIZE);
+	}
+	// Index into the transient array, or false if the operand is not one of its elements
+	static bool GetTransientArrayIndex(const CharStringOperand& inOperand, size_t inArraySize, size_t& outIndex)
+	{
+		if (inOperand.IsInteger)
+		{
+			if (inOperand.IntegerValue < 0 || (unsigned long)inOperand.IntegerValue >= inArraySize)
+				return false;
+			outIndex = (size_t)inOperand.IntegerValue;
+			return true;
+		}
+		// written so that NaN fails as well
+		if (!(inOperand.RealValue >= 0 && inOperand.RealValue < (double)inArraySize))
+			return false;
+		outIndex = (size_t)inOperand.RealValue;
+		return true;
 	}
 	CharStringType2Interpreter::~CharStringType2Interpreter()
 	{
@@ -3586,8 +3604,11 @@ namespace PdfWriter
 		valueA = mOperandStack.back();
 		mOperandStack.pop_back();
 
-		mStorage[(valueB.IsInteger ? valueB.IntegerValue : (long)valueB.RealValue)] = valueA;
+		size_t index;
+		if (!GetTransientArrayIndex(valueB, mStorage.size(), index))
+			return nullptr;
 
+		mStorage[index] = valueA;
 		return inProgramCounter;
 	}
 	BYTE* CharStringType2Interpreter::InterpretGet(BYTE* inProgramCounter, long long)
@@ -3603,14 +3624,13 @@ namespace PdfWriter
 
 		value = mOperandStack.back();
 		mOperandStack.pop_back();
-		long index = (value.IsInteger ? value.IntegerValue : (long)value.RealValue);
 
-		if ((mStorage.size() > (unsigned long)index) && (index >= 0))
-		{
-			mOperandStack.push_back(mStorage[index]);
-			return inProgramCounter;
-		}
-		return NULL;
+		size_t index;
+		if (!GetTransientArrayIndex(value, mStorage.size(), index))
+			return nullptr;
+
+		mOperandStack.push_back(mStorage[index]);
+		return inProgramCounter;
 	}
 	BYTE* CharStringType2Interpreter::InterpretIfelse(BYTE* inProgramCounter, long long)
 	{
