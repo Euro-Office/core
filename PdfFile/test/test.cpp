@@ -1865,7 +1865,8 @@ TEST_F(CPdfCffFontTest, TopDictIndexWithMoreDictsThanFonts)
 // glyphs. Here the Top DICT ends with the first byte of a 5-byte number, so the
 // number runs into the String INDEX, and the first offset of the Top DICT INDEX
 // points past a byte that is no DICT data. The font is subset as usual, with
-// its strings.
+// its strings (the subset writes its own String INDEX, so only the string data
+// is compared).
 TEST_F(CPdfCffFontTest, TopDictWhoseLastNumberRunsPastItsEnd)
 {
 	const std::string sStrings = CffIndexRaw({ 1, 3, 5, 7 }, "abcdef");
@@ -1881,7 +1882,7 @@ TEST_F(CPdfCffFontTest, TopDictWhoseLastNumberRunsPastItsEnd)
 		oSpec.sTopGap = oCase.second;
 		oSpec.arrGlyphs.push_back(CffBox());
 		SaveWithFont(oCase.first, oSpec, true);
-		EXPECT_NE(std::string::npos, m_sSubset.find(sStrings)) << "the subset holds the String INDEX";
+		EXPECT_NE(std::string::npos, m_sSubset.find("abcdef")) << "the subset holds the strings";
 	}
 }
 
