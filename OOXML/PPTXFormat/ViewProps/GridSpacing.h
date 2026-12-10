@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 #include "./../WrapperWritingElement.h"
 
@@ -43,6 +48,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(GridSpacing)
+			GridSpacing& operator=(const GridSpacing&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const;
