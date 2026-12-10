@@ -1587,10 +1587,12 @@ protected:
 
 	std::wstring m_wsDir;
 
-	// Writes the font, draws its glyph 1 (a box) into a new PDF, saves the PDF and
-	// reads it back. bKept: the font's CFF subset in the PDF holds the box; otherwise
-	// the subset stopped early and the box is not in the PDF.
-	void SaveWithFont(const std::wstring& wsName, const CCffSpec& oSpec, bool bKept, const COpenTypeSpec& oOpenType = COpenTypeSpec())
+	// Writes the font, draws its glyphs 1 to nDrawnGlyphs (glyph 1 is a box) into a
+	// new PDF, saves the PDF and reads it back. bKept: the font's CFF subset in the
+	// PDF holds the box; otherwise the subset stopped early and the box is not in
+	// the PDF.
+	void SaveWithFont(const std::wstring& wsName, const CCffSpec& oSpec, bool bKept, const COpenTypeSpec& oOpenType = COpenTypeSpec(),
+					  unsigned int nDrawnGlyphs = 1)
 	{
 		m_sSubset.clear();
 		const std::string sFont = MakeOpenTypeCff(MakeCff(oSpec), (unsigned int)oSpec.arrGlyphs.size() + 1, oOpenType);
@@ -1608,7 +1610,8 @@ protected:
 		pPdf->put_Height(c_oA4.dHeightMM);
 		pPdf->put_FontPath(wsFont);
 		pPdf->put_FontSize(12);
-		EXPECT_EQ(S_OK, pPdf->CommandDrawTextExCHAR(L'A', 1, 10, 10, 10, 10));
+		for (unsigned int nGid = 1; nGid <= nDrawnGlyphs; ++nGid)
+			EXPECT_EQ(S_OK, pPdf->CommandDrawTextExCHAR(L'A' + nGid - 1, nGid, 10 + (nGid - 1) % 16 * 10, 10 + (nGid - 1) / 16 * 10, 10, 10));
 		ASSERT_EQ(0, pPdf->SaveToFile(wsPdf));
 
 		BYTE* pData = nullptr;
@@ -1940,6 +1943,26 @@ TEST_F(CPdfCffFontTest, CidFontWithMoreThan256FontDicts)
 		oSpec.nMoreFontDicts = nFontDicts - 1;
 		oSpec.arrGlyphs.push_back(CffBox());
 		SaveWithFont(L"fontdicts-" + std::to_wstring(nFontDicts), oSpec, 256 == nFontDicts);
+	}
+}
+
+// A CID-keyed font with 256 Font DICTs in which each glyph uses its own Font
+// DICT. When 255 or all 256 of them are drawn, the subset holds that many Font
+// DICTs and the PDF is written.
+TEST_F(CPdfCffFontTest, CidFontWithAFontDictForEachGlyph)
+{
+	for (unsigned int nFontDicts : { 255u, 256u })
+	{
+		SCOPED_TRACE(nFontDicts);
+		CCffSpec oSpec;
+		oSpec.bCID = true;
+		oSpec.sFDSelect = std::string(1, '\0'); // format 0: glyph i uses Font DICT i
+		for (unsigned int i = 0; i < 256; ++i)
+			oSpec.sFDSelect += (char)i;
+		oSpec.nMoreFontDicts = 255;
+		oSpec.arrGlyphs.assign(255, CffBox());
+		// glyph 0 is always in the subset, so drawing glyphs 1 to n uses n + 1 Font DICTs
+		SaveWithFont(L"fontdict-per-glyph-" + std::to_wstring(nFontDicts), oSpec, true, COpenTypeSpec(), nFontDicts - 1);
 	}
 }
 
