@@ -224,8 +224,6 @@ void table_table_row::xlsx_convert(oox::xlsx_conversion_context & Context)
 						CP_XML_ATTR(L"collapsed", Context.get_table_context().state()->group_rows_.back());
 						CP_XML_ATTR(L"outlineLevel", Context.get_table_context().state()->group_rows_.size());
 						CP_XML_ATTR(L"spans", str_spans);						
-						
-						if (Context.get_table_context().state()->group_rows_.back()) hidden = false;
 					}					
 
                     if (hidden || filter)
@@ -558,8 +556,6 @@ void table_table_column::xlsx_convert(oox::xlsx_conversion_context & Context)
 			{
 				CP_XML_ATTR(L"outlineLevel", Context.get_table_context().state()->group_columns_.size());
 				CP_XML_ATTR(L"collapsed", Context.get_table_context().state()->group_columns_.back());
-
-				if (Context.get_table_context().state()->group_columns_.back()) hidden = false;
 			}
 			if (hidden)
             {

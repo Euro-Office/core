@@ -1894,8 +1894,8 @@ void XlsxConverter::convert(OOX::Spreadsheet::CRow *oox_row, OOX::Spreadsheet::C
 
 	ods_context->start_row(row_number, 1, level, _default);
 	
+	// Only hidden hides a row. collapsed marks the summary row of a collapsed group, and that row stays visible.
 	if (oox_row->m_oHidden.IsInit() && oox_row->m_oHidden->ToBool())		ods_context->current_table()->set_row_hidden(true);
-	if (oox_row->m_oCollapsed.IsInit() && oox_row->m_oCollapsed->ToBool())		ods_context->current_table()->set_row_hidden(true);
 	
 	std::wstring style_cell_name;
 	if (oox_row->m_oS.IsInit() && ( oox_row->m_oCustomFormat.IsInit() && oox_row->m_oCustomFormat->GetValue()==1))

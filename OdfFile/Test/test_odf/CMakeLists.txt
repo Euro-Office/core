@@ -144,6 +144,8 @@ add_core_gtest(
             ods2xlsx_cell_ruby.cpp
             ods_formula_function_names.cpp
             ods2xlsx_optimal_row_height.cpp
+            ods2xlsx_outline_groups.cpp
+            xlsx2ods_outline_rows.cpp
             odf_font_family.cpp
             odp2pptx_rotation.cpp
             docx2odt_line_break_after_text.cpp
