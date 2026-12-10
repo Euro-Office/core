@@ -66,6 +66,7 @@ add_core_gtest(
             docx2odt_missing_parts.cpp
             xlsx2ods_header_footer_codes.cpp
             docx2odt_deletion_paragraphs.cpp
+            xlsx2ods_page_setup.cpp
             docx2odt_page_background.cpp
             docx2odt_section_footers.cpp
             docx2odt_continuous_sections.cpp
@@ -127,6 +128,7 @@ add_core_gtest(
             odf2ooxml_white_space.cpp
             docx2odt_white_space.cpp
             ods2xlsx_hidden_header_footer.cpp
+            ods2xlsx_page_setup_size.cpp
             ods2xlsx_font_size_column_width.cpp
             ods2xlsx_database_range.cpp
             docx2odt_list_number_suffix.cpp
@@ -156,10 +158,12 @@ add_core_gtest(
             docx2odt_endnote_page.cpp
             odt2docx_endnote_page.cpp
             docx2odt_table_first_cell_page_break.cpp
+            docx2odt_run_position.cpp
             odf2ooxml_style_parent_cycle.cpp
             xlsx2ods_pivot_tables.cpp
             odt2docx_svm_image.cpp
             odt2docx_svm_relative_map_mode.cpp
+            odt2docx_page_background_first_style.cpp
             ${CORE_ROOT_DIR}/Common/OfficeFileFormatChecker2.cpp
     WORKING_DIRECTORY "${_test_odf_run_dir}"
 )
