@@ -383,11 +383,9 @@ public:
 			return "";
 
 		BIGNUM* bn = ASN1_INTEGER_to_BN(asn1_serial, NULL);
+		// asn1_serial belongs to m_cert: never free it here
 		if (!bn)
-		{
-			ASN1_INTEGER_free(asn1_serial);
 			return "";
-		}
 
 		if (ASN1_STRING_type(asn1_serial) == V_ASN1_NEG_INTEGER)
 		{
@@ -401,9 +399,11 @@ public:
 		}
 
 		char *tmp = BN_bn2dec(bn);
-		std::string sReturn(tmp);
-
 		BN_free(bn);
+		if (!tmp)
+			return "";
+
+		std::string sReturn(tmp);
 		OPENSSL_free(tmp);
 
 		return sReturn;
