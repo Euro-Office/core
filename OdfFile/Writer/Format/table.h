@@ -75,6 +75,7 @@ public:
 	_CP_OPT(std::wstring)		table_template_name_;
 
     _CP_OPT(std::wstring)		table_print_ranges_;
+    _CP_OPT(odf_types::Bool)	table_print_; // default true
 
 	_CP_OPT(odf_types::Bool)	table_protected_; // default false
     _CP_OPT(std::wstring)		table_protection_key_; 

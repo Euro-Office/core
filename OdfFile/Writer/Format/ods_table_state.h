@@ -337,6 +337,7 @@ public:
 		void set_table_tab_color(_CP_OPT(odf_types::color) & _color);
         void set_table_dimension(_INT32 col, _INT32 row);
 		void set_table_print_ranges(const std::wstring &ranges);
+		void set_table_print(bool val);
 		
 		void set_table_protection(bool Val);
 		void set_table_protection_insert_columns(bool Val);

@@ -129,6 +129,10 @@ void ods_conversion_context::add_defined_expression( const std::wstring & name, 
 {
 	table_context_.add_defined_expression(name,value, sheet_id, printable);
 }
+void ods_conversion_context::set_table_not_printed(int sheet_id)
+{
+	table_context_.set_table_not_printed(sheet_id);
+}
 void ods_conversion_context::add_header_footer_image(const std::wstring & name, office_element_ptr image)
 {
 	current_table()->mapHeaderFooterImages.insert(std::make_pair(name, image));
