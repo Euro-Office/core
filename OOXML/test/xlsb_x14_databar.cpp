@@ -9,7 +9,6 @@
 #include "common.h"
 
 #include "../../Common/OfficeFileFormats.h"
-#include "../../DesktopEditor/common/File.h"
 
 #include <gtest/gtest.h>
 
