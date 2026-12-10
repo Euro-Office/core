@@ -1306,6 +1306,8 @@ namespace
 		std::string sFontDictSuffix;        // CID-keyed: DICT data put after the first Font DICT's own entries
 		std::string sSecondFontDict;        // CID-keyed: DICT data put before the Private entry of a second Font
 		                                    // DICT; empty = one Font DICT
+		unsigned int nMoreFontDicts = 0;    // CID-keyed: Font DICTs added after the others, each with the first
+		                                    // one's Private DICT
 		std::string sLocalSubrs;            // local Subrs INDEX after the Private DICT, empty = none
 		std::string sCidTopSubrs;           // CID-keyed: a Private DICT named only by the Top DICT, with this Subrs
 		                                    // INDEX right after it at the end of the data, empty = none
@@ -1338,8 +1340,9 @@ namespace
 		const size_t nTopIndexSize = 2 + 1 + (oSpec.sExtraTopDict.empty() ? 8 : 12) + oSpec.sTopGap.size() + nTopSize +
 									 oSpec.sExtraTopDict.size();
 		const bool bSecondFontDict = oSpec.bCID && !oSpec.sSecondFontDict.empty();
-		const size_t nFDArraySize = oSpec.bCID ? 2 + 1 + (bSecondFontDict ? 12 : 8) + 11 + oSpec.sFontDictSuffix.size() +
-												 (bSecondFontDict ? oSpec.sSecondFontDict.size() + 11 : 0) : 0;
+		const size_t nFontDicts = 1 + (bSecondFontDict ? 1 : 0) + oSpec.nMoreFontDicts;
+		const size_t nFDArraySize = oSpec.bCID ? 2 + 1 + 4 * (nFontDicts + 1) + 11 * nFontDicts + oSpec.sFontDictSuffix.size() +
+												 (bSecondFontDict ? oSpec.sSecondFontDict.size() : 0) : 0;
 
 		size_t nPos = sHeader.size() + sName.size() + nTopIndexSize + sStrings.size() + sGlobalSubrs.size();
 		const size_t nCharset = nPos;     nPos += sCharset.size();
@@ -1373,6 +1376,8 @@ namespace
 		std::vector<std::string> arrFontDicts = { sPrivateRef + oSpec.sFontDictSuffix };
 		if (bSecondFontDict)
 			arrFontDicts.push_back(oSpec.sSecondFontDict + sPrivateRef);
+		if (oSpec.bCID)
+			arrFontDicts.insert(arrFontDicts.end(), oSpec.nMoreFontDicts, sPrivateRef);
 		const std::string sFDArray = oSpec.bCID ? CffIndex(arrFontDicts) : std::string();
 		EXPECT_EQ(nTopIndexSize, sTopIndex.size());
 		EXPECT_EQ(nFDArraySize, sFDArray.size());
@@ -1906,6 +1911,23 @@ TEST_F(CPdfCffFontTest, FontDictWhoseLastNumberRunsIntoTheNext)
 	oSpec.sSecondFontDict = CffDictInt(255) + "\x0d"; // UniqueID; four bytes later the reserved byte 255 would come first
 	oSpec.arrGlyphs.push_back(CffBox());
 	SaveWithFont(L"fontdict-number-into-next", oSpec, true);
+}
+
+// FreeType uses the Font DICTs of a CID-keyed font only when it has at most
+// 256 of them. A font with more is not subset, and the PDF is still written. A
+// font with 256 Font DICTs is subset as usual.
+TEST_F(CPdfCffFontTest, CidFontWithMoreThan256FontDicts)
+{
+	for (unsigned int nFontDicts : { 256u, 257u })
+	{
+		SCOPED_TRACE(nFontDicts);
+		CCffSpec oSpec;
+		oSpec.bCID = true;
+		oSpec.sFDSelect = std::string("\x00\x00\x00", 3);
+		oSpec.nMoreFontDicts = nFontDicts - 1;
+		oSpec.arrGlyphs.push_back(CffBox());
+		SaveWithFont(L"fontdicts-" + std::to_wstring(nFontDicts), oSpec, 256 == nFontDicts);
+	}
 }
 
 // A local Subrs INDEX is read with the font. One whose offsets go down is not
