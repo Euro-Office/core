@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Euro-Office contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// ODS -> XLSX conversion of print areas. ODF writes sheet names without quotes unless they hold a space and separates
-// the ranges of a print area with spaces; an OOXML reference needs quotes around every sheet name that is not a plain
-// word, and joins ranges with ',' (a space is the intersection operator).
+// ODS -> XLSX conversion of sheet names in references. ODF allows sheet names with symbols without quotes (Sheet-A.A1) and
+// separates the ranges of a print area with spaces; an OOXML reference needs quotes around every sheet name that is not
+// a plain word, and joins ranges with ',' (a space is the intersection operator). Pivot tables name their source sheet in
+// a plain attribute, without those quotes.
 
 #include "gtest/gtest.h"
 
@@ -50,14 +51,18 @@ TEST(OdsToXlsx, PrintAreaWithTwoRangesIsAUnion)
 	EXPECT_EQ(print_area(2), L"&apos;Two Areas&apos;!$A$1:$B$2,&apos;Two Areas&apos;!$A$5:$B$6");
 }
 
-// A pivot table names its source sheet in a plain attribute (worksheetSource/@sheet), without the quotes of a reference.
-// The fixture has two data pilots: one on "Übersicht" (ODF writes the name bare) and one on "Data Src" (quoted in ODF).
+// The fixture has three data pilots, each with its source sheet and its own target sheet: "Übersicht" -> "Ausgabe"
+// (ODF writes the names bare), "Data Src" -> "Out 1" and "Bob's" -> "Bob's Out" (quoted in ODF, the apostrophe doubled).
 TEST(OdsToXlsx, PivotSourceSheetNameHasNoQuotes)
 {
 	const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/sheet_pivot_source_names.ods");
 	ASSERT_FALSE(dir.empty());
 	const std::wstring cache1 = read_part(dir, L"xl/pivotCache/pivotCacheDefinition1.xml");
 	const std::wstring cache2 = read_part(dir, L"xl/pivotCache/pivotCacheDefinition2.xml");
-	EXPECT_NE(cache1.find(L"<worksheetSource ref=\"A1:B4\" sheet=\"Übersicht\"/>"), std::wstring::npos) << cache1;
+	const std::wstring cache3 = read_part(dir, L"xl/pivotCache/pivotCacheDefinition3.xml");
+	EXPECT_NE(cache1.find(L"<worksheetSource ref=\"A1:B4\" sheet=\"\u00DCbersicht\"/>"), std::wstring::npos) << cache1;
 	EXPECT_NE(cache2.find(L"<worksheetSource ref=\"A1:B4\" sheet=\"Data Src\"/>"), std::wstring::npos) << cache2;
+	EXPECT_NE(cache3.find(L"<worksheetSource ref=\"A1:B4\" sheet=\"Bob&apos;s\"/>"), std::wstring::npos) << cache3;
+	// the pivot table on "Bob's Out" (sheet 6) is attached to its sheet
+	EXPECT_NE(read_part(dir, L"xl/worksheets/_rels/sheet6.xml.rels").find(L"pivotTable3.xml"), std::wstring::npos);
 }
