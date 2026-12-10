@@ -1567,6 +1567,48 @@ namespace
 		return mapTables;
 	}
 
+	// TrueType font file from its tables (8 to 15 of them with the empty entries).
+	// nEmpty: entries of length 0 put in front of the tables in the directory.
+	// unChecksum: the checksum the directory gives every table.
+	std::string MakeSfnt(const std::map<std::string, std::string>& mapTables, unsigned int nEmpty = 0, unsigned int unChecksum = 0)
+	{
+		const unsigned int nEntries = (unsigned int)mapTables.size() + nEmpty;
+		const unsigned int nDataStart = 12 + 16 * nEntries;
+		std::string sFont;
+		PutU32(sFont, 0x00010000);
+		PutU16(sFont, nEntries);
+		PutU16(sFont, 128); PutU16(sFont, 3); PutU16(sFont, nEntries * 16 - 128);
+		for (unsigned int i = 0; i < nEmpty; ++i)
+		{
+			sFont += "zz";
+			PutU16(sFont, i);
+			PutU32(sFont, unChecksum);
+			PutU32(sFont, nDataStart);
+			PutU32(sFont, 0);
+		}
+		std::string sData;
+		for (const auto& oTable : mapTables)
+		{
+			sData.resize((sData.size() + 3) & ~(size_t)3, '\0');
+			sFont += oTable.first;
+			PutU32(sFont, unChecksum);
+			PutU32(sFont, nDataStart + (unsigned int)sData.size());
+			PutU32(sFont, (unsigned int)oTable.second.size());
+			sData += oTable.second;
+		}
+		return sFont + sData;
+	}
+
+	// Sum of the table's 32-bit big-endian words, the last one padded with zeros
+	unsigned int TableChecksum(std::string sTable)
+	{
+		sTable.resize((sTable.size() + 3) & ~(size_t)3, '\0');
+		unsigned int unSum = 0;
+		for (size_t i = 0; i < sTable.size(); i += 4)
+			unSum += GetU32(sTable, i);
+		return unSum;
+	}
+
 	// TrueType font (glyf outlines) with nGlyphs glyphs: glyph 1 is a box, the
 	// others are empty. The other tables are those of MakeOpenTypeCff.
 	std::string MakeTrueType(unsigned int nGlyphs)
@@ -1595,22 +1637,7 @@ namespace
 		for (unsigned int i = 0; i <= nGlyphs; ++i)
 			PutU16(sLoca, i < 2 ? 0 : 18);
 		mapTables["loca"] = sLoca;
-
-		std::string sFont;
-		PutU32(sFont, 0x00010000);
-		PutU16(sFont, (unsigned int)mapTables.size());
-		PutU16(sFont, 128); PutU16(sFont, 3); PutU16(sFont, (unsigned int)mapTables.size() * 16 - 128);
-		std::string sData;
-		for (const auto& oTable : mapTables)
-		{
-			sData.resize((sData.size() + 3) & ~(size_t)3, '\0');
-			sFont += oTable.first;
-			PutU32(sFont, 0);
-			PutU32(sFont, 12 + 16 * (unsigned int)mapTables.size() + (unsigned int)sData.size());
-			PutU32(sFont, (unsigned int)oTable.second.size());
-			sData += oTable.second;
-		}
-		return sFont + sData;
+		return MakeSfnt(mapTables);
 	}
 
 	// Size of the pages the font cases draw on, in mm
@@ -2333,4 +2360,57 @@ TEST_F(CPdfCffFontTest, TrueTypeFontWithMoreCodesThanItsCmapHolds)
 		std::unique_ptr<CPdfFile> pRead = Load(wsPdf);
 		EXPECT_EQ(1, pRead->GetPagesCount());
 	}
+}
+
+// Entries of length 0 in the table directory are left out of the TrueType subset.
+// When they come before the tables, the subset still gets the checksum of each
+// table it copies from the font, not the one the font's directory gives.
+TEST_F(CPdfCffFontTest, TrueTypeFontWithEmptyTablesFirst)
+{
+	const unsigned int nEmpty = 3;
+	const std::string sFont = MakeSfnt(FontTables(MakeTrueType(4)), nEmpty, 0x12345678);
+	const std::wstring wsFont = Path(L"truetype-empty.ttf");
+	NSFile::CFileBinary oFile;
+	ASSERT_TRUE(oFile.CreateFileW(wsFont));
+	oFile.WriteFile((const BYTE*)sFont.data(), (DWORD)sFont.size());
+	oFile.CloseFile();
+
+	const std::wstring wsPdf = Path(L"truetype-empty.pdf");
+	std::unique_ptr<CPdfFile> pPdf = NewPdf();
+	pPdf->CreatePdf();
+	pPdf->NewPage();
+	pPdf->put_Width(c_oA4.dWidthMM);
+	pPdf->put_Height(c_oA4.dHeightMM);
+	pPdf->put_FontPath(wsFont);
+	pPdf->put_FontSize(12);
+	for (unsigned int nGid = 1; nGid < 4; ++nGid)
+		EXPECT_EQ(S_OK, pPdf->CommandDrawTextExCHAR(L'A' + nGid - 1, nGid, 10 + nGid * 10, 10, 10, 10));
+	ASSERT_EQ(0, pPdf->SaveToFile(wsPdf));
+
+	BYTE* pData = nullptr;
+	DWORD dwSize = 0;
+	ASSERT_TRUE(NSFile::CFileBinary::ReadAllBytes(wsPdf, &pData, dwSize));
+	const std::string sPdf((const char*)pData, dwSize);
+	RELEASEARRAYOBJECTS(pData);
+	const std::string sSubset = FontFile2(sPdf);
+	const std::map<std::string, std::string> mapTables = FontTables(sSubset);
+	ASSERT_EQ(1u, mapTables.count("glyf")) << "the TrueType subset is in the PDF";
+
+	const unsigned int nTables = GetU16(sSubset, 4);
+	EXPECT_EQ(mapTables.size(), nTables);
+	for (unsigned int i = 0; i < nTables; ++i)
+	{
+		const std::string sTag = sSubset.substr(12 + 16 * i, 4);
+		SCOPED_TRACE(sTag);
+		EXPECT_NE(0u, sSubset.compare(12 + 16 * i, 2, "zz")) << "an empty entry is in the subset";
+		if ("cmap" == sTag || "glyf" == sTag || "loca" == sTag)
+			continue; // built anew for the subset, with checksums of their own
+		std::string sTable = mapTables.at(sTag);
+		if ("head" == sTag && sTable.size() >= 12)
+			sTable.replace(8, 4, 4, '\0'); // the checksum of 'head' leaves out checkSumAdjustment
+		EXPECT_EQ(TableChecksum(sTable), GetU32(sSubset, 12 + 16 * i + 4));
+	}
+
+	std::unique_ptr<CPdfFile> pRead = Load(wsPdf);
+	EXPECT_EQ(1, pRead->GetPagesCount());
 }
