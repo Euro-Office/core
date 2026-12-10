@@ -1397,6 +1397,8 @@ namespace
 		unsigned int nLeadingCffLength = 0;
 		bool bCff2 = false;         // add a 'CFF2' table with the data sCff2 (empty: an entry of length 0)
 		std::string sCff2;
+		bool bSecondCff2 = false;   // add a second 'CFF2' entry after the first, with the data sSecondCff2
+		std::string sSecondCff2;
 		int nCffLength = -1;        // length in the 'CFF ' entry, -1 = the size of the CFF data
 		bool bCffLast = false;      // put the CFF data last in the file, with no padding after it
 	};
@@ -1475,6 +1477,8 @@ namespace
 			{ "hmtx", sHmtx }, { "maxp", sMaxp }, { "name", sName }, { "post", sPost } };
 		if (oSpec.bCff2)
 			arrTables.insert(arrTables.begin() + 1, { "CFF2", oSpec.sCff2 });
+		if (oSpec.bCff2 && oSpec.bSecondCff2)
+			arrTables.insert(arrTables.begin() + 2, { "CFF2", oSpec.sSecondCff2 });
 
 		const size_t nEntries = arrTables.size() + (oSpec.bLeadingCff ? 1 : 0);
 		std::string sFont = "OTTO";
@@ -1962,13 +1966,15 @@ TEST_F(CPdfCffFontTest, CffTableWithAShortLength)
 // FreeType draws the glyphs of a font that has a 'CFF2' table from that table,
 // not from the 'CFF ' table. Such a font gets no CFF subset, and the PDF is still
 // written. An empty 'CFF2' table counts as missing, so that font is subset as
-// usual.
+// usual; with two 'CFF2' entries the first one counts, as in FreeType, so a
+// font whose first 'CFF2' entry is empty is subset as usual too.
 TEST_F(CPdfCffFontTest, FontWithACff2Table)
 {
 	const std::string sBox = CffBox();
 	const std::vector<std::pair<std::wstring, std::string>> arrCases = {
 		{ L"cff2-table", MakeCff2({ std::string(), sBox.substr(0, sBox.size() - 1) }) }, // no endchar in CFF2
-		{ L"cff2-empty", std::string() } };
+		{ L"cff2-empty", std::string() },
+		{ L"cff2-empty-first", std::string() } };
 	for (const auto& oCase : arrCases)
 	{
 		SCOPED_TRACE(U_TO_UTF8(oCase.first));
@@ -1977,6 +1983,8 @@ TEST_F(CPdfCffFontTest, FontWithACff2Table)
 		COpenTypeSpec oOpenType;
 		oOpenType.bCff2 = true;
 		oOpenType.sCff2 = oCase.second;
-		SaveWithFont(oCase.first, oSpec, oCase.first == L"cff2-empty", oOpenType);
+		oOpenType.bSecondCff2 = (oCase.first == L"cff2-empty-first");
+		oOpenType.sSecondCff2 = arrCases[0].second;
+		SaveWithFont(oCase.first, oSpec, oCase.first != L"cff2-table", oOpenType);
 	}
 }
