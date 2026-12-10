@@ -137,6 +137,8 @@ bool OOX::Spreadsheet::CXlsx::ReadNative(const CPath& oFilePath)
 
 	OOX::CRels oRels(oFilePath / FILE_SEPARATOR_STR);
 	IFileContainer::Read(oRels, oFilePath, oFilePath);
+	// Every sheet is read: the rows and cells kept for the next sheet are not needed any more.
+	m_pSheetDataRowPool.reset();
 
 	if (!m_pWorkbook) return false;
 

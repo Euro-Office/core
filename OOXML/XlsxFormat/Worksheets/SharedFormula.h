@@ -161,12 +161,18 @@ namespace OOX
 							return false;
 						m_sRewritten.clear();
 						m_sRewritten.reserve(nEnd - nWrapper);
+						// Copied in runs that end at a '"'; a "" pair keeps its first quote and drops the second.
+						size_t nRun = nWrapper;
 						for (size_t i = nWrapper; i < nEnd; ++i)
 						{
-							m_sRewritten.push_back(p[i]);
 							if (p[i] == L'"' && i + 1 < nEnd && p[i + 1] == L'"')
+							{
+								m_sRewritten.append(p + nRun, i + 1 - nRun);
 								++i;
+								nRun = i + 1;
+							}
 						}
+						m_sRewritten.append(p + nRun, nEnd - nRun);
 						p = m_sRewritten.data();
 						n = m_sRewritten.size();
 					}

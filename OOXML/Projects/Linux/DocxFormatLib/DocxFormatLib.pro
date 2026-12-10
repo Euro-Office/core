@@ -120,6 +120,7 @@ SOURCES += \
 	../../../XlsxFormat/FileTypes_Spreadsheet.cpp \
 	../../../XlsxFormat/Worksheets/Worksheet.cpp \
 	../../../XlsxFormat/Worksheets/SheetData.cpp \
+	../../../XlsxFormat/Worksheets/SheetDataScanner.cpp \
 	../../../XlsxFormat/Worksheets/ConditionalFormatting.cpp \
 	../../../XlsxFormat/Worksheets/DataValidation.cpp \
 	../../../XlsxFormat/Worksheets/Cols.cpp \
@@ -386,6 +387,7 @@ HEADERS += \
 	../../../XlsxFormat/Worksheets/Hyperlinks.h \
 	../../../XlsxFormat/Worksheets/MergeCells.h \
 	../../../XlsxFormat/Worksheets/SheetData.h \
+	../../../XlsxFormat/Worksheets/SheetDataScanner.h \
 	../../../XlsxFormat/Worksheets/Worksheet.h \
 	../../../XlsxFormat/Worksheets/WorksheetChildOther.h \
 	../../../XlsxFormat/Controls/Controls.h \

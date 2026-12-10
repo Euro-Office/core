@@ -107,6 +107,10 @@ namespace XmlUtils
             DWORD dwRead = 0;
             oFile.ReadFile(m_pStream, (DWORD)m_lStreamLen, dwRead);
             oFile.CloseFile();
+            // The left trim and the encoding check below are copied in OOX::Spreadsheet::SheetDataScan::CDocument::Prepare
+            // and WouldTranscode (OOXML/XlsxFormat/Worksheets/SheetDataScanner.cpp), which must give libxml2 the same
+            // bytes. Change them together; OOXML/test/sheetdata_scanner.cpp (PrologVariants, DeclinesOtherEncodings)
+            // compares both paths.
      //trim left
 
             LONG pos_start = 0;

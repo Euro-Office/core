@@ -47,6 +47,7 @@
 
 #include "../Workbook/Workbook.h"
 #include "SharedFormula.h"
+#include "SheetDataScanner.h"
 
 #include "../Common.h"
 #include "../../XlsbFormat/Biff12_records/CommonRecords.h"
@@ -404,14 +405,17 @@ namespace OOX
 			m_oT.SetValue(SimpleTypes::Spreadsheet::cellformulatypeNormal);
 			m_nSi = -1;
 
-			m_oAca.FromBool(false);
-			m_oBx.FromBool(false);
-			m_oCa.FromBool(false);
-			m_oDel1.FromBool(false);
-			m_oDel2.FromBool(false);
-			m_oDt2D.FromBool(false);
-			m_oDtr.FromBool(false);
+			// SetValue is inline; FromBool(false) sets the same value through a call (this runs for every cell).
+			m_oAca.SetValue(SimpleTypes::onoffFalse);
+			m_oBx.SetValue(SimpleTypes::onoffFalse);
+			m_oCa.SetValue(SimpleTypes::onoffFalse);
+			m_oDel1.SetValue(SimpleTypes::onoffFalse);
+			m_oDel2.SetValue(SimpleTypes::onoffFalse);
+			m_oDt2D.SetValue(SimpleTypes::onoffFalse);
+			m_oDtr.SetValue(SimpleTypes::onoffFalse);
 		}
+		// The sheetData scanner reads <f> in SheetDataScan::CReader::ReadFormula (SheetDataScanner.cpp) instead; keep both
+		// in step (OOXML/test/sheetdata_scanner.cpp compares them).
 		void CFormulaXLSB::fromXML(XmlUtils::CXmlLiteReader& oReader)
 		{
 			m_bIsInit = true;
@@ -426,56 +430,60 @@ namespace OOX
 		{
 			WritingElement_ReadAttributes_StartChar( oReader )
 
-			if ( strcmp("t", wsName) == 0 )
-			{
-				m_oT.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("si", wsName) == 0 )
-			{
-				m_nSi = atoi(oReader.GetTextChar());
-			}
-			else if ( strcmp("ref", wsName) == 0 )
-			{
-				m_oRef.fromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("ca", wsName) == 0 )
-			{
-				m_oCa.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("aca", wsName) == 0 )
-			{
-				m_oAca.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("bx", wsName) == 0 )
-			{
-				m_oBx.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("del1", wsName) == 0 )
-			{
-				m_oDel1.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("del2", wsName) == 0 )
-			{
-				m_oDel2.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("dt2D", wsName) == 0 )
-			{
-				m_oDt2D.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("dtr", wsName) == 0 )
-			{
-				m_oDtr.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("r1", wsName) == 0 )
-			{
-				m_oR1.fromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("r2", wsName) == 0 )
-			{
-				m_oR2.fromStringA(oReader.GetTextChar());
-			}
+			ReadAttribute(wsName, oReader.GetTextChar());
 
 			WritingElement_ReadAttributes_EndChar( oReader )
+		}
+		void CFormulaXLSB::ReadAttribute(const char* sName, const char* sValue)
+		{
+			if ( strcmp("t", sName) == 0 )
+			{
+				m_oT.FromStringA(sValue);
+			}
+			else if ( strcmp("si", sName) == 0 )
+			{
+				m_nSi = atoi(sValue);
+			}
+			else if ( strcmp("ref", sName) == 0 )
+			{
+				m_oRef.fromStringA(sValue);
+			}
+			else if ( strcmp("ca", sName) == 0 )
+			{
+				m_oCa.FromStringA(sValue);
+			}
+			else if ( strcmp("aca", sName) == 0 )
+			{
+				m_oAca.FromStringA(sValue);
+			}
+			else if ( strcmp("bx", sName) == 0 )
+			{
+				m_oBx.FromStringA(sValue);
+			}
+			else if ( strcmp("del1", sName) == 0 )
+			{
+				m_oDel1.FromStringA(sValue);
+			}
+			else if ( strcmp("del2", sName) == 0 )
+			{
+				m_oDel2.FromStringA(sValue);
+			}
+			else if ( strcmp("dt2D", sName) == 0 )
+			{
+				m_oDt2D.FromStringA(sValue);
+			}
+			else if ( strcmp("dtr", sName) == 0 )
+			{
+				m_oDtr.FromStringA(sValue);
+			}
+			else if ( strcmp("r1", sName) == 0 )
+			{
+				m_oR1.fromStringA(sValue);
+			}
+			else if ( strcmp("r2", sName) == 0 )
+			{
+				m_oR2.fromStringA(sValue);
+			}
 		}
 		_UINT32 CFormulaXLSB::getXLSBSize()
 		{
@@ -594,7 +602,7 @@ namespace OOX
 			m_nCol = 0;
 			m_nStyle = 0;
 			m_oType.SetValue(SimpleTypes::Spreadsheet::celltypeNumber);
-			m_oShowPhonetic.FromBool(false);
+			m_oShowPhonetic.SetValue(SimpleTypes::onoffFalse);
 
 			m_oValueMetadata.reset();
 			m_oCellMetadata.reset();
@@ -602,6 +610,9 @@ namespace OOX
 			m_oFormula.Clean();
 			m_oRichText.reset(nullptr);
 		}
+		// The sheetData scanner reads cells in SheetDataScan::CReader::ReadCell (SheetDataScanner.cpp) instead. A child of
+		// <c> handled here has to be handled (or declined in SheetDataScan::Check) there too; OOXML/test/sheetdata_scanner.cpp
+		// compares both paths.
 		void CCellXLSB::fromXML(XmlUtils::CXmlLiteReader& oReader)
 		{
 			ReadAttributes(oReader);
@@ -628,29 +639,44 @@ namespace OOX
 		{
 			WritingElement_ReadAttributes_StartChar( oReader )
 
-				if (strcmp("r", wsName) == 0)
-				{
-					if(CCell::parseRefColA(oReader.GetTextChar(), m_nCol))
-					{
-						m_nCol--;
-					}
-				}
-				else if (strcmp("s", wsName) == 0)
-				{
-					m_nStyle = atol(oReader.GetTextChar());
-				}
-				else if (strcmp("t", wsName) == 0)
-				{
-					m_oType.FromStringA(oReader.GetTextChar());
-				}
-				else if (strcmp("ph", wsName) == 0)
-				{
-					m_oShowPhonetic.FromStringA(oReader.GetTextChar());
-				}
-				WritingElement_ReadAttributes_Read_else_ifChar(oReader, "cm", m_oCellMetadata)
-				WritingElement_ReadAttributes_Read_else_ifChar(oReader, "vm", m_oValueMetadata)
+				ReadAttribute(wsName, oReader.GetTextChar());
 
 				WritingElement_ReadAttributes_EndChar( oReader )
+		}
+		void CCellXLSB::ReadAttribute(const char* sName, const char* sValue)
+		{
+			if (strcmp("r", sName) == 0)
+			{
+				if(CCell::parseRefColA(sValue, m_nCol))
+				{
+					m_nCol--;
+				}
+			}
+			else if (strcmp("s", sName) == 0)
+			{
+				long nStyle;
+				if (ParseSmallDecimal(sValue, nStyle))
+					m_nStyle = nStyle;
+				else
+					m_nStyle = atol(sValue);
+			}
+			else if (strcmp("t", sName) == 0)
+			{
+				m_oType.FromStringA(sValue);
+			}
+			else if (strcmp("ph", sName) == 0)
+			{
+				m_oShowPhonetic.FromStringA(sValue);
+			}
+			// what CXmlLiteReader::GetText() returns for the value
+			else if (strcmp("cm", sName) == 0)
+			{
+				m_oCellMetadata = NSFile::CUtf8Converter::GetUnicodeStringFromUTF8((BYTE*)sValue, (LONG)strlen(sValue));
+			}
+			else if (strcmp("vm", sName) == 0)
+			{
+				m_oValueMetadata = NSFile::CUtf8Converter::GetUnicodeStringFromUTF8((BYTE*)sValue, (LONG)strlen(sValue));
+			}
 		}
 		void CCellXLSB::toXLSB(NSBinPptxRW::CXlsbBinaryWriter& oStream)
 		{
@@ -717,7 +743,7 @@ namespace OOX
 			}
 
 			_UINT32 nFlags2 = m_nStyle;
-			if (m_oShowPhonetic.ToBool())
+			if (SimpleTypes::onoffTrue == m_oShowPhonetic.GetValue())
 			{
 				nFlags2 |= 0x1000000;
 			}
@@ -884,57 +910,66 @@ namespace OOX
 			bool hasHt = false;
 			WritingElement_ReadAttributes_StartChar( oReader )
 
-			if ( strcmp("r", wsName) == 0 )\
-			{
-				m_nR = atoi(oReader.GetTextChar()) - 1;
-			}
-			else if ( strcmp("s", wsName) == 0 )\
-			{
-				m_nS = atoi(oReader.GetTextChar());
-			}
-			else if ( strcmp("customFormat", wsName) == 0 )\
-			{
-				m_oCustomFormat.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("ht", wsName) == 0 )\
-			{
-				hasHt = true;
-				m_dHt = atof(oReader.GetTextChar());
-			}
-			else if ( strcmp("hidden", wsName) == 0 )\
-			{
-				m_oHidden.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("customHeight", wsName) == 0 )\
-			{
-				m_oCustomHeight.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("outlineLevel", wsName) == 0 )\
-			{
-				m_nOutlineLevel = atoi(oReader.GetTextChar());
-			}
-			else if ( strcmp("collapsed", wsName) == 0 )\
-			{
-				m_oCollapsed.FromStringA(oReader.GetTextChar());
-			}
-//			else if ( strcmp("x14ac:dyDescent", wsName) == 0 )\
-//			{
-//				m_dDyDescent = atof(oReader.GetTextChar());
-//			}
-			else if ( strcmp("thickBot", wsName) == 0 )\
-			{
-				m_oThickBot.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("thickTop", wsName) == 0 )\
-			{
-				m_oThickTop.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("ph", wsName) == 0 )\
-			{
-				m_oPh.FromStringA(oReader.GetTextChar());
-			}
+			ReadAttribute(wsName, oReader.GetTextChar(), hasHt);
+
 			WritingElement_ReadAttributes_EndChar( oReader )
 
+			EndAttributes(hasHt);
+		}
+		void CRowXLSB::ReadAttribute(const char* sName, const char* sValue, bool& hasHt)
+		{
+			if ( strcmp("r", sName) == 0 )
+			{
+				m_nR = atoi(sValue) - 1;
+			}
+			else if ( strcmp("s", sName) == 0 )
+			{
+				m_nS = atoi(sValue);
+			}
+			else if ( strcmp("customFormat", sName) == 0 )
+			{
+				m_oCustomFormat.FromStringA(sValue);
+			}
+			else if ( strcmp("ht", sName) == 0 )
+			{
+				hasHt = true;
+				m_dHt = atof(sValue);
+			}
+			else if ( strcmp("hidden", sName) == 0 )
+			{
+				m_oHidden.FromStringA(sValue);
+			}
+			else if ( strcmp("customHeight", sName) == 0 )
+			{
+				m_oCustomHeight.FromStringA(sValue);
+			}
+			else if ( strcmp("outlineLevel", sName) == 0 )
+			{
+				m_nOutlineLevel = atoi(sValue);
+			}
+			else if ( strcmp("collapsed", sName) == 0 )
+			{
+				m_oCollapsed.FromStringA(sValue);
+			}
+//			else if ( strcmp("x14ac:dyDescent", sName) == 0 )
+//			{
+//				m_dDyDescent = atof(sValue);
+//			}
+			else if ( strcmp("thickBot", sName) == 0 )
+			{
+				m_oThickBot.FromStringA(sValue);
+			}
+			else if ( strcmp("thickTop", sName) == 0 )
+			{
+				m_oThickTop.FromStringA(sValue);
+			}
+			else if ( strcmp("ph", sName) == 0 )
+			{
+				m_oPh.FromStringA(sValue);
+			}
+		}
+		void CRowXLSB::EndAttributes(bool hasHt)
+		{
 			//invalid combination for xlsb, in this case in xlsx ht is calculated by content
 			if (m_oCustomHeight.ToBool() && !hasHt)
 			{
@@ -967,12 +1002,33 @@ namespace OOX
 		// range and the id; the followers carry the id only).
 		class CSharedFormulaRows
 		{
+			struct Row;
+
 		public:
-			explicit CSharedFormulaRows(NSBinPptxRW::CXlsbBinaryWriter& oStream) :
-				m_oStream(oStream), m_nBufferedCells(0), m_nAllocatedSlots(0), m_bDisabled(false),
+			// The rows (and their cells) not in use. A cell costs more to build than to read (CCellXLSB keeps its own text
+			// buffers), so one pool serves all the sheets of a workbook (CXlsx::m_pSheetDataRowPool, a CSheetDataRowPool),
+			// one sheet at a time.
+			class Pool
+			{
+				friend class CSharedFormulaRows;
+				std::vector<std::unique_ptr<Row>> m_arPool;
+				std::vector<Row*> m_arFree;
+				size_t m_nAllocatedSlots = 0;
+			};
+
+			CSharedFormulaRows(NSBinPptxRW::CXlsbBinaryWriter& oStream, Pool& oPool) :
+				m_oStream(oStream), m_oPool(oPool), m_nBufferedCells(0), m_bDisabled(false),
 				m_nNextSi(SharedFormula::c_nFirstSi)
 			{
 			}
+			~CSharedFormulaRows()
+			{
+				// Finish() empties the queue; after an exception the rows go back to the pool unwritten.
+				for (Row* pRow : m_arQueue)
+					Release(*pRow);
+			}
+			CSharedFormulaRows(const CSharedFormulaRows&) = delete;
+			CSharedFormulaRows& operator=(const CSharedFormulaRows&) = delete;
 
 			// Reads the <row> the reader is on. nDefaultRow is the 0-based row used when the element has no r attribute.
 			// Returns the 0-based row.
@@ -995,21 +1051,32 @@ namespace OOX
 						if (strcmp("c", sName) != 0)
 							continue;
 
-						Slot& oSlot = oRow.Next(m_nAllocatedSlots);
-						oSlot.m_oCell.Clean();
-						oSlot.m_oCell.m_nCol = nLastCol + 1;
+						Slot& oSlot = NextSlot(oRow, nLastCol);
 						oSlot.m_oCell.fromXML(oReader);
-						if (oRow.m_nCount > 1 && (int)oSlot.m_oCell.m_nCol <= nLastCol)
-							oRow.m_bUnordered = true;
-						nLastCol = (int)oSlot.m_oCell.m_nCol;
+						AddCell(oRow, oSlot, nLastCol, bRowInRange, nRow);
+					}
+				}
+				CompleteRow(oRow);
+				return nRow;
+			}
+			// The same for the <row> the sheetData scanner is on (SheetDataScanner.h).
+			_UINT32 ReadRow(SheetDataScan::CReader& oScan, _UINT32 nDefaultRow)
+			{
+				Row& oRow = Acquire();
+				oRow.m_oRow.Clean();
+				oRow.m_oRow.m_nR = nDefaultRow;
+				oScan.ReadRow(oRow.m_oRow);
+				const bool bRowInRange = oRow.m_oRow.m_nR < SharedFormula::c_nMaxRow;
+				const _UINT32 nRow = oRow.m_oRow.m_nR;
 
-						if (bRowInRange && !m_bDisabled && IsCandidate(oSlot.m_oCell) &&
-							m_oKeyBuilder.Build(oSlot.m_oCell.m_oFormula.m_oFormula.m_sBuffer, oSlot.m_oCell.m_oFormula.m_oFormula.m_nLen,
-												nRow + 1, oSlot.m_sKey))
-						{
-							oSlot.m_bCandidate = true;
-							oRow.m_bCandidates = true;
-						}
+				if (!oScan.IsRowEmpty())
+				{
+					int nLastCol = -1;
+					while (oScan.NextCell())
+					{
+						Slot& oSlot = NextSlot(oRow, nLastCol);
+						oScan.ReadCell(oSlot.m_oCell);
+						AddCell(oRow, oSlot, nLastCol, bRowInRange, nRow);
 					}
 				}
 				CompleteRow(oRow);
@@ -1028,7 +1095,6 @@ namespace OOX
 				roleMaster,
 				roleFollower
 			};
-			struct Row;
 			struct Slot
 			{
 				CCellXLSB m_oCell;
@@ -1090,6 +1156,30 @@ namespace OOX
 			static const size_t c_nMaxAllocatedSlots = 2 * c_nMaxBufferedCells;
 			static const size_t c_nKeptSlots = 256;
 
+			// A slot for the next <c> of oRow, ready to be read.
+			Slot& NextSlot(Row& oRow, int nLastCol)
+			{
+				Slot& oSlot = oRow.Next(m_oPool.m_nAllocatedSlots);
+				oSlot.m_oCell.Clean();
+				oSlot.m_oCell.m_nCol = nLastCol + 1;
+				return oSlot;
+			}
+			// Takes the cell just read into oSlot: column order, and whether it can be part of a run.
+			void AddCell(Row& oRow, Slot& oSlot, int& nLastCol, bool bRowInRange, _UINT32 nRow)
+			{
+				if (oRow.m_nCount > 1 && (int)oSlot.m_oCell.m_nCol <= nLastCol)
+					oRow.m_bUnordered = true;
+				nLastCol = (int)oSlot.m_oCell.m_nCol;
+
+				if (bRowInRange && !m_bDisabled && IsCandidate(oSlot.m_oCell) &&
+					m_oKeyBuilder.Build(oSlot.m_oCell.m_oFormula.m_oFormula.m_sBuffer, oSlot.m_oCell.m_oFormula.m_oFormula.m_nLen,
+										nRow + 1, oSlot.m_sKey))
+				{
+					oSlot.m_bCandidate = true;
+					oRow.m_bCandidates = true;
+				}
+			}
+
 			static bool IsCandidate(CCellXLSB& oCell)
 			{
 				CFormulaXLSB& oFormula = oCell.m_oFormula;
@@ -1104,15 +1194,15 @@ namespace OOX
 			Row& Acquire()
 			{
 				Row* pRow;
-				if (m_arFree.empty())
+				if (m_oPool.m_arFree.empty())
 				{
-					m_arPool.emplace_back(new Row());
-					pRow = m_arPool.back().get();
+					m_oPool.m_arPool.emplace_back(new Row());
+					pRow = m_oPool.m_arPool.back().get();
 				}
 				else
 				{
-					pRow = m_arFree.back();
-					m_arFree.pop_back();
+					pRow = m_oPool.m_arFree.back();
+					m_oPool.m_arFree.pop_back();
 				}
 				pRow->Reset();
 				return *pRow;
@@ -1120,12 +1210,12 @@ namespace OOX
 			void Release(Row& oRow)
 			{
 				oRow.Reset();
-				if (m_nAllocatedSlots > c_nMaxAllocatedSlots && oRow.m_arSlots.size() > c_nKeptSlots)
+				if (m_oPool.m_nAllocatedSlots > c_nMaxAllocatedSlots && oRow.m_arSlots.size() > c_nKeptSlots)
 				{
-					m_nAllocatedSlots -= oRow.m_arSlots.size() - c_nKeptSlots;
+					m_oPool.m_nAllocatedSlots -= oRow.m_arSlots.size() - c_nKeptSlots;
 					oRow.m_arSlots.resize(c_nKeptSlots);
 				}
-				m_arFree.push_back(&oRow);
+				m_oPool.m_arFree.push_back(&oRow);
 			}
 
 			void CompleteRow(Row& oCur)
@@ -1272,14 +1362,17 @@ namespace OOX
 			}
 
 			NSBinPptxRW::CXlsbBinaryWriter& m_oStream;
+			Pool& m_oPool;
 			SharedFormula::CKeyBuilder m_oKeyBuilder;
-			std::vector<std::unique_ptr<Row>> m_arPool;
-			std::vector<Row*> m_arFree;
 			std::deque<Row*> m_arQueue;
 			size_t m_nBufferedCells;
-			size_t m_nAllocatedSlots;
 			bool m_bDisabled;
 			_INT32 m_nNextSi;
+		};
+
+		// The pool under a name Xlsx.h can declare (a nested class cannot be declared on its own).
+		class CSheetDataRowPool : public CSharedFormulaRows::Pool
+		{
 		};
 
 		CFormula::CFormula()
@@ -5157,6 +5250,11 @@ namespace OOX
 		}
 		void CSheetData::fromXML(XmlUtils::CXmlLiteReader& oReader)
 		{
+			// The document belongs to CWorksheet::read and ends with it: take it now and keep no pointer to it, whatever
+			// path this function takes.
+			SheetDataScan::CDocument* const pScan = m_pScan;
+			m_pScan = nullptr;
+
 			ReadAttributes( oReader );
 
 			if ( oReader.IsEmptyNode() )
@@ -5176,21 +5274,35 @@ namespace OOX
 			{
 				int nLastRow = -1;
 				NSBinPptxRW::CXlsbBinaryWriter& oStream = *xlsx->m_pXlsbWriter;
-				CSharedFormulaRows oRows(oStream);
+				if (!xlsx->m_pSheetDataRowPool)
+					xlsx->m_pSheetDataRowPool = std::make_shared<CSheetDataRowPool>();
+				CSharedFormulaRows oRows(oStream, *xlsx->m_pSheetDataRowPool);
 				m_oXlsbPos.Init();
 				m_oXlsbPos->SetValue(oStream.GetPositionAbsolute());
 
                 oStream.XlsbStartRecord(XLSB::rt_BeginSheetData, 0);
 				oStream.XlsbEndRecord();
 
-				int nCurDepth = oReader.GetDepth();
-				while( oReader.ReadNextSiblingNode( nCurDepth ) )
+				if (pScan)
 				{
-					const char* sName = XmlUtils::GetNameNoNS(oReader.GetNameChar());
-
-					if ( strcmp("row", sName) == 0 )
+					// The worksheet was read with this element's content cut out; the scanner reads it from the file.
+					SheetDataScan::CReader oScan(pScan->GetContentBegin(), pScan->GetContentEnd());
+					while( oScan.NextRow() )
 					{
-						nLastRow = (int)oRows.ReadRow(oReader, nLastRow + 1);
+						nLastRow = (int)oRows.ReadRow(oScan, nLastRow + 1);
+					}
+				}
+				else
+				{
+					int nCurDepth = oReader.GetDepth();
+					while( oReader.ReadNextSiblingNode( nCurDepth ) )
+					{
+						const char* sName = XmlUtils::GetNameNoNS(oReader.GetNameChar());
+
+						if ( strcmp("row", sName) == 0 )
+						{
+							nLastRow = (int)oRows.ReadRow(oReader, nLastRow + 1);
+						}
 					}
 				}
 				oRows.Finish();
