@@ -1052,16 +1052,18 @@ namespace PdfWriter
 		}
 
 		int dataStart = mPrimitivesReader->Tell();
-		if (offsets[0] != 1)
-			mPrimitivesReader->Seek(offsets[0] - 1, SeekCur);
 
 		mTopDictIndex = new TopDictInfo[dictionariesCount];
 
 		// only the top dicts of the fonts in the name index are read, as FreeType reads only the one of its font;
-		// the data after the index starts where its last offset points
+		// each dict is read from where its offset points, and the data after the index starts where its last offset
+		// points, also when the last value of a dict runs past the dict's length
 		for (unsigned int i = 0; i < mFontsCount && status; ++i)
+		{
+			mPrimitivesReader->Seek(dataStart + (int)(offsets[i] - 1), SeekSet);
 			status = ReadDict(offsets[i + 1] - offsets[i], mTopDictIndex[i].mTopDict);
-		if (status && dictionariesCount > mFontsCount)
+		}
+		if (status)
 			mPrimitivesReader->Seek(dataStart + (int)(offsets[dictionariesCount] - 1), SeekSet);
 
 		delete[] offsets;
