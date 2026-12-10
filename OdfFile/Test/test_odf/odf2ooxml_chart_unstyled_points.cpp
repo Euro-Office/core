@@ -13,6 +13,7 @@
 
 #include <sstream>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -44,4 +45,67 @@ TEST(OdfToOoxmlChart, OnlyStyledDataPointsAreWritten)
 	EXPECT_NE(xml.find(L"<c:dPt><c:idx val=\"3\"/>"), std::wstring::npos) << xml;
 	EXPECT_EQ(xml.find(L"<c:dLbl><c:idx val=\"0\"/>"), std::wstring::npos) << xml;
 	EXPECT_EQ(xml.find(L"<c:dLbl><c:idx val=\"5\"/>"), std::wstring::npos) << xml;
+}
+
+// chart:repeated on a styled point may count past the end of the series; only
+// points up to the series' last value become c:dPt.
+TEST(OdfToOoxmlChart, StyledRunStopsAtTheLastCachedValue)
+{
+	using cpdoccore::odf_reader::chart::series;
+
+	// One point without a style, then a styled run of 10 points; the series has three values.
+	cpdoccore::oox::oox_bar_series oSeries;
+	std::vector<std::wstring> values = {L"1", L"2", L"3"};
+	oSeries.setValues(1, values);
+	oSeries.content_.points_.push_back(series::point(1));
+	oSeries.content_.points_.push_back(series::point(10));
+	oSeries.content_.points_.back().bEnabled = true;
+
+	std::wstringstream oStream;
+	oSeries.oox_serialize(oStream);
+	const std::wstring xml = oStream.str();
+
+	EXPECT_EQ(2u, count_of(xml, L"<c:dPt>")) << xml;
+	EXPECT_NE(xml.find(L"<c:dPt><c:idx val=\"1\"/>"), std::wstring::npos) << xml;
+	EXPECT_NE(xml.find(L"<c:dPt><c:idx val=\"2\"/>"), std::wstring::npos) << xml;
+	EXPECT_EQ(xml.find(L"<c:dPt><c:idx val=\"3\"/>"), std::wstring::npos) << xml;
+}
+
+// A run without a style longer than 2^31 points used to overflow the point index:
+// the styled point after it got a negative index. It lies past the series and is not written.
+TEST(OdfToOoxmlChart, PointAfterAHugeUnstyledRunIsNotWritten)
+{
+	using cpdoccore::odf_reader::chart::series;
+
+	cpdoccore::oox::oox_bar_series oSeries;
+	std::vector<std::wstring> values = {L"1", L"2", L"3"};
+	oSeries.setValues(1, values);
+	oSeries.content_.points_.push_back(series::point(4000000000u));
+	oSeries.content_.points_.push_back(series::point(1));
+	oSeries.content_.points_.back().bEnabled = true;
+
+	std::wstringstream oStream;
+	oSeries.oox_serialize(oStream);
+	const std::wstring xml = oStream.str();
+
+	EXPECT_EQ(0u, count_of(xml, L"<c:dPt>")) << xml;
+}
+
+// Without a value cache the series' cell range gives its length.
+TEST(OdfToOoxmlChart, StyledRunStopsAtTheEndOfTheRange)
+{
+	using cpdoccore::odf_reader::chart::series;
+
+	cpdoccore::oox::oox_bar_series oSeries;
+	oSeries.setFormula(1, L"Sheet1.$B$2:Sheet1.$B$5", L"General", true);
+	oSeries.content_.points_.push_back(series::point(10));
+	oSeries.content_.points_.back().bEnabled = true;
+
+	std::wstringstream oStream;
+	oSeries.oox_serialize(oStream);
+	const std::wstring xml = oStream.str();
+
+	EXPECT_NE(xml.find(L"<c:f>Sheet1!$B$2:$B$5</c:f>"), std::wstring::npos) << xml;
+	EXPECT_EQ(4u, count_of(xml, L"<c:dPt>")) << xml;
+	EXPECT_EQ(xml.find(L"<c:dPt><c:idx val=\"4\"/>"), std::wstring::npos) << xml;
 }
