@@ -5124,7 +5124,7 @@ namespace PdfWriter
 		offsets = new unsigned long[inNewFontDictsIndexes.size() + 1];
 		CMemoryStream fontDictDataWriteStream;
 		CPrimitiveWriter fontDictPrimitiveWriter(&fontDictDataWriteStream);
-		BYTE i = 0;
+		unsigned int i = 0;
 
 		for (itFontInfos = inNewFontDictsIndexes.begin(); itFontInfos != inNewFontDictsIndexes.end() && status; ++itFontInfos, ++i)
 		{
