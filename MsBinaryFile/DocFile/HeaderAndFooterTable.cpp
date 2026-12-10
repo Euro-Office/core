@@ -50,12 +50,14 @@ namespace DocFileFormat
 
 		VirtualStreamReader tableReader (pTableStream, fib->m_FibWord97.fcPlcfHdd, fib->m_nWordVersion);
 
-		if (fib->m_FibWord97.fcPlcfHdd > tableReader.GetSize()) return;
+		if (fib->m_FibWord97.fcPlcfHdd > tableReader.GetSize()) { return; }
 
 		unsigned int tableSize	=	fib->m_FibWord97.lcbPlcfHdd / 4;//in bytes
 
 		if ( tableSize < 1  || fib->m_RgLw97.ccpHdr <1 )
+		{
 			return;
+		}
 
 		int* table = new int[tableSize];
 
@@ -93,7 +95,7 @@ namespace DocFileFormat
 	//Even Header
 			if (fib->m_nWordVersion == 2)
 			{
-				if (pos + 1 >= (int)tableSize) break;
+				if (pos + 1 >= (int)tableSize) { break; }
 				if ( table[pos] == table[pos + 1] )
 				{
 					m_arCommonHeadersFooters.push_back( nullptr );
@@ -108,7 +110,7 @@ namespace DocFileFormat
 			{
 				for (size_t j = 0; j < 6; j++)
 				{
-					if (pos + 1 >= (int)tableSize) break;
+					if (pos + 1 >= (int)tableSize) { break; }
 					if ( table[pos] == table[pos + 1] )
 					{
 						arHeadersFooters[j]->push_back( nullptr );
@@ -119,10 +121,10 @@ namespace DocFileFormat
 					}
 					pos++;
 
-					if (pos >= tableSize) break;
+					if (pos >= (int)tableSize) { break; }
 				}
 			}
-			if (pos >= tableSize) break;
+			if (pos >= (int)tableSize) { break; }
 		}
 		RELEASEARRAYOBJECTS(table);
 	}
