@@ -105,6 +105,11 @@ size_t reference_cell_count(const std::wstring& formula)
 			if (L'\'' == formula[i]) bQuoted = !bQuoted;
 			if (bQuoted || (L',' != formula[i] && L';' != formula[i])) continue;
 		}
+		else if (bQuoted)
+		{
+			// A quote that is never closed: the areas cannot be told apart.
+			return 0;
+		}
 		const size_t nArea = area_cell_count(formula.substr(area_begin, i - area_begin));
 		if (0 == nArea) return 0;
 
