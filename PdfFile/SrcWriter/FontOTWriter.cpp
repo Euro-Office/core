@@ -1606,14 +1606,16 @@ namespace PdfWriter
 		if (!status || !offsets) // a CID font needs at least one font dict
 			return false;
 
-		if (offsets[0] != 1)
-			mPrimitivesReader->Seek(offsets[0] - 1, SeekCur);
+		int dataStart = mPrimitivesReader->Tell();
 
 		mTopDictIndex[inFontIndex].mFDArray = new FontDictInfo[dictionariesCount];
 		mTopDictIndex[inFontIndex].mFDArrayCount = dictionariesCount;
 
+		// each font dict is read from where its offset points, also when the last value of the dict before it runs
+		// past that dict's length
 		for (i = 0; i < dictionariesCount && status; ++i)
 		{
+			mPrimitivesReader->Seek(dataStart + (int)(offsets[i] - 1), SeekSet);
 			mTopDictIndex[inFontIndex].mFDArray[i].mFontDictStart = mPrimitivesReader->Tell();
 			status = ReadDict(offsets[i + 1] - offsets[i], mTopDictIndex[inFontIndex].mFDArray[i].mFontDict);
 			if (!status)
