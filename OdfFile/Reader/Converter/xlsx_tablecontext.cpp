@@ -352,8 +352,9 @@ namespace oox {
 	}
 	void xlsx_table_context::set_print_area(const std::wstring& range)
 	{
+		// ODF separates the ranges of a print area with spaces; OOXML joins them with ',' (a space is the intersection)
 		formulasconvert::odf2oox_converter convert;
-		std::wstring oox_ref = convert.convert_named_ref(range, true, L" ", true);
+		std::wstring oox_ref = convert.convert_named_ref(range, true, L",", true);
 	
 		xlsx_conversion_context_->get_xlsx_defined_names().add(L"_xlnm.Print_Area", oox_ref, false, xlsx_table_states_.size() - 1);
 	}
