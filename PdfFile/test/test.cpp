@@ -1301,6 +1301,8 @@ namespace
 		std::string sTopPrefix;             // DICT data put before the Top DICT's own entries
 		std::string sTopSuffix;             // DICT data put after the Top DICT's own entries
 		std::string sExtraTopDict;          // a second Top DICT for a font that has only one name, empty = none
+		std::string sTopGap;                // bytes in the Top DICT INDEX data before the font's Top DICT; the
+		                                    // first offset points past them
 		std::string sLocalSubrs;            // local Subrs INDEX after the Private DICT, empty = none
 		std::string sCidTopSubrs;           // CID-keyed: a Private DICT named only by the Top DICT, with this Subrs
 		                                    // INDEX right after it at the end of the data, empty = none
@@ -1330,7 +1332,8 @@ namespace
 		const std::string sTopPrivate = bTopPrivate ? CffDictInt(6) + "\x13" : std::string(); // Subrs, right after this DICT
 		const size_t nTopSize = oSpec.sTopPrefix.size() + (oSpec.bCID ? 17 : 0) + 6 + (oSpec.sEncoding.empty() ? 0 : 6) + 6 + (oSpec.bCID ? 14 : 11) +
 								(bTopPrivate ? 11 : 0) + oSpec.sTopSuffix.size();
-		const size_t nTopIndexSize = 2 + 1 + (oSpec.sExtraTopDict.empty() ? 8 : 12) + nTopSize + oSpec.sExtraTopDict.size();
+		const size_t nTopIndexSize = 2 + 1 + (oSpec.sExtraTopDict.empty() ? 8 : 12) + oSpec.sTopGap.size() + nTopSize +
+									 oSpec.sExtraTopDict.size();
 		const size_t nFDArraySize = oSpec.bCID ? 2 + 1 + 8 + 11 : 0;
 
 		size_t nPos = sHeader.size() + sName.size() + nTopIndexSize + sStrings.size() + sGlobalSubrs.size();
@@ -1357,7 +1360,11 @@ namespace
 		if (bTopPrivate)
 			sTop += CffDictInt((int)sTopPrivate.size()) + CffDictInt((int)nTopPrivate) + "\x12";
 		sTop += oSpec.sTopSuffix;
-		const std::string sTopIndex = oSpec.sExtraTopDict.empty() ? CffIndex({ sTop }) : CffIndex({ sTop, oSpec.sExtraTopDict });
+		std::vector<unsigned int> arrTopOffsets = { 1 + (unsigned int)oSpec.sTopGap.size() };
+		arrTopOffsets.push_back(arrTopOffsets.back() + (unsigned int)sTop.size());
+		if (!oSpec.sExtraTopDict.empty())
+			arrTopOffsets.push_back(arrTopOffsets.back() + (unsigned int)oSpec.sExtraTopDict.size());
+		const std::string sTopIndex = CffIndexRaw(arrTopOffsets, oSpec.sTopGap + sTop + oSpec.sExtraTopDict);
 		const std::string sFDArray = oSpec.bCID ? CffIndex({ sPrivateRef }) : std::string();
 		EXPECT_EQ(nTopIndexSize, sTopIndex.size());
 		EXPECT_EQ(nFDArraySize, sFDArray.size());
@@ -1846,6 +1853,31 @@ TEST_F(CPdfCffFontTest, TopDictIndexWithMoreDictsThanFonts)
 		oSpec.sExtraTopDict = oCase.second;
 		oSpec.arrGlyphs.push_back(CffBox());
 		SaveWithFont(oCase.first, oSpec, true);
+	}
+}
+
+// Each Top DICT is read from where its offset points, and the String INDEX
+// starts where the Top DICT INDEX ends, as in FreeType, which renders the
+// glyphs. Here the Top DICT ends with the first byte of a 5-byte number, so the
+// number runs into the String INDEX, and the first offset of the Top DICT INDEX
+// points past a byte that is no DICT data. The font is subset as usual, with
+// its strings.
+TEST_F(CPdfCffFontTest, TopDictWhoseLastNumberRunsPastItsEnd)
+{
+	const std::string sStrings = CffIndexRaw({ 1, 3, 5, 7 }, "abcdef");
+	const std::vector<std::pair<std::wstring, std::string>> arrCases = {
+		{ L"topdict-number-past-end", std::string() },
+		{ L"topdict-number-past-end-gap", std::string("\xff", 1) } };
+	for (const auto& oCase : arrCases)
+	{
+		SCOPED_TRACE(U_TO_UTF8(oCase.first));
+		CCffSpec oSpec;
+		oSpec.sStrings = sStrings;
+		oSpec.sTopSuffix = "\x1d";
+		oSpec.sTopGap = oCase.second;
+		oSpec.arrGlyphs.push_back(CffBox());
+		SaveWithFont(oCase.first, oSpec, true);
+		EXPECT_NE(std::string::npos, m_sSubset.find(sStrings)) << "the subset holds the String INDEX";
 	}
 }
 
