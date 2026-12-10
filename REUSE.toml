@@ -166,6 +166,12 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/field_text_input_ampersand.odt",
     "OdfFile/Test/test_odf/ExampleFiles/cell_text_fields.ods",
     "OdfFile/Test/test_odf/ExampleFiles/field_variable_input_ampersand.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/column_width_padding.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/column_width_base.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/column_width_hidden.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/column_width_base_zero.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/column_width_out_of_range.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/column_width_no_styles.xlsx",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"

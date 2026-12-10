@@ -75,6 +75,7 @@ SOURCES += main.cpp\
            xlsx_hex_colour_alpha.cpp\
            docx_flat_missing_elements.cpp\
            workbook_facts.cpp\
+           xlsb_default_column_width.cpp\
            xlsb_workbook_protection.cpp\
            xlsb_protected_ranges.cpp\
            xlsb_protected_ranges_xlsx.cpp\
