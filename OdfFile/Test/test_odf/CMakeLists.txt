@@ -188,6 +188,7 @@ add_core_gtest(
             odt2docx_svm_image.cpp
             odt2docx_svm_relative_map_mode.cpp
             odf2ooxml_object_document_released.cpp
+            odf_content_part_memory.cpp
             ${CORE_ROOT_DIR}/Common/OfficeFileFormatChecker2.cpp
     WORKING_DIRECTORY "${_test_odf_run_dir}"
 )
