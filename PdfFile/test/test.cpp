@@ -1664,6 +1664,37 @@ protected:
 			return std::string();
 		return std::string((const char*)arrData.data(), nSize);
 	}
+
+	// The inflated data of the font's CIDSet stream, empty when there is none
+	static std::string CidSet(const std::string& sPdf)
+	{
+		const size_t nKey = sPdf.find("/CIDSet ");
+		if (std::string::npos == nKey)
+			return std::string();
+		const std::string sObject = "\n" + std::to_string(std::atoi(sPdf.c_str() + nKey + 8)) + " 0 obj";
+		const size_t nObject = sPdf.find(sObject);
+		if (std::string::npos == nObject)
+			return std::string();
+		size_t nStart = sPdf.find("stream", nObject);
+		if (std::string::npos == nStart)
+			return std::string();
+		nStart += 6;
+		if (nStart < sPdf.size() && '\r' == sPdf[nStart])
+			++nStart;
+		if (nStart < sPdf.size() && '\n' == sPdf[nStart])
+			++nStart;
+		const size_t nEnd = sPdf.find("endstream", nStart);
+		if (std::string::npos == nEnd || nEnd <= nStart)
+			return std::string();
+
+		std::vector<BYTE> arrSource(sPdf.begin() + nStart, sPdf.begin() + nEnd);
+		std::vector<BYTE> arrData(1 << 16);
+		ULONG nSize = (ULONG)arrData.size();
+		COfficeUtils oUtils;
+		if (S_OK != oUtils.Uncompress(arrData.data(), &nSize, arrSource.data(), (ULONG)arrSource.size()))
+			return std::string();
+		return std::string((const char*)arrData.data(), nSize);
+	}
 };
 
 // The charstring operator put stores a value in a transient array of 32
@@ -2088,4 +2119,25 @@ TEST_F(CPdfCffFontTest, FontWithACff2Table)
 		oOpenType.sSecondCff2 = arrCases[0].second;
 		SaveWithFont(oCase.first, oSpec, oCase.first != L"cff2-table", oOpenType);
 	}
+}
+
+// A CFF2 table can hold more than 65535 glyphs, and codes in the PDF are two
+// bytes. With glyph 0 and glyphs 1 to 65535 drawn, the first 65535 glyphs take a
+// code each and the last one takes none: the CIDSet has one bit per code, 8192
+// bytes, and the PDF is written.
+TEST_F(CPdfCffFontTest, Cff2FontWithMoreGlyphsThanCodes)
+{
+	CCffSpec oSpec;
+	oSpec.arrGlyphs.push_back(CffBox());
+	COpenTypeSpec oOpenType;
+	oOpenType.bCff2 = true;
+	oOpenType.sCff2 = MakeCff2(std::vector<std::string>(65536)); // empty charstrings
+	SaveWithFont(L"cff2-more-glyphs-than-codes", oSpec, false, oOpenType, 65535);
+
+	BYTE* pData = nullptr;
+	DWORD dwSize = 0;
+	ASSERT_TRUE(NSFile::CFileBinary::ReadAllBytes(Path(L"cff2-more-glyphs-than-codes.pdf"), &pData, dwSize));
+	const std::string sPdf((const char*)pData, dwSize);
+	RELEASEARRAYOBJECTS(pData);
+	EXPECT_EQ(8192u, CidSet(sPdf).size());
 }
