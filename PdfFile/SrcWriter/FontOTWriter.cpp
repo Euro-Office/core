@@ -1606,6 +1606,14 @@ namespace PdfWriter
 		if (!status || !offsets) // a CID font needs at least one font dict
 			return false;
 
+		// FreeType does not use the font dicts of a font with more than 256 of them, so their subroutines are not
+		// the ones FreeType draws with. such a font is not subset
+		if (dictionariesCount > 256)
+		{
+			delete[] offsets;
+			return false;
+		}
+
 		int dataStart = mPrimitivesReader->Tell();
 
 		mTopDictIndex[inFontIndex].mFDArray = new FontDictInfo[dictionariesCount];
