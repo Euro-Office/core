@@ -572,27 +572,12 @@ void table_table_column::xlsx_convert(oox::xlsx_conversion_context & Context)
 	double cm_width = 0.0;  
 	double in_width = 0.0;  
     
-    CP_XML_WRITER(strm)
-    {
-        CP_XML_NODE(L"col")
-        {
-            bool hidden = attlist_.table_visibility_.get_type() == table_visibility::Collapse;
+	const bool hidden = attlist_.table_visibility_.get_type() == table_visibility::Collapse;
+	const size_t outlineLevel = Context.get_table_context().state()->group_columns_.size();
+	const bool collapsed = Context.get_table_context().state()->take_column_collapsed();
 
-			if (false == Context.get_table_context().state()->group_columns_.empty())
-			{
-				CP_XML_ATTR(L"outlineLevel", Context.get_table_context().state()->group_columns_.size());
-			}
-			if (Context.get_table_context().state()->take_column_collapsed())
-			{
-				CP_XML_ATTR(L"collapsed", 1);
-			}
-			if (hidden)
-            {
-                CP_XML_ATTR(L"hidden", L"true");
-            }
-
-			CP_XML_ATTR(L"max", cMax);
-			CP_XML_ATTR(L"min", (cMin + 1));
+	_CP_OPT(double) xmlWidth;
+	bool customWidth = false;
 
             if (attlist_.table_style_name_)
             {
@@ -628,8 +613,8 @@ void table_table_column::xlsx_convert(oox::xlsx_conversion_context & Context)
 							{
 								width = *prop->attlist_.loext_column_width_sym_;
 
-								CP_XML_ATTR(L"width", *width);
-								CP_XML_ATTR(L"customWidth", true);
+								xmlWidth = *width;
+								customWidth = true;
 								Context.table_column_last_width(*width);
 							}
 							if (prop->attlist_.style_column_width_)
@@ -650,9 +635,9 @@ void table_table_column::xlsx_convert(oox::xlsx_conversion_context & Context)
 
 									// see ECMA-376 page 1768
 									if (in_width > 0)
-										CP_XML_ATTR(L"width", *width);
+										xmlWidth = *width;
 
-									CP_XML_ATTR(L"customWidth", true);
+									customWidth = true;
 									Context.table_column_last_width(*width);
 								}
                             }
@@ -672,20 +657,57 @@ void table_table_column::xlsx_convert(oox::xlsx_conversion_context & Context)
 				if (!width)//??? default set
 				{
 					width = 11.52;
-                    CP_XML_ATTR(L"width", *width);
-                    CP_XML_ATTR(L"customWidth", false);
+                    xmlWidth = *width;
+                    customWidth = false;
                     Context.table_column_last_width(*width);
 				}
 			}
 			else
 			{//a column without a style has the default width, otherwise it prints with none
-				CP_XML_ATTR(L"width", 11.52);
-				CP_XML_ATTR(L"customWidth", false);
+				xmlWidth = 11.52;
+				customWidth = false;
 				Context.table_column_last_width(11.52);
 			}
 
-        } // col
-    } // CP_XML_WRITER 
+	auto write_col = [&](int first, int last, bool collapsedFlag)
+	{
+		CP_XML_WRITER(strm)
+		{
+			CP_XML_NODE(L"col")
+			{
+				if (outlineLevel > 0)
+				{
+					CP_XML_ATTR(L"outlineLevel", outlineLevel);
+				}
+				if (collapsedFlag)
+				{
+					CP_XML_ATTR(L"collapsed", 1);
+				}
+				if (hidden)
+				{
+					CP_XML_ATTR(L"hidden", L"true");
+				}
+				CP_XML_ATTR(L"max", last);
+				CP_XML_ATTR(L"min", first);
+				if (xmlWidth)
+				{
+					CP_XML_ATTR(L"width", *xmlWidth);
+				}
+				CP_XML_ATTR(L"customWidth", customWidth);
+			}
+		}
+	};
+	// "collapsed" marks only the first column after a closed group, as for rows: split a repeated
+	// run so that the rest of it does not carry the flag.
+	if (collapsed && cMax > cMin + 1)
+	{
+		write_col(cMin + 1, cMin + 1, true);
+		write_col(cMin + 2, cMax, false);
+	}
+	else
+	{
+		write_col(cMin + 1, cMax, collapsed);
+	}
     
 	if (pt_width < 1)
 	{
