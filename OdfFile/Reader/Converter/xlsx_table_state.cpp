@@ -613,14 +613,20 @@ double charsToSize(unsigned int charsCount, double maxDigitSize)
 
 namespace
 {
+	// The sheet's master page, or NULL. A sheet without a table style, or whose table style names no
+	// master page, is printed by LibreOffice with its default page style, the master page "Default".
+	odf_reader::style_master_page * sheet_master_page(odf_reader::odf_read_context & odfContext,
+													const std::wstring & table_style)
+	{
+		_CP_OPT(std::wstring) masterPageName = odfContext.styleContainer().master_page_name_by_name(table_style);
+		return odfContext.pageLayoutContainer().master_page_by_name(masterPageName ? *masterPageName : L"Default");
+	}
+
 	// The page layout of the sheet's master page, or NULL.
 	odf_reader::page_layout_instance * sheet_page_layout(odf_reader::odf_read_context & odfContext,
 														const std::wstring & table_style)
 	{
-		_CP_OPT(std::wstring) masterPageName = odfContext.styleContainer().master_page_name_by_name(table_style);
-		if (!masterPageName) return NULL;
-
-		odf_reader::style_master_page* master_style_ = odfContext.pageLayoutContainer().master_page_by_name(*masterPageName);
+		odf_reader::style_master_page* master_style_ = sheet_master_page(odfContext, table_style);
 		if (!master_style_) return NULL;
 		if (!master_style_->attlist_.style_page_layout_name_) return NULL;
 
@@ -645,9 +651,7 @@ void xlsx_table_state::serialize_page_properties (std::wostream & strm)
 
 	bool header_hidden = false, footer_hidden = false;
 
-	_CP_OPT(std::wstring) masterPageName = odfContext.styleContainer().master_page_name_by_name(table_style_);
-	odf_reader::style_master_page* master_style_ = masterPageName ?
-		odfContext.pageLayoutContainer().master_page_by_name(*masterPageName) : NULL;
+	odf_reader::style_master_page* master_style_ = sheet_master_page(odfContext, table_style_);
 	if (master_style_)
 	{
 		header_hidden = header_footer_hidden(master_style_->style_header_);
@@ -658,10 +662,7 @@ void xlsx_table_state::serialize_page_properties (std::wostream & strm)
 }
 void xlsx_table_state::serialize_header_footer (std::wostream & strm)
 {
-	_CP_OPT(std::wstring) masterPageName = context_->root()->odf_context().styleContainer().master_page_name_by_name(table_style_);
-	if (!masterPageName) return;
-
-	odf_reader::style_master_page* master_style_ = context_->root()->odf_context().pageLayoutContainer().master_page_by_name(*masterPageName);
+	odf_reader::style_master_page* master_style_ = sheet_master_page(context_->root()->odf_context(), table_style_);
 	if (!master_style_) return;
 
 	odf_reader::style_header		*header_odd		= dynamic_cast<odf_reader::style_header*>		(master_style_->style_header_.get());
