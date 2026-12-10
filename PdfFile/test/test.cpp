@@ -2141,3 +2141,48 @@ TEST_F(CPdfCffFontTest, Cff2FontWithMoreGlyphsThanCodes)
 	RELEASEARRAYOBJECTS(pData);
 	EXPECT_EQ(8192u, CidSet(sPdf).size());
 }
+
+// A font whose CFF2 table holds no glyphs gives no glyph a code, not even glyph
+// 0, so its CIDSet stays empty and the PDF is written. The same font with one
+// glyph gives glyph 0 the only code: a CIDSet of one byte.
+TEST_F(CPdfCffFontTest, Cff2FontWithoutGlyphs)
+{
+	for (unsigned int nGlyphs : { 0u, 1u })
+	{
+		SCOPED_TRACE(nGlyphs);
+		CCffSpec oSpec;
+		oSpec.arrGlyphs.push_back(CffBox());
+		COpenTypeSpec oOpenType;
+		oOpenType.bCff2 = true;
+		oOpenType.sCff2 = MakeCff2(std::vector<std::string>(nGlyphs)); // empty charstrings
+		const std::string sFont = MakeOpenTypeCff(MakeCff(oSpec), (unsigned int)oSpec.arrGlyphs.size() + 1, oOpenType);
+		const std::wstring wsName = L"cff2-glyphs-" + std::to_wstring(nGlyphs);
+		const std::wstring wsFont = Path(wsName + L".otf");
+		NSFile::CFileBinary oFile;
+		ASSERT_TRUE(oFile.CreateFileW(wsFont));
+		oFile.WriteFile((const BYTE*)sFont.data(), (DWORD)sFont.size());
+		oFile.CloseFile();
+
+		const std::wstring wsPdf = Path(wsName + L".pdf");
+		std::unique_ptr<CPdfFile> pPdf = NewPdf();
+		pPdf->CreatePdf();
+		pPdf->NewPage();
+		pPdf->put_Width(c_oA4.dWidthMM);
+		pPdf->put_Height(c_oA4.dHeightMM);
+		pPdf->put_FontPath(wsFont);
+		pPdf->put_FontSize(12);
+		pPdf->CommandDrawTextExCHAR(L'A', 1, 10, 10, 10, 10);
+		ASSERT_EQ(0, pPdf->SaveToFile(wsPdf));
+
+		BYTE* pData = nullptr;
+		DWORD dwSize = 0;
+		ASSERT_TRUE(NSFile::CFileBinary::ReadAllBytes(wsPdf, &pData, dwSize));
+		const std::string sPdf((const char*)pData, dwSize);
+		RELEASEARRAYOBJECTS(pData);
+		EXPECT_NE(std::string::npos, sPdf.find("/CIDSet ")) << "the font is in the PDF";
+		EXPECT_EQ(nGlyphs, CidSet(sPdf).size());
+
+		std::unique_ptr<CPdfFile> pRead = Load(wsPdf);
+		EXPECT_EQ(1, pRead->GetPagesCount());
+	}
+}
