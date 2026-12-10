@@ -219,7 +219,6 @@ void table_table_row::xlsx_convert(oox::xlsx_conversion_context & Context)
 						int columns = Context.get_table_context().columns_count();
 						if (columns > 0x4000) columns = 0x4000;
 						std::wstring str_spans = L"1:" + std::to_wstring(columns);
-						ht = L"";
 
 						CP_XML_ATTR(L"collapsed", Context.get_table_context().state()->group_rows_.back());
 						CP_XML_ATTR(L"outlineLevel", Context.get_table_context().state()->group_rows_.size());

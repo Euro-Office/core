@@ -3,11 +3,13 @@
 
 // ODS -> XLSX: rows and columns of outline groups are hidden exactly when the ODS file hides them
 // (table:visibility="collapse"), also when an open group sits inside a closed one.
+// Rows of outline groups keep the height of their row style.
 
 #include "gtest/gtest.h"
 
 #include "common.h"
 
+#include <initializer_list>
 #include <string>
 #include <vector>
 
@@ -81,4 +83,27 @@ TEST(OdsToXlsxOutlineGroups, ColumnsKeepTheirVisibility)
 	EXPECT_TRUE(is_hidden(cols[2])) << "columns C-D lie in a closed group: " << cols[2];
 	EXPECT_TRUE(is_hidden(cols[3])) << cols[3];
 	EXPECT_FALSE(is_hidden(cols[4])) << cols[4];
+}
+
+TEST(OdsToXlsxOutlineGroups, RowsKeepTheirHeight)
+{
+	// Rows: 1 fixed 1 cm; 2-3 fixed 1 cm in an open group; 4 optimal; 5 fixed 1 cm in a closed group; 6 optimal.
+	static const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/sheet_outline_row_height.ods");
+	ASSERT_FALSE(dir.empty()) << "ODS -> XLSX conversion failed";
+	const std::wstring xml = read_part(dir, L"xl/worksheets/sheet1.xml");
+	EXPECT_TRUE(is_well_formed(xml));
+
+	const std::vector<std::wstring> rows = tags(xml, L"<row ");
+	ASSERT_GE(rows.size(), 5u) << xml;
+	const std::wstring height = attribute(rows[0], L"ht");
+	ASSERT_FALSE(height.empty()) << rows[0];
+	EXPECT_EQ(attribute(rows[0], L"customHeight"), L"1") << rows[0];
+	for (size_t i : {1u, 2u, 4u})
+	{
+		EXPECT_EQ(attribute(rows[i], L"r"), std::to_wstring(i + 1)) << rows[i];
+		EXPECT_EQ(attribute(rows[i], L"outlineLevel"), L"1") << rows[i];
+		EXPECT_EQ(attribute(rows[i], L"ht"), height) << "row " << i + 1 << ": " << rows[i];
+		EXPECT_EQ(attribute(rows[i], L"customHeight"), L"1") << "row " << i + 1 << ": " << rows[i];
+	}
+	EXPECT_TRUE(is_hidden(rows[4])) << rows[4];
 }
