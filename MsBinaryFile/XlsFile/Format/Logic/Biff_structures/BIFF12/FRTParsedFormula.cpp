@@ -63,7 +63,7 @@ BiffStructurePtr FRTParsedFormula::clone()
 void FRTParsedFormula::load(XLS::CFRecord& record)
 {   
     _UINT32 cce = 0;
-	_UINT32 cb;
+	_UINT32 cb = 0;
 
     record >> cce;
     record >> cb;
@@ -73,14 +73,20 @@ void FRTParsedFormula::load(XLS::CFRecord& record)
     // Not a revision record: a defined name or sheet reference has no extra data here.
     const size_t start = record.getRdPtr();
     if (cb > 0)
+    {
         rgcb.load(record, rgce.getPtgs(), false);
+    }
 
     // The fields after the formula start cb bytes on, whatever the tokens above read.
     const size_t read = record.getRdPtr() - start;
     if (read < cb)
+    {
         record.skipNunBytes(cb - read);
+    }
     else if (read > cb)
+    {
         record.RollRdPtrBack(read - cb);
+    }
 }
 
 void FRTParsedFormula::save(XLS::CFRecord& record)
