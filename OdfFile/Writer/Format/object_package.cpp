@@ -243,7 +243,10 @@ namespace odf_writer
 							keep = 1;
 					}
 					if (count > keep)
-						out_ += NSFile::CUtf8Converter::GetUtf8StringFromUnicode2(pbase(), static_cast<LONG>(count - keep));
+					{
+						const LONG n = static_cast<LONG>(count - keep);
+						out_ += NSFile::CUtf8Converter::GetUtf8StringFromUnicode2(pbase(), n);
+					}
 					if (keep)
 						buf_[0] = pbase()[count - 1];
 					setp(buf_.data(), buf_.data() + buf_.size());
@@ -707,6 +710,10 @@ namespace odf_writer
 				}
 				resStream.flush();
 				resBuf.finish();
+				// The stream catches an exception thrown while it writes into resBuf and only sets failbit: then the
+				// part is incomplete, so fail instead of writing it.
+				if (resStream.fail())
+					throw std::bad_alloc();
 				simple_element elm(L"content.xml", std::move(resUtf8), true);
 				elm.write(RootPath, add_padding);
 			}
