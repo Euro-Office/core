@@ -334,6 +334,14 @@ void XlsxConverter::convert(OOX::Spreadsheet::CDefinedName *oox_defined)
 	{
 		std::wstring name = *oox_defined->m_oName;
 
+		// Written by ODS -> XLSX for a sheet with table:print="false" (xlsx_no_print_name in
+		// OdfFile/Reader/Converter/xlsx_defined_names.h): give the sheet its flag back.
+		if (name == L"_EuroOffice_NoPrint" && sheet_id >= 0)
+		{
+			ods_context->set_table_not_printed(sheet_id);
+			return;
+		}
+
 		bool printable = false;
 		if (name  == L"_xlnm.Print_Area")printable = true;
 

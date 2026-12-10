@@ -61,13 +61,14 @@ public:
 		}
 		add(name, oox_ref, tableId);
     }
-	void add(std::wstring const& name, std::wstring const& oox_ref, int tableId)
+	void add(std::wstring const& name, std::wstring const& oox_ref, int tableId, bool hidden = false)
 	{
 		content_.emplace_back();
 
 		content_.back().name = name;
 		content_.back().ref = oox_ref;
 		content_.back().tableId = tableId;
+		content_.back().hidden = hidden;
 	}
     void xlsx_serialize(std::wostream & _Wostream)
     {
@@ -87,6 +88,10 @@ public:
 						{
 							CP_XML_ATTR(L"localSheetId", content_[i].tableId);
 						}	
+						if (content_[i].hidden)
+						{
+							CP_XML_ATTR(L"hidden", 1);
+						}
 						
 						if ( content_[i].ref.find(L"#REF!") != std::wstring::npos )
 						{
@@ -105,11 +110,12 @@ public:
 private:
 	struct name_and_ref
 	{
-		name_and_ref() : tableId(-1) {}
+		name_and_ref() : tableId(-1), hidden(false) {}
 
 		std::wstring	name;
 		std::wstring	ref;
 		int				tableId;
+		bool			hidden;
 	};
 	std::vector<name_and_ref> content_;
 };
@@ -126,9 +132,9 @@ void xlsx_defined_names::add(std::wstring const & name, std::wstring const & ref
 {
     return impl_->add(name, ref, formula, tableId);        
 }
-void xlsx_defined_names::add(std::wstring const& name, std::wstring const& oox_ref, int tableId)
+void xlsx_defined_names::add(std::wstring const& name, std::wstring const& oox_ref, int tableId, bool hidden)
 {
-	return impl_->add(name, oox_ref, tableId);
+	return impl_->add(name, oox_ref, tableId, hidden);
 }
 void xlsx_defined_names::xlsx_serialize(std::wostream & _Wostream)
 {
