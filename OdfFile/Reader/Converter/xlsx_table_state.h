@@ -169,7 +169,7 @@ public:
     bool is_empty_row	() const;
     void end_row		();
 
-	void add_empty_row(int count, bool bHeader = false);
+	void add_empty_row(unsigned int count, bool bHeader = false);
 
 	void set_end_table(){ bEndTable = true; }
 	bool get_end_table(){ return bEndTable; }
