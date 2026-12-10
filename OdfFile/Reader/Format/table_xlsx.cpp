@@ -203,6 +203,9 @@ void table_table_row::xlsx_convert(oox::xlsx_conversion_context & Context)
 
     for (unsigned int i = 0; i < attlist_.table_number_rows_repeated_; ++i)
     {
+		// The repeat count comes from the file: no repetition past the last sheet row is written.
+		if (Context.current_table_row() + 1 >= 1048576)
+			break;
         Context.get_table_context().state()->start_row(rowStyleName, defaultCellStyleName, bHeader);
 		
 		if (bBreakBefore)	Context.get_table_context().state()->set_row_break_before();
