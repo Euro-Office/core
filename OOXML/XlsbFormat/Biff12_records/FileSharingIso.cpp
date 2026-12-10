@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "FileSharingIso.h"
 
 using namespace XLS;
@@ -59,6 +64,14 @@ namespace XLSB
         record >> fReadOnlyRec;
         record >> stUserName;
         record >> ipdPasswordData;
+    }
+
+    void FileSharingIso::writeFields(XLS::CFRecord& record)
+    {
+        record << dwSpinCount;
+        record << fReadOnlyRec;
+        record << stUserName;
+        record << ipdPasswordData;
     }
 
 } // namespace XLSB

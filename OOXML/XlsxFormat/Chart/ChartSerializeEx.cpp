@@ -473,7 +473,7 @@ xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
 	void CExternalData::toXML(NSStringUtils::CStringBuilder& writer) const
 	{
 		writer.WriteString(L"<cx:externalData");
-			WritingStringNullableAttrString(L"r:id", m_id, *m_id);
+			WritingStringNullableAttrEncodeXmlString(L"r:id", m_id, *m_id);
 			WritingStringNullableAttrBool2(L"cx:autoUpdate", m_autoUpdate);
 		writer.WriteString(L"/>");
 	}
@@ -984,7 +984,7 @@ xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
 			WritingStringNullableAttrString(L"layoutId", m_oLayoutId, m_oLayoutId->ToString())
 			WritingStringNullableAttrString(L"hidden", m_bHidden, m_bHidden.get() ? L"true": L"false")
 			WritingStringNullableAttrInt(L"ownerIdx", m_nOwnerIdx, m_nOwnerIdx.get())
-			WritingStringNullableAttrString(L"uniqueId", m_sUniqueId, m_sUniqueId.get())
+			WritingStringNullableAttrEncodeXmlString(L"uniqueId", m_sUniqueId, m_sUniqueId.get())
 			WritingStringNullableAttrInt(L"formatIdx", m_nFormatIdx, m_nFormatIdx.get())
 		writer.WriteString(L">");
 		if (m_tx.IsInit())
@@ -1047,7 +1047,7 @@ xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
 			WritingStringNullableAttrString(L"dir", m_dir, m_dir->ToString())
 		writer.WriteString(L">");
 
-		writer.WriteString(m_content);
+		writer.WriteEncodeXmlString(m_content);
 
 		writer.WriteString(L"</cx:f>");
 	}
@@ -1083,7 +1083,7 @@ xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
 		if (m_oV.IsInit())
 		{
 			writer.WriteString(L"<cx:v>");
-				writer.WriteString(*m_oV);
+				writer.WriteEncodeXmlString(*m_oV);
 			writer.WriteString(L"</cx:v>");
 		}
 
@@ -1221,8 +1221,8 @@ xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
 	{
 		writer.WriteString(L"<cx:lvl");
 			WritingStringNullableAttrInt(L"ptCount", m_ptCount, *m_ptCount)
-			WritingStringNullableAttrString(L"formatCode", m_formatCode, *m_formatCode)
-			WritingStringNullableAttrString(L"name", m_name, *m_name)
+			WritingStringNullableAttrEncodeXmlString(L"formatCode", m_formatCode, *m_formatCode)
+			WritingStringNullableAttrEncodeXmlString(L"name", m_name, *m_name)
 		writer.WriteString(L">");
 
         for(size_t i = 0; i < m_arPt.size(); ++i)
@@ -1301,7 +1301,7 @@ xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
 	{
 		writer.WriteString(L"<cx:lvl");
 			WritingStringNullableAttrInt(L"ptCount", m_ptCount, *m_ptCount)
-			WritingStringNullableAttrString(L"name", m_name, *m_name)
+			WritingStringNullableAttrEncodeXmlString(L"name", m_name, *m_name)
 		writer.WriteString(L">");
 
         for(size_t i = 0; i < m_arPt.size(); ++i)
@@ -1340,7 +1340,7 @@ xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
 			WritingStringNullableAttrInt(L"idx", m_idx, *m_idx)
 		writer.WriteString(L">");
 
-		writer.WriteString(m_content);
+		writer.WriteEncodeXmlString(m_content);
 
 		writer.WriteString(L"</cx:pt>");
 	}
@@ -1600,7 +1600,7 @@ xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
 	void CNumberFormat::toXML(NSStringUtils::CStringBuilder& writer) const
 	{
 		writer.WriteString(L"<cx:numFmt");
-			WritingStringNullableAttrString(L"formatCode",	m_formatCode,	*m_formatCode)
+			WritingStringNullableAttrEncodeXmlString(L"formatCode",	m_formatCode,	*m_formatCode)
 			WritingStringNullableAttrString(L"sourceLinked",m_sourceLinked,	*m_sourceLinked	? L"1" : L"0")
 		writer.WriteString(L"/>");
 	}
@@ -1699,7 +1699,7 @@ xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
 		if (m_separator.IsInit())
 		{
 			writer.WriteString(L"<cx:separator>");
-				writer.WriteString(*m_separator);
+				writer.WriteEncodeXmlString(*m_separator);
 			writer.WriteString(L"</cx:separator>");
 		}
 		writer.WriteString(L"</cx:dataLabel>");
@@ -1799,7 +1799,7 @@ xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
 		if (m_separator.IsInit())
 		{
 			writer.WriteString(L"<cx:separator>");
-				writer.WriteString(*m_separator);
+				writer.WriteEncodeXmlString(*m_separator);
 			writer.WriteString(L"</cx:separator>");
 		}
 		writer.WriteString(L"</cx:dataLabels>");

@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 #ifndef PPTX_LOGIC_TEXTSPACING_INCLUDE_H_
 #define PPTX_LOGIC_TEXTSPACING_INCLUDE_H_
@@ -48,6 +53,7 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(TextSpacing)
 			PPTX_LOGIC_BASE2(TextSpacing)
+			TextSpacing& operator=(const TextSpacing&) = default;
 
 			virtual OOX::EElementType getType () const;
 			virtual void fromXML(XmlUtils::CXmlLiteReader& oReader);
