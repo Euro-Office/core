@@ -183,6 +183,36 @@ namespace NSNetwork
 				NSString* stringURL = StringWToNSString(m_sDownloadFileUrl);
 				NSURL* url = SafeURLFromString(stringURL);
 
+				// NSURLSession does not support file:// URLs reliably on macOS/iOS:
+				// read the file directly and write it the same way as the HTTP path below.
+				// The atomic write leaves the destination untouched if anything fails.
+				if (url && [[url scheme] isEqualToString:@"file"])
+				{
+					// dstPath: +1 retained (alloc/init), released below in non-ARC
+					NSString* dstPath = StringWToNSString(m_sDownloadFilePath);
+					NSError* err = nil;
+					NSData* data = [NSData dataWithContentsOfURL:url options:NSDataReadingMappedIfSafe error:&err];
+					BOOL ok = NO;
+					if (data)
+					{
+						ok = [data writeToFile:dstPath options:NSDataWritingAtomic error:&err];
+					}
+					if (!ok)
+					{
+						NSLog(@"[DownloadFile] file:// copy failed: %@", err);
+					}
+#if !defined(_IOS)
+#ifndef _ASC_USE_ARC_
+					if (!GetARCEnabled())
+					{
+						[dstPath release];
+						[stringURL release];
+					}
+#endif
+#endif
+					return ok ? 0 : 1;
+				}
+
 				if (!url)
 				{
 					NSLog(@"[DownloadFile] Invalid URL: %@", stringURL);
