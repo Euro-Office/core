@@ -36,9 +36,11 @@ CI runs `ctest --test-dir build --output-on-failure` after the build step
 The internal DOCY/XLSY/PPTY format that sdkjs reads is covered by the Python
 tools in [`Test/BinaryFormat/`](Test/BinaryFormat/README.md). One checks that
 the enum values in the `BinReaderWriterDefines.h` headers are only ever
-appended to. The other turns `Editor.bin` into a text dump; the conversion test
-compares the dumps of what x2t writes with `out_*_snap`. Both run in CI, and the
-tools' self-tests and the template snapshots also run in CTest.
+appended to. The second turns `Editor.bin` into a text dump; the conversion
+test compares the dumps of what x2t writes with `out_*_snap`. The third
+round-trips documents through x2t and real sdkjs with docbuilder and checks
+that their structure survives. All three run in CI, and the tools' self-tests
+and the template snapshots also run in CTest.
 
 ## How a migrated suite is wired
 
@@ -220,6 +222,12 @@ Done:
       Carries the regression case (`Utf8TrailingLineBreakAddsNoEmptyRow`) for the #160
       ghost-row bug fixed in #170. The binary links the system `libstdc++` ahead of the
       converter chain on Linux (ICU interposition, #173).
+- [x] `UnicodeConverter/tests` — new suite (`unicodeconverter_test`), not a `.pro` migration.
+      Characters outside the BMP through `fromUnicode` and `SASLprepToUtf8` (UChar buffers
+      sized for 4-byte `wchar_t`).
+- [x] `DesktopEditor/common/test` (`mathutils_test`) — new suite, not a `.pro` migration.
+      Compiles `MathUtils.h` with Windows' empty `near`/`far` macros and checks
+      `perspectivex`.
 - [x] `OdfFile/Test/test_odf` — deps: OdfFormatLib (for `ConvertODF2OOXml`), kernel,
       graphics, UnicodeConverter; `OfficeFileFormatChecker2.cpp`, `pole.cpp` and
       `unicode_util.cpp` are compiled into the target (as `x2tTester` does). Owns its

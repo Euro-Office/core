@@ -592,7 +592,7 @@ xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\">");
 		}
 		void CDataValidation::ReadAttributes(XLS::BaseObjectPtr& obj)
 		{
-			if(obj->get_type() == XLS::typeDv)
+			if(obj->get_type() == XLS::typeDVal)
 			{
 				auto ptr = static_cast<XLSB::DVal*>(obj.get());
 				if(ptr != nullptr)
