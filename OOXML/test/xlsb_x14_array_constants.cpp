@@ -13,9 +13,6 @@
 
 #include <gtest/gtest.h>
 
-#include <filesystem>
-#include <fstream>
-#include <iterator>
 #include <string>
 
 namespace
@@ -39,20 +36,6 @@ namespace
 		"<xm:f>INDEX({1,2;2,1},1,2)</xm:f>"
 		"<x14:dxf><fill><patternFill><bgColor rgb=\"FF00FF00\"/></patternFill></fill></x14:dxf></x14:cfRule>"
 		"<xm:sqref>A1:C3</xm:sqref></x14:conditionalFormatting></x14:conditionalFormattings></ext></extLst>";
-
-	std::string ReadAll(const std::wstring& path)
-	{
-		std::ifstream file(std::filesystem::path(path), std::ios::binary);
-		return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
-	}
-
-	size_t Count(const std::string& text, const std::string& what)
-	{
-		size_t count = 0;
-		for (size_t pos = text.find(what); pos != std::string::npos; pos = text.find(what, pos + what.size()))
-			++count;
-		return count;
-	}
 
 	// The fixture with kExtLst added to its sheet, converted to xlsb and back; returns the sheet.
 	bool RoundTrip(std::string& sheet)
@@ -86,7 +69,7 @@ namespace
 			ADD_FAILURE() << error;
 			return false;
 		}
-		sheet = ReadAll(unpacked + FILE_SEPARATOR_STR + kSheetXml);
+		sheet = ReadFileBytes(unpacked + FILE_SEPARATOR_STR + kSheetXml);
 		return !sheet.empty();
 	}
 }

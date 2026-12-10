@@ -50,6 +50,9 @@ std::wstring CreateParamsFile(const std::wstring &pathFrom, const std::wstring &
 // Converts `from` into `to` with x2t (formats by extension). On failure,
 // returns false and describes it in `error`.
 bool ConvertTo(const std::wstring &from, const std::wstring &to, const std::wstring &tempDir, std::string &error, int csvEncoding = 46);
+// The same with explicit AVS_OFFICESTUDIO_FILE_* formats (0 = by extension), e.g. for Editor.bin, which has none.
+bool ConvertTo(const std::wstring &from, const std::wstring &to, int formatFrom, int formatTo, const std::wstring &tempDir,
+               std::string &error, int csvEncoding = 46);
 
 // Extracts a package into `dir`.
 bool Unpack(const std::wstring &file, const std::wstring &dir, std::string &error);
@@ -79,3 +82,9 @@ bool EditXlsxPart(const std::wstring &source, const std::wstring &part, const st
 
 // The bytes of the file at `path`, or "" if it cannot be read.
 std::string ReadFileBytes(const std::wstring &path);
+
+// How often `what` occurs in `text` (occurrences do not overlap).
+size_t Count(const std::string &text, const std::string &what);
+
+// `xml` with `what` inserted before the last `anchor`, or `xml` unchanged when the anchor is missing.
+std::string InsertBefore(const std::string &xml, const std::string &anchor, const std::string &what);

@@ -13,10 +13,7 @@
 
 #include <gtest/gtest.h>
 
-#include <filesystem>
-#include <fstream>
 #include <functional>
-#include <iterator>
 #include <string>
 
 namespace
@@ -63,41 +60,6 @@ namespace
 		"<x14:dataBar minLength=\"0\" maxLength=\"100\" border=\"1\" negativeBarBorderColorSameAsPositive=\"0\">" +
 		kBarColours + "</x14:dataBar></x14:cfRule>");
 
-	std::string ReadAll(const std::wstring& path)
-	{
-		std::ifstream file(std::filesystem::path(path), std::ios::binary);
-		return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
-	}
-
-	size_t Count(const std::string& text, const std::string& what)
-	{
-		size_t count = 0;
-		for (size_t pos = text.find(what); pos != std::string::npos; pos = text.find(what, pos + what.size()))
-			++count;
-		return count;
-	}
-
-	// Inserts `what` before `anchor`; returns the XML unchanged when the anchor is missing.
-	std::string InsertBefore(const std::string& xml, const std::string& anchor, const std::string& what)
-	{
-		const size_t pos = xml.rfind(anchor);
-		if (pos == std::string::npos)
-			return xml;
-		return xml.substr(0, pos) + what + xml.substr(pos);
-	}
-
-	bool Convert(const std::wstring& from, const std::wstring& to, int formatFrom, int formatTo)
-	{
-		// One work directory per conversion: x2t unpacks into a fixed folder below it.
-		const int code = ConvertFile(CreateParamsFile(from, to, GetWorkDir(), formatFrom, formatTo));
-		if (code != 0 || !NSFile::CFileBinary::Exists(to))
-		{
-			ADD_FAILURE() << "x2t returned " << code << " converting " << U_TO_UTF8(from) << " to " << U_TO_UTF8(to);
-			return false;
-		}
-		return true;
-	}
-
 	enum class Route
 	{
 		XlsxXlsbXlsx,		// xlsx -> xlsb -> xlsx
@@ -119,6 +81,10 @@ namespace
 		const std::wstring result = dir + FILE_SEPARATOR_STR + L"result.xlsx";
 		const int canvas = AVS_OFFICESTUDIO_FILE_CANVAS_SPREADSHEET;
 		const int xlsx = AVS_OFFICESTUDIO_FILE_SPREADSHEET_XLSX;
+		std::string error;
+		// One work directory per conversion: x2t unpacks into a fixed folder below it.
+		auto Convert = [&error](const std::wstring& from, const std::wstring& to, int formatFrom, int formatTo)
+		{ return ConvertTo(from, to, formatFrom, formatTo, GetWorkDir(), error); };
 		bool ok = false;
 		switch (route)
 		{
@@ -136,16 +102,18 @@ namespace
 			break;
 		}
 		if (!ok)
+		{
+			ADD_FAILURE() << error;
 			return false;
+		}
 
-		std::string error;
 		const std::wstring unpacked = dir + FILE_SEPARATOR_STR + L"unpacked";
 		if (!Unpack(result, unpacked, error))
 		{
 			ADD_FAILURE() << error;
 			return false;
 		}
-		sheet = ReadAll(unpacked + FILE_SEPARATOR_STR + kSheetXml);
+		sheet = ReadFileBytes(unpacked + FILE_SEPARATOR_STR + kSheetXml);
 		return !sheet.empty();
 	}
 

@@ -13,9 +13,6 @@
 
 #include <gtest/gtest.h>
 
-#include <filesystem>
-#include <fstream>
-#include <iterator>
 #include <string>
 
 namespace
@@ -48,45 +45,11 @@ namespace
 		"<x14:axisColor rgb=\"FF123456\"/></x14:dataBar></x14:cfRule>"
 		"<xm:sqref>A1:C1</xm:sqref></x14:conditionalFormatting></x14:conditionalFormattings></ext></extLst>";
 
-	std::string ReadAll(const std::wstring& path)
-	{
-		std::ifstream file(std::filesystem::path(path), std::ios::binary);
-		return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
-	}
-
-	size_t Count(const std::string& text, const std::string& what)
-	{
-		size_t count = 0;
-		for (size_t pos = text.find(what); pos != std::string::npos; pos = text.find(what, pos + what.size()))
-			++count;
-		return count;
-	}
-
-	// Inserts `what` before the last `anchor`; returns the XML unchanged when the anchor is missing.
-	std::string InsertBefore(const std::string& xml, const std::string& anchor, const std::string& what)
-	{
-		const size_t pos = xml.rfind(anchor);
-		if (pos == std::string::npos)
-			return xml;
-		return xml.substr(0, pos) + what + xml.substr(pos);
-	}
-
 	std::string AddExcelDataBar(const std::string& xml)
 	{
 		if (xml.find("<extLst>") != std::string::npos || xml.find("<conditionalFormatting") != std::string::npos)
 			return xml;
 		return InsertBefore(InsertBefore(xml, "<printOptions", kSheetRule), "</worksheet>", kExtensionRule);
-	}
-
-	bool Convert(const std::wstring& from, const std::wstring& to, int formatTo)
-	{
-		const int code = ConvertFile(CreateParamsFile(from, to, GetWorkDir(), 0, formatTo));
-		if (code != 0 || !NSFile::CFileBinary::Exists(to))
-		{
-			ADD_FAILURE() << "x2t returned " << code << " converting " << U_TO_UTF8(from) << " to " << U_TO_UTF8(to);
-			return false;
-		}
-		return true;
 	}
 
 	// The fixture with an Excel data bar, saved as xlsb, then converted to `formatTo`; returns `part` of the result.
@@ -99,17 +62,21 @@ namespace
 		const std::wstring dir = GetWorkDir();
 		const std::wstring xlsb = dir + FILE_SEPARATOR_STR + L"source.xlsb";
 		const std::wstring result = dir + FILE_SEPARATOR_STR + L"result." + extension;
-		if (!Convert(edited, xlsb, AVS_OFFICESTUDIO_FILE_SPREADSHEET_XLSB) || !Convert(xlsb, result, formatTo))
-			return false;
-
 		std::string error;
+		if (!ConvertTo(edited, xlsb, 0, AVS_OFFICESTUDIO_FILE_SPREADSHEET_XLSB, GetWorkDir(), error) ||
+			!ConvertTo(xlsb, result, 0, formatTo, GetWorkDir(), error))
+		{
+			ADD_FAILURE() << error;
+			return false;
+		}
+
 		const std::wstring unpacked = dir + FILE_SEPARATOR_STR + L"unpacked";
 		if (!Unpack(result, unpacked, error))
 		{
 			ADD_FAILURE() << error;
 			return false;
 		}
-		text = ReadAll(unpacked + FILE_SEPARATOR_STR + part);
+		text = ReadFileBytes(unpacked + FILE_SEPARATOR_STR + part);
 		return !text.empty();
 	}
 }
