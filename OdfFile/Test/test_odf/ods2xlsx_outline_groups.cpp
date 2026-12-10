@@ -145,9 +145,47 @@ TEST(OdsToXlsxOutlineGroups, CollapsedMarksTheRowAfterAClosedGroupAtTheEnd)
 	for (size_t i = 0; i < 3; ++i)
 		EXPECT_EQ(attribute(rows[i], L"collapsed"), L"") << rows[i];
 
+	// Only column D carries the flag: the repeated run D-XFD is split into D and E-XFD.
 	const std::vector<std::wstring> cols = tags(xml, L"<col ");
-	ASSERT_EQ(cols.size(), 3u) << xml;
+	ASSERT_EQ(cols.size(), 4u) << xml;
 	EXPECT_EQ(attribute(cols[2], L"min"), L"4") << cols[2];
+	EXPECT_EQ(attribute(cols[2], L"max"), L"4") << cols[2];
 	EXPECT_EQ(attribute(cols[2], L"collapsed"), L"1") << cols[2];
+	EXPECT_EQ(attribute(cols[3], L"min"), L"5") << cols[3];
+	EXPECT_EQ(attribute(cols[3], L"max"), L"16384") << cols[3];
+	EXPECT_EQ(attribute(cols[3], L"collapsed"), L"") << cols[3];
+	EXPECT_EQ(attribute(cols[3], L"width"), attribute(cols[2], L"width")) << cols[3];
+	EXPECT_FALSE(is_hidden(cols[3])) << cols[3];
 	EXPECT_EQ(attribute(cols[1], L"collapsed"), L"") << cols[1];
+}
+
+TEST(OdsToXlsxOutlineGroups, CollapsedIsNotSetBetweenSiblingGroups)
+{
+	// Row 1, rows 2-3 a closed group, rows 4-5 an open group at the same level, row 6. Column A, columns B-C a closed
+	// group, columns D-E an open group at the same level, then the remaining columns. The outline level does not drop
+	// after the closed group, so no row or column carries collapsed="1" (as LibreOffice writes it).
+	static const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/sheet_outline_sibling_groups.ods");
+	ASSERT_FALSE(dir.empty()) << "ODS -> XLSX conversion failed";
+	const std::wstring xml = read_part(dir, L"xl/worksheets/sheet1.xml");
+	EXPECT_TRUE(is_well_formed(xml));
+
+	const std::vector<std::wstring> rows = tags(xml, L"<row ");
+	ASSERT_GE(rows.size(), 6u) << xml;
+	const wchar_t* level[6] = {L"", L"1", L"1", L"1", L"1", L""};
+	const bool hidden[6] = {false, true, true, false, false, false};
+	for (size_t i = 0; i < 6; ++i)
+	{
+		EXPECT_EQ(attribute(rows[i], L"r"), std::to_wstring(i + 1)) << rows[i];
+		EXPECT_EQ(attribute(rows[i], L"outlineLevel"), level[i]) << "row " << i + 1 << ": " << rows[i];
+		EXPECT_EQ(is_hidden(rows[i]), hidden[i]) << "row " << i + 1 << ": " << rows[i];
+		EXPECT_EQ(attribute(rows[i], L"collapsed"), L"") << "row " << i + 1 << ": " << rows[i];
+	}
+
+	const std::vector<std::wstring> cols = tags(xml, L"<col ");
+	ASSERT_EQ(cols.size(), 4u) << xml;
+	EXPECT_EQ(attribute(cols[2], L"min"), L"4") << cols[2];
+	EXPECT_EQ(attribute(cols[2], L"max"), L"5") << cols[2];
+	EXPECT_EQ(attribute(cols[2], L"outlineLevel"), L"1") << cols[2];
+	for (size_t i = 0; i < 4; ++i)
+		EXPECT_EQ(attribute(cols[i], L"collapsed"), L"") << cols[i];
 }
