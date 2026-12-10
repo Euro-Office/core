@@ -116,9 +116,40 @@ TEST(ODS2XLSX, RepeatedEmptyRowsKeepHeight)
 	}
 }
 
+// Rows 2 to 4 have a height of 1in and are followed only by the empty rows that
+// fill the sheet to its end. Both runs are empty, so they were merged into one
+// run with the style of rows 2 to 4, and the end of the sheet dropped them all
+TEST(ODS2XLSX, TrailingEmptyRowsKeepHeight)
+{
+	ASSERT_EQ(S_OK, convert_single(L"ExampleFiles/trailing_empty_row_height.ods"));
+
+	const std::string sSheet = read_package_file(L"ExampleFiles/trailing_empty_row_height.ods-tmp.xlsx", L"xl/worksheets/sheet1.xml");
+	ASSERT_FALSE(sSheet.empty());
+	for (const std::string sRow : {"<row r=\"2\"", "<row r=\"3\"", "<row r=\"4\""})
+	{
+		const size_t nStart = sSheet.find(sRow);
+		ASSERT_NE(std::string::npos, nStart) << sRow;
+		const std::string sTag = sSheet.substr(nStart, sSheet.find('>', nStart) - nStart);
+		EXPECT_NE(std::string::npos, sTag.find("ht=\"72.000\"")) << sTag;
+		EXPECT_NE(std::string::npos, sTag.find("customHeight=\"1\"")) << sTag;
+	}
+	// the empty rows that fill the sheet stay left out
+	EXPECT_EQ(std::string::npos, sSheet.find("<row r=\"5\""));
+}
+
 TEST(ODP2PPTX, EmptyCustomShapeFormula)
 {
 	EXPECT_EQ(S_OK, convert_single(L"ExampleFiles/empty_custom_shape_formula.odp"));
+}
+
+// The cell holds the text "Key Partners" and then two images, as LibreOffice
+// writes it: the text must stay in the cell
+TEST(ODS2XLSX, CellTextBeforeSeveralImages)
+{
+	ASSERT_EQ(S_OK, convert_single(L"ExampleFiles/cell_text_with_images.ods"));
+
+	const std::string sStrings = read_package_file(L"ExampleFiles/cell_text_with_images.ods-tmp.xlsx", L"xl/sharedStrings.xml");
+	EXPECT_NE(std::string::npos, sStrings.find("Key Partners"));
 }
 
 int main(int argc, char* argv[])
