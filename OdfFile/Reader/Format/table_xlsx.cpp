@@ -93,19 +93,43 @@ int table_table_cell_content::xlsx_convert(oox::xlsx_conversion_context & Contex
     return sharedStrId;
 }
 
+// Rows that get no row element. The first row after a closed group still gets one, with collapsed="1" (see
+// xlsx_table_state::take_row_collapsed).
+void table_table_row::add_skipped_rows(oox::xlsx_conversion_context & Context)
+{
+	unsigned int count = attlist_.table_number_rows_repeated_;
+	if (count > 0 && Context.get_table_context().state()->take_row_collapsed())
+	{
+		Context.get_table_context().state()->add_empty_row(1, bHeader);
+		CP_XML_WRITER(Context.current_sheet().sheetData())
+		{
+			CP_XML_NODE(L"row")
+			{
+				CP_XML_ATTR(L"r", Context.current_table_row() + 1);
+				CP_XML_ATTR(L"collapsed", 1);
+				if (attlist_.table_visibility_.get_type() != table_visibility::Visible)
+					CP_XML_ATTR(L"hidden", 1);
+			}
+		}
+		count--;
+	}
+	if (count > 0)
+		Context.get_table_context().state()->add_empty_row(count, bHeader);
+}
+
 void table_table_row::xlsx_convert(oox::xlsx_conversion_context & Context)
 {
 	bool bEndTable = Context.get_table_context().state()->get_end_table();
 	
 	if (attlist_.table_number_rows_repeated_ > 1 && empty())
 	{
-		Context.get_table_context().state()->add_empty_row(attlist_.table_number_rows_repeated_, bHeader);
+		add_skipped_rows(Context);
 		return;
 	}
 	if (attlist_.table_number_rows_repeated_ > 0x0f00 && empty_content_cells(false) || bEndTable)//0xf000 - conv_KDZO3J3xLIbZ5fC0HR0__xlsx.ods
 	{
 		Context.get_table_context().state()->set_end_table();
-		Context.get_table_context().state()->add_empty_row(attlist_.table_number_rows_repeated_, bHeader);
+		add_skipped_rows(Context);
 		return;		//conv_hSX8n3lVbhALjt0aafg__xlsx.ods, conv_MA2CauoNfX_7ejKS5eg__xlsx.ods
 	}
 
@@ -220,10 +244,13 @@ void table_table_row::xlsx_convert(oox::xlsx_conversion_context & Context)
 						if (columns > 0x4000) columns = 0x4000;
 						std::wstring str_spans = L"1:" + std::to_wstring(columns);
 
-						CP_XML_ATTR(L"collapsed", Context.get_table_context().state()->group_rows_.back());
 						CP_XML_ATTR(L"outlineLevel", Context.get_table_context().state()->group_rows_.size());
 						CP_XML_ATTR(L"spans", str_spans);						
 					}					
+					if (Context.get_table_context().state()->take_row_collapsed())
+					{
+						CP_XML_ATTR(L"collapsed", 1);
+					}
 
                     if (hidden || filter)
                     {
@@ -554,7 +581,10 @@ void table_table_column::xlsx_convert(oox::xlsx_conversion_context & Context)
 			if (false == Context.get_table_context().state()->group_columns_.empty())
 			{
 				CP_XML_ATTR(L"outlineLevel", Context.get_table_context().state()->group_columns_.size());
-				CP_XML_ATTR(L"collapsed", Context.get_table_context().state()->group_columns_.back());
+			}
+			if (Context.get_table_context().state()->take_column_collapsed())
+			{
+				CP_XML_ATTR(L"collapsed", 1);
 			}
 			if (hidden)
             {

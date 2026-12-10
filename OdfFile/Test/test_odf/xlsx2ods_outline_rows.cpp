@@ -3,6 +3,7 @@
 
 // XLSX -> ODS: only hidden="1" hides a row. collapsed="1" marks the summary row of a collapsed group
 // (or, in files written from ODS, a row of an open group) and leaves the row visible.
+// The group that ends before a collapsed="1" row or column is closed: table:display="false".
 
 #include "gtest/gtest.h"
 
@@ -66,4 +67,36 @@ TEST(XlsxToOdsOutlineRows, OnlyHiddenRowsCollapse)
 	const bool expected[9] = {false, true, true, true, false, false, false, false, false};
 	for (size_t i = 0; i < 9; ++i)
 		EXPECT_EQ(rows[i], expected[i]) << "row " << i + 1;
+}
+
+namespace
+{
+	// The start tags of the elements named name (e.g. "<table:table-row-group"), in document order.
+	std::vector<std::wstring> tags(const std::wstring& xml, const std::wstring& name)
+	{
+		std::vector<std::wstring> result;
+		for (size_t pos = xml.find(name); pos != std::wstring::npos; pos = xml.find(name, pos + 1))
+			result.push_back(xml.substr(pos, xml.find(L">", pos) - pos));
+		return result;
+	}
+}
+
+TEST(XlsxToOdsOutlineRows, CollapsedClosesTheGroupBeforeIt)
+{
+	// Rows as in OnlyHiddenRowsCollapse. Columns: B-C a collapsed group with its summary column D (collapsed="1"),
+	// F-G an open group.
+	const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/sheet_outline_rows.xlsx");
+	ASSERT_FALSE(dir.empty()) << "XLSX -> ODS conversion failed";
+	const std::wstring content = read_part(dir, L"content.xml");
+	ASSERT_TRUE(is_well_formed(content));
+
+	const std::vector<std::wstring> row_groups = tags(content, L"<table:table-row-group");
+	ASSERT_EQ(row_groups.size(), 2u) << content;
+	EXPECT_EQ(attribute(row_groups[0], L"table:display"), L"false") << row_groups[0];
+	EXPECT_EQ(attribute(row_groups[1], L"table:display"), L"") << row_groups[1];
+
+	const std::vector<std::wstring> column_groups = tags(content, L"<table:table-column-group");
+	ASSERT_EQ(column_groups.size(), 2u) << content;
+	EXPECT_EQ(attribute(column_groups[0], L"table:display"), L"false") << column_groups[0];
+	EXPECT_EQ(attribute(column_groups[1], L"table:display"), L"") << column_groups[1];
 }

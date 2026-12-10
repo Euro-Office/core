@@ -362,6 +362,7 @@ public:
 
 	void start_group(office_element_ptr & elm);
 	void end_group();
+	void set_group_closed();
 		
 	void start_rows(office_element_ptr& elm);
 	void end_rows();
