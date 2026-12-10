@@ -46,7 +46,7 @@ namespace
 		return bytes;
 	}
 
-#if GTEST_HAS_DEATH_TEST && !defined(_WIN32)
+#if GTEST_HAS_DEATH_TEST && defined(__linux__)
 	// Private data the process has mapped now, in bytes (what RLIMIT_DATA is checked against).
 	unsigned long long data_size()
 	{
@@ -132,9 +132,9 @@ TEST(OdfContentPart, WritesUtf8)
 // as wide-character copies needs several times its size (4 bytes per character each).
 TEST(OdfContentPart, LargeBodyUnderDataLimit)
 {
-#if GTEST_HAS_DEATH_TEST && !defined(_WIN32)
+#if GTEST_HAS_DEATH_TEST && defined(__linux__)
 	ASSERT_EXIT(_exit(write_large_body_under_data_limit()), ::testing::ExitedWithCode(0), "");
 #else
-	GTEST_SKIP() << "needs death tests and RLIMIT_DATA";
+	GTEST_SKIP() << "needs death tests and Linux (/proc/self/status, RLIMIT_DATA)";
 #endif
 }
