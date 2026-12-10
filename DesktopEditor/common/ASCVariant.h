@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "Types.h"
@@ -61,7 +66,16 @@ typedef unsigned short ASC_VARTYPE;
 
 struct ASC_VARIANT
 {
-    ASC_VARIANT() : vt(ASC_VT_EMPTY), llVal(0), lVal(0), bVal(0), iVal(0), fltVal(0), dblVal(0), boolVal(false) {}
+    ASC_VARIANT() :
+        vt(ASC_VT_EMPTY),
+        llVal(0),
+        lVal(0),
+        bVal(0),
+        iVal(0),
+        fltVal(0),
+        boolVal(false),
+        dblVal(0)
+    {}
 
     ASC_VARTYPE     vt;
 

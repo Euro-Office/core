@@ -114,7 +114,7 @@ namespace NSNetwork
 			{
 				CURL *curl;
 				int fp;
-				CURLcode res;
+				CURLcode res = CURLE_FAILED_INIT;
 				std::string sUrl = U_TO_UTF8(m_sDownloadFileUrl);
 				std::string sOut;
 				const char *url = sUrl.c_str();
@@ -161,7 +161,7 @@ namespace NSNetwork
 			virtual int UploadData() override
 			{
 				CURL *curl;
-				CURLcode res;
+				CURLcode res = CURLE_FAILED_INIT;
 				std::string sUrl = U_TO_UTF8(m_sUploadUrl);
 				const char *url = sUrl.c_str();
 				struct curl_slist *headerlist = NULL;

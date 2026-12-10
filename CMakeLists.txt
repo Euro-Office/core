@@ -50,7 +50,7 @@ else()
 
     if(EO_BUILD_TESTS)
         enable_testing()
-        find_package(GTest CONFIG REQUIRED)
+        eo_find_gtest()
 
         add_subdirectory( "${CORE_ROOT_DIR}/Common/cfcpp/test" cfcpp_test )
         add_subdirectory( "${CORE_ROOT_DIR}/DesktopEditor/graphics/tests/BooleanOperations_Unit-tests" booleanoperations_test )
@@ -75,6 +75,7 @@ else()
         add_subdirectory( "${CORE_ROOT_DIR}/DesktopEditor/raster/test" raster_formats_test )
         add_subdirectory( "${CORE_ROOT_DIR}/DesktopEditor/fontengine/test" fontengine_test )
         add_subdirectory( "${CORE_ROOT_DIR}/DesktopEditor/common/test" systemutils_test )
+        add_subdirectory( "${CORE_ROOT_DIR}/UnicodeConverter/tests" unicodeconverter_test )
 
         # doctrenderer (V8) gtest suites. The V8 monolith is built in CI by
         # common.cmake (build_3rdparty.py) and is self-contained at run time:
