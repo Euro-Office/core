@@ -128,10 +128,10 @@ namespace OOX
 		{
 			writer.WriteString(L"<protectedRange");
 			WritingStringNullableAttrEncodeXmlString(L"name", m_oName, m_oName.get());
-			WritingStringNullableAttrString(L"sqref", m_oSqref, m_oSqref.get());
+			WritingStringNullableAttrEncodeXmlString(L"sqref", m_oSqref, m_oSqref.get());
 			WritingStringNullableAttrString(L"algorithmName", m_oAlgorithmName, m_oAlgorithmName->ToString());
-			WritingStringNullableAttrString(L"hashValue", m_oHashValue, m_oHashValue.get());
-			WritingStringNullableAttrString(L"saltValue", m_oSaltValue, m_oSaltValue.get());
+			WritingStringNullableAttrEncodeXmlString(L"hashValue", m_oHashValue, m_oHashValue.get());
+			WritingStringNullableAttrEncodeXmlString(L"saltValue", m_oSaltValue, m_oSaltValue.get());
 			WritingStringNullableAttrInt(L"spinCount", m_oSpinCount, m_oSpinCount->GetValue());
 
 			if (m_arSecurityDescriptors.size() == 1)
@@ -433,7 +433,7 @@ namespace OOX
 		void CCellWatch::toXML(NSStringUtils::CStringBuilder& writer) const
 		{
 			writer.WriteString(L"<cellWatch");
-			WritingStringNullableAttrString(L"r", m_oR, m_oR.get());
+			WritingStringNullableAttrEncodeXmlString(L"r", m_oR, m_oR.get());
 			writer.WriteString(L"/>");
 		}
 		void CCellWatch::fromXML(XmlUtils::CXmlLiteReader& oReader)
@@ -745,7 +745,7 @@ namespace OOX
 				WritingStringNullableAttrUInt(L"verticalDpi", m_oVerticalDpi, m_oVerticalDpi->GetValue());
 				WritingStringNullableAttrUInt(L"copies", m_oCopies, m_oCopies->GetValue());
 				WritingStringNullableAttrString(L"paperUnits", m_oPaperUnits, m_oPaperUnits->ToString());
-				WritingStringNullableAttrString(L"r:id", m_oRId, m_oRId->ToString());
+				WritingStringNullableAttrEncodeXmlString(L"r:id", m_oRId, m_oRId->ToString());
 				writer.WriteString(L"/>");
 			}
 		}
@@ -1534,7 +1534,7 @@ namespace OOX
 			writer.WriteString((L"<pane"));
 			WritingStringNullableAttrDouble(L"xSplit", m_oXSplit, m_oXSplit->GetValue());
 			WritingStringNullableAttrDouble(L"ySplit", m_oYSplit, m_oYSplit->GetValue());
-			WritingStringNullableAttrString(L"topLeftCell", m_oTopLeftCell, m_oTopLeftCell.get());
+			WritingStringNullableAttrEncodeXmlString(L"topLeftCell", m_oTopLeftCell, m_oTopLeftCell.get());
 			WritingStringNullableAttrString(L"activePane", m_oActivePane, m_oActivePane->ToString());
 			WritingStringNullableAttrString(L"state", m_oState, m_oState->ToString());
 			writer.WriteString((L"/>"));
@@ -1698,9 +1698,9 @@ namespace OOX
 		{
 			writer.WriteString((L"<selection"));
 			WritingStringNullableAttrString(L"pane", m_oPane, m_oPane->ToString());
-			WritingStringNullableAttrString(L"activeCell", m_oActiveCell, m_oActiveCell.get());
+			WritingStringNullableAttrEncodeXmlString(L"activeCell", m_oActiveCell, m_oActiveCell.get());
 			WritingStringNullableAttrInt(L"activeCellId", m_oActiveCellId, m_oActiveCellId->GetValue());
-			WritingStringNullableAttrString(L"sqref", m_oSqref, m_oSqref.get());
+			WritingStringNullableAttrEncodeXmlString(L"sqref", m_oSqref, m_oSqref.get());
 			writer.WriteString((L"/>"));
 		}
 		void CSelection::fromXML(XmlUtils::CXmlLiteReader& oReader)
@@ -1868,7 +1868,7 @@ namespace OOX
 			WritingStringNullableAttrBool(L"defaultGridColor", m_oDefaultGridColor);
 			WritingStringNullableAttrBool(L"showWhiteSpace", m_oShowWhiteSpace);
 			WritingStringNullableAttrString(L"view", m_oView, m_oView->ToString());
-			WritingStringNullableAttrString(L"topLeftCell", m_oTopLeftCell, m_oTopLeftCell.get());
+			WritingStringNullableAttrEncodeXmlString(L"topLeftCell", m_oTopLeftCell, m_oTopLeftCell.get());
 			WritingStringNullableAttrInt(L"colorId", m_oColorId, m_oColorId->GetValue());
 			WritingStringNullableAttrInt(L"zoomScale", m_oZoomScale, m_oZoomScale->GetValue());
 			WritingStringNullableAttrInt(L"zoomScaleNormal", m_oZoomScaleNormal, m_oZoomScaleNormal->GetValue());
@@ -3201,7 +3201,7 @@ namespace OOX
 			if (!m_oId.IsInit()) return;
 
 			writer.WriteString(L"<legacyDrawingHF");
-			WritingStringAttrString(L"r:id", m_oId->ToString());
+			WritingStringAttrEncodeXmlString(L"r:id", m_oId->ToString());
 			WritingStringNullableAttrInt(L"cfe", m_oCfe, m_oCfe->GetValue());
 			WritingStringNullableAttrInt(L"cff", m_oCff, m_oCff->GetValue());
 			WritingStringNullableAttrInt(L"cfo", m_oCfo, m_oCfo->GetValue());
@@ -3307,7 +3307,7 @@ namespace OOX
 			if (m_oId.IsInit())
 			{
 				writer.WriteString(L"<picture");
-				WritingStringAttrString(L"r:id", m_oId->ToString());
+				WritingStringAttrEncodeXmlString(L"r:id", m_oId->ToString());
 				writer.WriteString(L"/>");
 			}
 
@@ -3684,10 +3684,10 @@ namespace OOX
 		void CSheetProtection::toXML(NSStringUtils::CStringBuilder& writer) const
 		{
 			writer.WriteString(L"<sheetProtection");
-			WritingStringNullableAttrString(L"password", m_oPassword, m_oPassword.get());
+			WritingStringNullableAttrEncodeXmlString(L"password", m_oPassword, m_oPassword.get());
 			WritingStringNullableAttrString(L"algorithmName", m_oAlgorithmName, m_oAlgorithmName->ToString());
-			WritingStringNullableAttrString(L"hashValue", m_oHashValue, m_oHashValue.get());
-			WritingStringNullableAttrString(L"saltValue", m_oSaltValue, m_oSaltValue.get());
+			WritingStringNullableAttrEncodeXmlString(L"hashValue", m_oHashValue, m_oHashValue.get());
+			WritingStringNullableAttrEncodeXmlString(L"saltValue", m_oSaltValue, m_oSaltValue.get());
 			WritingStringNullableAttrInt(L"spinCount", m_oSpinCount, m_oSpinCount->GetValue());
 			WritingStringNullableAttrInt(L"autoFilter", m_oAutoFilter, m_oAutoFilter->GetValue());
 			WritingStringNullableAttrInt(L"content", m_oContent, m_oContent->GetValue());
@@ -4384,10 +4384,10 @@ namespace OOX
 		void CDataRef::toXML(NSStringUtils::CStringBuilder& writer) const
 		{
 			writer.WriteString(L"<sheetProtection");
-			WritingStringAttrString(L"r:id", m_oId->ToString());
-			WritingStringNullableAttrString(L"name", m_oName, m_oName.get());
-			WritingStringNullableAttrString(L"ref", m_oRef, m_oRef.get());
-			WritingStringNullableAttrString(L"sheet", m_oSheet, m_oSheet.get());
+			WritingStringAttrEncodeXmlString(L"r:id", m_oId->ToString());
+			WritingStringNullableAttrEncodeXmlString(L"name", m_oName, m_oName.get());
+			WritingStringNullableAttrEncodeXmlString(L"ref", m_oRef, m_oRef.get());
+			WritingStringNullableAttrEncodeXmlString(L"sheet", m_oSheet, m_oSheet.get());
 			writer.WriteString(L"/>");
 		}
 		void CDataRef::fromXML(XmlUtils::CXmlLiteReader& oReader)
@@ -4873,14 +4873,14 @@ namespace OOX
 		{
 			writer.WriteString(L"<userProtectedRange");
 			WritingStringNullableAttrEncodeXmlString2(L"name", m_oName);
-			WritingStringNullableAttrString(L"sqref", m_oSqref, *m_oSqref);
+			WritingStringNullableAttrEncodeXmlString(L"sqref", m_oSqref, *m_oSqref);
 			WritingStringNullableAttrString(L"type", m_oType, m_oType->ToString())
 			writer.WriteString(L">");
 
 			if (m_oText.IsInit())
 			{
 				writer.WriteString(L"<text>");
-				writer.WriteString(*m_oText);
+				writer.WriteEncodeXmlString(*m_oText);
 				writer.WriteString(L"</text>");
 			}
 			if (!m_arUsers.empty())
