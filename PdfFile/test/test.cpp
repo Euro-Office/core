@@ -1611,7 +1611,14 @@ protected:
 		pPdf->put_FontPath(wsFont);
 		pPdf->put_FontSize(12);
 		for (unsigned int nGid = 1; nGid <= nDrawnGlyphs; ++nGid)
-			EXPECT_EQ(S_OK, pPdf->CommandDrawTextExCHAR(L'A' + nGid - 1, nGid, 10 + (nGid - 1) % 16 * 10, 10 + (nGid - 1) / 16 * 10, 10, 10));
+		{
+			// glyph g gets the unicode 'A' + g - 1, skipping the surrogate range, and its
+			// own place on a 16 x 25 grid
+			unsigned int nUnicode = L'A' + nGid - 1;
+			if (nUnicode >= 0xD800)
+				nUnicode += 0x800;
+			EXPECT_EQ(S_OK, pPdf->CommandDrawTextExCHAR(nUnicode, nGid, 10 + (nGid - 1) % 16 * 10, 10 + (nGid - 1) / 16 % 25 * 10, 10, 10));
+		}
 		ASSERT_EQ(0, pPdf->SaveToFile(wsPdf));
 
 		BYTE* pData = nullptr;
@@ -1964,6 +1971,19 @@ TEST_F(CPdfCffFontTest, CidFontWithAFontDictForEachGlyph)
 		// glyph 0 is always in the subset, so drawing glyphs 1 to n uses n + 1 Font DICTs
 		SaveWithFont(L"fontdict-per-glyph-" + std::to_wstring(nFontDicts), oSpec, true, COpenTypeSpec(), nFontDicts - 1);
 	}
+}
+
+// A CID-keyed font with 65535 glyphs, the most a CFF font can hold. When all of
+// them are drawn, the subset holds 65535 glyphs and the PDF is written.
+TEST_F(CPdfCffFontTest, CidFontWithEveryGlyphDrawn)
+{
+	CCffSpec oSpec;
+	oSpec.bCID = true;
+	// format 3, one range: every glyph uses Font DICT 0, then the sentinel
+	oSpec.sFDSelect = std::string("\x03\x00\x01\x00\x00\x00\xff\xff", 8);
+	oSpec.arrGlyphs.assign(65534, CffBox());
+	// glyph 0 is always in the subset, so drawing glyphs 1 to 65534 puts all 65535 in it
+	SaveWithFont(L"every-glyph", oSpec, true, COpenTypeSpec(), 65534);
 }
 
 // A local Subrs INDEX is read with the font. One whose offsets go down is not
