@@ -439,3 +439,20 @@ TEST(CFontListNamePicker, MetricAliasesFindTheirTwin)
 	EXPECT_FALSE(oPicker.IsLikeFonts(L"Courier New", L"Courier 10 Pitch"));
 	EXPECT_EQ(10000, oPicker.CheckEqualsFonts(L"Liberation Mono", L"Courier 10 Pitch"));
 }
+
+// Microsoft UI fonts without a metric twin get the installed font closest in width, not a
+// narrower one picked by panose (Verdana became Source Sans Pro, 18% narrower).
+TEST(CFontListNamePicker, UiFontsFindTheClosestWidth)
+{
+	CFontListNamePicker oPicker;
+	EXPECT_TRUE(oPicker.IsLikeFonts(L"DejaVu Sans", L"Verdana"));
+	EXPECT_TRUE(oPicker.IsLikeFonts(L"Liberation Sans", L"Tahoma"));
+	EXPECT_TRUE(oPicker.IsLikeFonts(L"DejaVu Sans Condensed", L"Trebuchet MS"));
+	EXPECT_TRUE(oPicker.IsLikeFonts(L"Liberation Sans", L"Segoe UI"));
+
+	EXPECT_FALSE(oPicker.IsLikeFonts(L"Source Sans Pro", L"Verdana"));
+	EXPECT_FALSE(oPicker.IsLikeFonts(L"DejaVu Sans", L"Tahoma"));
+	// The substitutes do not pull other requests: Arial still wants its twin only.
+	EXPECT_FALSE(oPicker.IsLikeFonts(L"DejaVu Sans", L"Arial"));
+	EXPECT_FALSE(oPicker.IsLikeFonts(L"Verdana", L"DejaVu Sans"));
+}
