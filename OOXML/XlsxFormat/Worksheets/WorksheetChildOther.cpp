@@ -40,6 +40,9 @@
 
 #include "WorksheetChildOther.h"
 
+#include <deque>
+#include <unordered_map>
+
 #include "../../XlsbFormat/Biff12_records/WsDim.h"
 #include "../../XlsbFormat/Biff12_records/WsFmtInfo.h"
 #include "../../XlsbFormat/Biff12_unions/WSVIEWS2.h"
@@ -124,11 +127,11 @@ namespace OOX
 		void CProtectedRange::toXML(NSStringUtils::CStringBuilder& writer) const
 		{
 			writer.WriteString(L"<protectedRange");
-			WritingStringNullableAttrString(L"name", m_oName, m_oName.get());
-			WritingStringNullableAttrString(L"sqref", m_oSqref, m_oSqref.get());
+			WritingStringNullableAttrEncodeXmlString(L"name", m_oName, m_oName.get());
+			WritingStringNullableAttrEncodeXmlString(L"sqref", m_oSqref, m_oSqref.get());
 			WritingStringNullableAttrString(L"algorithmName", m_oAlgorithmName, m_oAlgorithmName->ToString());
-			WritingStringNullableAttrString(L"hashValue", m_oHashValue, m_oHashValue.get());
-			WritingStringNullableAttrString(L"saltValue", m_oSaltValue, m_oSaltValue.get());
+			WritingStringNullableAttrEncodeXmlString(L"hashValue", m_oHashValue, m_oHashValue.get());
+			WritingStringNullableAttrEncodeXmlString(L"saltValue", m_oSaltValue, m_oSaltValue.get());
 			WritingStringNullableAttrInt(L"spinCount", m_oSpinCount, m_oSpinCount->GetValue());
 
 			if (m_arSecurityDescriptors.size() == 1)
@@ -215,63 +218,35 @@ namespace OOX
 		}
         void CProtectedRange::toBin(XLS::StreamCacheWriterPtr& writer)
         {
-            XLS::CFRecordPtr rangeProtRecord;
-            std::vector<BYTE> dataBuffer;
-            if(m_oSpinCount.IsInit() || m_oSaltValue.IsInit())
+            XLSB::UncheckedSqRfX ref;
+            if(m_oSqref.IsInit())
+                ref.strValue = m_oSqref.get();
+            XLSB::RangeProtectionTitleSDRel rangeProtectionTitleSDRel;
+            if (m_oName.IsInit())
+                rangeProtectionTitleSDRel.rgchTitle = m_oName.get();
+
+            XLSB::IsoPasswordData ipdPasswordData;
+            if(m_oHashValue.IsInit() && m_oAlgorithmName.IsInit())
+                ipdPasswordData.rgbHash.SetBase64(m_oHashValue.get());
+            // BrtRangeProtectionIso needs a hash and the name of its algorithm; it is followed by a BrtRangeProtection
+            // with the same range and title.
+            if(!ipdPasswordData.rgbHash.rgbData.empty())
             {
-                rangeProtRecord = writer->getNextRecord(XLSB::rt_RangeProtectionIso);
+                if(m_oSaltValue.IsInit())
+                    ipdPasswordData.rgbSalt.SetBase64(m_oSaltValue.get());
+                ipdPasswordData.szAlgName = m_oAlgorithmName->ToString();
+
+                auto rangeProtIsoRecord = writer->getNextRecord(XLSB::rt_RangeProtectionIso);
                 _UINT32 dwSpinCount = 0;
                 if(m_oSpinCount.IsInit())
                     dwSpinCount = m_oSpinCount->GetValue();
-                *rangeProtRecord << dwSpinCount;
+                *rangeProtIsoRecord << dwSpinCount << ref << rangeProtectionTitleSDRel << ipdPasswordData;
+                writer->storeNextRecord(rangeProtIsoRecord);
             }
-            else
-            {
-                rangeProtRecord = writer->getNextRecord(XLSB::rt_RangeProtection);
-                _UINT16 protpwd = 0;
-                *rangeProtRecord << protpwd;
-            }
-            {
-                XLSB::UncheckedSqRfX ref;
-                if(m_oSqref.IsInit())
-                        ref.strValue = m_oSqref.get();
-                *rangeProtRecord << ref;
-            }
-            {
-                XLSB::RangeProtectionTitleSDRel rangeProtectionTitleSDRel;
-                if (m_oName.IsInit())
-                    rangeProtectionTitleSDRel.rgchTitle = m_oName.get();
-                *rangeProtRecord << rangeProtectionTitleSDRel;
-            }
-            if(rangeProtRecord->getTypeId() ==  XLSB::rt_RangeProtectionIso)
-            {
-                dataBuffer.reserve(rangeProtRecord->getDataSize() - 4);
-                std::memcpy(dataBuffer.data(), rangeProtRecord->getData() + 4, rangeProtRecord->getDataSize() - 4);
-                XLSB::IsoPasswordData ipdPasswordData;
-                BYTE * temp;
-                auto tempSize = 0;
-                NSFile::CBase64Converter::CBase64Converter::Decode(std::string{m_oHashValue.get().begin(),
-                    m_oHashValue.get().end()}.c_str(), m_oHashValue.get().size(), temp, tempSize);
-                ipdPasswordData.rgbHash.cbLength = tempSize;
-                ipdPasswordData.rgbHash.rgbData = std::vector<BYTE>(temp, temp + tempSize);
-                delete[] temp;
-
-                NSFile::CBase64Converter::Decode(std::string{m_oSaltValue.get().begin(),
-                    m_oSaltValue.get().end()}.c_str(), m_oSaltValue.get().size(), temp, tempSize);
-                ipdPasswordData.rgbSalt.cbLength = tempSize;
-                ipdPasswordData.rgbSalt.rgbData = std::vector<BYTE>(temp, temp + tempSize);
-                delete[] temp;
-            }
+            auto rangeProtRecord = writer->getNextRecord(XLSB::rt_RangeProtection);
+            _UINT16 protpwd = 0;
+            *rangeProtRecord << protpwd << ref << rangeProtectionTitleSDRel;
             writer->storeNextRecord(rangeProtRecord);
-            if(rangeProtRecord->getTypeId() ==  XLSB::rt_RangeProtectionIso)
-            {
-                rangeProtRecord.reset();
-                rangeProtRecord = writer->getNextRecord(XLSB::rt_RangeProtection);
-                _UINT16 protpwd = 0;
-                *rangeProtRecord << protpwd;
-                rangeProtRecord->appendRawDataToStatic(dataBuffer.data(), dataBuffer.size());
-                writer->storeNextRecord(rangeProtRecord);
-            }
         }
 		void CProtectedRange::fromBin(XLS::BaseObjectPtr& obj)
 		{
@@ -397,6 +372,46 @@ namespace OOX
 			for (auto &protRange : obj)
 				m_arrItems.push_back(new CProtectedRange(protRange));
 		}
+		void CProtectedRanges::fromBin(std::vector<XLS::BaseObjectPtr>& iso, std::vector<XLS::BaseObjectPtr>& plain)
+		{
+			// A range with a password has a BrtRangeProtectionIso followed by a BrtRangeProtection with the same cell
+			// reference and title (MS-XLSB 2.4.767); a range without a password has only the BrtRangeProtection.
+			// One range per BrtRangeProtection, taken from the BrtRangeProtectionIso of the same range if there is one.
+			// The BrtRangeProtectionIso records not used yet, by cell reference and title, in file order. A map keeps the
+			// pairing linear in the number of records.
+			std::vector<bool> used(iso.size(), false);
+			std::unordered_map<std::wstring, std::deque<size_t>> unusedIso;
+			for (size_t i = 0; i < iso.size(); ++i)
+			{
+				auto isoRange = static_cast<XLSB::RangeProtectionIso*>(iso[i].get());
+				if (isoRange != nullptr)
+					unusedIso[isoRange->sqRfX.strValue + L'\n' + isoRange->rangeProtectionTitleSDRel.rgchTitle.value()]
+						.push_back(i);
+			}
+			for (auto &protRange : plain)
+			{
+				XLS::BaseObjectPtr item = protRange;
+				auto range = static_cast<XLSB::RangeProtection*>(protRange.get());
+				if (range != nullptr)
+				{
+					auto found =
+						unusedIso.find(range->sqRfX.strValue + L'\n' + range->rangeProtectionTitleSDRel.rgchTitle.value());
+					if (found != unusedIso.end() && !found->second.empty())
+					{
+						const size_t i = found->second.front();
+						found->second.pop_front();
+						used[i] = true;
+						item = iso[i];
+					}
+				}
+				m_arrItems.push_back(new CProtectedRange(item));
+			}
+			for (size_t i = 0; i < iso.size(); ++i)
+			{
+				if (!used[i])
+					m_arrItems.push_back(new CProtectedRange(iso[i]));
+			}
+		}
 		EElementType CProtectedRanges::getType() const
 		{
 			return et_x_ProtectedRanges;
@@ -418,7 +433,7 @@ namespace OOX
 		void CCellWatch::toXML(NSStringUtils::CStringBuilder& writer) const
 		{
 			writer.WriteString(L"<cellWatch");
-			WritingStringNullableAttrString(L"r", m_oR, m_oR.get());
+			WritingStringNullableAttrEncodeXmlString(L"r", m_oR, m_oR.get());
 			writer.WriteString(L"/>");
 		}
 		void CCellWatch::fromXML(XmlUtils::CXmlLiteReader& oReader)
@@ -730,7 +745,7 @@ namespace OOX
 				WritingStringNullableAttrUInt(L"verticalDpi", m_oVerticalDpi, m_oVerticalDpi->GetValue());
 				WritingStringNullableAttrUInt(L"copies", m_oCopies, m_oCopies->GetValue());
 				WritingStringNullableAttrString(L"paperUnits", m_oPaperUnits, m_oPaperUnits->ToString());
-				WritingStringNullableAttrString(L"r:id", m_oRId, m_oRId->ToString());
+				WritingStringNullableAttrEncodeXmlString(L"r:id", m_oRId, m_oRId->ToString());
 				writer.WriteString(L"/>");
 			}
 		}
@@ -1519,7 +1534,7 @@ namespace OOX
 			writer.WriteString((L"<pane"));
 			WritingStringNullableAttrDouble(L"xSplit", m_oXSplit, m_oXSplit->GetValue());
 			WritingStringNullableAttrDouble(L"ySplit", m_oYSplit, m_oYSplit->GetValue());
-			WritingStringNullableAttrString(L"topLeftCell", m_oTopLeftCell, m_oTopLeftCell.get());
+			WritingStringNullableAttrEncodeXmlString(L"topLeftCell", m_oTopLeftCell, m_oTopLeftCell.get());
 			WritingStringNullableAttrString(L"activePane", m_oActivePane, m_oActivePane->ToString());
 			WritingStringNullableAttrString(L"state", m_oState, m_oState->ToString());
 			writer.WriteString((L"/>"));
@@ -1683,9 +1698,9 @@ namespace OOX
 		{
 			writer.WriteString((L"<selection"));
 			WritingStringNullableAttrString(L"pane", m_oPane, m_oPane->ToString());
-			WritingStringNullableAttrString(L"activeCell", m_oActiveCell, m_oActiveCell.get());
+			WritingStringNullableAttrEncodeXmlString(L"activeCell", m_oActiveCell, m_oActiveCell.get());
 			WritingStringNullableAttrInt(L"activeCellId", m_oActiveCellId, m_oActiveCellId->GetValue());
-			WritingStringNullableAttrString(L"sqref", m_oSqref, m_oSqref.get());
+			WritingStringNullableAttrEncodeXmlString(L"sqref", m_oSqref, m_oSqref.get());
 			writer.WriteString((L"/>"));
 		}
 		void CSelection::fromXML(XmlUtils::CXmlLiteReader& oReader)
@@ -1853,7 +1868,7 @@ namespace OOX
 			WritingStringNullableAttrBool(L"defaultGridColor", m_oDefaultGridColor);
 			WritingStringNullableAttrBool(L"showWhiteSpace", m_oShowWhiteSpace);
 			WritingStringNullableAttrString(L"view", m_oView, m_oView->ToString());
-			WritingStringNullableAttrString(L"topLeftCell", m_oTopLeftCell, m_oTopLeftCell.get());
+			WritingStringNullableAttrEncodeXmlString(L"topLeftCell", m_oTopLeftCell, m_oTopLeftCell.get());
 			WritingStringNullableAttrInt(L"colorId", m_oColorId, m_oColorId->GetValue());
 			WritingStringNullableAttrInt(L"zoomScale", m_oZoomScale, m_oZoomScale->GetValue());
 			WritingStringNullableAttrInt(L"zoomScaleNormal", m_oZoomScaleNormal, m_oZoomScaleNormal->GetValue());
@@ -3186,7 +3201,7 @@ namespace OOX
 			if (!m_oId.IsInit()) return;
 
 			writer.WriteString(L"<legacyDrawingHF");
-			WritingStringAttrString(L"r:id", m_oId->ToString());
+			WritingStringAttrEncodeXmlString(L"r:id", m_oId->ToString());
 			WritingStringNullableAttrInt(L"cfe", m_oCfe, m_oCfe->GetValue());
 			WritingStringNullableAttrInt(L"cff", m_oCff, m_oCff->GetValue());
 			WritingStringNullableAttrInt(L"cfo", m_oCfo, m_oCfo->GetValue());
@@ -3292,7 +3307,7 @@ namespace OOX
 			if (m_oId.IsInit())
 			{
 				writer.WriteString(L"<picture");
-				WritingStringAttrString(L"r:id", m_oId->ToString());
+				WritingStringAttrEncodeXmlString(L"r:id", m_oId->ToString());
 				writer.WriteString(L"/>");
 			}
 
@@ -3669,10 +3684,10 @@ namespace OOX
 		void CSheetProtection::toXML(NSStringUtils::CStringBuilder& writer) const
 		{
 			writer.WriteString(L"<sheetProtection");
-			WritingStringNullableAttrString(L"password", m_oPassword, m_oPassword.get());
+			WritingStringNullableAttrEncodeXmlString(L"password", m_oPassword, m_oPassword.get());
 			WritingStringNullableAttrString(L"algorithmName", m_oAlgorithmName, m_oAlgorithmName->ToString());
-			WritingStringNullableAttrString(L"hashValue", m_oHashValue, m_oHashValue.get());
-			WritingStringNullableAttrString(L"saltValue", m_oSaltValue, m_oSaltValue.get());
+			WritingStringNullableAttrEncodeXmlString(L"hashValue", m_oHashValue, m_oHashValue.get());
+			WritingStringNullableAttrEncodeXmlString(L"saltValue", m_oSaltValue, m_oSaltValue.get());
 			WritingStringNullableAttrInt(L"spinCount", m_oSpinCount, m_oSpinCount->GetValue());
 			WritingStringNullableAttrInt(L"autoFilter", m_oAutoFilter, m_oAutoFilter->GetValue());
 			WritingStringNullableAttrInt(L"content", m_oContent, m_oContent->GetValue());
@@ -4369,10 +4384,10 @@ namespace OOX
 		void CDataRef::toXML(NSStringUtils::CStringBuilder& writer) const
 		{
 			writer.WriteString(L"<sheetProtection");
-			WritingStringAttrString(L"r:id", m_oId->ToString());
-			WritingStringNullableAttrString(L"name", m_oName, m_oName.get());
-			WritingStringNullableAttrString(L"ref", m_oRef, m_oRef.get());
-			WritingStringNullableAttrString(L"sheet", m_oSheet, m_oSheet.get());
+			WritingStringAttrEncodeXmlString(L"r:id", m_oId->ToString());
+			WritingStringNullableAttrEncodeXmlString(L"name", m_oName, m_oName.get());
+			WritingStringNullableAttrEncodeXmlString(L"ref", m_oRef, m_oRef.get());
+			WritingStringNullableAttrEncodeXmlString(L"sheet", m_oSheet, m_oSheet.get());
 			writer.WriteString(L"/>");
 		}
 		void CDataRef::fromXML(XmlUtils::CXmlLiteReader& oReader)
@@ -4858,14 +4873,14 @@ namespace OOX
 		{
 			writer.WriteString(L"<userProtectedRange");
 			WritingStringNullableAttrEncodeXmlString2(L"name", m_oName);
-			WritingStringNullableAttrString(L"sqref", m_oSqref, *m_oSqref);
+			WritingStringNullableAttrEncodeXmlString(L"sqref", m_oSqref, *m_oSqref);
 			WritingStringNullableAttrString(L"type", m_oType, m_oType->ToString())
 			writer.WriteString(L">");
 
 			if (m_oText.IsInit())
 			{
 				writer.WriteString(L"<text>");
-				writer.WriteString(*m_oText);
+				writer.WriteEncodeXmlString(*m_oText);
 				writer.WriteString(L"</text>");
 			}
 			if (!m_arUsers.empty())

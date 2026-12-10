@@ -72,8 +72,16 @@ SOURCES += main.cpp\
            xlsb_workbook_flags.cpp\
            xlsb_array_constant.cpp\
            xlsb_x14_array_constants.cpp\
+           xlsx_hex_colour_alpha.cpp\
            docx_flat_missing_elements.cpp\
            workbook_facts.cpp\
+           xlsb_workbook_protection.cpp\
+           xlsb_protected_ranges.cpp\
+           xlsb_protected_ranges_xlsx.cpp\
+           xlsb_mixed_protected_ranges.cpp\
+           xlsx_protected_range_title.cpp\
+           xlsb_data_validation_read.cpp\
+           xml_escaping.cpp\
 
 HEADERS += common.h workbook_facts.h
 
