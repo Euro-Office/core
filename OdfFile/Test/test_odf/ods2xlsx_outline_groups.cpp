@@ -4,6 +4,7 @@
 // ODS -> XLSX: rows and columns of outline groups are hidden exactly when the ODS file hides them
 // (table:visibility="collapse"), also when an open group sits inside a closed one.
 // Rows of outline groups keep the height of their row style.
+// collapsed="1" marks only the row or column after a closed group (table:display="false"), as in LibreOffice.
 
 #include "gtest/gtest.h"
 
@@ -106,4 +107,47 @@ TEST(OdsToXlsxOutlineGroups, RowsKeepTheirHeight)
 		EXPECT_EQ(attribute(rows[i], L"customHeight"), L"1") << "row " << i + 1 << ": " << rows[i];
 	}
 	EXPECT_TRUE(is_hidden(rows[4])) << rows[4];
+}
+
+TEST(OdsToXlsxOutlineGroups, CollapsedMarksTheRowAndColumnAfterAClosedGroup)
+{
+	const std::wstring xml = sheet();
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+
+	const std::vector<std::wstring> rows = tags(xml, L"<row ");
+	ASSERT_GE(rows.size(), 10u) << xml;
+	// Row 10 follows the closed group 6-9; rows of the open groups (2-4, 7-8) and row 9 after the open group are not
+	// collapsed.
+	for (size_t i = 0; i < 10; ++i)
+		EXPECT_EQ(attribute(rows[i], L"collapsed"), i == 9 ? L"1" : L"") << "row " << i + 1 << ": " << rows[i];
+
+	const std::vector<std::wstring> cols = tags(xml, L"<col ");
+	ASSERT_GE(cols.size(), 5u) << xml;
+	// Column F follows the closed group B-E.
+	for (size_t i = 0; i < 5; ++i)
+		EXPECT_EQ(attribute(cols[i], L"collapsed"), i == 4 ? L"1" : L"") << cols[i];
+}
+
+TEST(OdsToXlsxOutlineGroups, CollapsedMarksTheRowAfterAClosedGroupAtTheEnd)
+{
+	// Row 1, rows 2-3 a closed group, then the empty rows up to the end of the sheet. Column A, columns B-C a closed
+	// group, then the empty columns up to the end of the sheet.
+	static const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/sheet_outline_group_at_end.ods");
+	ASSERT_FALSE(dir.empty()) << "ODS -> XLSX conversion failed";
+	const std::wstring xml = read_part(dir, L"xl/worksheets/sheet1.xml");
+	EXPECT_TRUE(is_well_formed(xml));
+
+	const std::vector<std::wstring> rows = tags(xml, L"<row ");
+	ASSERT_EQ(rows.size(), 4u) << xml;
+	EXPECT_EQ(attribute(rows[3], L"r"), L"4") << rows[3];
+	EXPECT_EQ(attribute(rows[3], L"collapsed"), L"1") << rows[3];
+	EXPECT_FALSE(is_hidden(rows[3])) << rows[3];
+	for (size_t i = 0; i < 3; ++i)
+		EXPECT_EQ(attribute(rows[i], L"collapsed"), L"") << rows[i];
+
+	const std::vector<std::wstring> cols = tags(xml, L"<col ");
+	ASSERT_EQ(cols.size(), 3u) << xml;
+	EXPECT_EQ(attribute(cols[2], L"min"), L"4") << cols[2];
+	EXPECT_EQ(attribute(cols[2], L"collapsed"), L"1") << cols[2];
+	EXPECT_EQ(attribute(cols[1], L"collapsed"), L"") << cols[1];
 }
