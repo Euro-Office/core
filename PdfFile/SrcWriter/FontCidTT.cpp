@@ -524,6 +524,11 @@ namespace PdfWriter
 		if (unGID >= (unsigned int)m_nGlyphsCount)
 			return 0;
 
+		// Codes are two bytes and the count is kept in two bytes: once 0xFFFF codes are
+		// taken, further glyphs take no code either.
+		if (0xFFFF == m_ushCodesCount)
+			return 0;
+
 		unsigned short ushCode = m_ushCodesCount++;
 
 		std::vector<unsigned int> vUnicodes;
