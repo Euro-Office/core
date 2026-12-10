@@ -95,7 +95,11 @@ int table_table_cell_content::xlsx_convert(oox::xlsx_conversion_context & Contex
 
 void table_table_row::xlsx_convert(oox::xlsx_conversion_context & Context)
 {
-	bool bEndTable = Context.get_table_context().state()->get_end_table();
+	// After a long run of empty rows (below) the rest of the table is skipped, except rows with content: LibreOffice
+	// writes every gap of more than 0x0f00 empty rows as one such run, and the data after the gap would be lost.
+	// Rows past the last row of a sheet (1048576) stay skipped.
+	bool bEndTable = Context.get_table_context().state()->get_end_table() &&
+		(empty_content_cells(false) || Context.current_table_row() + 1 >= 1048576);
 	
 	if (attlist_.table_number_rows_repeated_ > 1 && empty())
 	{

@@ -1,0 +1,118 @@
+// SPDX-FileCopyrightText: 2026 Euro-Office contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+// ODS -> XLSX conversion of rows after a long run of empty rows. LibreOffice writes every gap of more than 3840 empty
+// rows as one repeated row element; the converter skips the rest of the table after such a run, but rows with content
+// must still be written.
+
+#include "gtest/gtest.h"
+
+#include "common.h"
+
+#include <string>
+
+namespace
+{
+	// The fixture has two sheets:
+	// 1 "Gap": A1 "top"; rows 2-5000 one row element with two empty cells, repeated 4999 times; B5001 "after";
+	//   rows 5002-5004 one row element with two empty cells of a fill style, repeated 3 times; A5005 the number 7
+	// 2 "PastEnd": A1 "a"; rows 2-1048576 one empty row element repeated 1048575 times; A1048577 "beyond", past the
+	//   last row of an XLSX sheet
+	std::wstring converted_part(const std::wstring& part)
+	{
+		static const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/sheet_rows_after_empty_run.ods");
+		return dir.empty() ? std::wstring() : read_part(dir, part);
+	}
+
+	std::wstring sheet_xml(int sheet)
+	{
+		return converted_part(L"xl/worksheets/sheet" + std::to_wstring(sheet) + L".xml");
+	}
+
+	// The <row> element with r="row", empty if none.
+	std::wstring row_xml(const std::wstring& sheet, int row)
+	{
+		const size_t pos = sheet.find(L"<row r=\"" + std::to_wstring(row) + L"\"");
+		if (pos == std::wstring::npos)
+			return std::wstring();
+		const size_t self_closing = sheet.find(L"/>", pos);
+		const size_t start_end = sheet.find(L">", pos);
+		if (start_end != std::wstring::npos && self_closing + 1 == start_end)
+			return sheet.substr(pos, start_end - pos + 1);
+		const size_t end = sheet.find(L"</row>", pos);
+		return end == std::wstring::npos ? std::wstring() : sheet.substr(pos, end + 6 - pos);
+	}
+
+	// The text of shared string number index, empty if there is none.
+	std::wstring shared_string(int index)
+	{
+		const std::wstring strings = converted_part(L"xl/sharedStrings.xml");
+		size_t pos = 0;
+		for (int i = 0; i <= index; i++)
+		{
+			pos = strings.find(L"<si>", pos);
+			if (pos == std::wstring::npos)
+				return std::wstring();
+			pos += 4;
+		}
+		const size_t end = strings.find(L"</si>", pos);
+		if (end == std::wstring::npos)
+			return std::wstring();
+		const std::wstring si = strings.substr(pos, end - pos);
+		const size_t t = si.find(L"<t");
+		const size_t t_begin = t == std::wstring::npos ? std::wstring::npos : si.find(L">", t);
+		const size_t t_end = si.find(L"</t>");
+		if (t_begin == std::wstring::npos || t_end == std::wstring::npos || t_end < t_begin)
+			return std::wstring();
+		return si.substr(t_begin + 1, t_end - t_begin - 1);
+	}
+
+	// The text of the shared string in cell ref of the row, "(none)" if the row has no such string cell.
+	std::wstring string_cell(const std::wstring& row, const std::wstring& ref)
+	{
+		const size_t pos = row.find(L"<c r=\"" + ref + L"\"");
+		if (pos == std::wstring::npos)
+			return L"(none)";
+		const size_t end = row.find(L"</c>", pos);
+		const std::wstring cell = row.substr(pos, end == std::wstring::npos ? std::wstring::npos : end - pos);
+		if (cell.find(L"t=\"s\"") == std::wstring::npos)
+			return L"(none)";
+		const size_t v = cell.find(L"<v>");
+		const size_t v_end = cell.find(L"</v>");
+		if (v == std::wstring::npos || v_end == std::wstring::npos)
+			return L"(none)";
+		return shared_string(std::stoi(cell.substr(v + 3, v_end - v - 3)));
+	}
+}
+
+TEST(OdsToXlsx, RowsWithContentAfterLongEmptyRunAreKept)
+{
+	const std::wstring sheet = sheet_xml(1);
+	ASSERT_FALSE(sheet.empty());
+	EXPECT_TRUE(is_well_formed(sheet));
+
+	EXPECT_EQ(string_cell(row_xml(sheet, 1), L"A1"), L"top");
+	// The text after the gap stays in its row.
+	const std::wstring after = row_xml(sheet, 5001);
+	ASSERT_FALSE(after.empty());
+	EXPECT_EQ(string_cell(after, L"B5001"), L"after");
+	// The number after the empty styled rows stays in its row too.
+	const std::wstring number = row_xml(sheet, 5005);
+	ASSERT_FALSE(number.empty());
+	EXPECT_NE(number.find(L"<c r=\"A5005\""), std::wstring::npos);
+	EXPECT_NE(number.find(L"<v>7</v>"), std::wstring::npos);
+	// The empty rows of the gap get no row elements, as before.
+	EXPECT_TRUE(row_xml(sheet, 2).empty());
+	EXPECT_TRUE(row_xml(sheet, 5000).empty());
+}
+
+TEST(OdsToXlsx, RowsPastTheLastSheetRowAreSkipped)
+{
+	const std::wstring sheet = sheet_xml(2);
+	ASSERT_FALSE(sheet.empty());
+	EXPECT_TRUE(is_well_formed(sheet));
+
+	EXPECT_EQ(string_cell(row_xml(sheet, 1), L"A1"), L"a");
+	EXPECT_TRUE(row_xml(sheet, 1048577).empty());
+	EXPECT_EQ(sheet.find(L"1048577"), std::wstring::npos);
+}
