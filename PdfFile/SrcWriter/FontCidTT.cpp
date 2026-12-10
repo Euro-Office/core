@@ -233,6 +233,10 @@ namespace PdfWriter
 	}
 	void CFontCidTrueType::BeforeWrite()
 	{
+		// A font without glyphs gives no glyph a code, not even glyph 0: there is nothing to write.
+		if (0 == m_ushCodesCount)
+			return;
+
 		if (m_pFontDescriptor)
 		{
 			CDictObject* pCIDSet = (CDictObject*)m_pFontDescriptor->Get("CIDSet");			
