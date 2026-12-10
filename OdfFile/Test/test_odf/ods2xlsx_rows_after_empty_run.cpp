@@ -13,7 +13,7 @@
 
 namespace
 {
-	// The fixture has two sheets:
+	// The fixture has five sheets:
 	// 1 "Gap": A1 "top"; rows 2-5000 one row element with two empty cells, repeated 4999 times; B5001 "after";
 	//   rows 5002-5004 one row element with two empty cells of a fill style, repeated 3 times; A5005 the number 7;
 	//   rows 5006-5007 one row element with "x" in A, repeated 2 times
@@ -21,6 +21,9 @@ namespace
 	//   of an XLSX sheet; A1048577 "beyond", past it
 	// 3 "Huge": A1 "x"; one empty row element repeated 4294967295 times, the largest 32-bit count; one row element with
 	//   "y" in A, repeated 2 times, past the last row
+	// 4 "Bare": A1 "x"; one row element without cells or style repeated 4294967295 times; "y" in A, repeated 2 times
+	// 5 "Tail": A1 "x"; one row element without cells repeated 1048570 times (rows 2-1048571); "z" in A, repeated 10 times
+	//   from row 1048572: rows 1048572-1048576 exist, the other 5 repetitions are past the last row
 	std::wstring converted_part(const std::wstring& part)
 	{
 		static const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/sheet_rows_after_empty_run.ods");
@@ -44,6 +47,15 @@ namespace
 			return sheet.substr(pos, start_end - pos + 1);
 		const size_t end = sheet.find(L"</row>", pos);
 		return end == std::wstring::npos ? std::wstring() : sheet.substr(pos, end + 6 - pos);
+	}
+
+	// The number of <row> elements of the sheet.
+	size_t row_count(const std::wstring& sheet)
+	{
+		size_t rows = 0;
+		for (size_t pos = sheet.find(L"<row "); pos != std::wstring::npos; pos = sheet.find(L"<row ", pos + 1))
+			rows++;
+		return rows;
 	}
 
 	// The text of shared string number index, empty if there is none.
@@ -143,4 +155,30 @@ TEST(OdsToXlsx, HugeEmptyRowRepeatStopsAtTheLastSheetRow)
 	EXPECT_EQ(rows, 1u);
 	EXPECT_EQ(sheet.find(L"r=\"0\""), std::wstring::npos);
 	EXPECT_EQ(sheet.find(L"r=\"-"), std::wstring::npos);
+}
+
+TEST(OdsToXlsx, RowsAfterARunWithoutCellsPastTheLastSheetRowAreSkipped)
+{
+	const std::wstring sheet = sheet_xml(4);
+	ASSERT_FALSE(sheet.empty());
+	EXPECT_TRUE(is_well_formed(sheet));
+
+	EXPECT_EQ(string_cell(row_xml(sheet, 1), L"A1"), L"x");
+	// A run of rows without cells ends at the last sheet row too; the rows after it are not written past it.
+	EXPECT_EQ(row_count(sheet), 1u);
+	EXPECT_EQ(sheet.find(L"1048577"), std::wstring::npos);
+}
+
+TEST(OdsToXlsx, RepeatedRowWithContentStopsAtTheLastSheetRow)
+{
+	const std::wstring sheet = sheet_xml(5);
+	ASSERT_FALSE(sheet.empty());
+	EXPECT_TRUE(is_well_formed(sheet));
+
+	EXPECT_EQ(string_cell(row_xml(sheet, 1), L"A1"), L"x");
+	// The repetitions up to the last sheet row are written, the ones past it are not.
+	EXPECT_EQ(string_cell(row_xml(sheet, 1048572), L"A1048572"), L"z");
+	EXPECT_EQ(string_cell(row_xml(sheet, 1048576), L"A1048576"), L"z");
+	EXPECT_EQ(row_count(sheet), 6u);
+	EXPECT_EQ(sheet.find(L"1048577"), std::wstring::npos);
 }
