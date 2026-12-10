@@ -44,19 +44,31 @@ set(_ooxml_test_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/editorbin_pivots.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_pivot_member_property_index.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/parameter_type.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_range_list_count.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_array_constant_read.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/editorbin_source_file_type.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/pivot_show_data_as.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/odp_notes_master.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xls_export.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_sort_conditions.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_default_row_height.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/shared_formulas.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/workbook_facts.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_protected_ranges.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_protected_ranges_xlsx.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_mixed_protected_ranges.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsx_protected_range_title.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/vml_shape_size.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/vml_fill_relationship_id.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_workbook_protection.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_workbook_flags.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_array_constant.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_x14_array_constants.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsx_hex_colour_alpha.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/docx_flat_missing_elements.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/rtf_formfield.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_data_validation_read.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xml_escaping.cpp
     ${CORE_ROOT_DIR}/X2tConverter/src/dylib/x2t.cpp
 )
 
