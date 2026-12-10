@@ -1,29 +1,46 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "DocxConverter.h"
 #include "../../Common/utils.h"
+
+#include <cmath>
 
 #include "../../../OOXML/DocxFormat/Docx.h"
 #include "../../../OOXML/DocxFormat/DocxFlat.h"
@@ -1004,6 +1021,8 @@ void DocxConverter::convert(OOX::Logic::CParagraph *oox_paragraph)
 
 	current_bidi_set = (oox_paragraph->m_oParagraphProperty && oox_paragraph->m_oParagraphProperty->m_oBidi.IsInit() && oox_paragraph->m_oParagraphProperty->m_oBidi->m_oVal.ToBool());
 
+	// the old (tracked) properties below push their sizes too: they must not become the size of the paragraph's runs
+	const size_t font_size_depth_before_changes = current_font_size.size();
 	if (oox_paragraph->m_oParagraphProperty)
 	{//chain of format changes in deleted chunks of LibreOffice (and OO) isn't supported -
 		int id;
@@ -1038,6 +1057,8 @@ void DocxConverter::convert(OOX::Logic::CParagraph *oox_paragraph)
 		if (id >= 0)	
 			id_change_properties.push_back(std::pair<int, int> (3, id));
 	}	
+	if (current_font_size.size() > font_size_depth_before_changes)
+		current_font_size.resize(font_size_depth_before_changes);
 //---------------------------------------------------------------------------------------------------------------------
 	if (oox_paragraph->m_oParagraphProperty && odt_context->text_context()->get_list_item_state() == false)
 	{
@@ -1208,6 +1229,11 @@ void DocxConverter::convert(OOX::Logic::CParagraph *oox_paragraph)
 	}
 
 //---------------------------------------------------------------------------------------------------------------------
+	// runs push their sizes onto current_font_size; a run without one has the size of the paragraph, not of the run
+	// before it (paragraphs in text boxes of a run nest)
+	const double outer_paragraph_font_size = paragraph_font_size_;
+	paragraph_font_size_ = current_font_size.empty() ? 0. : current_font_size.back();
+
 	for (size_t i = 0; i < oox_paragraph->m_arrItems.size(); ++i)
 	{
 		//those elements that are only for Paragraph are here - the rest are in the general heap
@@ -1222,6 +1248,7 @@ void DocxConverter::convert(OOX::Logic::CParagraph *oox_paragraph)
 				break;
 		}
 	}
+	paragraph_font_size_ = outer_paragraph_font_size;
 //---------------------------------------------------------------------------------------------------------------------
 	if (odt_context->in_drop_cap())
 	{
@@ -1271,7 +1298,25 @@ void DocxConverter::convert(OOX::Logic::CRun *oox_run)//wordprocessing 22.1.2.87
 		odt_context->styles_context()->create_style(L"", odf_types::style_family::Text, true, false, -1);					
 		odf_writer::text_format_properties *text_properties = odt_context->styles_context()->last_state()->get_text_properties();
 
+		const size_t font_size_depth = current_font_size.size();
 		convert(oox_run->m_oRunProperty, text_properties);
+
+		// w:position raises or lowers the run by a length; ODF gives it in percent of the run's font size. As in
+		// LibreOffice, it replaces a w:vertAlign of the run and leaves the font size as it is, and 0 means none.
+		if (oox_run->m_oRunProperty->m_oPosition.IsInit() && oox_run->m_oRunProperty->m_oPosition->m_oVal.IsInit()
+			&& text_properties)
+		{
+			const double position_pt = oox_run->m_oRunProperty->m_oPosition->m_oVal->ToPoints();
+			const double font_size_pt = current_font_size.size() > font_size_depth ? current_font_size.back()
+				: paragraph_font_size_;	// the run's own size or that of its character style, else the paragraph's
+			if (position_pt != 0)
+			{
+				double percent = font_size_pt > 0 ? std::round(position_pt / font_size_pt * 100) : (position_pt > 0 ? 33 : -8);
+				percent = (std::max)(-13999., (std::min)(13999., percent));
+
+				text_properties->style_text_position_ = odf_types::text_position(percent, 100.);
+			}
+		}
 	}
 
 	odt_context->start_run(styled);
@@ -1984,7 +2029,8 @@ void DocxConverter::convert(OOX::Logic::CParagraphProperty	*oox_paragraph_pr,
 		if (oox_level >= 0 && oox_level <= 9)
 			paragraph_properties->outline_level_ = (oox_level == 9) ? 0 : oox_level + 1;
 	}
-	if (oox_paragraph_pr->m_oPageBreakBefore.IsInit() && oox_paragraph_pr->m_oPageBreakBefore->m_oVal.ToBool())
+	if (oox_paragraph_pr->m_oPageBreakBefore.IsInit() && oox_paragraph_pr->m_oPageBreakBefore->m_oVal.ToBool()
+		&& oox_paragraph_pr != table_page_break_paragraph_pr_) // else the break is already on the table
 	{
 		paragraph_properties->fo_break_before_ = odf_types::fo_break(odf_types::fo_break::Page);
 		odt_context->text_context()->set_type_break(1, 0); //page, clear_all
@@ -3344,13 +3390,7 @@ void DocxConverter::convert(OOX::Logic::CRunProperty *oox_run_pr, odf_writer::te
 		double spacing = oox_run_pr->m_oSpacing->m_oVal->ToPoints();
 		text_properties->fo_letter_spacing_ = odf_types::letter_spacing(odf_types::length(spacing, odf_types::length::pt));
 	}
-	//if (oox_run_pr->m_oPosition.IsInit() && oox_run_pr->m_oPosition->m_oVal.IsInit())
-	//{
-	//	double position_pt = oox_run_pr->m_oPosition->m_oVal->ToPoints();
-	//	double percent = current_font_size.empty() ? 0 : position_pt / current_font_size.back() * 100;
-
-	//	text_properties->style_text_position_ = odf_types::text_position(percent, 100.);
-	//}
+	// w:position is written by convert(CRun): the percentage needs the size the run ends up with
 	if (oox_run_pr->m_oBdr.IsInit())
 	{
 		std::wstring odf_border;
@@ -4116,12 +4156,22 @@ void DocxConverter::convert_styles()
 {
 	if (!odt_context) return;
 
+	// The bottom of current_font_size is the document's default size: every paragraph keeps only that one. Numbering
+	// levels, converted before, may have pushed their own sizes.
+	current_font_size.clear();
+
 	OOX::CStyles* styles = docx_document ? docx_document->m_oMain.styles : (docx_flat_document ? docx_flat_document->m_pStyles.GetPointer() : nullptr);
-	if (!styles)return;
+	if (!styles)
+	{
+		current_font_size.push_back(10.);
+		return;
+	}
 
 	//nullable<OOX::CLatentStyles > m_oLatentStyles;
 
 	convert(styles->m_oDocDefaults.GetPointer(), styles);
+	if (current_font_size.empty())
+		current_font_size.push_back(10.);	// docDefaults without a size: 10 pt, as the default paragraph style gets
 
 	for (size_t i = 0; i < styles->m_arrStyle.size(); i++)
 	{
@@ -5033,17 +5083,94 @@ void DocxConverter::convert_hdr_ftr(std::wstring sId)
 
 	const size_t back_tables = tables_around_hdr_ftr;
 	tables_around_hdr_ftr = odt_context->table_context()->depth();
+	// converted while a body paragraph's properties are: its paragraphs reset the font size stack and push their own
+	const std::vector<double> back_font_size = current_font_size;
 
     for (size_t i = 0; i < oox_hdr_ftr->m_arrItems.size(); ++i)
 	{
 		convert(oox_hdr_ftr->m_arrItems[i]);
 	}
 	tables_around_hdr_ftr = back_tables;
+	current_font_size = back_font_size;
 	oox_current_child_document  = back_document;
 }
 bool DocxConverter::in_table()
 {
 	return odt_context->table_context()->depth() > tables_around_hdr_ftr;
+}
+// Range markers (bookmarks, permissions, comments, moves, proofing marks) hold no content of their own: a table, row or
+// cell that starts with one still starts with what follows it.
+static bool is_range_marker(OOX::EElementType type)
+{
+	switch (type)
+	{
+	case OOX::et_w_bookmarkStart: case OOX::et_w_bookmarkEnd:
+	case OOX::et_w_permStart: case OOX::et_w_permEnd:
+	case OOX::et_w_proofErr:
+	case OOX::et_w_commentRangeStart: case OOX::et_w_commentRangeEnd:
+	case OOX::et_w_moveFromRangeStart: case OOX::et_w_moveFromRangeEnd:
+	case OOX::et_w_moveToRangeStart: case OOX::et_w_moveToRangeEnd:
+	case OOX::et_w_customXmlDelRangeStart: case OOX::et_w_customXmlDelRangeEnd:
+	case OOX::et_w_customXmlInsRangeStart: case OOX::et_w_customXmlInsRangeEnd:
+	case OOX::et_w_customXmlMoveFromRangeStart: case OOX::et_w_customXmlMoveFromRangeEnd:
+	case OOX::et_w_customXmlMoveToRangeStart: case OOX::et_w_customXmlMoveToRangeEnd:
+		return true;
+	default:
+		return false;
+	}
+}
+// First child of a table, row or cell that is not one of its property elements or a range marker. A content control
+// (w:sdt) around rows, cells or paragraphs is looked into: its first content item is the first item.
+static OOX::WritingElement* first_content_item(const std::vector<OOX::WritingElement*>& items,
+	OOX::EElementType property_type, OOX::EElementType property_type_ex = OOX::et_Unknown)
+{
+	for (OOX::WritingElement* item : items)
+	{
+		if (item == nullptr) continue;
+		const OOX::EElementType type = item->getType();
+		if (type == property_type || type == property_type_ex || is_range_marker(type)) continue;
+		if (type == OOX::et_w_sdt)
+		{
+			OOX::Logic::CSdt* sdt = dynamic_cast<OOX::Logic::CSdt*>(item);
+			OOX::WritingElement* first = sdt && sdt->m_oSdtContent.IsInit()
+				? first_content_item(sdt->m_oSdtContent->m_arrItems, OOX::et_Unknown) : nullptr;
+			if (first == nullptr) continue; // an empty content control adds no content
+			return first;
+		}
+		return item;
+	}
+	return nullptr;
+}
+// w:pPr of the paragraph a table starts with (the first one of its first cell) if it has w:pageBreakBefore. When the
+// first cell starts with a nested table, that table's first paragraph counts: LibreOffice moves the break of such a
+// nested table on to the outer table as well, also for a floating one (its break goes to the anchor paragraph,
+// which is the first paragraph of the outer cell).
+static OOX::Logic::CParagraphProperty* first_cell_page_break_before(OOX::Logic::CTbl* oox_table)
+{
+	while (oox_table)
+	{
+		OOX::Logic::CTr* row = dynamic_cast<OOX::Logic::CTr*>(first_content_item(oox_table->m_arrItems, OOX::et_w_tblPr));
+		if (row == nullptr) return nullptr;
+
+		OOX::Logic::CTc* cell = dynamic_cast<OOX::Logic::CTc*>(
+			first_content_item(row->m_arrItems, OOX::et_w_trPr, OOX::et_w_tblPrEx));
+		if (cell == nullptr) return nullptr;
+
+		OOX::WritingElement* first = first_content_item(cell->m_arrItems, OOX::et_w_tcPr);
+		if (OOX::Logic::CTbl* nested = dynamic_cast<OOX::Logic::CTbl*>(first))
+		{
+			oox_table = nested;
+			continue;
+		}
+		OOX::Logic::CParagraph* paragraph = dynamic_cast<OOX::Logic::CParagraph*>(first);
+		if (paragraph == nullptr || paragraph->m_oParagraphProperty == nullptr) return nullptr;
+
+		OOX::Logic::CParagraphProperty* paragraph_pr = paragraph->m_oParagraphProperty;
+		if (paragraph_pr->m_oPageBreakBefore.IsInit() && paragraph_pr->m_oPageBreakBefore->m_oVal.ToBool())
+			return paragraph_pr;
+		return nullptr;
+	}
+	return nullptr;
 }
 
 void DocxConverter::convert(OOX::Logic::CTbl *oox_table)
@@ -5095,6 +5222,26 @@ void DocxConverter::convert(OOX::Logic::CTbl *oox_table)
 			{
 				//in_frame_anchor	= odf_types::anchor_type::Char;
 			}
+		}
+	}
+
+	// Word and LibreOffice start a table on a new page when its first paragraph has w:pageBreakBefore, but
+	// fo:break-before of a paragraph in a table cell has no effect: the break goes on the table, as LibreOffice
+	// does when it imports such a table. Nested and floating tables keep the old output.
+	bool table_page_break = false;
+	if (!in_frame && !in_table())
+	{
+		OOX::Logic::CParagraphProperty* paragraph_pr = first_cell_page_break_before(oox_table);
+		odf_writer::odf_style_state_ptr table_style =
+			odt_context->styles_context()->last_state(odf_types::style_family::Table);
+		odf_writer::style_table_properties* table_properties =
+			table_style ? table_style->get_table_properties() : nullptr;
+		if (paragraph_pr && table_properties)
+		{
+			table_properties->content_.common_break_attlist_.fo_break_before_ =
+				odf_types::fo_break(odf_types::fo_break::Page);
+			table_page_break_paragraph_pr_ = paragraph_pr;
+			table_page_break = true;
 		}
 	}
 
@@ -5239,6 +5386,9 @@ void DocxConverter::convert(OOX::Logic::CTbl *oox_table)
 				convert(oox_table->m_arrItems[i]);
 		}
 	}
+	if (table_page_break)
+		table_page_break_paragraph_pr_ = nullptr;
+
 	if (in_frame)
 	{
 		_CP_OPT(double) width = odt_context->table_context()->get_table_width();

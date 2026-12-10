@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "PtgExtraArray.h"
@@ -67,13 +82,20 @@ void PtgExtraArray::load(CFRecord& record)
     }
     else
     {
-        record >> cols >> rows;
+        record >> rows >> cols;
         tempcols = cols;
         temprows = rows;
 		--cols;
 		--rows;
     }
-    for(int i = 0; i < (tempcols) * (temprows); ++i)
+    // Every element takes at least its type byte, so the record cannot hold more elements than it has bytes
+    // left; the counts come from the file and are not checked otherwise.
+    const size_t bytesLeft = record.getRdPtr() < record.getDataSize() ? record.getDataSize() - record.getRdPtr() : 0;
+    unsigned long long count = (tempcols > 0 && temprows > 0)
+        ? (unsigned long long)tempcols * (unsigned long long)temprows : 0;
+    if (count > bytesLeft)
+        count = bytesLeft;
+    for(unsigned long long i = 0; i < count; ++i)
 	{
 		if (record.getRdPtr() >= record.getDataSize())
 		{
@@ -96,6 +118,7 @@ void PtgExtraArray::load(CFRecord& record)
                     break;
                 case 2:
                     rec_type = SerAr::SerType::typeSerBool;
+                    break;
                 case 4:
                     rec_type = SerAr::SerType::typeSerErr;
                     break;
@@ -179,6 +202,19 @@ void PtgExtraArray::fromString(const std::wstring& str)
 
 	cols = 0;
     rows = 0;
+	size_t elementStart = 0; // index in array_ of the first value of the current element
+	// Every element must end up with exactly one constant, so that the values match the row and column count.
+	// An element with no value or more than one (e.g. "{1,,2}" or "{1 2}") is stored as #NAME?.
+	auto closeElement = [&]()
+	{
+		if(array_.size() != elementStart + 1)
+		{
+			array_.resize(elementStart);
+			array_.push_back(SerArPtr(new SerErr(L"#NAME?")));
+		}
+		elementStart = array_.size();
+	};
+	auto isBlank = [](wchar_t c) { return c == L' ' || c == L'\t' || c == L'\r' || c == L'\n'; };
 	while(first != last)
 	{
 		std::wstring operand_str;
@@ -200,19 +236,32 @@ void PtgExtraArray::fromString(const std::wstring& str)
 		}
 		else if(SyntaxPtg::extract_comma(first, last))
 		{
+			closeElement();
 			++cols;
 		}
 		else if(SyntaxPtg::extract_semicolon(first, last)) // extract semicolon
 		{
+			closeElement();
 			++rows;
 			cols = 0;
 		}
+		else if(isBlank(*first))
+		{
+			while(first != last && isBlank(*first))
+				++first;
+		}
 		else
 		{
-			// EXCEPT::LE::WhatIsTheFuck("Unknown operand format in PtgArray.", __FUNCTION__);
+			// Not a number, boolean, error or string (e.g. a name): an array may hold only constants. Skip the
+			// token and store #NAME? for the element, so that the loop always advances.
+			while(first != last && *first != L',' && *first != L';')
+				++first;
+			array_.resize(elementStart);
+			array_.push_back(SerArPtr(new SerErr(L"#NAME?")));
 		}
 
 	}
+	closeElement();
 
 }
 

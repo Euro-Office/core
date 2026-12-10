@@ -1,31 +1,52 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <deque>
+#include <memory>
+#include <vector>
 
 #include "../Workbook/Workbook.h"
+#include "SharedFormula.h"
 
 #include "../Common.h"
 #include "../../XlsbFormat/Biff12_records/CommonRecords.h"
@@ -920,6 +941,346 @@ namespace OOX
 				m_oCustomHeight.FromBool(false);
 			}
 		}
+		void CRowXLSB::fromXMLAttributes(XmlUtils::CXmlLiteReader& oReader)
+		{
+			ReadAttributes(oReader);
+		}
+
+		// The xlsx -> Editor.bin fast path: writes the rows of a sheet and turns vertical runs of "the same formula
+		// shifted by one row" into shared formulas.
+		//
+		// Generators such as Google Sheets write every formula as text. Left like that, Editor.bin carries the same
+		// formula millions of times, and sdkjs has to decode each copy and compare it with the cell above to find the
+		// sharing again. Here the runs are found while the sheet is streamed, so the copies are never written.
+		//
+		// A master carries its range, and its range has to be exact: sdkjs keeps the range it reads and writes it back
+		// when the workbook is saved, and x2t copies it as it is when it turns Editor.bin into xlsx. A range that is
+		// too long would overlap the next run in the same column; one that is too short would leave the cells below it
+		// outside, which other readers may refuse. So a row is written only when every run that starts in it has
+		// ended. Rows wait in a queue until then: at most one block of rows, and at most c_nMaxBufferedCells cells.
+		// When the queue holds more cells than that (very wide sheets), the open runs end where they are and the
+		// queue is written; the formulas stay the same, only the runs are shorter.
+		//
+		// Excel and sdkjs write shared formulas in blocks of 64 rows; this does the same.
+		//
+		// sdkjs reads such a formula through the branch for native shared formulas (the master carries the text, the
+		// range and the id; the followers carry the id only).
+		class CSharedFormulaRows
+		{
+		public:
+			explicit CSharedFormulaRows(NSBinPptxRW::CXlsbBinaryWriter& oStream) :
+				m_oStream(oStream), m_nBufferedCells(0), m_nAllocatedSlots(0), m_bDisabled(false),
+				m_nNextSi(SharedFormula::c_nFirstSi)
+			{
+			}
+
+			// Reads the <row> the reader is on. nDefaultRow is the 0-based row used when the element has no r attribute.
+			// Returns the 0-based row.
+			_UINT32 ReadRow(XmlUtils::CXmlLiteReader& oReader, _UINT32 nDefaultRow)
+			{
+				Row& oRow = Acquire();
+				oRow.m_oRow.Clean();
+				oRow.m_oRow.m_nR = nDefaultRow;
+				oRow.m_oRow.fromXMLAttributes(oReader);
+				const bool bRowInRange = oRow.m_oRow.m_nR < SharedFormula::c_nMaxRow;
+				const _UINT32 nRow = oRow.m_oRow.m_nR;
+
+				if (!oReader.IsEmptyNode())
+				{
+					int nLastCol = -1;
+					int nCurDepth = oReader.GetDepth();
+					while (oReader.ReadNextSiblingNode(nCurDepth))
+					{
+						const char* sName = XmlUtils::GetNameNoNS(oReader.GetNameChar());
+						if (strcmp("c", sName) != 0)
+							continue;
+
+						Slot& oSlot = oRow.Next(m_nAllocatedSlots);
+						oSlot.m_oCell.Clean();
+						oSlot.m_oCell.m_nCol = nLastCol + 1;
+						oSlot.m_oCell.fromXML(oReader);
+						if (oRow.m_nCount > 1 && (int)oSlot.m_oCell.m_nCol <= nLastCol)
+							oRow.m_bUnordered = true;
+						nLastCol = (int)oSlot.m_oCell.m_nCol;
+
+						if (bRowInRange && !m_bDisabled && IsCandidate(oSlot.m_oCell) &&
+							m_oKeyBuilder.Build(oSlot.m_oCell.m_oFormula.m_oFormula.m_sBuffer, oSlot.m_oCell.m_oFormula.m_oFormula.m_nLen,
+												nRow + 1, oSlot.m_sKey))
+						{
+							oSlot.m_bCandidate = true;
+							oRow.m_bCandidates = true;
+						}
+					}
+				}
+				CompleteRow(oRow);
+				return nRow;
+			}
+			// Writes what is still waiting.
+			void Finish()
+			{
+				FlushAll();
+			}
+
+		private:
+			enum Role
+			{
+				roleNone,
+				roleMaster,
+				roleFollower
+			};
+			struct Row;
+			struct Slot
+			{
+				CCellXLSB m_oCell;
+				SharedFormula::Key m_sKey;
+				bool m_bCandidate = false;
+				Role m_eRole = roleNone;
+				_INT32 m_nSi = -1;
+				_UINT32 m_nBlockPos = 0;    // 0 for the master, 1 for the cell below it, ...
+				Slot* m_pMaster = nullptr;  // master and followers: the master of the run
+				// master only:
+				Row* m_pRow = nullptr;      // the row it is in
+				_UINT32 m_nLastRow = 0;     // last row of the run so far, 1-based
+				bool m_bOpen = false;       // the run can still grow
+				void Reset()
+				{
+					m_bCandidate = false;
+					m_eRole = roleNone;
+					m_nSi = -1;
+					m_nBlockPos = 0;
+					m_pMaster = nullptr;
+					m_pRow = nullptr;
+					m_nLastRow = 0;
+					m_bOpen = false;
+				}
+			};
+			struct Row
+			{
+				CRowXLSB m_oRow;
+				std::vector<std::unique_ptr<Slot>> m_arSlots;
+				size_t m_nCount = 0;
+				size_t m_nOpenMasters = 0;
+				bool m_bCandidates = false;
+				bool m_bUnordered = false;
+
+				void Reset()
+				{
+					m_nCount = 0;
+					m_nOpenMasters = 0;
+					m_bCandidates = false;
+					m_bUnordered = false;
+				}
+				Slot& Next(size_t& nAllocated)
+				{
+					if (m_nCount == m_arSlots.size())
+					{
+						m_arSlots.emplace_back(new Slot());
+						++nAllocated;
+					}
+					Slot& oSlot = *m_arSlots[m_nCount++];
+					oSlot.Reset();
+					return oSlot;
+				}
+			};
+
+			// A waiting cell costs a few kilobytes (CCellXLSB keeps its own text buffers).
+			static const size_t c_nMaxBufferedCells = 8192;
+			// Slots are kept for reuse. When more than this are allocated, a released row gives back all but
+			// c_nKeptSlots of its slots, so a sheet with some very wide rows does not hold on to all of them.
+			static const size_t c_nMaxAllocatedSlots = 2 * c_nMaxBufferedCells;
+			static const size_t c_nKeptSlots = 256;
+
+			static bool IsCandidate(CCellXLSB& oCell)
+			{
+				CFormulaXLSB& oFormula = oCell.m_oFormula;
+				return oFormula.m_bIsInit && oFormula.m_oFormula.m_nLen > 0 && oCell.m_nCol < SharedFormula::c_nMaxCol &&
+					   SimpleTypes::Spreadsheet::cellformulatypeNormal == oFormula.m_oT.GetValue() && oFormula.m_nSi < 0 &&
+					   0 == oFormula.m_oRef.m_nLen && 0 == oFormula.m_oR1.m_nLen && 0 == oFormula.m_oR2.m_nLen &&
+					   !oFormula.m_oAca.ToBool() && !oFormula.m_oBx.ToBool() && !oFormula.m_oDel1.ToBool() &&
+					   !oFormula.m_oDel2.ToBool() && !oFormula.m_oDt2D.ToBool() && !oFormula.m_oDtr.ToBool() &&
+					   !oCell.m_oCellMetadata.IsInit() && !oCell.m_oValueMetadata.IsInit() && !oCell.m_oRichText.IsInit();
+			}
+
+			Row& Acquire()
+			{
+				Row* pRow;
+				if (m_arFree.empty())
+				{
+					m_arPool.emplace_back(new Row());
+					pRow = m_arPool.back().get();
+				}
+				else
+				{
+					pRow = m_arFree.back();
+					m_arFree.pop_back();
+				}
+				pRow->Reset();
+				return *pRow;
+			}
+			void Release(Row& oRow)
+			{
+				oRow.Reset();
+				if (m_nAllocatedSlots > c_nMaxAllocatedSlots && oRow.m_arSlots.size() > c_nKeptSlots)
+				{
+					m_nAllocatedSlots -= oRow.m_arSlots.size() - c_nKeptSlots;
+					oRow.m_arSlots.resize(c_nKeptSlots);
+				}
+				m_arFree.push_back(&oRow);
+			}
+
+			void CompleteRow(Row& oCur)
+			{
+				const bool bUsable = oCur.m_bCandidates && !oCur.m_bUnordered;
+				Row* pTail = m_arQueue.empty() ? nullptr : m_arQueue.back();
+				if (bUsable && pTail && pTail->m_oRow.m_nR + 1 == oCur.m_oRow.m_nR)
+				{
+					Group(*pTail, oCur);
+				}
+				else
+				{
+					// Nothing can continue a run across this row.
+					FlushAll();
+				}
+				if (!bUsable)
+				{
+					Flush(oCur);
+					Release(oCur);
+					return;
+				}
+				m_arQueue.push_back(&oCur);
+				m_nBufferedCells += oCur.m_nCount;
+				if (m_nBufferedCells > c_nMaxBufferedCells)
+				{
+					FlushAll();
+					return;
+				}
+				// Write the rows whose runs have all ended. The last row stays: the next row may continue it.
+				while (m_arQueue.size() > 1 && 0 == m_arQueue.front()->m_nOpenMasters)
+					FlushFront();
+			}
+
+			// Marks the cells of oCur that continue a run of oPrev, and the cells of oPrev that start one, then ends
+			// the runs of oPrev that oCur does not continue.
+			void Group(Row& oPrev, Row& oCur)
+			{
+				const _UINT32 nCurRow = oCur.m_oRow.m_nR + 1;
+				size_t nPrev = 0;
+				for (size_t i = 0; i < oCur.m_nCount; ++i)
+				{
+					Slot& oSlot = *oCur.m_arSlots[i];
+					if (!oSlot.m_bCandidate)
+						continue;
+					while (nPrev < oPrev.m_nCount && oPrev.m_arSlots[nPrev]->m_oCell.m_nCol < oSlot.m_oCell.m_nCol)
+						++nPrev;
+					if (nPrev == oPrev.m_nCount)
+						break;
+					Slot& oAbove = *oPrev.m_arSlots[nPrev];
+					if (!oAbove.m_bCandidate || oAbove.m_oCell.m_nCol != oSlot.m_oCell.m_nCol)
+						continue;
+					if (oAbove.m_oCell.m_oFormula.m_oCa.ToBool() != oSlot.m_oCell.m_oFormula.m_oCa.ToBool() ||
+						oAbove.m_sKey != oSlot.m_sKey)
+						continue;
+
+					if (roleNone == oAbove.m_eRole)
+					{
+						if (m_nNextSi == INT32_MAX)
+						{
+							m_bDisabled = true;
+							continue;
+						}
+						oAbove.m_eRole = roleMaster;
+						oAbove.m_nSi = m_nNextSi++;
+						oAbove.m_nBlockPos = 0;
+						oAbove.m_pMaster = &oAbove;
+						oAbove.m_pRow = &oPrev;
+						oAbove.m_bOpen = true;
+						++oPrev.m_nOpenMasters;
+					}
+					else if (!oAbove.m_pMaster->m_bOpen || oAbove.m_nBlockPos + 1 >= SharedFormula::c_nBlockRows)
+					{
+						// The run has ended or its block is full: this cell can only start the next one.
+						continue;
+					}
+					oSlot.m_eRole = roleFollower;
+					oSlot.m_nSi = oAbove.m_nSi;
+					oSlot.m_nBlockPos = oAbove.m_nBlockPos + 1;
+					oSlot.m_pMaster = oAbove.m_pMaster;
+					oSlot.m_pMaster->m_nLastRow = nCurRow;
+				}
+				for (size_t i = 0; i < oPrev.m_nCount; ++i)
+				{
+					Slot& oSlot = *oPrev.m_arSlots[i];
+					if (roleNone != oSlot.m_eRole && oSlot.m_pMaster->m_bOpen && oSlot.m_pMaster->m_nLastRow != nCurRow)
+						Close(*oSlot.m_pMaster);
+				}
+			}
+
+			static void Close(Slot& oMaster)
+			{
+				oMaster.m_bOpen = false;
+				--oMaster.m_pRow->m_nOpenMasters;
+			}
+
+			// Ends every open run and writes every waiting row.
+			void FlushAll()
+			{
+				for (Row* pRow : m_arQueue)
+				{
+					for (size_t i = 0; i < pRow->m_nCount; ++i)
+					{
+						Slot& oSlot = *pRow->m_arSlots[i];
+						if (roleMaster == oSlot.m_eRole && oSlot.m_bOpen)
+							Close(oSlot);
+					}
+				}
+				while (!m_arQueue.empty())
+					FlushFront();
+			}
+			void FlushFront()
+			{
+				Row& oFront = *m_arQueue.front();
+				m_arQueue.pop_front();
+				m_nBufferedCells -= oFront.m_nCount;
+				Flush(oFront);
+				Release(oFront);
+			}
+
+			void Flush(Row& oRow)
+			{
+				oRow.m_oRow.toXLSB(m_oStream);
+				for (size_t i = 0; i < oRow.m_nCount; ++i)
+				{
+					Slot& oSlot = *oRow.m_arSlots[i];
+					if (roleNone != oSlot.m_eRole)
+					{
+						CFormulaXLSB& oFormula = oSlot.m_oCell.m_oFormula;
+						oFormula.m_oT.SetValue(SimpleTypes::Spreadsheet::cellformulatypeShared);
+						oFormula.m_nSi = oSlot.m_nSi;
+						if (roleMaster == oSlot.m_eRole)
+						{
+							// Every master has at least one follower, so its range spans at least two rows.
+							oFormula.m_oRef.m_nLen = SharedFormula::WriteColumnRange(
+								oSlot.m_oCell.m_nCol, oRow.m_oRow.m_nR + 1, oSlot.m_nLastRow, oFormula.m_oRef.m_sBuffer);
+						}
+						else
+						{
+							oFormula.m_oFormula.Clean();
+						}
+					}
+					oSlot.m_oCell.toXLSB(m_oStream);
+				}
+			}
+
+			NSBinPptxRW::CXlsbBinaryWriter& m_oStream;
+			SharedFormula::CKeyBuilder m_oKeyBuilder;
+			std::vector<std::unique_ptr<Row>> m_arPool;
+			std::vector<Row*> m_arFree;
+			std::deque<Row*> m_arQueue;
+			size_t m_nBufferedCells;
+			size_t m_nAllocatedSlots;
+			bool m_bDisabled;
+			_INT32 m_nNextSi;
+		};
 
 		CFormula::CFormula()
 		{
@@ -4814,10 +5175,8 @@ namespace OOX
 			if (xlsx && xlsx->m_pXlsbWriter)
 			{
 				int nLastRow = -1;
-				CRowXLSB oRow;
-				oRow.m_nR = nLastRow;
-				CCellXLSB oCell;
 				NSBinPptxRW::CXlsbBinaryWriter& oStream = *xlsx->m_pXlsbWriter;
+				CSharedFormulaRows oRows(oStream);
 				m_oXlsbPos.Init();
 				m_oXlsbPos->SetValue(oStream.GetPositionAbsolute());
 
@@ -4831,12 +5190,10 @@ namespace OOX
 
 					if ( strcmp("row", sName) == 0 )
 					{
-						nLastRow = oRow.m_nR;
-						oRow.Clean();
-						oRow.m_nR = nLastRow + 1;
-						oRow.fromXMLToXLSB(oReader, *xlsx->m_pXlsbWriter, oCell);
+						nLastRow = (int)oRows.ReadRow(oReader, nLastRow + 1);
 					}
 				}
+				oRows.Finish();
 
                 oStream.XlsbStartRecord(XLSB::rt_EndSheetData, 0);
 				oStream.XlsbEndRecord();

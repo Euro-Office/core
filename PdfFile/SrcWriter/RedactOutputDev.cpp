@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "RedactOutputDev.h"
@@ -107,9 +122,12 @@ bool CheckFullRedact(const std::vector<double>& arrQuadPoints, const std::vector
 }
 BYTE* DecodeImageToRGBA(Stream* pStream, int nWidth, int nHeight, GfxImageColorMap* pColorMap, GfxState* pGState)
 {
-	BYTE* pBufferPtr = new(std::nothrow) BYTE[4 * nWidth * nHeight];
+	if (nWidth <= 0 || nHeight <= 0 || !pColorMap || !pGState)
+		return NULL;
+	const size_t nBufSize = 4 * static_cast<size_t>(nWidth) * static_cast<size_t>(nHeight);
+	BYTE* pBufferPtr = new(std::nothrow) BYTE[nBufSize];
 	if (!pBufferPtr)
-		return nullptr;
+		return NULL;
 
 	int nComponentsCount = pColorMap->getNumPixelComps();
 	ImageStream* pImageStream = new ImageStream(pStream, nWidth, nComponentsCount, pColorMap->getBits());
@@ -127,10 +145,11 @@ BYTE* DecodeImageToRGBA(Stream* pStream, int nWidth, int nHeight, GfxImageColorM
 	for (int nY = 0; nY < nHeight; ++nY)
 	{
 		BYTE* pLine = pImageStream->getLine();
-		BYTE* pLineDst = pBufferPtr + 4 * nWidth * nY;
+		BYTE* pLineDst = pBufferPtr + 4 * static_cast<size_t>(nWidth) * static_cast<size_t>(nY);
 
-		if (!pLine) {
-			memset(pLineDst, 0, 4 * nWidth);
+		if (!pLine)
+		{
+			memset(pLineDst, 0, 4 * static_cast<size_t>(nWidth));
 			continue;
 		}
 
@@ -168,6 +187,9 @@ BYTE* DecodeImageToRGBA(Stream* pStream, int nWidth, int nHeight, GfxImageColorM
 			pLine += nComps;
 			pLineDst += 4;
 		}
+
+		if (nCheckWidth < nWidth)
+			memset(pLineDst, 0, 4 * (nWidth - nCheckWidth));
 	}
 
 	pImageStream->close();
@@ -176,9 +198,12 @@ BYTE* DecodeImageToRGBA(Stream* pStream, int nWidth, int nHeight, GfxImageColorM
 }
 BYTE* DecodeImageToGray(Stream* pStream, int nWidth, int nHeight, GfxImageColorMap* pColorMap, GfxState* pGState)
 {
-	BYTE* pBufferPtr = new(std::nothrow) BYTE[nWidth * nHeight];
+	if (nWidth <= 0 || nHeight <= 0 || !pColorMap || !pGState)
+		return NULL;
+	const size_t nBufSize = static_cast<size_t>(nWidth) * static_cast<size_t>(nHeight);
+	BYTE* pBufferPtr = new(std::nothrow) BYTE[nBufSize];
 	if (!pBufferPtr)
-		return nullptr;
+		return NULL;
 
 	int nComponentsCount = pColorMap->getNumPixelComps();
 	ImageStream* pImageStream = new ImageStream(pStream, nWidth, nComponentsCount, pColorMap->getBits());
@@ -196,9 +221,10 @@ BYTE* DecodeImageToGray(Stream* pStream, int nWidth, int nHeight, GfxImageColorM
 	for (int nY = 0; nY < nHeight; ++nY)
 	{
 		BYTE* pLine = pImageStream->getLine();
-		BYTE* pLineDst = pBufferPtr + nWidth * nY;
+		BYTE* pLineDst = pBufferPtr + static_cast<size_t>(nWidth) * static_cast<size_t>(nY);
 
-		if (!pLine) {
+		if (!pLine)
+		{
 			memset(pLineDst, 0, nWidth);
 			continue;
 		}
@@ -223,6 +249,9 @@ BYTE* DecodeImageToGray(Stream* pStream, int nWidth, int nHeight, GfxImageColorM
 
 			pLine += nComps;
 		}
+
+		if (nCheckWidth < nWidth)
+			memset(pLineDst + nCheckWidth, 0, nWidth - nCheckWidth);
 	}
 
 	pImageStream->close();
@@ -231,29 +260,39 @@ BYTE* DecodeImageToGray(Stream* pStream, int nWidth, int nHeight, GfxImageColorM
 }
 BYTE* DecodeImageMaskToBits(Stream* pStream, int nWidth, int nHeight, GBool bInvert)
 {
-	BYTE* pBits = new BYTE[nWidth * nHeight];
+	if (nWidth <= 0 || nHeight <= 0)
+		return NULL;
+	const size_t nBufSize = static_cast<size_t>(nWidth) * static_cast<size_t>(nHeight);
+	BYTE* pBits = new(std::nothrow) BYTE[nBufSize];
 	if (!pBits)
-		return nullptr;
+		return NULL;
 
 	ImageStream* pImageStream = new ImageStream(pStream, nWidth, 1, 1);
 	pImageStream->reset();
 
+	int nCheckWidth = std::min(nWidth, pImageStream->getVals());
+
 	for (int y = 0; y < nHeight; ++y)
 	{
 		BYTE* pLine = pImageStream->getLine();
+		BYTE* pDst  = pBits + static_cast<size_t>(y) * static_cast<size_t>(nWidth);
+
 		if (!pLine)
 		{
-			memset(pBits + y * nWidth, bInvert ? 1 : 0, nWidth);
+			memset(pDst, bInvert ? 1 : 0, nWidth);
 			continue;
 		}
 
-		for (int x = 0; x < nWidth; ++x)
+		for (int x = 0; x < nCheckWidth; ++x)
 		{
 			BYTE pixel = pLine[x];
 			if (bInvert)
 				pixel = pixel ? 0 : 1;
-			pBits[y * nWidth + x] = pixel;
+			pDst[x] = pixel;
 		}
+
+		if (nCheckWidth < nWidth)
+			memset(pDst + nCheckWidth, bInvert ? 1 : 0, nWidth - nCheckWidth);
 	}
 
 	pImageStream->close();
@@ -334,7 +373,7 @@ void SaveGrayToSMask(CDocument* pDocument, CDictObject* pDictObj, BYTE* pMaskGra
 	pSMask->Remove("DecodeParms");
 	pDictObj->Remove("Decode");
 
-	int nBufferSize = nWidth * nHeight;
+	unsigned int nBufferSize = nWidth * nHeight;
 	CStream* pStreamForm = pSMask->GetStream();
 	if (!pStreamForm)
 	{
@@ -1223,7 +1262,8 @@ void RedactOutputDev::drawSoftMaskedImage(GfxState *pGState, Gfx *gfx, Object *p
 		if (nWidth != nMaskWidth || nHeight != nMaskHeight)
 		{
 			// Simple scaling (nearest neighbor)
-			BYTE* pDstMask = new BYTE[nWidth * nHeight];
+			const size_t nBufSize = static_cast<size_t>(nWidth) * static_cast<size_t>(nHeight);
+			BYTE* pDstMask = new(std::nothrow) BYTE[nBufSize];
 			if (!pDstMask)
 			{
 				delete[] pMaskBufferPtr;

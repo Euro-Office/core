@@ -1,3 +1,43 @@
+/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Converter2OOXML.h"
 
 #include <cfloat>
@@ -5,6 +45,8 @@
 
 #include "../../../DesktopEditor/common/File.h"
 #include "../../../DesktopEditor/common/Directory.h"
+#include "../../../DesktopEditor/common/Path.h"
+#include "../../../DesktopEditor/common/ProcessEnv.h"
 #include "../../../DesktopEditor/common/SystemUtils.h"
 #include "../../../OfficeUtils/src/OfficeUtils.h"
 
@@ -65,6 +107,22 @@ EShapeObjectType GetShapeObjectType(const std::wstring& wsID)
 		return EShapeObjectType::Rectangle;
 
 	return EShapeObjectType::Unknown;
+}
+
+static bool GetStatusUsingExternalLocalFiles()
+{
+	if (NSProcessEnv::IsPresent(NSProcessEnv::Converter::gc_allowPrivateIP))
+		return NSProcessEnv::GetBoolValue(NSProcessEnv::Converter::gc_allowPrivateIP);
+
+	return true;
+}
+
+static HWP_STRING GetMediaFilePath(const HWP_STRING& sMediaDirectory, const HWP_STRING& sFileName)
+{
+	if (GetStatusUsingExternalLocalFiles())
+		return NSSystemPath::ShortenPath(NSSystemPath::Combine(sMediaDirectory, sFileName));
+
+	return NSSystemPath::ResolveInDirectory(sMediaDirectory, sMediaDirectory, sFileName);
 }
 
 CConverter2OOXML::CConverter2OOXML()
@@ -1522,7 +1580,14 @@ bool CConverter2OOXML::SaveSVGFile(const HWP_STRING& sSVG, HWP_STRING& sFileName
 	sFileName = sFileName.substr(0, sFileName.find(L'.'));
 	sFileName += L".png";
 
-	const std::wstring wsImagePath{m_sTempDirectory + L"/word/media/" + sFileName};
+	const std::wstring wsImagePath{GetMediaFilePath(m_sTempDirectory + L"/word/media", sFileName)};
+
+	if (wsImagePath.empty())
+	{
+		RELEASEINTERFACE(pSvgReader);
+		RELEASEINTERFACE(pFonts);
+		return false;
+	}
 
 	pSvgReader->ConvertToRaster(wsImagePath.c_str(), 4, dW, dH);
 
@@ -1548,8 +1613,15 @@ HWP_STRING CConverter2OOXML::SavePicture(const HWP_STRING& sBinItemId, TConversi
 
 	if (IsRasterFormat(NSFile::GetFileExtention(sFileName)))
 	{
+		const HWP_STRING sImagePath{GetMediaFilePath(m_sTempDirectory + L"/word/media", sFileName)};
+
+		if (sImagePath.empty())
+			return HWP_STRING();
+
 		NSFile::CFileBinary oFile;
-		oFile.CreateFileW(m_sTempDirectory + L"/word/media/" + sFileName);
+		if (!oFile.CreateFileW(sImagePath))
+			return HWP_STRING();
+
 		if (!oFile.WriteFile((unsigned char*)oBuffer.GetCurPtr(), oBuffer.GetSize()))
 		{
 			oFile.CloseFile();
