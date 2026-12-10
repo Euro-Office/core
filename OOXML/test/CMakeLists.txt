@@ -66,6 +66,7 @@ set(_ooxml_test_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/docx_flat_missing_elements.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/rtf_formfield.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_default_column_width.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xml_escaping.cpp
     ${CORE_ROOT_DIR}/X2tConverter/src/dylib/x2t.cpp
 )
 
