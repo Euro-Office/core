@@ -43,6 +43,7 @@ TEST(OdfToOoxmlChart, OnlyStyledDataPointsAreWritten)
 
 	EXPECT_EQ(1u, count_of(xml, L"<c:dPt>")) << xml;
 	EXPECT_NE(xml.find(L"<c:dPt><c:idx val=\"3\"/>"), std::wstring::npos) << xml;
+	EXPECT_NE(xml.find(L"<c:dLbl><c:idx val=\"3\"/>"), std::wstring::npos) << xml;
 	EXPECT_EQ(xml.find(L"<c:dLbl><c:idx val=\"0\"/>"), std::wstring::npos) << xml;
 	EXPECT_EQ(xml.find(L"<c:dLbl><c:idx val=\"5\"/>"), std::wstring::npos) << xml;
 }
@@ -108,4 +109,63 @@ TEST(OdfToOoxmlChart, StyledRunStopsAtTheEndOfTheRange)
 	EXPECT_NE(xml.find(L"<c:f>Sheet1!$B$2:$B$5</c:f>"), std::wstring::npos) << xml;
 	EXPECT_EQ(4u, count_of(xml, L"<c:dPt>")) << xml;
 	EXPECT_EQ(xml.find(L"<c:dPt><c:idx val=\"4\"/>"), std::wstring::npos) << xml;
+}
+
+// A range of several areas is as long as all its areas together.
+TEST(OdfToOoxmlChart, StyledRunStopsAtTheEndOfAllAreas)
+{
+	using cpdoccore::odf_reader::chart::series;
+
+	cpdoccore::oox::oox_bar_series oSeries;
+	oSeries.setFormula(1, L"Sheet1.$B$2:Sheet1.$B$3 Sheet1.$D$2:Sheet1.$D$5", L"General", true);
+	oSeries.content_.points_.push_back(series::point(10));
+	oSeries.content_.points_.back().bEnabled = true;
+
+	std::wstringstream oStream;
+	oSeries.oox_serialize(oStream);
+	const std::wstring xml = oStream.str();
+
+	EXPECT_NE(xml.find(L"<c:f>Sheet1!$B$2:$B$3,Sheet1!$D$2:$D$5</c:f>"), std::wstring::npos) << xml;
+	EXPECT_EQ(6u, count_of(xml, L"<c:dPt>")) << xml;
+	EXPECT_EQ(xml.find(L"<c:dPt><c:idx val=\"6\"/>"), std::wstring::npos) << xml;
+}
+
+// A comma inside a quoted sheet name does not split the range.
+TEST(OdfToOoxmlChart, CommaInAQuotedSheetNameIsNotAnArea)
+{
+	using cpdoccore::odf_reader::chart::series;
+
+	cpdoccore::oox::oox_bar_series oSeries;
+	oSeries.setFormula(1, L"'a,b'.$B$2:'a,b'.$B$7", L"General", true);
+	oSeries.content_.points_.push_back(series::point(10));
+	oSeries.content_.points_.back().bEnabled = true;
+
+	std::wstringstream oStream;
+	oSeries.oox_serialize(oStream);
+	const std::wstring xml = oStream.str();
+
+	EXPECT_NE(xml.find(L"a,b"), std::wstring::npos) << xml;
+	EXPECT_NE(xml.find(L"!$B$2:$B$7</c:f>"), std::wstring::npos) << xml;
+	EXPECT_EQ(6u, count_of(xml, L"<c:dPt>")) << xml;
+	EXPECT_EQ(xml.find(L"<c:dPt><c:idx val=\"6\"/>"), std::wstring::npos) << xml;
+}
+
+// Categories longer than the values keep the styled points up to the last category.
+TEST(OdfToOoxmlChart, StyledRunStopsAtTheLastCategory)
+{
+	using cpdoccore::odf_reader::chart::series;
+
+	cpdoccore::oox::oox_bar_series oSeries;
+	std::vector<std::wstring> values = {L"1", L"2", L"3"};
+	oSeries.setValues(1, values);
+	oSeries.setFormula(0, L"Sheet1.$A$2:Sheet1.$A$7", L"", false);
+	oSeries.content_.points_.push_back(series::point(10));
+	oSeries.content_.points_.back().bEnabled = true;
+
+	std::wstringstream oStream;
+	oSeries.oox_serialize(oStream);
+	const std::wstring xml = oStream.str();
+
+	EXPECT_EQ(6u, count_of(xml, L"<c:dPt>")) << xml;
+	EXPECT_EQ(xml.find(L"<c:dPt><c:idx val=\"6\"/>"), std::wstring::npos) << xml;
 }
