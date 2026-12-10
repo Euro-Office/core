@@ -47,6 +47,7 @@
 #include "../../../XlsxFormat/XlsxFlat.cpp"
 #include "../../../XlsxFormat/FileTypes_Spreadsheet.cpp"
 #include "../../../XlsxFormat/Worksheets/SheetData.cpp"
+#include "../../../XlsxFormat/Worksheets/SheetDataScanner.cpp"
 #include "../../../XlsxFormat/Worksheets/Worksheet.cpp"
 #include "../../../XlsxFormat/Worksheets/ConditionalFormatting.cpp"
 #include "../../../XlsxFormat/Worksheets/DataValidation.cpp"

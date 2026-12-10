@@ -42,6 +42,10 @@
 #include <time.h>
 #include "errno.h"
 
+#if defined(__SSE2__)
+#include <emmintrin.h>
+#endif
+
 #if defined(_WIN32) || defined(_WIN32_WCE) || defined(_WIN64)
 #include <wchar.h>
 #include <windows.h>
@@ -463,8 +467,57 @@ namespace NSFile
 			BYTE byteMain = pBuffer[lIndex];
 			if (0x00 == (byteMain & 0x80))
 			{
-				// 1 byte
-				long code = CheckHHHHChar(pBuffer + lIndex);
+				// An ASCII byte other than '_' stands for itself: the code below copies it unchanged. Runs of such bytes are
+				// copied in blocks. The blocks are tried only where such a byte is followed by another ASCII byte, so text in
+				// other scripts, with single spaces between words, does not pay for them.
+				if ('_' != byteMain && lCount - lIndex >= 8 && pBuffer[lIndex + 1] < 0x80)
+				{
+#if defined(__SSE2__)
+					if (sizeof(WCHAR) == 4 && lCount - lIndex >= 16)
+					{
+						const __m128i vBytes = _mm_loadu_si128((const __m128i*)(pBuffer + lIndex));
+						const int nSpecial = _mm_movemask_epi8(vBytes) | _mm_movemask_epi8(_mm_cmpeq_epi8(vBytes, _mm_set1_epi8('_')));
+						if (0 == nSpecial)
+						{
+							// Sixteen of them, widened to 32 bits.
+							const __m128i vZero = _mm_setzero_si128();
+							const __m128i vLow = _mm_unpacklo_epi8(vBytes, vZero);
+							const __m128i vHigh = _mm_unpackhi_epi8(vBytes, vZero);
+							__m128i* pOut = (__m128i*)(pUnicodeString + lIndexUnicode);
+							_mm_storeu_si128(pOut, _mm_unpacklo_epi16(vLow, vZero));
+							_mm_storeu_si128(pOut + 1, _mm_unpackhi_epi16(vLow, vZero));
+							_mm_storeu_si128(pOut + 2, _mm_unpacklo_epi16(vHigh, vZero));
+							_mm_storeu_si128(pOut + 3, _mm_unpackhi_epi16(vHigh, vZero));
+							lIndexUnicode += 16;
+							lIndex += 16;
+							continue;
+						}
+						// The ones before the first other byte (at least byteMain); that byte is handled on the next turn.
+						const int nPlain = __builtin_ctz((unsigned int)nSpecial);
+						for (int i = 0; i < nPlain; ++i)
+							pUnicodeString[lIndexUnicode + i] = (WCHAR)pBuffer[lIndex + i];
+						lIndexUnicode += nPlain;
+						lIndex += nPlain;
+						continue;
+					}
+#endif
+					// Eight of them at once.
+					unsigned long long nBlock;
+					memcpy(&nBlock, pBuffer + lIndex, 8);
+					const unsigned long long c_nOnes = 0x0101010101010101ULL;
+					const unsigned long long c_nHigh = 0x8080808080808080ULL;
+					const unsigned long long nUnderscore = nBlock ^ (c_nOnes * '_');
+					if (0 == (nBlock & c_nHigh) && 0 == ((nUnderscore - c_nOnes) & ~nUnderscore & c_nHigh))
+					{
+						for (int i = 0; i < 8; ++i)
+							pUnicodeString[lIndexUnicode + i] = (WCHAR)pBuffer[lIndex + i];
+						lIndexUnicode += 8;
+						lIndex += 8;
+						continue;
+					}
+				}
+				// 1 byte. CheckHHHHChar only matches at '_'; skip the call for every other byte.
+				long code = ('_' == byteMain) ? CheckHHHHChar(pBuffer + lIndex) : -1;
 				if(code < 0)
 				{
 					pUnicodeString[lIndexUnicode++] = (WCHAR)byteMain;
@@ -555,8 +608,8 @@ namespace NSFile
 			BYTE byteMain = pBuffer[lIndex];
 			if (0x00 == (byteMain & 0x80))
 			{
-				// 1 byte
-				long code = CheckHHHHChar(pBuffer + lIndex);
+				// 1 byte. CheckHHHHChar only matches at '_'; skip the call for every other byte.
+				long code = ('_' == byteMain) ? CheckHHHHChar(pBuffer + lIndex) : -1;
 				if(code < 0)
 				{
 					*pUnicodeString++ = (WCHAR)byteMain;
@@ -843,6 +896,42 @@ namespace NSFile
 
 		while (pCur < pEnd)
 		{
+#if defined(__SSE2__)
+			// Eight characters of the BMP at once. Moved into the signed 16-bit range, they pack without saturating,
+			// and moving them back gives the same units the first branch below writes.
+			if (sizeof(wchar_t) == 4 && pEnd - pCur >= 8)
+			{
+				const __m128i v0 = _mm_loadu_si128((const __m128i*)pCur);
+				const __m128i v1 = _mm_loadu_si128((const __m128i*)(pCur + 4));
+				const __m128i vZero = _mm_setzero_si128();
+				const __m128i vAbove = _mm_srli_epi32(_mm_or_si128(v0, v1), 16);
+				if (0xFFFF == _mm_movemask_epi8(_mm_cmpeq_epi32(vAbove, vZero)))
+				{
+					const __m128i vBias = _mm_set1_epi32(0x8000);
+					const __m128i vPacked = _mm_packs_epi32(_mm_sub_epi32(v0, vBias), _mm_sub_epi32(v1, vBias));
+					_mm_storeu_si128((__m128i*)pCodesCur, _mm_xor_si128(vPacked, _mm_set1_epi16((short)0x8000)));
+					pCodesCur += 16;
+					pCur += 8;
+					continue;
+				}
+			}
+#endif
+			// Four characters of the BMP at once: each would be written as one unit by the first branch below.
+			if (pEnd - pCur >= 4)
+			{
+				const unsigned int c0 = static_cast<unsigned int>(static_cast<unsigned long>(pCur[0]));
+				const unsigned int c1 = static_cast<unsigned int>(static_cast<unsigned long>(pCur[1]));
+				const unsigned int c2 = static_cast<unsigned int>(static_cast<unsigned long>(pCur[2]));
+				const unsigned int c3 = static_cast<unsigned int>(static_cast<unsigned long>(pCur[3]));
+				if ((c0 | c1 | c2 | c3) <= 0xFFFF)
+				{
+					const USHORT arCodes[4] = {(USHORT)c0, (USHORT)c1, (USHORT)c2, (USHORT)c3};
+					memcpy(pCodesCur, arCodes, 8);
+					pCodesCur += 8;
+					pCur += 4;
+					continue;
+				}
+			}
 			unsigned int code = static_cast<unsigned int>(static_cast<unsigned long>(*pCur++));
 
 			if (code <= 0xFFFF)
@@ -888,19 +977,42 @@ namespace NSFile
 		const wchar_t* pEnd = pUnicodes + lCount;
 		const wchar_t* pCur = pUnicodes;
 
+		// 2 bytes per character, 2 more for each one outside the BMP (a surrogate pair).
+		long nOutside = 0;
+#if defined(__SSE2__)
+		if (sizeof(wchar_t) == 4)
+		{
+			// Four characters at once: a lane counts 1 when the character has bits above 0xFFFF.
+			const __m128i vZero = _mm_setzero_si128();
+			const __m128i vOnes = _mm_set1_epi32(-1);
+			__m128i vCount = vZero;
+			long nBlocks = 0;
+			while (pEnd - pCur >= 4)
+			{
+				const __m128i vAbove = _mm_srli_epi32(_mm_loadu_si128((const __m128i*)pCur), 16);
+				vCount = _mm_sub_epi32(vCount, _mm_xor_si128(_mm_cmpeq_epi32(vAbove, vZero), vOnes));
+				pCur += 4;
+				// A lane holds at most 2^31 - 1: fold it into nOutside long before that.
+				if (++nBlocks == (1L << 28))
+				{
+					int arLanes[4];
+					_mm_storeu_si128((__m128i*)arLanes, vCount);
+					nOutside += (long)arLanes[0] + arLanes[1] + arLanes[2] + arLanes[3];
+					vCount = vZero;
+					nBlocks = 0;
+				}
+			}
+			int arLanes[4];
+			_mm_storeu_si128((__m128i*)arLanes, vCount);
+			nOutside += (long)arLanes[0] + arLanes[1] + arLanes[2] + arLanes[3];
+		}
+#endif
 		while (pCur < pEnd)
 		{
 			unsigned int code = static_cast<unsigned int>(static_cast<unsigned long>(*pCur++));
-			if (code <= 0xFFFF)
-			{
-				sizeUtf16 += 2;
-			}
-			else
-			{
-				sizeUtf16 += 4;
-			}
+			nOutside += (code > 0xFFFF) ? 1 : 0;
 		}
-		return sizeUtf16;
+		return sizeUtf16 + (lCount > 0 ? 2 * (long)lCount : 0) + 2 * nOutside;
 	}
     long  CUtf8Converter::GetUtf16SizeFromUnicode(const wchar_t* pUnicodes, LONG lCount, bool bIsBOM)
 	{

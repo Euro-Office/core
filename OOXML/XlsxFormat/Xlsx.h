@@ -40,6 +40,8 @@
 
 #include "../PPTXFormat/Theme.h"
 
+#include <memory>
+
 namespace OOX
 {
 	class CApp;
@@ -53,6 +55,7 @@ namespace OOX
 		class CStyles;
 		class CCalcChain;
 		class WorkbookComments;
+		class CSheetDataRowPool;
 
 		class CXlsx : public OOX::Document, public OOX::IFileContainer 
 		{
@@ -96,6 +99,10 @@ namespace OOX
             
 			WorkbookComments*								m_pWorkbookComments;
 			NSBinPptxRW::CXlsbBinaryWriter*					m_pXlsbWriter;
+			// The rows and cells CSheetData::fromXML buffers while it writes to m_pXlsbWriter (defined and created in
+			// SheetData.cpp). Kept from sheet to sheet, since building a cell costs more than reading one, and released
+			// by ReadNative once all the sheets are read.
+			std::shared_ptr<CSheetDataRowPool>				m_pSheetDataRowPool;
 			int												m_nLastReadRow;
 			int												m_nLastReadCol;
 			bool											m_bNeedCalcChain;// disable because it is useless but reading takes considerable time

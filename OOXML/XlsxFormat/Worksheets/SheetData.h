@@ -54,6 +54,16 @@ namespace NSFile
 {
 	class CStreamWriter;
 }
+namespace OOX
+{
+	namespace Spreadsheet
+	{
+		namespace SheetDataScan
+		{
+			class CDocument;
+		}
+	}
+}
 
 class CSVWriter;
 
@@ -73,6 +83,8 @@ namespace OOX
 			_UINT32 getXLSBSize();
 			_UINT16 toXLSB(NSBinPptxRW::CXlsbBinaryWriter& oStream, bool bIsBlankFormula);
 			void toXLSBExt(NSBinPptxRW::CXlsbBinaryWriter& oStream);
+			// One attribute of <f>, as ReadAttributes applies it (sName is the qualified name).
+			void ReadAttribute(const char* sName, const char* sValue);
 
 			bool m_bIsInit;
 			CStringXLSB m_oFormula;
@@ -99,6 +111,8 @@ namespace OOX
 			void Clean();
 			void fromXML(XmlUtils::CXmlLiteReader& oReader);
 			void toXLSB(NSBinPptxRW::CXlsbBinaryWriter& oStream);
+			// One attribute of <c>, as ReadAttributes applies it (sName is the qualified name).
+			void ReadAttribute(const char* sName, const char* sValue);
 
 			_UINT32 m_nCol;
 			_UINT32 m_nStyle;
@@ -124,6 +138,10 @@ namespace OOX
 			// Reads the attributes of the current <row> without writing anything.
 			void fromXMLAttributes(XmlUtils::CXmlLiteReader& oReader);
 			void toXLSB(NSBinPptxRW::CXlsbBinaryWriter& oStream);
+			// One attribute of <row>, as ReadAttributes applies it (sName is the qualified name). EndAttributes runs after
+			// the last one, and only when the row has attributes.
+			void ReadAttribute(const char* sName, const char* sValue, bool& hasHt);
+			void EndAttributes(bool hasHt);
 		public:
 			_UINT32 m_nR;
 			_UINT32 m_nS;
@@ -382,6 +400,8 @@ namespace OOX
 			virtual EElementType getType () const;
 
 			nullable<SimpleTypes::CUnsignedDecimalNumber>	m_oXlsbPos;
+			// Set by CWorksheet::read when the sheetData scanner reads this element's content (xlsx -> Editor.bin only).
+			SheetDataScan::CDocument*	m_pScan = nullptr;
 
 			std::map<int, std::map<int, unsigned int>>	m_mapStyleMerges2003; // map(row, map(col, style))
 			void StyleFromMapStyleMerges2003(std::map<int, unsigned int> &mapStyleMerges);
