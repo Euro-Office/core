@@ -66,6 +66,7 @@ add_core_gtest(
             docx2odt_missing_parts.cpp
             xlsx2ods_header_footer_codes.cpp
             docx2odt_deletion_paragraphs.cpp
+            xlsx2ods_page_setup.cpp
             docx2odt_page_background.cpp
             docx2odt_section_footers.cpp
             docx2odt_continuous_sections.cpp
@@ -100,11 +101,14 @@ add_core_gtest(
             odt2docx_page_background_tile.cpp
             odt2docx_meta_template.cpp
             xlsx2ods_row_padding.cpp
+            xlsx2ods_date_style_month_first.cpp
+            xlsx2ods_date_style_single_field.cpp
             chart_subtitle.cpp
             xlsx2ods_empty_cells.cpp
             odf_text_meta.cpp
             math_property_values.cpp
             pptx2odp_table_styles.cpp
+            pptx2odp_master_layout_ids.cpp
             docx2odt_header_footer_margins.cpp
             entrance.cpp
             ooxml2odf_custom_props.cpp
@@ -124,6 +128,7 @@ add_core_gtest(
             odf2ooxml_white_space.cpp
             docx2odt_white_space.cpp
             ods2xlsx_hidden_header_footer.cpp
+            ods2xlsx_page_setup_size.cpp
             ods2xlsx_font_size_column_width.cpp
             ods2xlsx_database_range.cpp
             docx2odt_list_number_suffix.cpp
@@ -153,7 +158,10 @@ add_core_gtest(
             docx2odt_endnote_page.cpp
             odt2docx_endnote_page.cpp
             docx2odt_table_first_cell_page_break.cpp
+            docx2odt_run_position.cpp
+            odf2ooxml_style_parent_cycle.cpp
             xlsx2ods_pivot_tables.cpp
+            odt2docx_page_background_first_style.cpp
             ${CORE_ROOT_DIR}/Common/OfficeFileFormatChecker2.cpp
     WORKING_DIRECTORY "${_test_odf_run_dir}"
 )
