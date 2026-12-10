@@ -930,9 +930,18 @@ namespace formulasconvert {
 	{
 	}
 
+	// The sheet name of the last converted reference without the quotes of the reference syntax ("'Sheet-A'" -> "Sheet-A",
+	// "'It''s'" -> "It's"): the callers compare it with sheet names or write it where OOXML wants the plain name.
+	// A reference to another file ("'[1]Sheet'") stays as it is.
 	std::wstring odf2oox_converter::get_table_name()
 	{
-		return impl_->table_name_;
+		std::wstring name = impl_->table_name_;
+		if (name.size() >= 2 && name[0] == L'\'' && name[name.size() - 1] == L'\'' && name[1] != L'[')
+		{
+			name = name.substr(1, name.size() - 2);
+			XmlUtils::replace_all(name, L"''", L"'");
+		}
+		return name;
 	}
 	std::wstring odf2oox_converter::convert_list_values(std::wstring const & expr)
 	{

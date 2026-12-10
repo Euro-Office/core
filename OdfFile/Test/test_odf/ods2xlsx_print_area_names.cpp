@@ -49,3 +49,15 @@ TEST(OdsToXlsx, PrintAreaWithTwoRangesIsAUnion)
 	ASSERT_FALSE(workbook().empty());
 	EXPECT_EQ(print_area(2), L"&apos;Two Areas&apos;!$A$1:$B$2,&apos;Two Areas&apos;!$A$5:$B$6");
 }
+
+// A pivot table names its source sheet in a plain attribute (worksheetSource/@sheet), without the quotes of a reference.
+// The fixture has two data pilots: one on "Übersicht" (ODF writes the name bare) and one on "Data Src" (quoted in ODF).
+TEST(OdsToXlsx, PivotSourceSheetNameHasNoQuotes)
+{
+	const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/sheet_pivot_source_names.ods");
+	ASSERT_FALSE(dir.empty());
+	const std::wstring cache1 = read_part(dir, L"xl/pivotCache/pivotCacheDefinition1.xml");
+	const std::wstring cache2 = read_part(dir, L"xl/pivotCache/pivotCacheDefinition2.xml");
+	EXPECT_NE(cache1.find(L"<worksheetSource ref=\"A1:B4\" sheet=\"Übersicht\"/>"), std::wstring::npos) << cache1;
+	EXPECT_NE(cache2.find(L"<worksheetSource ref=\"A1:B4\" sheet=\"Data Src\"/>"), std::wstring::npos) << cache2;
+}
