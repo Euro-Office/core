@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #ifndef _XPS_XPSLIB_FONTLIST_H
 #define _XPS_XPSLIB_FONTLIST_H
 
@@ -145,7 +150,7 @@ namespace XPS
 		void GetFontKey(const std::wstring& wsName, unsigned char* sKey)
 		{
 			int k = 0;
-			for (int i = wsName.length() - 1; i >= 0; i--)
+			for (int i = (int)wsName.length() - 1; i >= 1 && k < 16; i--)
 			{
 				if ('-' != wsName[i])
 				{

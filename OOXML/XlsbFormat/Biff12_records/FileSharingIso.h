@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "../../XlsxFormat/WritingElement.h"
@@ -52,7 +57,8 @@ namespace XLSB
 
 			XLS::BaseObjectPtr clone();
 
-            void readFields(XLS::CFRecord& record);
+            void readFields(XLS::CFRecord& record) override;
+            void writeFields(XLS::CFRecord& record) override;
 
             _UINT32							dwSpinCount;
             XLS::Boolean<unsigned short>	fReadOnlyRec;

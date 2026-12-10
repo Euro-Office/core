@@ -43,6 +43,13 @@
 
 namespace DocFileFormat
 {
+	static std::shared_ptr<BorderCode> readTableBorder(unsigned char* sprmArg, int size, int brcSize, int ind)
+	{
+		if (!sprmArg || (ind + 1) * brcSize > size)
+			return std::shared_ptr<BorderCode>();
+		return std::shared_ptr<BorderCode>(new BorderCode(sprmArg + ind * brcSize, brcSize));
+	}
+
 	TableCellPropertiesMapping::TableCellPropertiesMapping (XMLTools::CStringXmlWriter* pWriter, 
 		const std::vector<short>* grid, int gridIndex, int cellIndex, unsigned int depth) : 
 										PropertiesMapping(pWriter)
@@ -58,6 +65,10 @@ namespace DocFileFormat
 		_brcLeft	=	nullptr;
 		_brcRight	=	nullptr;
 		_brcBottom	=	nullptr;
+
+		_bFirstRow	=	true;
+		_bLastRow	=	true;
+		_bLastCell	=	true;
 
         _tcPr		=	new XMLTools::XMLElement(L"w:tcPr");
         _tcMar		=	new XMLTools::XMLElement(L"w:tcMar");
@@ -167,14 +178,16 @@ namespace DocFileFormat
 						//}
 						_ftsWidth = _tcDef.ftsWidth;
 
-						if (_cellIndex < tdef.rgTc80.size())
+						if (_cellIndex >= 0 && static_cast<size_t>(_cellIndex) < tdef.rgTc80.size())
 						{
 							if (tdef.rgTc80[_cellIndex].horzMerge == 1)
 							{
 								for (size_t i = _cellIndex; i < tdef.rgTc80.size(); i++)
 								{
 									if (tdef.rgTc80[i].horzMerge < 1)
+									{
 										break;
+									}
 
 									nComputedCellWidth += tdef.rgdxaCenter[i + 1] - tdef.rgdxaCenter[i];
 									_gridSpan++;
@@ -303,58 +316,12 @@ namespace DocFileFormat
 				break;
 				case sprmTTableBorders80:
 				{
-					const int size = 4;
-					unsigned char brc80[size];
-
-					memcpy(brc80, iter->Arguments, size);
-					if (!_brcTop)
-						_brcTop = std::shared_ptr<BorderCode>(new BorderCode(brc80, size));
-
-					memcpy(brc80, (iter->Arguments + 4), size);
-					if (!_brcLeft)
-						_brcLeft = std::shared_ptr<BorderCode>(new BorderCode(brc80, size));
-
-					memcpy(brc80, (iter->Arguments + 8), size);
-					if (!_brcBottom)
-						_brcBottom = std::shared_ptr<BorderCode>(new BorderCode(brc80, size));
-
-					memcpy(brc80, (iter->Arguments + 12), size);
-					if (!_brcRight)
-						_brcRight = std::shared_ptr<BorderCode>(new BorderCode(brc80, size));
-
-					//memcpy(brc80, (iter->Arguments + 16), size);
-					//_brcHorz = std::shared_ptr<BorderCode>(new BorderCode(brc80, size));
-
-					//memcpy(brc80, (iter->Arguments + 20), size);
-					//_brcVert = std::shared_ptr<BorderCode>(new BorderCode(brc80, size));
+					applyTableBorders(iter->Arguments, iter->argumentsSize, 4);
 				}break;
 				case sprmOldTTableBorders:
 				case sprmTTableBorders:
 				{
-					const int size = 8;
-					unsigned char brc[size];
-
-					memcpy(brc, iter->Arguments, size);
-					if (!_brcTop)
-						_brcTop = std::shared_ptr<BorderCode>(new BorderCode(brc, size));
-
-					memcpy(brc, (iter->Arguments + 8), size);
-					if (!_brcLeft)
-						_brcLeft = std::shared_ptr<BorderCode>(new BorderCode(brc, size));
-
-					memcpy(brc, (iter->Arguments + 16), size);
-					if (!_brcBottom)
-						_brcBottom = std::shared_ptr<BorderCode>(new BorderCode(brc, size));
-
-					memcpy(brc, (iter->Arguments + 24), size);
-					if (!_brcRight)
-						_brcRight = std::shared_ptr<BorderCode>(new BorderCode(brc, size));
-
-					//memcpy(brc, (iter->Arguments + 32), size);
-					//_brcHorz = std::shared_ptr<BorderCode>(new BorderCode(brc, size));
-
-					//memcpy(brc, (iter->Arguments + 40), size);
-					//_brcVert = std::shared_ptr<BorderCode>(new BorderCode(brc, size));
+					applyTableBorders(iter->Arguments, iter->argumentsSize, 8);
 				}break;
 				case sprmOldTSetBrc:
 				case sprmTSetBrc:
@@ -395,18 +362,20 @@ namespace DocFileFormat
 		}
 		int nComputedCellWidthsGrid = 0;
 
-		for (size_t ccc = 0; ccc < _grid->size() && ccc <= _gridIndex; ccc++)
+		for (size_t ccc = 0; ccc < _grid->size() && ccc <= static_cast<size_t>(_gridIndex); ccc++)
 		{
 			nComputedCellWidthsGrid += _grid->at(ccc);
 		}//zadost.doc
 		if (_gridSpan <= 1 && nComputedCellWidth > _width/* && _width > 1*/ && nComputedCellWidths > nComputedCellWidthsGrid)
 		{
 			int width_current = 0;
-			for (int i = _gridIndex; i < _grid->size();  i++)
+			for (int i = _gridIndex; static_cast<size_t>(i) < _grid->size();  i++)
 			{
 				width_current += _grid->at(i);
 				if (width_current >= nComputedCellWidth)
+				{
 					break;
+				}
 				_gridSpan++;
 			}
 			_width = nComputedCellWidth;
@@ -518,6 +487,19 @@ namespace DocFileFormat
 				RELEASEARRAYOBJECTS(shdBytes);
 			}
 		}
+	}
+
+	void TableCellPropertiesMapping::applyTableBorders(unsigned char* sprmArg, int size, int brcSize)
+	{
+		const int indTop	= _bFirstRow		? 0 : 4;
+		const int indLeft	= (_cellIndex == 0) ? 1 : 5;
+		const int indBottom	= _bLastRow			? 2 : 4;
+		const int indRight	= _bLastCell		? 3 : 5;
+
+		if (!_brcTop)		_brcTop		= readTableBorder(sprmArg, size, brcSize, indTop);
+		if (!_brcLeft)		_brcLeft	= readTableBorder(sprmArg, size, brcSize, indLeft);
+		if (!_brcBottom)	_brcBottom	= readTableBorder(sprmArg, size, brcSize, indBottom);
+		if (!_brcRight)		_brcRight	= readTableBorder(sprmArg, size, brcSize, indRight);
 	}
 
 	bool TableCellPropertiesMapping::IsTableBordersDefined (const std::vector<SinglePropertyModifier>* grpprl) const

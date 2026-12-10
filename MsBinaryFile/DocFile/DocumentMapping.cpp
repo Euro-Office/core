@@ -161,29 +161,28 @@ namespace DocFileFormat
 		int currentFc      = fcStars;
 		int currentCp      = cpStart;
 		int oldElem        = fcStars;
-		int currentStart   = fcStars;
 		int currentStartcp = cpStart;
 
 		while ( cpEnd > currentCp)
 		{
+			int lastCp = currentCp;
+
 			currentCp ++;
 			currentFc = m_document->FindFileCharPos(currentCp);
-			if (currentFc < oldElem)
+
+
+			if (currentFc != oldElem + m_document->GetCharSize(lastCp))
 			{
-				output.emplace_back(currentStartcp, currentCp - 1);
+				output.emplace_back(currentStartcp, currentCp);
 				currentStartcp = currentCp;
 			}
-			/*else if (currentFc > oldElem)
-			{
-			}
-			else
-			{
-				// -1 //write something in the log
-			}*/
 
 			oldElem = currentFc;
 		}
-		output.emplace_back(currentStartcp, currentCp);
+		if ((currentCp > currentStartcp) || output.empty())
+		{
+			output.emplace_back(currentStartcp, currentCp);
+		}
 
 		return output;
 	}
@@ -279,8 +278,8 @@ namespace DocFileFormat
 	{
 		(void)lastBad;
 		int		cp							=	initialCp;
-		int		fc							=	m_document->FindFileCharPos(cp); 
-		int		fcEnd						=	m_document->FindFileCharPos(cpEnd);
+		int		fc							=	m_document->FindFileCharPos(cp);
+		int		fcEnd						=	(cpEnd > initialCp) ? m_document->FindFileCharPosEnd(cpEnd) : m_document->FindFileCharPos(cpEnd);
         bool    PBookmark                   = false;
 
 		ParagraphPropertyExceptions* papx	=	findValidPapx(fc);
@@ -1684,10 +1683,10 @@ namespace DocFileFormat
 			{
 				while ( true )
 				{
-					if (cp >= m_document->Text->size())
-						break;
+					if (static_cast<size_t>(cp) >= m_document->Text->size())
+					{ break; }
 					if (m_document->Text->at( cp ) == TextMark::CellOrRowMark)
-						break;
+					{ break; }
 					cp++;
 				}
 
@@ -1706,8 +1705,8 @@ namespace DocFileFormat
 	// Finds the FC of the next row end mark.
 	int DocumentMapping::findRowEndFc(int initialCp, unsigned int nestingLevel )
 	{
-		if ( initialCp > m_document->Text->size() - 1) 
-			return initialCp;
+		if (static_cast<size_t>(initialCp) >= m_document->Text->size())
+		{ return initialCp; }
 
 		int cp = initialCp;
 		int fc = m_document->FindFileCharPos( cp );
@@ -1723,10 +1722,10 @@ namespace DocFileFormat
 			{
 				while ( true )
 				{
-					if (cp > m_document->Text->size() - 1 ) 
-						break;
+					if (static_cast<size_t>(cp) >= m_document->Text->size())
+					{ break; }
 					if (m_document->Text->at( cp ) == TextMark::ParagraphEnd)
-						break;
+					{ break; }
 					cp++;
 				}
 
@@ -1746,10 +1745,10 @@ namespace DocFileFormat
 			{
 				while (true)
 				{
-					if (cp > m_document->Text->size() - 1 ) 
-						break;
+					if (static_cast<size_t>(cp) >= m_document->Text->size())
+					{ break; }
 					if (m_document->Text->at( cp ) == TextMark::CellOrRowMark)
-						break;
+					{ break; }
 					cp++;
 				}
 
@@ -1930,8 +1929,8 @@ namespace DocFileFormat
 		{
 			FootnoteDescriptor* desc = nullptr;
 			
-			if (_footnoteNr < m_document->FootnoteReferenceCharactersPlex->Elements.size())
-				desc = dynamic_cast<FootnoteDescriptor*>(m_document->FootnoteReferenceCharactersPlex->Elements[_footnoteNr]);
+			if (static_cast<size_t>(_footnoteNr) < m_document->FootnoteReferenceCharactersPlex->Elements.size())
+			{ desc = dynamic_cast<FootnoteDescriptor*>(m_document->FootnoteReferenceCharactersPlex->Elements[_footnoteNr]); }
 			
 			if ((desc) && (!desc->bUsed))
 			{
@@ -2195,13 +2194,13 @@ namespace DocFileFormat
 		{
 			switch (prot->uidSel)
 			{
-			case 0xFFFF: bookmarkElem.AppendAttribute(L"w:edGrp", L"everyone");
-			case 0xFFFE: bookmarkElem.AppendAttribute(L"w:edGrp", L"administrators");
-			case 0xFFFD: bookmarkElem.AppendAttribute(L"w:edGrp", L"contributors");
-			case 0xFFFC: bookmarkElem.AppendAttribute(L"w:edGrp", L"owners");
-			case 0xFFFB: bookmarkElem.AppendAttribute(L"w:edGrp", L"editors");
-			case 0xFFFA: bookmarkElem.AppendAttribute(L"w:edGrp", L"current");
-			case 0x0000: bookmarkElem.AppendAttribute(L"w:edGrp", L"none");
+			case 0xFFFF: bookmarkElem.AppendAttribute(L"w:edGrp", L"everyone"); break;
+			case 0xFFFE: bookmarkElem.AppendAttribute(L"w:edGrp", L"administrators"); break;
+			case 0xFFFD: bookmarkElem.AppendAttribute(L"w:edGrp", L"contributors"); break;
+			case 0xFFFC: bookmarkElem.AppendAttribute(L"w:edGrp", L"owners"); break;
+			case 0xFFFB: bookmarkElem.AppendAttribute(L"w:edGrp", L"editors"); break;
+			case 0xFFFA: bookmarkElem.AppendAttribute(L"w:edGrp", L"current"); break;
+			case 0x0000: bookmarkElem.AppendAttribute(L"w:edGrp", L"none"); break;
 			default: break;
 			}
 		}

@@ -121,6 +121,11 @@ namespace DocFileFormat
 		rgb = new unsigned char[crun];
 		grpchpx = new CharacterPropertyExceptions * [grpchpxSize];
 
+		for (unsigned int i = 0; i < grpchpxSize; i++)
+		{
+			grpchpx[i] = NULL;
+		}
+
 		j = 4 * (crun + 1);
 
 		unsigned char* chpx = nullptr;
@@ -128,6 +133,8 @@ namespace DocFileFormat
 		for (int i = 0; i < crun; i++)
 		{
 			//fill the rgb array
+			if (j > 511)
+				break;
 			unsigned char wordOffset = bytes[j];
 			rgb[i] = wordOffset;
 			j++;
@@ -195,7 +202,7 @@ namespace DocFileFormat
 			unsigned int	last	= FormatUtils::BytesToInt32(binTableChpx, 4, fib->m_FibWord97.lcbPlcfBteChpx );
 
 			int start_chpx = 8;
-			if (fib->m_FibWord97.lcbPlcfBteChpx - 8 >  (n - 1) * 4)
+			if (fib->m_FibWord97.lcbPlcfBteChpx - 8 > static_cast<unsigned int>((n - 1) * 4))
 			{
 				start_chpx += ((n-1) * 4); //crun duplication
 			}

@@ -31,6 +31,9 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-only
 
+# SPDX-FileCopyrightText: Euro-Office contributors
+# Modified by Euro-Office contributors, see MODIFICATIONS.txt
+
 QT       -= core
 QT       -= gui
 
@@ -77,6 +80,7 @@ SOURCES += \
 
 HEADERS += \
 	$$PWD_CUR/docbuilder_p.h \
+	$$PWD_CUR/x2t_params.h \
 	$$PWD_CUR/nativecontrol.h \
 	$$PWD_CUR/graphics.h \
 	$$PWD_CUR/hash.h \
