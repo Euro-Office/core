@@ -694,7 +694,7 @@ namespace PdfWriter
 			{
 				pNewTables[j] = m_pTables[i];
 				pNewTables[j].nOrigOffset = m_pTables[i].nOffset;
-				if (CheckRegion(m_pTables[i].nOffset, pNewTables[i].nLen))
+				if (CheckRegion(m_pTables[i].nOffset, pNewTables[j].nLen))
 				{
 					pNewTables[j].unChecksum = ComputeTableChecksum(m_sFile + m_pTables[i].nOffset, m_pTables[i].nLen);
 					if (m_pTables[i].unTag == headTag)
