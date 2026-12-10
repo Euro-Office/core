@@ -1,0 +1,84 @@
+// SPDX-FileCopyrightText: 2026 Euro-Office contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+// ODS -> XLSX: rows and columns of outline groups are hidden exactly when the ODS file hides them
+// (table:visibility="collapse"), also when an open group sits inside a closed one.
+
+#include "gtest/gtest.h"
+
+#include "common.h"
+
+#include <string>
+#include <vector>
+
+namespace
+{
+	// Rows: 1 title, 2-4 an open group, 5, 6-9 a closed group with an open group (7-8) inside, 10.
+	// Columns: A, B-E a closed group with an open group (C-D) inside, F.
+	std::wstring sheet()
+	{
+		static const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/sheet_outline_groups.ods");
+		return dir.empty() ? std::wstring() : read_part(dir, L"xl/worksheets/sheet1.xml");
+	}
+
+	// The start tags of the elements named name (e.g. "<row "), in document order.
+	std::vector<std::wstring> tags(const std::wstring& xml, const std::wstring& name)
+	{
+		std::vector<std::wstring> result;
+		for (size_t pos = xml.find(name); pos != std::wstring::npos; pos = xml.find(name, pos + 1))
+			result.push_back(xml.substr(pos, xml.find(L">", pos) - pos));
+		return result;
+	}
+
+	// The value of attribute name="..." inside tag, or an empty string.
+	std::wstring attribute(const std::wstring& tag, const std::wstring& name)
+	{
+		const std::wstring key = L" " + name + L"=\"";
+		const size_t pos = tag.find(key);
+		if (pos == std::wstring::npos)
+			return L"";
+		const size_t start = pos + key.size();
+		const size_t end = tag.find(L'"', start);
+		return end == std::wstring::npos ? L"" : tag.substr(start, end - start);
+	}
+
+	bool is_hidden(const std::wstring& tag)
+	{
+		const std::wstring hidden = attribute(tag, L"hidden");
+		return hidden == L"1" || hidden == L"true";
+	}
+}
+
+TEST(OdsToXlsxOutlineGroups, RowsKeepTheirVisibility)
+{
+	const std::wstring xml = sheet();
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+	EXPECT_TRUE(is_well_formed(xml));
+
+	const std::vector<std::wstring> rows = tags(xml, L"<row ");
+	ASSERT_GE(rows.size(), 10u) << xml;
+	const bool hidden[10] = {false, false, false, false, false, true, true, true, true, false};
+	for (size_t i = 0; i < 10; ++i)
+	{
+		EXPECT_EQ(attribute(rows[i], L"r"), std::to_wstring(i + 1)) << rows[i];
+		EXPECT_EQ(is_hidden(rows[i]), hidden[i]) << "row " << i + 1 << ": " << rows[i];
+	}
+	EXPECT_EQ(attribute(rows[6], L"outlineLevel"), L"2") << rows[6];
+}
+
+TEST(OdsToXlsxOutlineGroups, ColumnsKeepTheirVisibility)
+{
+	const std::wstring xml = sheet();
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+
+	const std::vector<std::wstring> cols = tags(xml, L"<col ");
+	ASSERT_GE(cols.size(), 5u) << xml;
+	// A; B; C-D (open group inside the closed one); E; F.
+	EXPECT_FALSE(is_hidden(cols[0])) << cols[0];
+	EXPECT_TRUE(is_hidden(cols[1])) << cols[1];
+	EXPECT_EQ(attribute(cols[2], L"min"), L"3") << cols[2];
+	EXPECT_EQ(attribute(cols[2], L"max"), L"4") << cols[2];
+	EXPECT_TRUE(is_hidden(cols[2])) << "columns C-D lie in a closed group: " << cols[2];
+	EXPECT_TRUE(is_hidden(cols[3])) << cols[3];
+	EXPECT_FALSE(is_hidden(cols[4])) << cols[4];
+}
