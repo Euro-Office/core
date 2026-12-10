@@ -158,6 +158,7 @@ add_core_gtest(
             docx2odt_endnote_page.cpp
             odt2docx_endnote_page.cpp
             docx2odt_table_first_cell_page_break.cpp
+            docx2odt_run_position.cpp
             odf2ooxml_style_parent_cycle.cpp
             xlsx2ods_pivot_tables.cpp
             odt2docx_page_background_first_style.cpp
