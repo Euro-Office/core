@@ -69,7 +69,6 @@ namespace odf_writer {
 	_INT32 ods_table_state::current_table_column_ = 0;
 	_INT32 ods_table_state::current_table_row_ = 0;
 
-
 namespace utils////////////////////////////////////////// GENERAL helpers .. pull something out in utils ???
 
 {
@@ -245,19 +244,28 @@ namespace utils////////////////////////////////////////// GENERAL helpers .. pul
 		}
 		return std::wstring(L"PT") + convert_time(dTime, true);
 	}
+
+	// A character of a name, a function or a table: the character before the '[' of a structured reference.
+	static bool is_name_char(wchar_t c)
+	{
+		return (c >= L'A' && c <= L'Z') || (c >= L'a' && c <= L'z') || (c >= L'0' && c <= L'9') ||
+			   c == L'_' || c == L'.' || c == L'\\' || c >= 0x80;
+	}
+
 	// Moves the relative cell addresses of an ODF formula ("of:=[.A2]+[$Sheet2.B$3:.C4]") by nColumns and nRows, the
 	// way a shared formula is copied from its first cell to another cell of its range. Only an address inside [...]
 	// is a reference: names, sheet names, functions and text are copied as they are. A column or row with a '$' does
-	// not move. An address that would leave the sheet is left as it is.
-	std::wstring shift_odf_formula(const std::wstring& formula, _INT32 nColumns, _INT32 nRows)
+	// not move. An address that would leave the sheet is left as it is. A table's structured reference
+	// (Table1[Column], written right after the table name) is not an ODF reference and is copied as it is.
+	static std::wstring shift_odf_formula(const std::wstring& formula, _INT32 nColumns, _INT32 nRows)
 	{
-		static const _INT32 nMaxColumn = 16384;
-		static const _INT32 nMaxRow = 1048576;
+		static const long long nMaxColumn = 16384;
+		static const long long nMaxRow = 1048576;
 
 		std::wstring result;
 		result.reserve(formula.size() + 8);
 		const size_t n = formula.size();
-		bool bInReference = false;
+		int nDepth = 0;
 		size_t i = 0;
 		while (i < n)
 		{
@@ -284,13 +292,33 @@ namespace utils////////////////////////////////////////// GENERAL helpers .. pul
 				i = j;
 				continue;
 			}
+			if (c == L'[' && nDepth == 0 && i > 0 &&
+				(is_name_char(formula[i - 1]) || formula[i - 1] == L']'))
+			{
+				// A structured reference, with nested [...] and ' escaping the next character.
+				size_t j = i;
+				int nNested = 0;
+				for (; j < n; ++j)
+				{
+					if (formula[j] == L'\'')
+						++j;
+					else if (formula[j] == L'[')
+						++nNested;
+					else if (formula[j] == L']' && --nNested == 0)
+						break;
+				}
+				j = j < n ? j + 1 : n;
+				result.append(formula, i, j - i);
+				i = j;
+				continue;
+			}
 			if (c == L'[')
-				bInReference = true;
-			else if (c == L']')
-				bInReference = false;
+				++nDepth;
+			else if (c == L']' && nDepth > 0)
+				--nDepth;
 			result.push_back(c);
 			++i;
-			if (c != L'.' || !bInReference)
+			if (c != L'.' || nDepth == 0)
 				continue;
 
 			// After the '.' of a reference: [$]column[$]row, a column alone or a row alone, then ':' or ']'.
@@ -320,7 +348,7 @@ namespace utils////////////////////////////////////////// GENERAL helpers .. pul
 				(nRowDigits == 0 && bRowDollar) || (j < n && formula[j] != L':' && formula[j] != L']'))
 				continue;
 
-			_INT32 nColumn = 0;
+			long long nColumn = 0;
 			if (nColumnLetters > 0)
 			{
 				for (size_t k = nColumnStart; k < nColumnStart + nColumnLetters; ++k)
@@ -328,7 +356,7 @@ namespace utils////////////////////////////////////////// GENERAL helpers .. pul
 				if (!bFirstDollar)
 					nColumn += nColumns;
 			}
-			_INT32 nRow = 0;
+			long long nRow = 0;
 			if (nRowDigits > 0)
 			{
 				for (size_t k = nRowStart; k < j; ++k)
@@ -1319,8 +1347,8 @@ void ods_table_state::add_or_find_cell_shared_formula(std::wstring & formula, st
 		if (pFind != shared_formulas_.end())
 		{
 			// Every other cell of the range holds the first cell's formula, moved by its distance to that cell.
-			odf_formula = utils::shift_odf_formula(pFind->second.formula, current_table_column_ - pFind->second.base_column,
-				current_table_row_ - pFind->second.base_row);
+			odf_formula = utils::shift_odf_formula(pFind->second.formula,
+				current_table_column_ - pFind->second.base_column, current_table_row_ - pFind->second.base_row);
 			cell->attlist_.table_formula_ = odf_formula;				
 			cells_.back().empty = false;
 		}

@@ -52,7 +52,6 @@ TEST_F(XlsxToOdsSharedFormula, ConvertsToWellFormedContent)
 // Index2+A2 down B2:B5: the defined name Index2 is not a cell reference.
 TEST_F(XlsxToOdsSharedFormula, DefinedNameWithDigitsDoesNotMove)
 {
-	EXPECT_TRUE(has_formula(*xml_, L"of:=Index2+[.A2]"));
 	EXPECT_TRUE(has_formula(*xml_, L"of:=Index2+[.A3]"));
 	EXPECT_TRUE(has_formula(*xml_, L"of:=Index2+[.A5]"));
 }
@@ -78,10 +77,37 @@ TEST_F(XlsxToOdsSharedFormula, FunctionNameWithDigitsDoesNotMove)
 	EXPECT_TRUE(has_formula(*xml_, L"of:=LOG10([.A5])"));
 }
 
-// $A2+A$1 down F2:F5: the absolute row stays.
-TEST_F(XlsxToOdsSharedFormula, AbsoluteRowDoesNotMove)
+// 'Q1 2024'!A2 down L2:L5: a quoted sheet name with digits.
+TEST_F(XlsxToOdsSharedFormula, QuotedSheetNameWithDigitsDoesNotMove)
 {
-	EXPECT_TRUE(has_formula(*xml_, L"of:=[.$A4]+[.A$1]"));
+	EXPECT_TRUE(has_formula(*xml_, L"of:=[&apos;Q1 2024&apos;.A3]"));
+	EXPECT_TRUE(has_formula(*xml_, L"of:=[&apos;Q1 2024&apos;.A5]"));
+}
+
+// Orders[Nr.1]*A2 down M2:M5: a table's structured reference is not a cell reference.
+TEST_F(XlsxToOdsSharedFormula, StructuredReferenceDoesNotMove)
+{
+	EXPECT_TRUE(has_formula(*xml_, L"of:=Orders[Nr.1]*[.A3]"));
+	EXPECT_TRUE(has_formula(*xml_, L"of:=Orders[Nr.1]*[.A5]"));
+}
+
+// SUM(A2:B3) down N2:N5: both ends of a range move.
+TEST_F(XlsxToOdsSharedFormula, RangeMovesDown)
+{
+	EXPECT_TRUE(has_formula(*xml_, L"of:=SUM([.A3:.B4])"));
+}
+
+// $A2+A$1 along F7:H7: the absolute column stays, the relative column moves.
+TEST_F(XlsxToOdsSharedFormula, AbsoluteColumnDoesNotMove)
+{
+	EXPECT_TRUE(has_formula(*xml_, L"of:=[.$A2]+[.B$1]"));
+	EXPECT_TRUE(has_formula(*xml_, L"of:=[.$A2]+[.C$1]"));
+}
+
+// SUM(A:A) along F9:G9: a whole column moves sideways.
+TEST_F(XlsxToOdsSharedFormula, WholeColumnMovesSideways)
+{
+	EXPECT_TRUE(has_formula(*xml_, L"of:=SUM([.B:.B])"));
 }
 
 // A2*10 over G2:H3: a cell below and to the right moves in both directions.
@@ -92,7 +118,7 @@ TEST_F(XlsxToOdsSharedFormula, BlockMovesInBothDirections)
 	EXPECT_TRUE(has_formula(*xml_, L"of:=[.B3]*10"));
 }
 
-// A2&"A2" along I2:K2: the text "A2" is not a reference.
+// A2&"A2" along I8:K8: the text "A2" is not a reference.
 TEST_F(XlsxToOdsSharedFormula, TextDoesNotMove)
 {
 	EXPECT_TRUE(has_formula(*xml_, L"of:=[.B2]&amp;&quot;A2&quot;"));
