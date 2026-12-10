@@ -65,15 +65,15 @@ namespace
 // A series has no more points than a sheet column has rows.
 const size_t c_nMaxSeriesPoints = 1048576;
 
-// Number of cells of a single-area reference such as "Sheet1!$B$2:$B$40", 0 when the reference
-// is not one area of whole cells (several areas, a whole column, a name).
-size_t reference_cell_count(const std::wstring& formula)
+// Number of cells of one area such as "Sheet1!$B$2:$B$40", 0 when it is not an area of whole
+// cells (a whole column or row, a name).
+size_t area_cell_count(const std::wstring& area_ref)
 {
-	if (formula.empty() || std::wstring::npos != formula.find_first_of(L",;()"))
-		return 0;
+	const size_t sheet_end = area_ref.rfind(L'!');
+	const std::wstring area = (std::wstring::npos == sheet_end) ? area_ref : area_ref.substr(sheet_end + 1);
 
-	const size_t sheet_end = formula.rfind(L'!');
-	const std::wstring area = (std::wstring::npos == sheet_end) ? formula : formula.substr(sheet_end + 1);
+	if (area.empty() || std::wstring::npos != area.find_first_of(L"'\"()"))
+		return 0;
 
 	const size_t colon = area.find(L':');
 	const std::wstring ref_1 = area.substr(0, colon);
@@ -91,8 +91,31 @@ size_t reference_cell_count(const std::wstring& formula)
 	return cols * rows;
 }
 
-// How many points the series can have: the longest value cache or referenced range. A reference that
-// cannot be counted, or a series without values and references, allows the sheet maximum.
+// Number of cells of a reference: the sum over its areas ("Sheet1!$B$2:$B$3,Sheet1!$D$2:$D$5";
+// a comma inside a quoted sheet name does not separate areas). 0 when an area cannot be counted.
+size_t reference_cell_count(const std::wstring& formula)
+{
+	size_t nCells = 0;
+	size_t area_begin = 0;
+	bool bQuoted = false;
+	for (size_t i = 0; i <= formula.size(); i++)
+	{
+		if (i < formula.size())
+		{
+			if (L'\'' == formula[i]) bQuoted = !bQuoted;
+			if (bQuoted || (L',' != formula[i] && L';' != formula[i])) continue;
+		}
+		const size_t nArea = area_cell_count(formula.substr(area_begin, i - area_begin));
+		if (0 == nArea) return 0;
+
+		nCells = (std::min)(nCells + (std::min)(nArea, c_nMaxSeriesPoints), c_nMaxSeriesPoints);
+		area_begin = i + 1;
+	}
+	return nCells;
+}
+
+// How many points the series can have: the longest value cache or referenced range (all its areas).
+// A reference that cannot be counted, or a series without values and references, allows the sheet maximum.
 size_t series_point_limit(const _oox_chart_values (&values)[5])
 {
 	size_t nLimit = 0;
