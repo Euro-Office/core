@@ -23,6 +23,7 @@ subfolders = [
     'cryptopp',
     'djvulibre',
     'freetype',
+    'googletest',
     'harfbuzz',
     'html',
     'hunspell',
