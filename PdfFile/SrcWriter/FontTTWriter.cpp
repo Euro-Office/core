@@ -594,7 +594,9 @@ namespace PdfWriter
 		// Building a new table 'cmap'
 		if (pCodeToGID)
 		{
-			unsigned short ushSubTableLen = 10 + unCodesCount * 2;
+			// The format 6 subtable keeps its length in 16 bits, which holds 32762 entries
+			unsigned int unEntries = unCodesCount < 32762 ? unCodesCount : 32762;
+			unsigned short ushSubTableLen = 10 + unEntries * 2;
 			nNewCmapLen = 12 + ushSubTableLen;
 			arrNewCmapTable = (char *)malloc(nNewCmapLen);
 			arrNewCmapTable[0] = 0;           // table version number = 0
@@ -620,7 +622,7 @@ namespace PdfWriter
 			arrNewCmapTable[20] = 0x01;       // entryCount
 			arrNewCmapTable[21] = 0x00;       //
 
-			for (i = 0; i < unCodesCount; ++i)
+			for (i = 0; i < unEntries; ++i)
 			{
 				arrNewCmapTable[22 + 2 * i]     = pCodeToGID[i] >> 8;
 				arrNewCmapTable[22 + 2 * i + 1] = pCodeToGID[i] & 0xff;
