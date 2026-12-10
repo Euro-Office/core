@@ -12,10 +12,7 @@
       ]
     },
     "desktop-editors": {
-      "description": "Dependencies for building the desktop editors",
-      "dependencies": [
-        "vulkan"
-      ]
+      "description": "Dependencies for building the desktop editors"
     }
   },
   "overrides": [
