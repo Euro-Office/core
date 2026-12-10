@@ -70,11 +70,11 @@ public:
 	void end_sheet();
 
 	void start_columns();
-		void add_column(int start_column, int repeated, int level = 0, bool _default = false);
+		void add_column(int start_column, int repeated, int level = 0, bool _default = false, bool collapsed = false);
 	void end_columns();
 
 	void start_rows();
-		void start_row(int _start_row, int repeated, int level = 0, bool _default = false);
+		void start_row(int _start_row, int repeated, int level = 0, bool _default = false, bool collapsed = false);
 		void end_row();
 
 		void start_cell(std::wstring & ref, int xfd_style);
