@@ -76,6 +76,8 @@ public:
     void remove_timing_redundant_space();
     
     void set_show(bool show_);
+    // false: the slide hides the shapes of its master and layout (presentation:background-objects-visible)
+    void set_show_master_shapes(bool show_master_shapes) { show_master_shapes_ = show_master_shapes; }
 
 private:
 	std::wstring name_;
@@ -84,6 +86,7 @@ private:
     std::wstringstream  strmTiming_;
 	std::wstring rId_;
     bool show;
+    bool show_master_shapes_ = true;
 
 	rels rels_;
 };
