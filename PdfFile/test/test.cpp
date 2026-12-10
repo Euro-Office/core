@@ -1303,6 +1303,9 @@ namespace
 		std::string sExtraTopDict;          // a second Top DICT for a font that has only one name, empty = none
 		std::string sTopGap;                // bytes in the Top DICT INDEX data before the font's Top DICT; the
 		                                    // first offset points past them
+		std::string sFontDictSuffix;        // CID-keyed: DICT data put after the first Font DICT's own entries
+		std::string sSecondFontDict;        // CID-keyed: DICT data put before the Private entry of a second Font
+		                                    // DICT; empty = one Font DICT
 		std::string sLocalSubrs;            // local Subrs INDEX after the Private DICT, empty = none
 		std::string sCidTopSubrs;           // CID-keyed: a Private DICT named only by the Top DICT, with this Subrs
 		                                    // INDEX right after it at the end of the data, empty = none
@@ -1334,7 +1337,9 @@ namespace
 								(bTopPrivate ? 11 : 0) + oSpec.sTopSuffix.size();
 		const size_t nTopIndexSize = 2 + 1 + (oSpec.sExtraTopDict.empty() ? 8 : 12) + oSpec.sTopGap.size() + nTopSize +
 									 oSpec.sExtraTopDict.size();
-		const size_t nFDArraySize = oSpec.bCID ? 2 + 1 + 8 + 11 : 0;
+		const bool bSecondFontDict = oSpec.bCID && !oSpec.sSecondFontDict.empty();
+		const size_t nFDArraySize = oSpec.bCID ? 2 + 1 + (bSecondFontDict ? 12 : 8) + 11 + oSpec.sFontDictSuffix.size() +
+												 (bSecondFontDict ? oSpec.sSecondFontDict.size() + 11 : 0) : 0;
 
 		size_t nPos = sHeader.size() + sName.size() + nTopIndexSize + sStrings.size() + sGlobalSubrs.size();
 		const size_t nCharset = nPos;     nPos += sCharset.size();
@@ -1365,7 +1370,10 @@ namespace
 		if (!oSpec.sExtraTopDict.empty())
 			arrTopOffsets.push_back(arrTopOffsets.back() + (unsigned int)oSpec.sExtraTopDict.size());
 		const std::string sTopIndex = CffIndexRaw(arrTopOffsets, oSpec.sTopGap + sTop + oSpec.sExtraTopDict);
-		const std::string sFDArray = oSpec.bCID ? CffIndex({ sPrivateRef }) : std::string();
+		std::vector<std::string> arrFontDicts = { sPrivateRef + oSpec.sFontDictSuffix };
+		if (bSecondFontDict)
+			arrFontDicts.push_back(oSpec.sSecondFontDict + sPrivateRef);
+		const std::string sFDArray = oSpec.bCID ? CffIndex(arrFontDicts) : std::string();
 		EXPECT_EQ(nTopIndexSize, sTopIndex.size());
 		EXPECT_EQ(nFDArraySize, sFDArray.size());
 
@@ -1884,6 +1892,20 @@ TEST_F(CPdfCffFontTest, TopDictWhoseLastNumberRunsPastItsEnd)
 		SaveWithFont(oCase.first, oSpec, true);
 		EXPECT_NE(std::string::npos, m_sSubset.find("abcdef")) << "the subset holds the strings";
 	}
+}
+
+// The first of two Font DICTs of a CID-keyed font ends in the first byte of a
+// number, so the number runs into the second Font DICT, which glyph 1 uses. Each
+// Font DICT is read from where its offset points, so the font is subset as usual.
+TEST_F(CPdfCffFontTest, FontDictWhoseLastNumberRunsIntoTheNext)
+{
+	CCffSpec oSpec;
+	oSpec.bCID = true;
+	oSpec.sFDSelect = std::string("\x00\x00\x01", 3); // format 0: glyph 0 uses Font DICT 0, glyph 1 Font DICT 1
+	oSpec.sFontDictSuffix = "\x1d";
+	oSpec.sSecondFontDict = CffDictInt(255) + "\x0d"; // UniqueID; four bytes later the reserved byte 255 would come first
+	oSpec.arrGlyphs.push_back(CffBox());
+	SaveWithFont(L"fontdict-number-into-next", oSpec, true);
 }
 
 // A local Subrs INDEX is read with the font. One whose offsets go down is not
