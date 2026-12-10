@@ -132,6 +132,7 @@ add_core_gtest(
             docx2odt_white_space.cpp
             ods2xlsx_hidden_header_footer.cpp
             ods2xlsx_default_master_page.cpp
+            odp2pptx_background_objects_visible.cpp
             ods2xlsx_page_setup_size.cpp
             ods2xlsx_font_size_column_width.cpp
             ods2xlsx_database_range.cpp

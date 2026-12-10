@@ -127,12 +127,12 @@ public:
 	_CP_OPT(bool)							presentation_display_date_time_;
 	_CP_OPT(bool)							presentation_display_header_;
 	_CP_OPT(std::wstring)					presentation_page_duration_;
+	_CP_OPT(bool)							presentation_background_objects_visible_;
 
     _CP_OPT(odf_types::presentation_visibility)     presentation_visibility_;
 
 	office_element_ptr						presentation_sound_;
 
-	//presentation:background-objects-visible
 	//presentation:background-visible
 	//style:repeat
 	//draw:background-size

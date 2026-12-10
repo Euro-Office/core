@@ -113,6 +113,8 @@ void pptx_xml_slide::write_to(std::wostream & strm)
 			CP_XML_ATTR(L"xmlns:p15",	L"http://schemas.microsoft.com/office/powerpoint/2012/main"); 
 			CP_XML_ATTR(L"xmlns:mc",	L"http://schemas.openxmlformats.org/markup-compatibility/2006");
 			CP_XML_ATTR(L"show",		show);
+			if (!show_master_shapes_)
+				CP_XML_ATTR(L"showMasterSp",	false);
            
 			CP_XML_NODE(L"p:cSld")
             {
