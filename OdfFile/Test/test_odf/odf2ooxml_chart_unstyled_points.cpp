@@ -150,6 +150,25 @@ TEST(OdfToOoxmlChart, CommaInAQuotedSheetNameIsNotAnArea)
 	EXPECT_EQ(xml.find(L"<c:dPt><c:idx val=\"6\"/>"), std::wstring::npos) << xml;
 }
 
+// A quote that is never closed hides the area separators: the range is not counted
+// (sheet maximum), so no styled point inside the series is dropped.
+TEST(OdfToOoxmlChart, UnclosedQuoteKeepsTheStyledPoints)
+{
+	using cpdoccore::odf_reader::chart::series;
+
+	cpdoccore::oox::oox_bar_series oSeries;
+	oSeries.setFormula(1, L"x'y.$A$1:.$A$5 Sheet1.$B$1:Sheet1.$B$5", L"General", true);
+	oSeries.content_.points_.push_back(series::point(10));
+	oSeries.content_.points_.back().bEnabled = true;
+
+	std::wstringstream oStream;
+	oSeries.oox_serialize(oStream);
+	const std::wstring xml = oStream.str();
+
+	EXPECT_NE(xml.find(L"!$B$1:$B$5</c:f>"), std::wstring::npos) << xml;
+	EXPECT_EQ(10u, count_of(xml, L"<c:dPt>")) << xml;
+}
+
 // Categories longer than the values keep the styled points up to the last category.
 TEST(OdfToOoxmlChart, StyledRunStopsAtTheLastCategory)
 {
