@@ -19,6 +19,8 @@ namespace
 	//   rows 5006-5007 one row element with "x" in A, repeated 2 times
 	// 2 "PastEnd": A1 "a"; rows 2-1048575 one empty row element repeated 1048574 times; A1048576 "edge", the last row
 	//   of an XLSX sheet; A1048577 "beyond", past it
+	// 3 "Huge": A1 "x"; one empty row element repeated 4294967295 times, the largest 32-bit count; one row element with
+	//   "y" in A, repeated 2 times, past the last row
 	std::wstring converted_part(const std::wstring& part)
 	{
 		static const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/sheet_rows_after_empty_run.ods");
@@ -124,4 +126,21 @@ TEST(OdsToXlsx, RowsPastTheLastSheetRowAreSkipped)
 	EXPECT_EQ(string_cell(row_xml(sheet, 1048576), L"A1048576"), L"edge");
 	EXPECT_TRUE(row_xml(sheet, 1048577).empty());
 	EXPECT_EQ(sheet.find(L"1048577"), std::wstring::npos);
+}
+
+TEST(OdsToXlsx, HugeEmptyRowRepeatStopsAtTheLastSheetRow)
+{
+	const std::wstring sheet = sheet_xml(3);
+	ASSERT_FALSE(sheet.empty());
+	EXPECT_TRUE(is_well_formed(sheet));
+
+	EXPECT_EQ(string_cell(row_xml(sheet, 1), L"A1"), L"x");
+	// The rows after the huge run start past the last sheet row and are skipped; the row counter does not wrap, so they
+	// are not written over the first rows either.
+	size_t rows = 0;
+	for (size_t pos = sheet.find(L"<row "); pos != std::wstring::npos; pos = sheet.find(L"<row ", pos + 1))
+		rows++;
+	EXPECT_EQ(rows, 1u);
+	EXPECT_EQ(sheet.find(L"r=\"0\""), std::wstring::npos);
+	EXPECT_EQ(sheet.find(L"r=\"-"), std::wstring::npos);
 }
