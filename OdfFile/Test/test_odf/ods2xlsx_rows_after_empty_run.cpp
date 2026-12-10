@@ -15,9 +15,10 @@ namespace
 {
 	// The fixture has two sheets:
 	// 1 "Gap": A1 "top"; rows 2-5000 one row element with two empty cells, repeated 4999 times; B5001 "after";
-	//   rows 5002-5004 one row element with two empty cells of a fill style, repeated 3 times; A5005 the number 7
-	// 2 "PastEnd": A1 "a"; rows 2-1048576 one empty row element repeated 1048575 times; A1048577 "beyond", past the
-	//   last row of an XLSX sheet
+	//   rows 5002-5004 one row element with two empty cells of a fill style, repeated 3 times; A5005 the number 7;
+	//   rows 5006-5007 one row element with "x" in A, repeated 2 times
+	// 2 "PastEnd": A1 "a"; rows 2-1048575 one empty row element repeated 1048574 times; A1048576 "edge", the last row
+	//   of an XLSX sheet; A1048577 "beyond", past it
 	std::wstring converted_part(const std::wstring& part)
 	{
 		static const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/sheet_rows_after_empty_run.ods");
@@ -101,9 +102,15 @@ TEST(OdsToXlsx, RowsWithContentAfterLongEmptyRunAreKept)
 	ASSERT_FALSE(number.empty());
 	EXPECT_NE(number.find(L"<c r=\"A5005\""), std::wstring::npos);
 	EXPECT_NE(number.find(L"<v>7</v>"), std::wstring::npos);
-	// The empty rows of the gap get no row elements, as before.
+	// A repeated row with content after the gap is written once per row.
+	EXPECT_EQ(string_cell(row_xml(sheet, 5006), L"A5006"), L"x");
+	EXPECT_EQ(string_cell(row_xml(sheet, 5007), L"A5007"), L"x");
+	// The empty rows of the gap get no row elements, as before, and neither do the empty rows with a cell style after
+	// it (their format is not kept).
 	EXPECT_TRUE(row_xml(sheet, 2).empty());
 	EXPECT_TRUE(row_xml(sheet, 5000).empty());
+	EXPECT_TRUE(row_xml(sheet, 5002).empty());
+	EXPECT_TRUE(row_xml(sheet, 5004).empty());
 }
 
 TEST(OdsToXlsx, RowsPastTheLastSheetRowAreSkipped)
@@ -113,6 +120,8 @@ TEST(OdsToXlsx, RowsPastTheLastSheetRowAreSkipped)
 	EXPECT_TRUE(is_well_formed(sheet));
 
 	EXPECT_EQ(string_cell(row_xml(sheet, 1), L"A1"), L"a");
+	// The last row of the sheet is still written, the row after it is not.
+	EXPECT_EQ(string_cell(row_xml(sheet, 1048576), L"A1048576"), L"edge");
 	EXPECT_TRUE(row_xml(sheet, 1048577).empty());
 	EXPECT_EQ(sheet.find(L"1048577"), std::wstring::npos);
 }
