@@ -194,6 +194,70 @@ namespace odf_writer
 				return GetUtf8StringFromUnicode_4bytes(pUnicodes, lCount);
 			}
 		}
+		namespace
+		{
+			// Stream buffer that converts what is written to it into UTF-8 in small chunks and appends that to
+			// a string. A large part then exists once as UTF-8 instead of as several full wide-character copies
+			// (a stream buffer, the string taken from it and the UTF-8 result).
+			class utf8_append_buf : public std::wstreambuf
+			{
+			public:
+				explicit utf8_append_buf(std::string & out) : out_(out), buf_(64 * 1024)
+				{
+					setp(buf_.data(), buf_.data() + buf_.size());
+				}
+				// Converts what is still buffered, including a trailing high surrogate.
+				void finish()
+				{
+					convert(false);
+				}
+
+			protected:
+				int_type overflow(int_type ch) override
+				{
+					convert(true);
+					if (!traits_type::eq_int_type(ch, traits_type::eof()))
+					{
+						*pptr() = traits_type::to_char_type(ch);
+						pbump(1);
+					}
+					return traits_type::not_eof(ch);
+				}
+				int sync() override
+				{
+					convert(true);
+					return 0;
+				}
+
+			private:
+				// keep_surrogate: with a 2-byte wchar_t a trailing high surrogate waits for its low half, so
+				// the pair is converted together.
+				void convert(bool keep_surrogate)
+				{
+					size_t count = static_cast<size_t>(pptr() - pbase());
+					size_t keep = 0;
+					if (keep_surrogate && sizeof(wchar_t) == 2 && count > 0)
+					{
+						const unsigned int last = static_cast<unsigned int>(pbase()[count - 1]);
+						if (last >= 0xD800 && last <= 0xDBFF)
+							keep = 1;
+					}
+					if (count > keep)
+						out_ += NSFile::CUtf8Converter::GetUtf8StringFromUnicode2(pbase(), static_cast<LONG>(count - keep));
+					if (keep)
+						buf_[0] = pbase()[count - 1];
+					setp(buf_.data(), buf_.data() + buf_.size());
+					pbump(static_cast<int>(keep));
+				}
+
+				std::string & out_;
+				std::vector<wchar_t> buf_;
+			};
+		}
+		simple_element::simple_element(const std::wstring & FileName, std::string && ContentUtf8, bool utf8)
+			: file_name_(FileName), content_utf8_(std::move(ContentUtf8)), utf8_(utf8)
+		{
+		}
 		simple_element::simple_element(const std::wstring & FileName, const std::wstring & Content, bool utf8) : file_name_(FileName), utf8_(utf8)
 		{
 			if (utf8_)
@@ -572,8 +636,12 @@ namespace odf_writer
 			}
 			else
 			{
-				std::wstringstream resStream;
-				
+				// The body can be hundreds of megabytes: convert it to UTF-8 while it is written, so it is not
+				// copied whole into another wide-character stream and string first.
+				std::string resUtf8;
+				utf8_append_buf resBuf(resUtf8);
+				std::wostream resStream(&resBuf);
+
 				CP_XML_WRITER(resStream)
 				{
 					CP_XML_NODE(L"office:document-content")
@@ -636,8 +704,10 @@ namespace odf_writer
 							}
 						}
 					}
-				}				
-				simple_element elm(L"content.xml", resStream.str());
+				}
+				resStream.flush();
+				resBuf.finish();
+				simple_element elm(L"content.xml", std::move(resUtf8), true);
 				elm.write(RootPath, add_padding);
 			}
 		}
