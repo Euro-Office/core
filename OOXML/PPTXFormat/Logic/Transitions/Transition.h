@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 #ifndef PPTX_LOGIC_TRANSITION_INCLUDE_H_
 #define PPTX_LOGIC_TRANSITION_INCLUDE_H_
@@ -49,6 +54,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(Transition)
+			Transition& operator=(const Transition&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const;
