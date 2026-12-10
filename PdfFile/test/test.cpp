@@ -1306,6 +1306,8 @@ namespace
 		std::string sFontDictSuffix;        // CID-keyed: DICT data put after the first Font DICT's own entries
 		std::string sSecondFontDict;        // CID-keyed: DICT data put before the Private entry of a second Font
 		                                    // DICT; empty = one Font DICT
+		std::string sSecondFontDictSubrs;   // CID-keyed: the second Font DICT has its own Private DICT, with this
+		                                    // Subrs INDEX right after it; empty = the first one's Private DICT
 		unsigned int nMoreFontDicts = 0;    // CID-keyed: Font DICTs added after the others, each with the first
 		                                    // one's Private DICT
 		std::string sLocalSubrs;            // local Subrs INDEX after the Private DICT, empty = none
@@ -1351,9 +1353,13 @@ namespace
 		const size_t nCharStrings = nPos; nPos += sCharStrings.size();
 		const size_t nFDArray = nPos;     nPos += nFDArraySize;
 		const size_t nPrivate = nPos;     nPos += sPrivate.size() + oSpec.sLocalSubrs.size();
+		const bool bSecondPrivate = bSecondFontDict && !oSpec.sSecondFontDictSubrs.empty();
+		const std::string sSecondPrivate = bSecondPrivate ? std::string("\x8b\x14", 2) + CffDictInt(8) + "\x13" : std::string(); // Subrs, right after this DICT
+		const size_t nSecondPrivate = nPos; nPos += sSecondPrivate.size() + (bSecondPrivate ? oSpec.sSecondFontDictSubrs.size() : 0);
 		const size_t nTopPrivate = nPos;
 
 		const std::string sPrivateRef = CffDictInt((int)sPrivate.size()) + CffDictInt((int)nPrivate) + "\x12";
+		const std::string sSecondPrivateRef = bSecondPrivate ? CffDictInt((int)sSecondPrivate.size()) + CffDictInt((int)nSecondPrivate) + "\x12" : sPrivateRef;
 		std::string sTop = oSpec.sTopPrefix;
 		if (oSpec.bCID)
 			sTop += CffDictInt(391) + CffDictInt(392) + CffDictInt(0) + "\x0c\x1e";
@@ -1375,7 +1381,7 @@ namespace
 		const std::string sTopIndex = CffIndexRaw(arrTopOffsets, oSpec.sTopGap + sTop + oSpec.sExtraTopDict);
 		std::vector<std::string> arrFontDicts = { sPrivateRef + oSpec.sFontDictSuffix };
 		if (bSecondFontDict)
-			arrFontDicts.push_back(oSpec.sSecondFontDict + sPrivateRef);
+			arrFontDicts.push_back(oSpec.sSecondFontDict + sSecondPrivateRef);
 		if (oSpec.bCID)
 			arrFontDicts.insert(arrFontDicts.end(), oSpec.nMoreFontDicts, sPrivateRef);
 		const std::string sFDArray = oSpec.bCID ? CffIndex(arrFontDicts) : std::string();
@@ -1383,7 +1389,8 @@ namespace
 		EXPECT_EQ(nFDArraySize, sFDArray.size());
 
 		return sHeader + sName + sTopIndex + sStrings + sGlobalSubrs + sCharset + oSpec.sEncoding + oSpec.sFDSelect +
-			   sCharStrings + sFDArray + sPrivate + oSpec.sLocalSubrs + (bTopPrivate ? sTopPrivate + oSpec.sCidTopSubrs : std::string());
+			   sCharStrings + sFDArray + sPrivate + oSpec.sLocalSubrs +
+			   (bSecondPrivate ? sSecondPrivate + oSpec.sSecondFontDictSubrs : std::string()) + (bTopPrivate ? sTopPrivate + oSpec.sCidTopSubrs : std::string());
 	}
 
 	// CFF2 data with these charstrings: Top DICT, empty Global Subrs INDEX, CharStrings and one Font DICT
@@ -1902,14 +1909,20 @@ TEST_F(CPdfCffFontTest, TopDictWhoseLastNumberRunsPastItsEnd)
 // The first of two Font DICTs of a CID-keyed font ends in the first byte of a
 // number, so the number runs into the second Font DICT, which glyph 1 uses. Each
 // Font DICT is read from where its offset points, so the font is subset as usual.
+// Glyph 1 draws the box with a subroutine of the second Font DICT's own Private
+// DICT; the subroutine of the first Font DICT draws something else, so the box
+// is in the subset only when glyph 1 uses its own Font DICT.
 TEST_F(CPdfCffFontTest, FontDictWhoseLastNumberRunsIntoTheNext)
 {
+	const std::string sBox = CffBox();
 	CCffSpec oSpec;
 	oSpec.bCID = true;
 	oSpec.sFDSelect = std::string("\x00\x00\x01", 3); // format 0: glyph 0 uses Font DICT 0, glyph 1 Font DICT 1
 	oSpec.sFontDictSuffix = "\x1d";
 	oSpec.sSecondFontDict = CffDictInt(255) + "\x0d"; // UniqueID; four bytes later the reserved byte 255 would come first
-	oSpec.arrGlyphs.push_back(CffBox());
+	oSpec.sLocalSubrs = CffIndex({ CffNum(50) + CffNum(0) + "\x15\x0b" }); // rmoveto, return
+	oSpec.sSecondFontDictSubrs = CffIndex({ sBox.substr(0, sBox.size() - 1) + "\x0b" }); // the box without endchar, return
+	oSpec.arrGlyphs.push_back(CffNum(-107) + "\x0a" + c_sCffEndChar); // callsubr 0 (bias 107), endchar
 	SaveWithFont(L"fontdict-number-into-next", oSpec, true);
 }
 
