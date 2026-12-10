@@ -1537,6 +1537,82 @@ namespace
 		return sFont + sData;
 	}
 
+	unsigned int GetU16(const std::string& s, size_t nPos)
+	{
+		return ((unsigned int)(unsigned char)s[nPos] << 8) | (unsigned char)s[nPos + 1];
+	}
+	unsigned int GetU32(const std::string& s, size_t nPos)
+	{
+		return (GetU16(s, nPos) << 16) | GetU16(s, nPos + 2);
+	}
+
+	// The tables of a font file by tag; empty when the table directory does not fit
+	std::map<std::string, std::string> FontTables(const std::string& sFont)
+	{
+		std::map<std::string, std::string> mapTables;
+		if (sFont.size() < 12)
+			return mapTables;
+		const unsigned int nTables = GetU16(sFont, 4);
+		if (sFont.size() < 12 + 16 * (size_t)nTables)
+			return std::map<std::string, std::string>();
+		for (unsigned int i = 0; i < nTables; ++i)
+		{
+			const size_t nEntry = 12 + 16 * (size_t)i;
+			const size_t nOffset = GetU32(sFont, nEntry + 8);
+			const size_t nLength = GetU32(sFont, nEntry + 12);
+			if (nOffset > sFont.size() || nLength > sFont.size() - nOffset)
+				return std::map<std::string, std::string>();
+			mapTables[sFont.substr(nEntry, 4)] = sFont.substr(nOffset, nLength);
+		}
+		return mapTables;
+	}
+
+	// TrueType font (glyf outlines) with nGlyphs glyphs: glyph 1 is a box, the
+	// others are empty. The other tables are those of MakeOpenTypeCff.
+	std::string MakeTrueType(unsigned int nGlyphs)
+	{
+		std::map<std::string, std::string> mapTables = FontTables(MakeOpenTypeCff(std::string(), nGlyphs));
+		mapTables.erase("CFF ");
+
+		std::string sMaxp; // version 1.0, as TrueType outlines need
+		PutU32(sMaxp, 0x00010000);
+		PutU16(sMaxp, nGlyphs);
+		PutU16(sMaxp, 4); PutU16(sMaxp, 1); // maxPoints, maxContours
+		sMaxp.resize(32, '\0');
+		mapTables["maxp"] = sMaxp;
+
+		std::string sGlyf; // the box: one contour of 4 points, coordinates as 16-bit deltas
+		PutU16(sGlyf, 1);
+		PutU16(sGlyf, 100); PutU16(sGlyf, 0); PutU16(sGlyf, 500); PutU16(sGlyf, 600);
+		PutU16(sGlyf, 3); PutU16(sGlyf, 0);
+		sGlyf.append(4, '\x01');
+		PutU16(sGlyf, 100); PutU16(sGlyf, 400); PutU16(sGlyf, 0); PutU16(sGlyf, 0xFE70);
+		PutU16(sGlyf, 0); PutU16(sGlyf, 0); PutU16(sGlyf, 600); PutU16(sGlyf, 0);
+		sGlyf.resize(36, '\0');
+		mapTables["glyf"] = sGlyf;
+
+		std::string sLoca; // short offsets (head indexToLocFormat 0), in units of 2 bytes
+		for (unsigned int i = 0; i <= nGlyphs; ++i)
+			PutU16(sLoca, i < 2 ? 0 : 18);
+		mapTables["loca"] = sLoca;
+
+		std::string sFont;
+		PutU32(sFont, 0x00010000);
+		PutU16(sFont, (unsigned int)mapTables.size());
+		PutU16(sFont, 128); PutU16(sFont, 3); PutU16(sFont, (unsigned int)mapTables.size() * 16 - 128);
+		std::string sData;
+		for (const auto& oTable : mapTables)
+		{
+			sData.resize((sData.size() + 3) & ~(size_t)3, '\0');
+			sFont += oTable.first;
+			PutU32(sFont, 0);
+			PutU32(sFont, 12 + 16 * (unsigned int)mapTables.size() + (unsigned int)sData.size());
+			PutU32(sFont, (unsigned int)oTable.second.size());
+			sData += oTable.second;
+		}
+		return sFont + sData;
+	}
+
 	// Size of the pages the font cases draw on, in mm
 	struct CffTestPage
 	{
@@ -1665,18 +1741,32 @@ protected:
 		return std::string((const char*)arrData.data(), nSize);
 	}
 
-	// The inflated data of the font's CIDSet stream, empty when there is none
-	static std::string CidSet(const std::string& sPdf)
+	// The inflated data of the font's CIDSet stream, empty when there is none.
+	// pRaw: gets the stream data as it is in the PDF, untouched when there is no stream.
+	static std::string CidSet(const std::string& sPdf, std::string* pRaw = nullptr)
 	{
-		const size_t nKey = sPdf.find("/CIDSet ");
+		return ReferencedStream(sPdf, "/CIDSet ", 1 << 16, pRaw);
+	}
+
+	// The inflated data of the font's FontFile2 stream (the embedded TrueType font)
+	static std::string FontFile2(const std::string& sPdf)
+	{
+		return ReferencedStream(sPdf, "/FontFile2 ", 1 << 23);
+	}
+
+	// The inflated data (up to nRoom bytes) of the stream that the first sKey in the
+	// PDF refers to, empty when there is none
+	static std::string ReferencedStream(const std::string& sPdf, const std::string& sKey, size_t nRoom, std::string* pRaw = nullptr)
+	{
+		const size_t nKey = sPdf.find(sKey);
 		if (std::string::npos == nKey)
 			return std::string();
-		const std::string sObject = "\n" + std::to_string(std::atoi(sPdf.c_str() + nKey + 8)) + " 0 obj";
+		const std::string sObject = "\n" + std::to_string(std::atoi(sPdf.c_str() + nKey + sKey.size())) + " 0 obj";
 		const size_t nObject = sPdf.find(sObject);
 		if (std::string::npos == nObject)
 			return std::string();
 		size_t nStart = sPdf.find("stream", nObject);
-		if (std::string::npos == nStart)
+		if (std::string::npos == nStart || nStart > sPdf.find("endobj", nObject))
 			return std::string();
 		nStart += 6;
 		if (nStart < sPdf.size() && '\r' == sPdf[nStart])
@@ -1684,11 +1774,15 @@ protected:
 		if (nStart < sPdf.size() && '\n' == sPdf[nStart])
 			++nStart;
 		const size_t nEnd = sPdf.find("endstream", nStart);
-		if (std::string::npos == nEnd || nEnd <= nStart)
+		if (std::string::npos == nEnd || nEnd < nStart)
+			return std::string();
+		if (pRaw)
+			*pRaw = sPdf.substr(nStart, nEnd - nStart);
+		if (nEnd == nStart)
 			return std::string();
 
 		std::vector<BYTE> arrSource(sPdf.begin() + nStart, sPdf.begin() + nEnd);
-		std::vector<BYTE> arrData(1 << 16);
+		std::vector<BYTE> arrData(nRoom);
 		ULONG nSize = (ULONG)arrData.size();
 		COfficeUtils oUtils;
 		if (S_OK != oUtils.Uncompress(arrData.data(), &nSize, arrSource.data(), (ULONG)arrSource.size()))
@@ -2180,7 +2274,61 @@ TEST_F(CPdfCffFontTest, Cff2FontWithoutGlyphs)
 		const std::string sPdf((const char*)pData, dwSize);
 		RELEASEARRAYOBJECTS(pData);
 		EXPECT_NE(std::string::npos, sPdf.find("/CIDSet ")) << "the font is in the PDF";
-		EXPECT_EQ(nGlyphs, CidSet(sPdf).size());
+		std::string sRaw = "none";
+		EXPECT_EQ(nGlyphs, CidSet(sPdf, &sRaw).size());
+		if (0 == nGlyphs)
+			EXPECT_EQ(std::string::npos, sRaw.find_first_not_of("\r\n")) << "the CIDSet stream is empty";
+
+		std::unique_ptr<CPdfFile> pRead = Load(wsPdf);
+		EXPECT_EQ(1, pRead->GetPagesCount());
+	}
+}
+
+// The subset of a TrueType font gets a cmap subtable of format 6, which keeps its
+// length in 16 bits: room for 32762 entries. With more codes than that, the
+// subtable holds the first 32762 and the PDF is written.
+TEST_F(CPdfCffFontTest, TrueTypeFontWithMoreCodesThanItsCmapHolds)
+{
+	const std::string sFont = MakeTrueType(32763);
+	const std::wstring wsFont = Path(L"truetype-codes.ttf");
+	NSFile::CFileBinary oFile;
+	ASSERT_TRUE(oFile.CreateFileW(wsFont));
+	oFile.WriteFile((const BYTE*)sFont.data(), (DWORD)sFont.size());
+	oFile.CloseFile();
+
+	// glyph 0 always gets a code, so drawing glyphs 1 to n - 1 gives n codes
+	for (unsigned int nCodes : { 32762u, 32763u })
+	{
+		SCOPED_TRACE(nCodes);
+		const std::wstring wsPdf = Path(L"truetype-codes-" + std::to_wstring(nCodes) + L".pdf");
+		std::unique_ptr<CPdfFile> pPdf = NewPdf();
+		pPdf->CreatePdf();
+		pPdf->NewPage();
+		pPdf->put_Width(c_oA4.dWidthMM);
+		pPdf->put_Height(c_oA4.dHeightMM);
+		pPdf->put_FontPath(wsFont);
+		pPdf->put_FontSize(12);
+		for (unsigned int nGid = 1; nGid < nCodes; ++nGid)
+		{
+			unsigned int nUnicode = L'A' + nGid - 1;
+			if (nUnicode >= 0xD800)
+				nUnicode += 0x800;
+			EXPECT_EQ(S_OK, pPdf->CommandDrawTextExCHAR(nUnicode, nGid, 10 + (nGid - 1) % 16 * 10, 10 + (nGid - 1) / 16 % 25 * 10, 10, 10));
+		}
+		ASSERT_EQ(0, pPdf->SaveToFile(wsPdf));
+
+		BYTE* pData = nullptr;
+		DWORD dwSize = 0;
+		ASSERT_TRUE(NSFile::CFileBinary::ReadAllBytes(wsPdf, &pData, dwSize));
+		const std::string sPdf((const char*)pData, dwSize);
+		RELEASEARRAYOBJECTS(pData);
+		const std::map<std::string, std::string> mapTables = FontTables(FontFile2(sPdf));
+		ASSERT_EQ(1u, mapTables.count("cmap")) << "the TrueType subset is in the PDF";
+		const std::string& sCmap = mapTables.at("cmap");
+		ASSERT_EQ(12u + 10u + 2u * 32762u, sCmap.size());
+		EXPECT_EQ(6u, GetU16(sCmap, 12));                 // format
+		EXPECT_EQ(10u + 2u * 32762u, GetU16(sCmap, 14));  // subtable length
+		EXPECT_EQ(32761u, GetU16(sCmap, 22 + 2 * 32761)) << "the last entry is the glyph of code 32761";
 
 		std::unique_ptr<CPdfFile> pRead = Load(wsPdf);
 		EXPECT_EQ(1, pRead->GetPagesCount());
