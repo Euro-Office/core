@@ -38,6 +38,8 @@
  * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
+#include <algorithm>
+
 #include <boost/algorithm/string.hpp>
 #include <boost/ref.hpp>
 
@@ -57,6 +59,62 @@
 
 namespace cpdoccore {
 namespace oox {
+
+namespace
+{
+// A series has no more points than a sheet column has rows.
+const size_t c_nMaxSeriesPoints = 1048576;
+
+// Number of cells of a single-area reference such as "Sheet1!$B$2:$B$40", 0 when the reference
+// is not one area of whole cells (several areas, a whole column, a name).
+size_t reference_cell_count(const std::wstring& formula)
+{
+	if (formula.empty() || std::wstring::npos != formula.find_first_of(L",;()"))
+		return 0;
+
+	const size_t sheet_end = formula.rfind(L'!');
+	const std::wstring area = (std::wstring::npos == sheet_end) ? formula : formula.substr(sheet_end + 1);
+
+	const size_t colon = area.find(L':');
+	const std::wstring ref_1 = area.substr(0, colon);
+	const std::wstring ref_2 = (std::wstring::npos == colon) ? ref_1 : area.substr(colon + 1);
+
+	if (std::wstring::npos == ref_1.find_first_of(L"0123456789") || std::wstring::npos == ref_2.find_first_of(L"0123456789"))
+		return 0;
+
+	size_t col_1 = 0, row_1 = 0, col_2 = 0, row_2 = 0;
+	if (false == getCellAddressInv(ref_1, col_1, row_1) || false == getCellAddressInv(ref_2, col_2, row_2))
+		return 0;
+
+	const size_t cols = (col_1 > col_2 ? col_1 - col_2 : col_2 - col_1) + 1;
+	const size_t rows = (row_1 > row_2 ? row_1 - row_2 : row_2 - row_1) + 1;
+	return cols * rows;
+}
+
+// How many points the series can have: the longest value cache or referenced range. A reference that
+// cannot be counted, or a series without values and references, allows the sheet maximum.
+size_t series_point_limit(const _oox_chart_values (&values)[5])
+{
+	size_t nLimit = 0;
+	for (int i = 0; i < 5; i++)
+	{
+		if (!values[i].present) continue;
+
+		nLimit = (std::max)(nLimit, (size_t)(std::max)(values[i].numRef_.num_cache_count, values[i].strRef_.str_cache_count));
+
+		for (const std::wstring* formula : {&values[i].numRef_.formula, &values[i].strRef_.formula})
+		{
+			if (formula->empty()) continue;
+
+			const size_t nCells = reference_cell_count(*formula);
+			if (0 == nCells) return c_nMaxSeriesPoints;
+
+			nLimit = (std::max)(nLimit, nCells);
+		}
+	}
+	return (0 == nLimit) ? c_nMaxSeriesPoints : (std::min)(nLimit, c_nMaxSeriesPoints);
+}
+} // namespace
 
 oox_chart_series::oox_chart_series()
 {
@@ -529,8 +587,11 @@ void oox_chart_series::oox_serialize_common(std::wostream & _Wostream)
 			}
 		}
 
-		int indPoint = 0;
-		for (size_t i = 0 ; !bEmpty_dPt && i < content_.points_.size(); i++)
+		// chart:repeated may count past the end of the series; points beyond its last value are not written.
+		const size_t nPointLimit = bEmpty_dPt ? 0 : series_point_limit(values_);
+
+		size_t indPoint = 0;
+		for (size_t i = 0 ; !bEmpty_dPt && i < content_.points_.size() && indPoint < nPointLimit; i++)
 		{
 			if (false == content_.points_[i].bEnabled)
 			{
@@ -539,7 +600,8 @@ void oox_chart_series::oox_serialize_common(std::wostream & _Wostream)
 				indPoint += content_.points_[i].repeated_;
 				continue;
 			}
-			for (size_t j = 0 ; j < content_.points_[i].repeated_; j++)
+			const size_t nRun = (std::min)((size_t)content_.points_[i].repeated_, nPointLimit - indPoint);
+			for (size_t j = 0 ; j < nRun; j++)
 			{
 				CP_XML_NODE(L"c:dPt")
 				{
@@ -557,7 +619,7 @@ void oox_chart_series::oox_serialize_common(std::wostream & _Wostream)
 					{
 						if (!data_labels_) data_labels_ = oox_data_labels();
 
-						data_labels_->add_dLbl(indPoint - 1, content_.points_[i].text_properties_);
+						data_labels_->add_dLbl((int)(indPoint - 1), content_.points_[i].text_properties_);
 					}
 					_CP_OPT(int) intVal;
 					odf_reader::GetProperty(content_.points_[i].properties_, L"symbol-type", intVal);   //    noneSymbol,    autoSymbol,     namedSymbol
