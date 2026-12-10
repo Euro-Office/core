@@ -5037,7 +5037,7 @@ namespace PdfWriter
 		std::vector<unsigned int>::const_iterator itGlyphs = inSubsetGlyphIDs.begin();
 		bool status = true;
 
-		unsigned short i = 0;
+		unsigned int i = 0;
 		for (; itGlyphs != inSubsetGlyphIDs.end() && status; ++itGlyphs, ++i)
 		{
 			offsets[i] = (unsigned long)charStringsDataWriteStream.Tell();
