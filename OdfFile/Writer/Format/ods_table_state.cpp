@@ -71,9 +71,6 @@ namespace odf_writer {
 	_INT32 ods_table_state::current_table_column_ = 0;
 	_INT32 ods_table_state::current_table_row_ = 0;
 
-	_INT32 ods_table_state::tmp_column_ =0;
-	_INT32 ods_table_state::tmp_row_ =0;
-
 namespace utils////////////////////////////////////////// GENERAL helpers .. pull something out in utils ???
 
 {
@@ -257,6 +254,142 @@ namespace utils////////////////////////////////////////// GENERAL helpers .. pul
 			return oox_time;
 		}
 		return std::wstring(L"PT") + convert_time(dTime, true);
+	}
+
+	// A character of a name, a function or a table: the character before the '[' of a structured reference.
+	static bool is_name_char(wchar_t c)
+	{
+		return (c >= L'A' && c <= L'Z') || (c >= L'a' && c <= L'z') || (c >= L'0' && c <= L'9') ||
+			   c == L'_' || c == L'.' || c == L'\\' || c >= 0x80;
+	}
+
+	// Moves the relative cell addresses of an ODF formula ("of:=[.A2]+[$Sheet2.B$3:.C4]") by nColumns and nRows, the
+	// way a shared formula is copied from its first cell to another cell of its range. Only an address inside [...]
+	// is a reference: names, sheet names, functions and text are copied as they are. A column or row with a '$' does
+	// not move. An address that would leave the sheet is left as it is. A table's structured reference
+	// (Table1[Column], written right after the table name) is not an ODF reference and is copied as it is.
+	static std::wstring shift_odf_formula(const std::wstring& formula, _INT32 nColumns, _INT32 nRows)
+	{
+		static const long long nMaxColumn = 16384;
+		static const long long nMaxRow = 1048576;
+
+		std::wstring result;
+		result.reserve(formula.size() + 8);
+		const size_t n = formula.size();
+		int nDepth = 0;
+		size_t i = 0;
+		while (i < n)
+		{
+			const wchar_t c = formula[i];
+			if (c == L'"' || c == L'\'')
+			{
+				// Text, or a quoted sheet or file name; the quote is doubled inside.
+				size_t j = i + 1;
+				while (j < n)
+				{
+					if (formula[j] == c)
+					{
+						if (j + 1 < n && formula[j + 1] == c)
+						{
+							j += 2;
+							continue;
+						}
+						++j;
+						break;
+					}
+					++j;
+				}
+				result.append(formula, i, j - i);
+				i = j;
+				continue;
+			}
+			if (c == L'[' && nDepth == 0 && i > 0 &&
+				(is_name_char(formula[i - 1]) || formula[i - 1] == L']'))
+			{
+				// A structured reference, with nested [...] and ' escaping the next character.
+				size_t j = i;
+				int nNested = 0;
+				for (; j < n; ++j)
+				{
+					if (formula[j] == L'\'')
+						++j;
+					else if (formula[j] == L'[')
+						++nNested;
+					else if (formula[j] == L']' && --nNested == 0)
+						break;
+				}
+				j = j < n ? j + 1 : n;
+				result.append(formula, i, j - i);
+				i = j;
+				continue;
+			}
+			if (c == L'[')
+				++nDepth;
+			else if (c == L']' && nDepth > 0)
+				--nDepth;
+			result.push_back(c);
+			++i;
+			if (c != L'.' || nDepth == 0)
+				continue;
+
+			// After the '.' of a reference: [$]column[$]row, a column alone or a row alone, then ':' or ']'.
+			size_t j = i;
+			bool bFirstDollar = false;
+			if (j < n && formula[j] == L'$')
+			{
+				bFirstDollar = true;
+				++j;
+			}
+			const size_t nColumnStart = j;
+			while (j < n && ((formula[j] >= L'A' && formula[j] <= L'Z') || (formula[j] >= L'a' && formula[j] <= L'z')))
+				++j;
+			const size_t nColumnLetters = j - nColumnStart;
+			bool bRowDollar = false;
+			if (nColumnLetters > 0 && j < n && formula[j] == L'$')
+			{
+				bRowDollar = true;
+				++j;
+			}
+			const size_t nRowStart = j;
+			while (j < n && formula[j] >= L'0' && formula[j] <= L'9')
+				++j;
+			const size_t nRowDigits = j - nRowStart;
+
+			if ((nColumnLetters == 0 && nRowDigits == 0) || nColumnLetters > 3 || nRowDigits > 7 ||
+				(nRowDigits == 0 && bRowDollar) || (j < n && formula[j] != L':' && formula[j] != L']'))
+				continue;
+
+			long long nColumn = 0;
+			if (nColumnLetters > 0)
+			{
+				for (size_t k = nColumnStart; k < nColumnStart + nColumnLetters; ++k)
+					nColumn = nColumn * 26 + ((formula[k] | 0x20) - L'a' + 1);
+				if (!bFirstDollar)
+					nColumn += nColumns;
+			}
+			long long nRow = 0;
+			if (nRowDigits > 0)
+			{
+				for (size_t k = nRowStart; k < j; ++k)
+					nRow = nRow * 10 + (formula[k] - L'0');
+				if (nColumnLetters > 0 ? !bRowDollar : !bFirstDollar)
+					nRow += nRows;
+			}
+			if ((nColumnLetters > 0 && (nColumn < 1 || nColumn > nMaxColumn)) ||
+				(nRowDigits > 0 && (nRow < 1 || nRow > nMaxRow)))
+				continue;
+
+			if (bFirstDollar)
+				result.push_back(L'$');
+			if (nColumnLetters > 0)
+				result += getColAddress((size_t)(nColumn - 1));
+			if (bRowDollar)
+				result.push_back(L'$');
+			if (nRowDigits > 0)
+				result += std::to_wstring(nRow);
+			i = j;
+		}
+		return result;
 	}
 };
 
@@ -1199,46 +1332,6 @@ void ods_table_state::set_cell_formula(std::wstring & formula)
 	cells_.back().empty = false;
 }
 
-std::wstring ods_table_state::replace_cell_row(boost::wsmatch const & what)
-{
-    if (what[1].matched)
-	{
-		std::wstring ref_formula = what[1].str();
-		_INT32 col_formula = 0, row_formula = 0;
-		utils::parsing_ref(ref_formula, col_formula, row_formula);col_formula--;//Otherwise count from 1
-	
-		ref_formula = utils::getColAddress(col_formula) + std::to_wstring(row_formula + current_table_row_ - tmp_row_);
-
-
-		return ref_formula;
-	}
-    else if (what[2].matched)
-        return what[2].str();    
-    else if (what[3].matched)
-        return what[3].str();
-	else
-		return L"";
-}
-std::wstring ods_table_state::replace_cell_column(boost::wsmatch const & what)
-{
-    if (what[1].matched)
-	{
-		std::wstring ref_formula = what[1].str();
-		_INT32 col_formula = 0, row_formula  =0;
-		utils::parsing_ref(ref_formula, col_formula, row_formula);col_formula--;
-	
-		ref_formula = utils::getColAddress(col_formula+current_table_column_ - tmp_column_)+boost::lexical_cast<std::wstring>(row_formula);
-
-		return ref_formula;
-	}
-    else if (what[2].matched)
-        return what[2].str();    
-    else if (what[3].matched)
-        return what[3].str();
-	else
-		return L"";
-}
-
 void ods_table_state::add_or_find_cell_shared_formula(std::wstring & formula, std::wstring ref, _INT32 ind)
 {
 	if (ind < 0)return;
@@ -1252,20 +1345,7 @@ void ods_table_state::add_or_find_cell_shared_formula(std::wstring & formula, st
 	{
 		odf_formula = formulas_converter_table.convert_formula(formula);
 
-		int moving_type = 0;
-		
-		std::vector<std::wstring> distance;
-		boost::algorithm::split(distance, ref, boost::algorithm::is_any_of(L":"), boost::algorithm::token_compress_on);
-		if (distance.size() > 1)
-		{
-			_INT32 col1, row1, col2, row2;
-			utils::parsing_ref(distance[0], col1, row1);
-			utils::parsing_ref(distance[1], col2, row2);
-
-			if (row2 - row1 > 0) moving_type = 2;
-			if (col2 - col1 > 0) moving_type = 1;
-		}
-		ods_shared_formula_state state = {(_UINT32)ind, odf_formula,ref, current_table_column_,current_table_row_, moving_type};
+		ods_shared_formula_state state = {(_UINT32)ind, odf_formula,ref, current_table_column_,current_table_row_};
 		shared_formulas_.insert(std::make_pair((_UINT32)ind, state));
 		
 		cell->attlist_.table_formula_ = odf_formula;
@@ -1277,33 +1357,9 @@ void ods_table_state::add_or_find_cell_shared_formula(std::wstring & formula, st
 		
 		if (pFind != shared_formulas_.end())
 		{
-			odf_formula = pFind->second.formula;
-
-			//change the ref formula!!!
-			if (pFind->second.moving_type == 1)
-			{
-				tmp_column_ = pFind->second.base_column;
-				tmp_row_	= pFind->second.base_row;
-				
-				const std::wstring res = boost::regex_replace(
-					odf_formula,
-					boost::wregex(L"([a-zA-Z]{1,3}[0-9]{1,3})|(?='.*?')|(?=\".*?\")"),
-					&ods_table_state::replace_cell_column,
-					boost::match_default | boost::format_all);
-				odf_formula = res;
-			}
-			else if (pFind->second.moving_type == 2)
-			{
-				tmp_column_ = pFind->second.base_column;
-				tmp_row_	= pFind->second.base_row;
-				
-				const std::wstring res = boost::regex_replace(
-					odf_formula,
-					boost::wregex(L"([a-zA-Z]{1,3}[0-9]{1,3})|(?='.*?')|(?=\".*?\")"),
-					&ods_table_state::replace_cell_row,
-					boost::match_default | boost::format_all);
-				odf_formula = res;
-			}
+			// Every other cell of the range holds the first cell's formula, moved by its distance to that cell.
+			odf_formula = utils::shift_odf_formula(pFind->second.formula,
+				current_table_column_ - pFind->second.base_column, current_table_row_ - pFind->second.base_row);
 			cell->attlist_.table_formula_ = odf_formula;				
 			cells_.back().empty = false;
 		}

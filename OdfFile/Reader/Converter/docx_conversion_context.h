@@ -950,6 +950,7 @@ public:
 	size_t get_list_style_level() { return list_style_stack_.size(); }
 	size_t get_list_style_occurances(const std::wstring& styleName) { return list_styles_occurances_[styleName]; }
 	const std::vector<std::wstring>& get_list_style_stack() const { return list_style_stack_; }
+	bool get_first_element_list_item() const { return first_element_list_item_; }
 
 	void serialize_list_properties(std::wostream & strm);
 	void serialize_paragraph_style(std::wostream & strm, const std::wstring & ParentId, bool in_styles = false);
@@ -1142,7 +1143,7 @@ private:
 	std::vector<std::wstring>	list_style_stack_;
 	std::vector<std::wstring>	fields_names_stack_;
     
-	bool first_element_list_item_;
+	bool first_element_list_item_ = false;
     
 	int page_break_after_; // 0 = false, 1 - column, 2 -page
     int page_break_before_;

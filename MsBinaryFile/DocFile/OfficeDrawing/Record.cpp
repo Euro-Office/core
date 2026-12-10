@@ -59,7 +59,7 @@ namespace DocFileFormat
 
 		int real_size = _reader->GetSize() - _reader->GetPosition();
 
-		if (real_size < BodySize)
+		if (real_size >= 0 && static_cast<unsigned int>(real_size) < BodySize)
 		{
 			BodySize = real_size;
 		}

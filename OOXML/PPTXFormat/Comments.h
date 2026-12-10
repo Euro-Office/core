@@ -55,6 +55,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(TextCharRangeContext)
+			TextCharRangeContext& operator=(const TextCharRangeContext&) = default;
 
 			nullable_uint len;
 			nullable_uint hash;
@@ -73,6 +74,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(TextCharRangeMoniker)
+			TextCharRangeMoniker& operator=(const TextCharRangeMoniker&) = default;
 
 			nullable_uint cp;
 			nullable_uint len;
@@ -94,6 +96,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE2(DrawingMoniker)
+			DrawingMoniker& operator=(const DrawingMoniker&) = default;
 
 			nullable_uint id;
 			nullable_string creationId;
@@ -116,6 +119,7 @@ namespace PPTX
 		public:
 			GraphicFrameMoniker() { base_type = 1; node_name = L"ac:graphicFrameMk";}
 			PPTX_LOGIC_BASE_NC(GraphicFrameMoniker)
+			GraphicFrameMoniker& operator=(const GraphicFrameMoniker&) = default;
 		};
 //------------------------------------------------------------------------------------------------------------
 		class GroupShapeMoniker : public DrawingMoniker 
@@ -123,6 +127,7 @@ namespace PPTX
 		public:
 			GroupShapeMoniker() { base_type = 2; node_name = L"ac:grpSpMk";}
 			PPTX_LOGIC_BASE_NC(GroupShapeMoniker)
+			GroupShapeMoniker& operator=(const GroupShapeMoniker&) = default;
 		};
 //------------------------------------------------------------------------------------------------------------
 		class PictureMoniker : public DrawingMoniker
@@ -130,6 +135,7 @@ namespace PPTX
 		public:
 			PictureMoniker() { base_type = 3; node_name = L"ac:picMk";}
 			PPTX_LOGIC_BASE_NC(PictureMoniker)
+			PictureMoniker& operator=(const PictureMoniker&) = default;
 		};
 //------------------------------------------------------------------------------------------------------------
 		class ShapeMoniker : public DrawingMoniker 
@@ -137,6 +143,7 @@ namespace PPTX
 		public:
 			ShapeMoniker() { base_type = 4; node_name = L"ac:spMk";}
 			PPTX_LOGIC_BASE_NC(ShapeMoniker)
+			ShapeMoniker& operator=(const ShapeMoniker&) = default;
 		};
 //------------------------------------------------------------------------------------------------------------
 		class ConnectorMoniker : public DrawingMoniker 
@@ -144,6 +151,7 @@ namespace PPTX
 		public:
 			ConnectorMoniker() { base_type = 5; node_name = L"ac:cxnSpMk";}
 			PPTX_LOGIC_BASE_NC(ConnectorMoniker)
+			ConnectorMoniker& operator=(const ConnectorMoniker&) = default;
 		};
 //------------------------------------------------------------------------------------------------------------
 		class InkMoniker : public DrawingMoniker 
@@ -151,12 +159,14 @@ namespace PPTX
 		public:
 			InkMoniker() { base_type = 6; node_name = L"ac:inkMk";}
 			PPTX_LOGIC_BASE_NC(InkMoniker)
+			InkMoniker& operator=(const InkMoniker&) = default;
 		};
 //------------------------------------------------------------------------------------------------------------
 		class SlideBaseMoniker : public WrapperWritingElement 
 		{
 		public:
 			PPTX_LOGIC_BASE2(SlideBaseMoniker)
+			SlideBaseMoniker& operator=(const SlideBaseMoniker&) = default;
 
 			nullable_uint cId;
 			nullable_uint sldId;
@@ -179,6 +189,7 @@ namespace PPTX
 		public:
 			SlideMasterMoniker() { base_type = 11; node_name = L"pc:sldMasterMk"; }
 			PPTX_LOGIC_BASE_NC(SlideMasterMoniker)
+			SlideMasterMoniker& operator=(const SlideMasterMoniker&) = default;
 		};
 //------------------------------------------------------------------------------------------------------------
 		class SlideLayoutMoniker : public SlideBaseMoniker 
@@ -186,6 +197,7 @@ namespace PPTX
 		public:
 			SlideLayoutMoniker() { base_type = 12; node_name = L"pc:sldLayoutMk";}
 			PPTX_LOGIC_BASE_NC(SlideLayoutMoniker)
+			SlideLayoutMoniker& operator=(const SlideLayoutMoniker&) = default;
 		};
 //------------------------------------------------------------------------------------------------------------
 		class SlideMoniker : public SlideBaseMoniker 
@@ -193,12 +205,14 @@ namespace PPTX
 		public:
 			SlideMoniker() { base_type = 10; node_name = L"pc:sldMk";}
 			PPTX_LOGIC_BASE_NC(SlideMoniker)
+			SlideMoniker& operator=(const SlideMoniker&) = default;
 		};
 //------------------------------------------------------------------------------------------------------------
 		class DocumentMoniker : public WrapperWritingElement //docMk
 		{
 		public:
 			PPTX_LOGIC_BASE(DocumentMoniker)
+			DocumentMoniker& operator=(const DocumentMoniker&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const { return L""; }
@@ -215,6 +229,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(CommentReply)
+			CommentReply& operator=(const CommentReply&) = default;
 
 			nullable_string id;
 			nullable_string authorId;
@@ -238,6 +253,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(CommentReplyList)
+			CommentReplyList& operator=(const CommentReplyList&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const;
@@ -255,6 +271,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(AnyMonikerList)
+			AnyMonikerList& operator=(const AnyMonikerList&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlLiteReader& oReader) {}
 			virtual void fromXML(XmlUtils::CXmlNode& node);
@@ -277,6 +294,7 @@ namespace PPTX
 		public:
 			TextCharRangeMonikerList() { baseType = 3; }
 			PPTX_LOGIC_BASE_NC(TextCharRangeMonikerList)
+			TextCharRangeMonikerList& operator=(const TextCharRangeMonikerList&) = default;
 			virtual void toXmlWriter(NSBinPptxRW::CXmlWriter* pWriter) const;
 		};
 		class SlideMonikerList : public AnyMonikerList //sldMkLst
@@ -284,6 +302,7 @@ namespace PPTX
 		public:
 			SlideMonikerList() { baseType = 4; }
 			PPTX_LOGIC_BASE_NC(SlideMonikerList)
+			SlideMonikerList& operator=(const SlideMonikerList&) = default;
 			virtual void toXmlWriter(NSBinPptxRW::CXmlWriter* pWriter) const;
 		};
 		class DrawingElementMonikerList : public AnyMonikerList //deMkLst
@@ -291,6 +310,7 @@ namespace PPTX
 		public:
 			DrawingElementMonikerList() { baseType = 5; }
 			PPTX_LOGIC_BASE_NC(DrawingElementMonikerList)
+			DrawingElementMonikerList& operator=(const DrawingElementMonikerList&) = default;
 			virtual void toXmlWriter(NSBinPptxRW::CXmlWriter* pWriter) const;
 		};
 //------------------------------------------------------------------------------------------------------------
@@ -298,6 +318,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(Comment)
+			Comment& operator=(const Comment&) = default;
 
 			nullable_int	authorIdx;
 			nullable_int	idx;

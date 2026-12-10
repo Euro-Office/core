@@ -319,7 +319,7 @@ void table_rows::xlsx_convert(oox::xlsx_conversion_context & Context)
 			table_table_row* row_last_1	= dynamic_cast<table_table_row*>(table_table_row_[table_table_row_.size() - 2].get());
 
 			std::wstring style		= row_last->attlist_.table_style_name_.get_value_or(L"");
-			std::wstring style_1	= row_last->attlist_.table_style_name_.get_value_or(L"");
+			std::wstring style_1	= row_last_1->attlist_.table_style_name_.get_value_or(L"");
 				
 			if (style != style_1)break;			
 			if (row_last_1->empty_content_cells() == false) break;				

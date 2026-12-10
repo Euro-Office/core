@@ -25,6 +25,12 @@ add_core_gtest(
 )
 
 add_core_gtest(
+    NAME    mathutils_test
+    SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/mathutils_test.cpp
+    GTEST_MAIN
+)
+
+add_core_gtest(
     NAME    directory_test
     SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
     LIBS    kernel
