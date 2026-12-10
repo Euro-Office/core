@@ -1657,7 +1657,7 @@ protected:
 			return std::string();
 
 		std::vector<BYTE> arrSource(sPdf.begin() + nStart, sPdf.begin() + nEnd);
-		std::vector<BYTE> arrData(1 << 20);
+		std::vector<BYTE> arrData(1 << 23); // room for a subset of 65535 glyphs
 		ULONG nSize = (ULONG)arrData.size();
 		COfficeUtils oUtils;
 		if (S_OK != oUtils.Uncompress(arrData.data(), &nSize, arrSource.data(), (ULONG)arrSource.size()))
