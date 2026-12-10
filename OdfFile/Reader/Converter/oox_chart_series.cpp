@@ -532,6 +532,13 @@ void oox_chart_series::oox_serialize_common(std::wostream & _Wostream)
 		int indPoint = 0;
 		for (size_t i = 0 ; !bEmpty_dPt && i < content_.points_.size(); i++)
 		{
+			if (false == content_.points_[i].bEnabled)
+			{
+				// Points without a style of their own look like the rest of the series: there is nothing to
+				// write for them, only their indices are skipped.
+				indPoint += content_.points_[i].repeated_;
+				continue;
+			}
 			for (size_t j = 0 ; j < content_.points_[i].repeated_; j++)
 			{
 				CP_XML_NODE(L"c:dPt")

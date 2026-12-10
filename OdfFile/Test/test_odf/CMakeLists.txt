@@ -186,6 +186,7 @@ add_core_gtest(
             xlsx2ods_time_style_am_pm.cpp
             odt2docx_svm_image.cpp
             odt2docx_svm_relative_map_mode.cpp
+            odf2ooxml_chart_unstyled_points.cpp
             ${CORE_ROOT_DIR}/Common/OfficeFileFormatChecker2.cpp
     WORKING_DIRECTORY "${_test_odf_run_dir}"
 )
