@@ -99,6 +99,7 @@ add_core_gtest(
             pptx2odp_gradient_fill.cpp
             xlsx2ods_page_margins.cpp
             chart_vary_colors.cpp
+            chart_label_position.cpp
             odt2docx_first_body_element.cpp
             odt2docx_master_page_break.cpp
             odt2docx_page_background_tile.cpp

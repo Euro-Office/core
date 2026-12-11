@@ -155,6 +155,7 @@ oox_chart_series::oox_chart_series()
 	iSymbolMarkerType_		= 0;
 	bCacheOnly_				= false;
 	labelPosEnabled_		= true;
+	labelPosGroup_			= oox_data_labels::labelPosLine;
 	is3D_					= false;
 }
 void oox_chart_series::setName(const std::wstring &value)
@@ -257,7 +258,7 @@ void oox_chart_series::parse_properties()
 	{
 		if (!data_labels_)	data_labels_ = oox_data_labels();
 		
-		data_labels_->set_position(*intVal); 
+		data_labels_->set_position(*intVal, labelPosGroup_);
 	}
 }
 

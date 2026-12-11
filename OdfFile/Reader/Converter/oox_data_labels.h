@@ -75,7 +75,15 @@ public:
 		linkData_ = linkData;
 	}
 
-	void set_position		(int Val){position_	= Val;}
+	// The c:dLblPos values a chart type accepts (ECMA-376 Part 1, 21.2.2.48, and [MS-OI29500] 2.1.1456).
+	enum label_position_group
+	{
+		labelPosBar,		// clustered bar and column charts: ctr, inEnd, outEnd, inBase
+		labelPosStackedBar,	// stacked and percent stacked bar and column charts: ctr, inEnd, inBase
+		labelPosPie,		// pie charts: bestFit, ctr, inEnd, outEnd
+		labelPosLine		// line, scatter, bubble and stock charts: b, ctr, l, r, t
+	};
+	void set_position		(int Val, label_position_group group){position_ = Val; positionGroup_ = group;}
 
 	void add_dLbl			(int ind, odf_reader::text_format_properties_ptr text_properties);
 	void set_common_dLbl	( odf_reader::text_format_properties_ptr text_properties);
@@ -100,6 +108,7 @@ private:
 	bool set_genereal_dLbls = false;
 
 	int position_;
+	label_position_group positionGroup_;
 
 	odf_reader::text_format_properties_ptr					textPr_;
 	std::map<int, odf_reader::text_format_properties_ptr>	dLbls_;
