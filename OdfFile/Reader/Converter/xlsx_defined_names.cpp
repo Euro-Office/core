@@ -33,8 +33,15 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "xlsx_defined_names.h"
 
+#include <set>
+#include <utility>
 #include <vector>
 
 #include "../../Formulas/formulasconvert.h"
@@ -68,6 +75,12 @@ public:
 		content_.back().name = name;
 		content_.back().ref = oox_ref;
 		content_.back().tableId = tableId;
+
+		names_.insert(std::make_pair(name, tableId));
+	}
+	bool contains(std::wstring const& name, int tableId) const
+	{
+		return names_.find(std::make_pair(name, tableId)) != names_.end();
 	}
     void xlsx_serialize(std::wostream & _Wostream)
     {
@@ -112,6 +125,7 @@ private:
 		int				tableId;
 	};
 	std::vector<name_and_ref> content_;
+	std::set<std::pair<std::wstring, int>> names_; // (name, tableId) of content_, for contains()
 };
 
 xlsx_defined_names::xlsx_defined_names() : impl_(new xlsx_defined_names::Impl())
@@ -129,6 +143,10 @@ void xlsx_defined_names::add(std::wstring const & name, std::wstring const & ref
 void xlsx_defined_names::add(std::wstring const& name, std::wstring const& oox_ref, int tableId)
 {
 	return impl_->add(name, oox_ref, tableId);
+}
+bool xlsx_defined_names::contains(std::wstring const& name, int tableId) const
+{
+	return impl_->contains(name, tableId);
 }
 void xlsx_defined_names::xlsx_serialize(std::wostream & _Wostream)
 {

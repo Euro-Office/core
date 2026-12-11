@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include <iosfwd>
@@ -50,6 +55,8 @@ namespace oox {
 
         void add(std::wstring const & name, std::wstring const & ref, bool formula, int tableId);
         void add(std::wstring const& name, std::wstring const& oox_ref, int tableId);
+        // true when a name of that name was added for that sheet (tableId) already
+        bool contains(std::wstring const& name, int tableId) const;
 
         void xlsx_serialize(std::wostream & _Wostream);
 

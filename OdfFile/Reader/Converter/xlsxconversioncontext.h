@@ -33,12 +33,19 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #pragma once
 
 #include <boost/noncopyable.hpp>
 #include <boost/shared_ptr.hpp>
 #include <boost/regex.hpp>
+#include <set>
 #include <unordered_map>
+#include <utility>
 
 #include "oox_conversion_context.h"
 
@@ -193,6 +200,10 @@ public:
 //---------------------------------------
 	static std::unordered_map<std::wstring, int>	mapExternalLink_;
 	std::map<std::wstring, int>						mapUsedNames_;
+	// Defined names per scope (-1 = workbook, else the sheet index) and the names of database ranges,
+	// which no defined name in any scope may repeat.
+	std::set<std::pair<int, std::wstring>>			setUsedScopedNames_;
+	std::set<std::wstring>							setDatabaseRangeNames_;
 private:
 	void serialize_bookViews(std::wostream & strm);
 	void serialize_calcPr	(std::wostream & strm);    
