@@ -8,8 +8,7 @@ per-suite migration.
 
 ## Running the tests
 
-GoogleTest is pulled in through vcpkg via the `tests` manifest feature, so configure with
-that feature and `-DEO_BUILD_TESTS=ON`:
+Configure the build with `-DEO_BUILD_TESTS=ON`.
 
 ```bash
 cmake -GNinja -S . -B build \

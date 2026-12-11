@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 #ifndef PPTX_LOGIC_TAB_INCLUDE_H_
 #define PPTX_LOGIC_TAB_INCLUDE_H_
@@ -48,6 +53,7 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(Tab)
 			PPTX_LOGIC_BASE2(Tab)
+			Tab& operator=(const Tab&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlLiteReader& oReader);
 			virtual OOX::EElementType getType () const;

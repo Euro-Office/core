@@ -1093,6 +1093,9 @@ void DocxConverter::convert(OOX::Logic::CParagraph *oox_paragraph)
 			}
 		}
 	}
+	// w:numId 0 removes the numbering, also one inherited from the style (ISO/IEC 29500-1 17.9.18)
+	if (list_style_id == 0)
+		list_present = false;
 	if (list_present)
 	{
 		if (list_style_id < 0)

@@ -4,7 +4,8 @@
 // XLSX -> ODS: a date format with only one date part (mmmm, mmm, yyyy, dddd, ddd, m, yyyy年) must become a date
 // style. Before, these formats got no data style at all: the cell kept a data-style-name nothing defined and showed
 // the serial number (44720) instead of "June", "2022" or "Wednesday".
-// DOCX -> ODT: a Word field picture is no spreadsheet format (its lower-case m is the minutes) and keeps the old way.
+// DOCX -> ODT: a Word field picture is no spreadsheet format. Word decides by case there: M is the month, m the
+// minutes, so TIME \@ "mm" shows minutes and TIME \@ "MMMM" the month name.
 
 #include "gtest/gtest.h"
 
@@ -43,12 +44,12 @@ namespace
 		return tags;
 	}
 
-	// The date fields of every number:date-style of the part in order, e.g. "month-name:long"; a textual month is
-	// "month-name", ":long" marks number:style="long".
-	std::vector<std::string> date_style_fields(const std::wstring& xml)
+	// The date fields of every number:date-style of the part in order, by style name, e.g. "month-name:long"; a
+	// textual month is "month-name", ":long" marks number:style="long".
+	std::vector<std::pair<std::wstring, std::string>> named_date_style_fields(const std::wstring& xml)
 	{
 		static const std::vector<std::wstring> names = {L"month", L"day", L"year", L"day-of-week", L"hours", L"minutes", L"seconds"};
-		std::vector<std::string> styles;
+		std::vector<std::pair<std::wstring, std::string>> styles;
 		size_t pos = 0;
 		while ((pos = xml.find(L"<number:date-style ", pos)) != std::wstring::npos)
 		{
@@ -74,9 +75,17 @@ namespace
 					field += ":long";
 				fields += (fields.empty() ? "" : " ") + field;
 			}
-			styles.push_back(fields);
+			styles.emplace_back(attribute(style.substr(0, style.find(L'>')), L"style:name"), fields);
 			pos = end;
 		}
+		return styles;
+	}
+
+	std::vector<std::string> date_style_fields(const std::wstring& xml)
+	{
+		std::vector<std::string> styles;
+		for (const auto& style : named_date_style_fields(xml))
+			styles.push_back(style.second);
 		return styles;
 	}
 }
@@ -180,5 +189,34 @@ TEST(DocxToOdt, TimeFieldMinutesGetNoMonthStyle)
 			EXPECT_NE(attribute(tag, L"style:name"), name) << "the time field got a date style";
 		for (const std::string& fields : date_style_fields(*part))
 			EXPECT_EQ(fields.find("month"), std::string::npos) << fields;
+	}
+}
+
+TEST(DocxToOdt, TimeFieldPicturesDecideMonthByCase)
+{
+	// Word reads M as the month and m as the minutes in a field picture, wherever they stand:
+	// 1 MMMM, 2 dd.MM.yyyy HH:mm, 3 dd.mm.yyyy (Word shows the minutes in the middle), 4 yyyy, 5 MM/dd/yyyy.
+	// 1 and 4 have one date part and got no date style before; 3 got a month.
+	const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/time_field_case.docx");
+	ASSERT_FALSE(dir.empty()) << "DOCX -> ODT conversion failed";
+
+	const std::wstring content = read_part(dir, L"content.xml");
+	const std::wstring styles = read_part(dir, L"styles.xml");
+	std::map<std::wstring, std::string> fields;
+	for (const std::wstring* part : {&styles, &content})
+		for (const auto& style : named_date_style_fields(*part))
+			fields[style.first] = style.second;
+
+	const std::vector<std::wstring> times = start_tags(content, L"text:time");
+	ASSERT_EQ(times.size(), 5u);
+	const std::vector<std::string> expected = {
+		"month-name:long", "day:long month:long year:long hours minutes", "day:long minutes year:long", "year:long",
+		"month:long day:long year:long"};
+	for (size_t i = 0; i < times.size(); ++i)
+	{
+		const std::wstring name = attribute(times[i], L"style:data-style-name");
+		EXPECT_FALSE(name.empty()) << "field " << i + 1;
+		EXPECT_EQ(fields.count(name), 1u) << "field " << i + 1 << " names no date style";
+		EXPECT_EQ(fields[name], expected[i]) << "field " << i + 1;
 	}
 }

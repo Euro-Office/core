@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "BiffAttribute.h"
@@ -82,7 +87,8 @@ public:
 
 	virtual void load(CFRecord& record);
 	virtual void load(IBinaryReader* reader);
-	
+	using BiffStructure::save;
+
 	void load(IBinaryReader* reader, const size_t cch1, const bool is_wide1);
 	void load(CFRecord& record, const size_t cch, const bool is_wide);
 	void save(CFRecord& record, const size_t cch, const bool is_wide);
