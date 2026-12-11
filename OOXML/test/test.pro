@@ -62,6 +62,7 @@ SOURCES += main.cpp\
            editorbin_pivots.cpp\
            xlsb_pivot_member_property_index.cpp\
            parameter_type.cpp\
+           xlsb_x14_databar.cpp\
            xlsb_array_constant_read.cpp\
            editorbin_source_file_type.cpp\
            pivot_show_data_as.cpp\
@@ -69,6 +70,7 @@ SOURCES += main.cpp\
            xlsb_sort_conditions.cpp\
            xlsb_default_row_height.cpp\
            vml_shape_size.cpp\
+           xlsb_data_bar_extension.cpp\
            vml_fill_relationship_id.cpp\
            xlsb_workbook_flags.cpp\
            xlsb_array_constant.cpp\
