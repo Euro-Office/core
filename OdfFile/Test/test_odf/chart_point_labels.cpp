@@ -74,6 +74,16 @@ TEST(OdfToOoxmlChartPointLabels, PointShowsItsValueOnASeriesWithoutLabels)
 	EXPECT_FALSE(shows(series_labels(xml), L"showVal")) << "the other points must stay without labels";
 }
 
+TEST(OdfToOoxmlChartPointLabels, PointLabelKeepsItsTextProperties)
+{
+	const std::wstring xml = chart(L"Sheet1!$B$1");
+	ASSERT_FALSE(xml.empty()) << "conversion failed or the Sales chart is missing";
+	const std::wstring label = point_label(xml, 1);
+	ASSERT_FALSE(label.empty()) << "the second point has no c:dLbl";
+	EXPECT_NE(label.find(L"<c:txPr>"), std::wstring::npos) << "the point label lost its text properties";
+	EXPECT_NE(label.find(L"sz=\"1000\""), std::wstring::npos) << "the 10pt font size of the point style is missing";
+}
+
 TEST(OdfToOoxmlChartPointLabels, PointShowsValueAndPercentage)
 {
 	const std::wstring xml = chart(L"Sheet1!$B$1");
