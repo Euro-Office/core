@@ -104,6 +104,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/content_control_value_newline.docx",
     "OdfFile/Test/test_odf/ExampleFiles/date_style_month_first.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/date_style_single_field.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/time_field_case.docx",
     "OdfFile/Test/test_odf/ExampleFiles/time_field_minutes.docx",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
@@ -157,6 +158,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/print_area_no_local_sheet.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/print_area_sheet_name_space.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/print_area_sheet_name_space_two_areas.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/shared_formula_followers.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/sheet_header_footer_no_section.xlsx",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"

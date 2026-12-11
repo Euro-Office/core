@@ -56,6 +56,7 @@ add_core_gtest(
             xlsx2ods_currency_literal_bracket.cpp
             xlsx2ods_inline_strings.cpp
             xlsx2ods_print_area.cpp
+            xlsx2ods_shared_formulas.cpp
             docx2odt_outline_level.cpp
             docx2odt_numid_zero.cpp
             xlsx2ods_header_footer.cpp

@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "BiffStructure.h"
@@ -46,7 +51,7 @@ public:
     BASE_STRUCTURE_DEFINE_CLASS_NAME(BiffAttributeSimple)
         
     BiffAttributeSimple() {}
-    BiffAttributeSimple<Type>(const Type& val_init) : val(val_init) {}
+    BiffAttributeSimple(const Type& val_init) : val(val_init) {}
 
     static const ElementType type = typeBiffAttribute;
 

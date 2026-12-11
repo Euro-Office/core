@@ -767,6 +767,7 @@ namespace DocFileFormat
 			if ( std::wstring::npos != fullname_open.find(L"WordDocument") ||
 				 std::wstring::npos != fullname_open.find(L"Data") ||
 				 std::wstring::npos != fullname_open.find(L"Table") ||
+				// TODO: fDocProps is parsed from the wrong bit and its meaning is unclear, see EncryptionHeader.cpp
 				(std::wstring::npos != fullname_open.find(L"SummaryInformation") &&
 					encryptionHeader->bAES && encryptionHeader->crypt_data_aes.fDocProps)
 				)
@@ -931,7 +932,12 @@ namespace DocFileFormat
 	{
 		std::vector<int>* intVector = new std::vector<int>();
 
-		int i = 0;
+		// Counts only the FKPs that are not skipped, so it deliberately lags `it`:
+		// the full-table branch below fires only when no FKP was skipped. Do not
+		// replace it with `it`: the extra rgfc[crun] it adds has no matching CHPX
+		// (GetCharacterPropertyExceptions stops at grpchpxSize), so writeParagraph
+		// would end the last run there and drop the rest of the paragraph.
+		size_t i = 0;
 
 		for (size_t it = 0; it < AllChpxFkps->size(); ++it)
 		{
