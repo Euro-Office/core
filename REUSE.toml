@@ -114,6 +114,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/content_control_value_newline.docx",
     "OdfFile/Test/test_odf/ExampleFiles/date_style_month_first.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/date_style_single_field.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/time_field_case.docx",
     "OdfFile/Test/test_odf/ExampleFiles/time_field_minutes.docx",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
