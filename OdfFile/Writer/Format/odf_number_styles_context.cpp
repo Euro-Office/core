@@ -323,7 +323,7 @@ void odf_number_styles_context::create_default(int oox_num_fmt, std::wstring for
 
 	case 45:	formatCode = L"mm:ss";			state.ods_type =office_value_type::Time; break;
 	case 46:	formatCode = L"[h]:mm:ss";		state.ods_type =office_value_type::Time; break;
-	case 47:	formatCode = L"mmss.0";			state.ods_type =office_value_type::Time; break;
+	case 47:	formatCode = L"mm:ss.0";		state.ods_type =office_value_type::Time; break;
 
 	case 49:	formatCode = L"@";		state.ods_type =office_value_type::String; break;
 
