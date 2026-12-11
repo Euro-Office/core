@@ -663,8 +663,19 @@ void xlsx_drawing_context::process_position_properties(drawing_object_descriptio
 			// from its start to its end cell
 			const bool is_line = obj.type_ == typeShape && obj.shape_type_ == 5; // draw:line
 			xlsx_table_position line_from = {0, 0, 0, 0};
+			// Whether the holding cell has a size even with hidden cells at their full size. Without one (rows
+			// without a row height, or a sheet without table:table-column elements) a line's coordinates cannot be
+			// measured in cells along that axis: it starts in its cell and ends in its end cell there, as any other
+			// shape does
+			bool line_col_sized = false, line_row_sized = false;
 			if (is_line)
 			{
+				double full_x = 0, full_y = 0, full_next_x = 0, full_next_y = 0;
+				table_metrics.update_pt_with_hidden(column_start, row_start, full_x, full_y);
+				table_metrics.update_pt_with_hidden(column_start + 1, row_start + 1, full_next_x, full_next_y);
+				line_col_sized = full_next_x - full_x > 0;
+				line_row_sized = full_next_y - full_y > 0;
+
 				double start_x = obj.start_anchor_x_, start_y = obj.start_anchor_y_;
 				table_metrics.update_pt_with_hidden(column_start, row_start, start_x, start_y);
 
@@ -677,21 +688,45 @@ void xlsx_drawing_context::process_position_properties(drawing_object_descriptio
 				if (start_y < 0) { start_y = 0; cy = end_y; }
 
 				line_from = table_metrics.calc_with_hidden(start_x, start_y);
-				to = table_metrics.calc_with_hidden(end_x, end_y);
+				const xlsx_table_position line_to = table_metrics.calc_with_hidden(end_x, end_y);
+				if (line_col_sized)
+				{
+					to.col		= line_to.col;
+					to.colOff	= line_to.colOff;
+				}
+				if (line_row_sized)
+				{
+					to.row		= line_to.row;
+					to.rowOff	= line_to.rowOff;
+				}
 			}
 
 			// A start before the sheet's top-left corner has no cell: start at the corner
 			if (x < 0) x = 0;
 			if (y < 0) y = 0;
 
-			from = is_line ? line_from : table_metrics.calc(x, y);
+			from = table_metrics.calc(x, y);
+			if (line_col_sized)
+			{
+				from.col	= line_from.col;
+				from.colOff	= line_from.colOff;
+			}
+			if (line_row_sized)
+			{
+				from.row	= line_from.row;
+				from.rowOff	= line_from.rowOff;
+			}
 
 			// An offset inside the holding cell stays in that cell. So does any offset in a cell that has no size
 			// here (a hidden row, or a column of a sheet without table:table-column elements): the absolute search
-			// skips such cells and would start the shape after them
+			// skips such cells and would start the shape after them. A line measured by its coordinates already
+			// starts where they put it, hidden rows counted at their full height, and its end was measured the same
+			// way: moving only its start back into a hidden holding row would tilt the line
 			const double cell_cx = next_x - cell_x, cell_cy = next_y - cell_y;
-			const bool keep_col = obj.start_anchor_x_ >= 0 && (obj.start_anchor_x_ < cell_cx || cell_cx <= 0);
-			const bool keep_row = obj.start_anchor_y_ >= 0 && (obj.start_anchor_y_ < cell_cy || cell_cy <= 0);
+			const bool keep_col = obj.start_anchor_x_ >= 0 && (obj.start_anchor_x_ < cell_cx || cell_cx <= 0)
+				&& !line_col_sized;
+			const bool keep_row = obj.start_anchor_y_ >= 0 && (obj.start_anchor_y_ < cell_cy || cell_cy <= 0)
+				&& !line_row_sized;
 			if (keep_col)
 			{
 				from.col	= column_start;
