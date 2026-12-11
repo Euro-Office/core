@@ -10,7 +10,6 @@
 
 #include "common.h"
 
-#include <regex>
 #include <string>
 
 namespace
@@ -21,53 +20,14 @@ std::wstring part(const std::wstring& name)
     return dir.empty() ? std::wstring() : read_part(dir, name);
 }
 
-// The numFmtId of a cell: its s attribute -> the xf in cellXfs ("0" when the cell or its xf has none).
-std::wstring cell_numfmt_id(const std::wstring& ref)
-{
-    const std::wstring sheet = part(L"xl/worksheets/sheet1.xml");
-    const std::wstring styles = part(L"xl/styles.xml");
-
-    std::wsmatch m;
-    if (!std::regex_search(sheet, m, std::wregex(L"<c r=\"" + ref + L"\"[^>]*\\ss=\"(\\d+)\"")))
-        return L"0";
-    size_t xf = std::stoul(m[1].str());
-
-    const size_t xfs = styles.find(L"<cellXfs");
-    if (xfs == std::wstring::npos)
-        return L"<no cellXfs>";
-    size_t pos = styles.find(L"<xf ", xfs);
-    for (size_t i = 0; i < xf && pos != std::wstring::npos; ++i)
-        pos = styles.find(L"<xf ", pos + 1);
-    if (pos == std::wstring::npos)
-        return L"<no xf>";
-    const std::wstring xfTag = styles.substr(pos, styles.find(L'>', pos) - pos);
-    if (!std::regex_search(xfTag, m, std::wregex(L"numFmtId=\"(\\d+)\"")))
-        return L"0";
-    return m[1].str();
-}
-
-// The format of a cell: its numFmtId -> formatCode ("General" for 0, "built-in <id>" for an id without numFmt).
 std::wstring cell_format(const std::wstring& ref)
 {
-    const std::wstring id = cell_numfmt_id(ref);
-    if (id == L"0" || id.front() == L'<')
-        return id == L"0" ? L"General" : id;
-
-    std::wsmatch m;
-    const std::wstring styles = part(L"xl/styles.xml");
-    if (!std::regex_search(styles, m, std::wregex(L"<numFmt numFmtId=\"" + id + L"\" formatCode=\"([^\"]*)\"")))
-        return L"built-in " + id;
-    return m[1].str();
+    return xlsx_cell_format(part(L"xl/worksheets/sheet1.xml"), part(L"xl/styles.xml"), ref);
 }
 
-// Whether a cell is written as a number (no t attribute or t="n"), so that its number format applies.
 bool is_number_cell(const std::wstring& ref)
 {
-    std::wsmatch m;
-    const std::wstring sheet = part(L"xl/worksheets/sheet1.xml");
-    if (!std::regex_search(sheet, m, std::wregex(L"<c r=\"" + ref + L"\"[^>]*>")))
-        return false;
-    return m[0].str().find(L" t=\"") == std::wstring::npos || m[0].str().find(L" t=\"n\"") != std::wstring::npos;
+    return xlsx_is_number_cell(part(L"xl/worksheets/sheet1.xml"), ref);
 }
 } // namespace
 
