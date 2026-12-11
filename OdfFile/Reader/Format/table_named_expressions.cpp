@@ -92,8 +92,9 @@ namespace
 	// Defined names are unique per scope: the workbook, or one sheet. ODF and OOXML both allow the same name
 	// in different scopes (a formula uses its sheet's name before the workbook's), so such a name is kept;
 	// renaming it would leave the formulas that use it pointing at the other scope or at nothing. Only a
-	// repeat in the same scope, or the name of a database range (written as a table or a workbook name),
-	// gets a suffix.
+	// repeat in the same scope, or the name of a database range, gets a suffix. A table name may not repeat
+	// any defined name, and whether a database range is written as a table is decided later, so it is
+	// treated like one. The suffixed name is recorded in its scope too, so a later name cannot repeat it.
 	std::wstring unique_defined_name(oox::xlsx_conversion_context & Context, const std::wstring & name, int tableId)
 	{
 		std::map<std::wstring, int>::iterator pFind = Context.mapUsedNames_.find(name);
@@ -104,8 +105,13 @@ namespace
 		if (!repeated && Context.setDatabaseRangeNames_.find(name) == Context.setDatabaseRangeNames_.end())
 			return name;
 
-		const std::wstring renamed = name + L"_" + std::to_wstring(pFind->second);
-		pFind->second++;
+		std::wstring renamed;
+		do
+		{
+			renamed = name + L"_" + std::to_wstring(pFind->second);
+			pFind->second++;
+		} while (!Context.setUsedScopedNames_.insert(std::make_pair(tableId, renamed)).second
+				 || Context.setDatabaseRangeNames_.find(renamed) != Context.setDatabaseRangeNames_.end());
 		return renamed;
 	}
 }
