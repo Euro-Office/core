@@ -143,7 +143,8 @@ size_t series_point_limit(const _oox_chart_values (&values)[5])
 	return (0 == nLimit) ? c_nMaxSeriesPoints : (std::min)(nLimit, c_nMaxSeriesPoints);
 }
 
-// The label flags a data point style sets itself (chart:data-label-number, chart:data-label-text); false when it sets none.
+// The label flags a data point style sets itself (chart:data-label-number, chart:data-label-text);
+// false when it sets none.
 bool point_label_flags(odf_reader::chart_format_properties_ptr & properties, oox_data_labels::point_label & label)
 {
 	_CP_OPT(int) nNumber;
@@ -677,6 +678,8 @@ void oox_chart_series::oox_serialize_common(std::wostream & _Wostream)
 					{
 						if (!data_labels_) data_labels_ = oox_data_labels();
 
+						if (bOwnLabel)
+							label.text_properties = content_.points_[i].text_properties_;
 						data_labels_->add_dLbl((int)(indPoint - 1), label);
 					}
 					_CP_OPT(int) intVal;
