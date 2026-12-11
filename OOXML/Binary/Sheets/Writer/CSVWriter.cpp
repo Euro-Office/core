@@ -469,12 +469,11 @@ std::wstring CSVWriter::Impl::convert_date_time(const std::wstring & sValue, std
 			if (std::wstring::npos != format_code.find(L"AM/PM"))
 			{
 				XmlUtils::replace_all(format_code, L"AM/PM", L"a");
-				if (hours > 12)
-				{
-					hours -= 12;
-					sAferTime += L"PM";
-				}
-				else sAferTime += L"AM";
+				// 12-hour clock: 0:xx is 12:xx AM, 12:xx is 12:xx PM
+				sAferTime += hours >= 12 ? L"PM" : L"AM";
+				hours %= 12;
+				if (hours == 0)
+					hours = 12;
 			}
 
 			bool bHourOutput = false;// for month or minutes

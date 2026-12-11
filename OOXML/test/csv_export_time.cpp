@@ -1,0 +1,62 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Euro-Office contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+// xlsx -> csv: the CSV writer prints a time cell the way its number format shows it.
+// ExampleFiles/xlsx2csv/time_formats.xlsx (built by make_fixture.py there) has one case per row: column A is the case
+// name, column B a time value with the number format of the case.
+
+#include "common.h"
+
+#include "../../DesktopEditor/common/File.h"
+
+#include <gtest/gtest.h>
+
+#include <map>
+#include <sstream>
+#include <string>
+
+namespace
+{
+	// case name -> exported text of its time cell; empty when the conversion fails.
+	std::map<std::string, std::string> ExportTimes(std::string& error)
+	{
+		std::map<std::string, std::string> cells;
+		std::wstring source = L"ExampleFiles" FILE_SEPARATOR_STR L"xlsx2csv" FILE_SEPARATOR_STR L"time_formats.xlsx";
+		std::wstring workDir = GetWorkDir();
+		std::wstring csv = workDir + FILE_SEPARATOR_STR + L"time_formats.csv";
+		if (!ConvertTo(source, csv, workDir, error))
+			return cells;
+
+		std::string text = ReadFileBytes(csv);
+		if (text.compare(0, 3, "\xEF\xBB\xBF") == 0)
+			text.erase(0, 3);
+		std::istringstream lines(text);
+		std::string line;
+		while (std::getline(lines, line))
+		{
+			if (!line.empty() && line.back() == '\r')
+				line.pop_back();
+			size_t comma = line.find(',');
+			if (comma != std::string::npos)
+				cells[line.substr(0, comma)] = line.substr(comma + 1);
+		}
+		return cells;
+	}
+}
+
+// Built-in formats 18 (h:mm AM/PM) and 19 (h:mm:ss AM/PM) and a custom hh:mm AM/PM: the hour after noon is 12 PM,
+// the hour after midnight is 12 AM.
+TEST(CsvExportTime, TwelveHourClock)
+{
+	std::string error;
+	std::map<std::string, std::string> cells = ExportTimes(error);
+	ASSERT_TRUE(error.empty()) << error;
+
+	EXPECT_EQ(cells["ampm_noon"], "12:30 PM");
+	EXPECT_EQ(cells["ampm_midnight"], "12:30 AM");
+	EXPECT_EQ(cells["ampm_evening"], "9:00:00 PM");
+	EXPECT_EQ(cells["ampm_morning"], "10:00:01 AM");
+	EXPECT_EQ(cells["ampm_custom_noon"], "12:00 PM");
+	EXPECT_EQ(cells["clock24_noon"], "12:30");
+}
