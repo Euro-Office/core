@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Cell.h"
 #include "CellRef.h"
 
@@ -64,7 +69,7 @@ void Cell::load(CFRecord& record)
 
 	if (record.getGlobalWorkbookInfo()->Version == 0x0200)
 	{
-		unsigned char flags1, flags2, flags3;
+		unsigned char flags1 = 0, flags2 = 0, flags3 = 0;
 
 		record >> flags1 >> flags2 >> flags3;
 

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "PtgArea.h"
 #include "CellRangeRef.h"
 #include "PtgParam.h"
@@ -64,7 +69,7 @@ void PtgArea::loadFields(CFRecord& record)
 
 	if (record.getGlobalWorkbookInfo()->Version < 0x600)
 	{
-		unsigned char	colFirst, colLast;
+		unsigned char	colFirst = 0, colLast = 0;
 		_UINT16			rwFirst, rwLast;
 
 		record >> rwFirst >> rwLast >> colFirst >> colLast;

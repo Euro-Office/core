@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "OfficeArtClientAnchorChart.h"
 
 namespace ODRAW
@@ -52,7 +57,7 @@ XLS::BiffStructurePtr OfficeArtClientAnchorChart::clone()
 
 void OfficeArtClientAnchorChart::loadFields(XLS::CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags >> lx1 >> ly1 >> lx2 >> ly2;
 // 	fMove = GETBIT(flags, 0);
 	fSize = GETBIT(flags, 1);

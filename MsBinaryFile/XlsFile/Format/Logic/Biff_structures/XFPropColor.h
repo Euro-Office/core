@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "BiffStructure.h"
@@ -58,6 +63,7 @@ public:
 
 	static const ElementType	type = typeXFPropColor;
 
+	using BiffStructure::serialize;
 	int serialize(std::wostream & stream, const std::wstring &sNode);
 	int deserialize(XmlUtils::CXmlLiteReader& oReader);
 

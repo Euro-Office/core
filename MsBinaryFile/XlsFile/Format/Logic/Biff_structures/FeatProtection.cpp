@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "FeatProtection.h"
 
 namespace XLS
@@ -60,7 +65,7 @@ BiffStructurePtr FeatProtection::clone()
 
 void FeatProtection::load(CFRecord& record)
 {
-	_UINT32 flags;
+	_UINT32 flags = 0;
 	record >> flags;
 	fSD = GETBIT(flags, 0);
 	record >> wPassword >> stTitle;

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "PicF.h"
 
 namespace XLS
@@ -48,7 +53,7 @@ namespace XLS
 
 	void PicF::readFields(CFRecord& record)
 	{
-		unsigned short unused, flags;
+		unsigned short unused = 0, flags = 0;
 		record >> ptyp >> unused >> flags >> numScale;
 		
 		fTopBottom = GETBIT(flags, 9);

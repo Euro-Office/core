@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "SeriesList.h"
 
 namespace XLS
@@ -72,7 +77,7 @@ BiffStructurePtr RGISeriesListSpecial::clone()
 
 void RGISeriesListSpecial::load(CFRecord& record)
 {
-	unsigned short cser;
+	unsigned short cser = 0;
 	record >> cser;
 	for (size_t i = 0; i < cser; ++i)
 	{

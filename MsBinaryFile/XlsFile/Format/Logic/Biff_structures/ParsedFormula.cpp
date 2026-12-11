@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "NameParsedFormula.h"
 #include "StringPtgParser.h"
 #include <boost/algorithm/string/trim.hpp>
@@ -40,9 +45,9 @@ namespace XLS
 {
 
 ParsedFormula::ParsedFormula(const CellRef& cell_base_ref)
-:	cce(0),
-	cce_is_set(false),
-	rgce(cell_base_ref)
+:	rgce(cell_base_ref),
+	cce(0),
+	cce_is_set(false)
 {
 }
 ParsedFormula& ParsedFormula::operator=(const std::wstring& value)

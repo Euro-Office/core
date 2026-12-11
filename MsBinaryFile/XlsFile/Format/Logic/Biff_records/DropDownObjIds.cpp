@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "DropDownObjIds.h"
 #include "../Biff_structures/FrtHeader.h"
 
@@ -56,7 +61,7 @@ void DropDownObjIds::readFields(CFRecord& record)
 {
 	FrtHeader frtHeader(rt_DropDownObjIds);
 	record >> frtHeader;
-	unsigned short cidObj;
+	unsigned short cidObj = 0;
 	record >> cidObj;
 	for(unsigned short i = 0; i < cidObj; ++i)
 	{

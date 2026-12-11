@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "PtgRef3d.h"
 #include "RevExtern.h"
 #include "CellRef.h"
@@ -49,10 +54,10 @@ PtgRef3d::PtgRef3d(const unsigned short full_ptg_id, const CellRef& cell_base_re
 
 PtgRef3d::PtgRef3d(const unsigned short ixti_init, const std::wstring& ref_str, const PtgDataType data_type, const CellRef& cell_base_ref_init)
 :	OperandPtg(fixed_id | (static_cast<unsigned char>(data_type) << 5)),
-	rgce_loc(boost::algorithm::to_upper_copy(ref_str)),
-    rgce_loc_xlsb(boost::algorithm::to_upper_copy(ref_str)),
 	ixti(ixti_init),
-	cell_base_ref(cell_base_ref_init)
+    rgce_loc(boost::algorithm::to_upper_copy(ref_str)),
+	cell_base_ref(cell_base_ref_init),
+	rgce_loc_xlsb(boost::algorithm::to_upper_copy(ref_str))
 {
 }
 
@@ -74,7 +79,7 @@ void PtgRef3d::loadFields(CFRecord& record)
 	if (global_info->Version < 0x0600)
 	{
 		_UINT16			rw;
-		unsigned char	col;		
+		unsigned char	col = 0;		
 		record >> ixals;
 		record.skipNunBytes(8);
 
@@ -159,7 +164,7 @@ void PtgRef3d::assemble(AssemblerStack& ptg_stack, PtgQueue& extra_data, bool fu
 		if (ixals == 0xffff)
 		{
 			std::wstring strRange;
-			if(-1 == itabFirst)
+			if(0xFFFF == itabFirst)
 			{
 				strRange = L"#REF";
 			}

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "MOper.h"
 #include "../../../../Common/Utils/simple_xml_writer.h"
 
@@ -50,7 +55,7 @@ void MOper::load(CFRecord& record)
 	
 	for (int i = 0; i < (colLast + 1) * (rowLast + 1); ++i)
 	{
-		unsigned char rec_type;
+		unsigned char rec_type = 0;
 		record >> rec_type;
 		
 		SerArPtr ser(SerAr::createSerAr(rec_type));

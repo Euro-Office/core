@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "CFExNonCF12.h"
 
 namespace XLS
@@ -46,7 +51,7 @@ BiffStructurePtr CFExNonCF12::clone()
 
 void CFExNonCF12::load(CFRecord& record)
 {
-	unsigned char flags;
+	unsigned char flags = 0;
 	record >> icf >> cp >> icfTemplate >> ipriority_ >> flags;
 	
 	fActive		= GETBIT(flags, 0);

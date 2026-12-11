@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #include "RK.h"
 
 namespace XLS
@@ -56,8 +61,8 @@ void RK::readFields(CFRecord& record)
 {
 	global_info_ = record.getGlobalWorkbookInfo();
 
-	Rw rw;
-	Col col;
+	Rw rw = 0;
+	Col col = 0;
 	
 	record >> rw >> col;
 	record >> rkrec;

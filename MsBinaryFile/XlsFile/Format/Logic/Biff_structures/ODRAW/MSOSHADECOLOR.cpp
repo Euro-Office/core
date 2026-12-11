@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "MSOSHADECOLOR.h"
 
 namespace ODRAW
@@ -64,7 +69,7 @@ void MSOSHADECOLOR::load(IBinaryReader* reader)
 }
 void MSOSHADECOLOR::load(XLS::CFRecord& record)
 {
-    _UINT32 raw_color;
+    _UINT32 raw_color = 0;
 	record >> raw_color >> position;
 	color = OfficeArtCOLORREF(raw_color);
 

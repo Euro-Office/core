@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "SXVDEx.h"
 
 namespace XLS
@@ -56,8 +61,8 @@ void SXVDEx::readFields(CFRecord& record)
 {
 	GlobalWorkbookInfoPtr global_info = record.getGlobalWorkbookInfo();
 
-	unsigned short	flags1;
-	unsigned char	flags2;
+	unsigned short	flags1 = 0;
+	unsigned char	flags2 = 0;
 
 	record >> flags1 >> flags2 >> citmAutoShow >> isxdiAutoSort >> isxdiAutoShow >> ifmt;
 	ifmt = global_info->RegisterNumFormat(ifmt, L""); // return update

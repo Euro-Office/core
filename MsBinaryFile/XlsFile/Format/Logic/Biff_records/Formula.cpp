@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Formula.h"
 
 namespace XLS
@@ -56,7 +61,7 @@ BaseObjectPtr Formula::clone()
 
 void Formula::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> cell >> val >> flags;
 	
 	fAlwaysCalc		= GETBIT(flags, 0);

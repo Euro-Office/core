@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "LbsDropData.h"
 
 namespace XLS
@@ -46,7 +51,7 @@ BiffStructurePtr LbsDropData::clone()
 
 void LbsDropData::load(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags >> cLine >> dxMin >> str;
 	wStyle = GETBITS(flags, 0, 1);
 	fFiltered = GETBIT(flags, 3);

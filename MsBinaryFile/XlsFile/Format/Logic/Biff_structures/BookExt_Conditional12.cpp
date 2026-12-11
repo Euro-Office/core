@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "BookExt_Conditional12.h"
 
 namespace XLS
@@ -46,7 +51,7 @@ BiffStructurePtr BookExt_Conditional12::clone()
 
 void BookExt_Conditional12::load(CFRecord& record)
 {
-	unsigned char flags;
+	unsigned char flags = 0;
 	record >> flags;
 	fPublishedBookItems = GETBIT(flags, 1);
 	fShowPivotChartFilter = GETBIT(flags, 2);

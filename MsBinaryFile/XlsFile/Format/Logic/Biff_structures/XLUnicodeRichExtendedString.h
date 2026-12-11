@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "BiffStructure.h"
@@ -49,6 +54,7 @@ class XLUnicodeRichExtendedString : public BiffStructure
 	BASE_STRUCTURE_DEFINE_CLASS_NAME(XLUnicodeRichExtendedString)
 public:
 	XLUnicodeRichExtendedString(std::list<CFRecordPtr>& cont_recs);
+	XLUnicodeRichExtendedString(const XLUnicodeRichExtendedString&) = default;
 	~XLUnicodeRichExtendedString();
 	XLUnicodeRichExtendedString operator=(const XLUnicodeRichExtendedString& other);
 

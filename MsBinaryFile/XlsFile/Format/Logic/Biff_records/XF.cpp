@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "XF.h"
 #include "../Biff_structures/XFProp.h"
 #include "../Biff_structures/ExtProp.h"
@@ -60,7 +65,7 @@ namespace XLS
 	{
 		global_info = record.getGlobalWorkbookInfo();
 
-		unsigned char ifmt_index, ifnt, notUsing, flags1, flags2;
+		unsigned char ifmt_index = 0, ifnt = 0, notUsing = 0, flags1 = 0, flags2 = 0;
 		record >> ifnt >> notUsing >> flags1 >> flags2;
 		font_index = ifnt < 4 ? ifnt : ifnt - 1;
 
@@ -82,7 +87,7 @@ namespace XLS
 			ifmt = global_info->RegisterNumFormat(ifmt_index, L""); // return update
 		}
 
-		if (font_index >= 0 && font_index < global_info->m_arFonts.size())
+		if (font_index < global_info->m_arFonts.size())
 		{
 			Font* pFont = dynamic_cast<Font*>(global_info->m_arFonts[font_index].get());
 			if (pFont)
@@ -106,9 +111,9 @@ namespace XLS
 	{
 		global_info = record.getGlobalWorkbookInfo();
 
-		unsigned char ifmt_index, ifnt, flags1, flags2;
-		unsigned short	flags3, flags4;
-		_UINT32 flags5;
+		unsigned char ifmt_index = 0, ifnt = 0, flags1 = 0, flags2 = 0;
+		unsigned short	flags3 = 0, flags4 = 0;
+		_UINT32 flags5 = 0;
 
 		record >> ifnt >> ifmt_index >> flags1 >> flags2 >> flags3 >> flags4 >> flags5;
 		font_index = ifnt < 4 ? ifnt : ifnt - 1;
@@ -146,7 +151,7 @@ namespace XLS
 			ifmt = global_info->RegisterNumFormat(ifmt_index, L"");
 		}
 
-		if (font_index >= 0 && font_index < global_info->m_arFonts.size())
+		if (font_index < global_info->m_arFonts.size())
 		{
 			Font* pFont = dynamic_cast<Font*>(global_info->m_arFonts[font_index].get());
 			if (pFont)
@@ -390,7 +395,7 @@ void XF::readFields(CFRecord& record)
 		ifmt = global_info->RegisterNumFormat(ifmt_index, L"");
 	}
 
-	if (font_index >= 0 && font_index < global_info->m_arFonts.size())
+	if (font_index < global_info->m_arFonts.size())
 	{
 		Font* pFont = dynamic_cast<Font*>(global_info->m_arFonts[font_index].get());
 		if (pFont)
@@ -535,40 +540,39 @@ void XF::Update(ExtProp* ext_prop)
 	}
 	switch(ext_prop->extType)
 	{
-		case 0x0004:
+		case ExtProp::ForeColor:
 		{
 			fill.foreFillInfo_ = color_out;
 		}break;
-		case 0x0005:
+		case ExtProp::BackColor:
 		{
 			fill.backFillInfo_ = color_out;
 		}break;
-		case 0x0007:
+		case ExtProp::TopBorderColor:
 		{
 			border.topFillInfo_ = color_out;
 		}break;
-		case 0x0008:
+		case ExtProp::BottomBorderColor:
 		{
 			border.bottomFillInfo_ = color_out;
 		}break;
-		case 0x0009:
+		case ExtProp::LeftBorderColor:
 		{
 			border.leftFillInfo_ = color_out;
 		}break;
-		case 0x000A:
+		case ExtProp::RightBorderColor:
 		{
 			border.rightFillInfo_ = color_out;
 		}break;
-		//case 0x000B:	//diag color
-		//case 0x000C:	//diag color
-		case 0x000D:
+		//case ExtProp::DiagonalBorderColor:
+		case ExtProp::TextColor:
 		{
 			font.color = color_out;
 		}break;
-		//case 0x0006:
+		//case ExtProp::GradientColor:
 		//	extPropData.gradient_fill.toXML(own_tag);
 		//	break;
-		case 0x000E:
+		case ExtProp::FontScheme:
 		{
 			font.scheme = ext_prop->extPropData.font_scheme;
 			
@@ -581,10 +585,12 @@ void XF::Update(ExtProp* ext_prop)
 				font.name = global_info->m_pTheme->themeElements.fontScheme.minorFont.latin.typeface;
 			}
 		}break;
-		case 0x000F:
+		case ExtProp::Indent:
 		{
 			cIndent = ext_prop->extPropData.indent_level;
 		}break;
+		default:
+			break;
 	}
 }
 void XF::Update(XFProp* xfProp)
@@ -720,12 +726,12 @@ int XF::serialize(std::wostream & stream)
 				CP_XML_ATTR(L"borderId"	, border_x_id);
 				CP_XML_ATTR(L"fillId"	, fill_x_id);
 			
-				if ((alc >= 0 && alc < 8 ) || (alcV >= 0 && alcV < 5) || (fShrinkToFit) || (cIndent > 0) || (trot > 0 && trot < 0xff) || (fWrap))
+				if ((alc < 8) || (alcV < 5) || (fShrinkToFit) || (cIndent > 0) || (trot > 0 && trot < 0xff) || (fWrap))
 				{
 					CP_XML_NODE(L"alignment")
 					{
-						if (alc  >=0	&& alc  <8)	CP_XML_ATTR(L"horizontal"	, HorAlign[alc]);
-						if (alcV >=0	&& alcV <5)	CP_XML_ATTR(L"vertical"		, VerAlign[alcV] );
+						if (alc < 8)	{ CP_XML_ATTR(L"horizontal"	, HorAlign[alc]); }
+						if (alcV < 5)	{ CP_XML_ATTR(L"vertical"		, VerAlign[alcV] ); }
 
 						CP_XML_ATTR(L"shrinkToFit", fShrinkToFit);
 						if (cIndent > 0) CP_XML_ATTR(L"indent", cIndent);
@@ -751,13 +757,13 @@ int XF::serialize(std::wostream & stream)
 					CP_XML_ATTR(L"applyProtection", fAtrProt);
 
 
-				if ((alc >= 0 && alc < 8) || (alcV >= 0 && alcV < 5) || (fShrinkToFit) || 
+				if ((alc < 8) || (alcV < 5) || (fShrinkToFit) || 
 					(cIndent > 0) || (trot > 0 && trot < 0xff) || (fWrap))
 				{
 					CP_XML_NODE(L"alignment")
 					{
-						if (alc  >= 0	&& alc  < 8)	CP_XML_ATTR(L"horizontal"	, HorAlign[alc]);
-						if (alcV >= 0	&& alcV < 5)	CP_XML_ATTR(L"vertical"		, VerAlign[alcV] );
+						if (alc < 8)	{ CP_XML_ATTR(L"horizontal"	, HorAlign[alc]); }
+						if (alcV < 5)	{ CP_XML_ATTR(L"vertical"		, VerAlign[alcV] ); }
 						
 						CP_XML_ATTR(L"shrinkToFit", fShrinkToFit);
 						if (cIndent > 0) CP_XML_ATTR(L"indent", cIndent);

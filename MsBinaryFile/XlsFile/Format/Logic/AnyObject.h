@@ -32,9 +32,16 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "Biff_records/BiffRecord.h"
+
+#include <memory>
 
 namespace XLS
 {;
@@ -55,7 +62,7 @@ public:
 	virtual void readFields(CFRecord& record);
 
 	std::string tag_name;
-	boost::shared_ptr<char> raw_data;
+	std::shared_ptr<char[]> raw_data;
 	size_t raw_data_size;
 
 	static const ElementType	type = typeAnyObject;

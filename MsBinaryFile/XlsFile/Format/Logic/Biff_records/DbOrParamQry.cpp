@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "DbOrParamQry.h"
 
 namespace XLS
@@ -61,7 +66,7 @@ void DbOrParamQry::readFields(CFRecord& record)
 
 	if (typeRecord == 1)
 	{
-		unsigned short	flags;
+		unsigned short	flags = 0;
 
 		record >> param.wTypeSql >> flags >> param.grbit >> param.fVal;
 		
@@ -71,7 +76,7 @@ void DbOrParamQry::readFields(CFRecord& record)
 	}
 	else
 	{
-		unsigned short	flags;
+		unsigned short	flags = 0;
 
 		record >> flags >> query.cparams >> query.cstQuery >> query.cstWebPost >> query.cstSQLSav >> query.cstOdbcConn;	
 			

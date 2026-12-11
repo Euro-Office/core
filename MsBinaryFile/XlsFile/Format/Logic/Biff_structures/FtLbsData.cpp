@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "FtLbsData.h"
 
 namespace XLS
@@ -45,7 +50,7 @@ BiffStructurePtr FtLbsData::clone()
 
 void FtLbsData::load(CFRecord& record, const unsigned short ot)
 {
-	unsigned short ft, cb;
+	unsigned short ft = 0, cb = 0;
 	const size_t startPtr = record.getRdPtr();
 	record >> ft >> cb;
 	const size_t bytesRead = record.getRdPtr() - startPtr;

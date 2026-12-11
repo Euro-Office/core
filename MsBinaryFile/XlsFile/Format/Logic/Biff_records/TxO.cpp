@@ -255,7 +255,7 @@ int TxO::serialize_vml (std::wostream & _stream)
 				{
 					iFnt = run->formatRun.ifnt;
 					Font *font = NULL;
-					if (iFnt >= 0 && iFnt < global_info->m_arFonts.size())
+					if (iFnt >= 0 && static_cast<size_t>(iFnt) < global_info->m_arFonts.size())
 					{
 						font = dynamic_cast<Font *>(global_info->m_arFonts[iFnt].get());
 					}

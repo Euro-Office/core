@@ -33,13 +33,18 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "ObjFmla.h"
 
 namespace XLS
 {
 
 
-ObjFmla::ObjFmla(const bool is_part_of_FtPictFmla) : is_part_of_FtPictFmla_(is_part_of_FtPictFmla), bFmlaExist(false), bInfoExist(false)
+ObjFmla::ObjFmla(const bool is_part_of_FtPictFmla) : bFmlaExist(false), bInfoExist(false), is_part_of_FtPictFmla_(is_part_of_FtPictFmla)
 {
 }
 
@@ -50,7 +55,7 @@ BiffStructurePtr ObjFmla::clone()
 
 void ObjFmla::load(CFRecord& record)
 {
-	unsigned short cbFmla;
+	unsigned short cbFmla = 0;
 	record >> cbFmla;
 	size_t start_ptr = record.getRdPtr();
 

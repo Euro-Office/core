@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "SyntaxPtg.h"
 #include "OperatorPtgs.h"
 #include "PtgParen.h"
@@ -371,7 +376,7 @@ const bool SyntaxPtg::extract_PtgInt(std::wstring::const_iterator& first, std::w
 		if(boost::regex_search(first, last, results, reg_int))
 		{
 			std::wstring extracted(first, results[0].second);
-			if(5 > extracted.length() || 5 == extracted.length() && L"65535" >= extracted)
+			if(5 > extracted.length() || (5 == extracted.length() && L"65535" >= extracted))
 			{
 				out_str = extracted;
 				first = results[0].second;
@@ -467,8 +472,10 @@ const bool SyntaxPtg::extract_PtgList(std::wstring::const_iterator& first, std::
 			{
 				for(auto tablIndex:i.second)
 				{
-					if(tablIndex == indexTable)
+					if(static_cast<_UINT32>(tablIndex) == indexTable)
+					{
 						ixti = i.first; 
+					}
 				}
 			}
 			ptgList.listIndex = indexTable;

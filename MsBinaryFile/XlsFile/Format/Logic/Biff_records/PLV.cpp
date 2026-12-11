@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "PLV.h"
 #include "../Biff_structures/FrtHeader.h"
 
@@ -58,7 +63,7 @@ void PLV::readFields(CFRecord& record)
 {
 	FrtHeader frtHeader(rt_PLV);
 	record >> frtHeader;
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> wScalePLV >> flags;
 	fPageLayoutView = GETBIT(flags, 0);
 	fRulerVisible = GETBIT(flags, 1);

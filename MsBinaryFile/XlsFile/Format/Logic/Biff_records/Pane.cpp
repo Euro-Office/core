@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Pane.h"
 
 namespace XLS
@@ -58,8 +63,8 @@ void Pane::readFields(CFRecord& record)
 {
     if (record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
-        _UINT16		rwTop_2b;
-        _UINT16		colLeft_2b;
+        _UINT16	rwTop_2b = 0;
+        _UINT16	colLeft_2b = 0;
 
         record >> x >> y >> rwTop_2b >> colLeft_2b >> pnnAcct;
 
@@ -74,7 +79,7 @@ void Pane::readFields(CFRecord& record)
         record >> xnumXSplit >> xnumYSplit >> rwTop >> colLeft >> pnnAcct_xlsb;
         topLeftCell = CellRef(rwTop, colLeft, true, true).toString(true);
 
-        unsigned char flags;
+        unsigned char flags = 0;
         record >> flags;
 
         fFrozen             = GETBIT(flags, 0);

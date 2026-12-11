@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "FEAT11.h"
 #include "SORTDATA12.h"
 
@@ -83,14 +88,14 @@ public:
 				return false;
 			}
 		}
-		int count = proc.repeated<List12>(0, 0);
-		
+		proc.repeated<List12>(0, 0);
+
 		while (proc.optional<AutoFilter12>())
 		{
-			count = proc.repeated<ContinueFrt12>(0, 0);
-		}		
-		
-		count = proc.repeated<List12>(0, 0);
+			proc.repeated<ContinueFrt12>(0, 0);
+		}
+
+		proc.repeated<List12>(0, 0);
 		proc.optional<SORTDATA12>();
 		return true;
 	};

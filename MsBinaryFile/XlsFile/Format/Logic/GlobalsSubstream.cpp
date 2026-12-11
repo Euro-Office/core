@@ -618,7 +618,7 @@ const bool GlobalsSubstream::loadContent(BinProcessor& proc)
 			; global_info_->CodePage == 0 && it != global_info_->fonts_charsets.end()
 			; ++it)
 		{
-			for (int i = 0 ; i < sizeof(aCodePages) / 2; i++)
+			for (size_t i = 0 ; i < sizeof(aCodePages) / 2; i++)
 			{
 				if (aCodePages[i][0] == it->first)
 				{
@@ -854,10 +854,10 @@ void GlobalsSubstream::UpdateXti()
 					{
 						strRange = L"#REF";
 					}
-					else if (xti->itabFirst < global_info_->sheets_info.size())
+					else if (static_cast<size_t>(xti->itabFirst) < global_info_->sheets_info.size())
 					{
 						strRange = XMLSTUFF::name2sheet_name(global_info_->sheets_info[xti->itabFirst].name, L"");
-						if (xti->itabFirst != xti->itabLast && global_info_->sheets_info.size() > xti->itabLast)
+						if (xti->itabFirst != xti->itabLast && global_info_->sheets_info.size() > static_cast<size_t>(xti->itabLast))
 						{
 							strRange += std::wstring(L":") + XMLSTUFF::name2sheet_name(global_info_->sheets_info[xti->itabLast].name, L"");
 						}
@@ -914,7 +914,7 @@ void GlobalsSubstream::UpdateDefineNames()
 			
 			if (it != global_info_->mapDefineNames.end())
 			{
-				while ( it->second.size() <= ind_sheet)
+				while ( it->second.size() <= static_cast<size_t>(ind_sheet))
 				{
 					it->second.push_back(L"");
 				}
@@ -924,8 +924,10 @@ void GlobalsSubstream::UpdateDefineNames()
 			else
 			{
 				std::vector<std::wstring> ar(ind_sheet + 1);
-                if(ar.size() > ind_sheet)
+                if(ar.size() > static_cast<size_t>(ind_sheet))
+                {
                     ar[ind_sheet] = value;
+                }
 				//ar.push_back(value);
 
 				global_info_->mapDefineNames.insert(std::make_pair(name, ar));

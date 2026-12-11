@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "NameCmt.h"
 #include "../Biff_structures/FrtHeader.h"
 
@@ -64,8 +69,8 @@ void NameCmt::readFields(CFRecord& record)
 {
 	FrtHeader frtHeader(rt_HeaderFooter);
 	record >> frtHeader;
-	unsigned short cchName;
-	unsigned short cchComment;
+	unsigned short cchName = 0;
+	unsigned short cchComment = 0;
 	record >> cchName >> cchComment;
 	name.setSize(cchName);
 	comment.setSize(cchComment);

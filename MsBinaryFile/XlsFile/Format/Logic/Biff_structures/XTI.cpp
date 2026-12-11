@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "XTI.h"
 #include "../GlobalsSubstream.h"
 #include "../Biff_unions/SUPBOOK.h"
@@ -54,9 +59,9 @@ void XTI::load(CFRecord& record)
 
     if (record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
-        _UINT16 iSupBook_2b;
-        _INT16 itabFirst_2b;
-        _INT16 itabLast_2b;
+        _UINT16 iSupBook_2b = 0;
+        _INT16 itabFirst_2b = 0;
+        _INT16 itabLast_2b = 0;
 
         record >> iSupBook_2b >> itabFirst_2b >> itabLast_2b;
         iSupBook = iSupBook_2b;

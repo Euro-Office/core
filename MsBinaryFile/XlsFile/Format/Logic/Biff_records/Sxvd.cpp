@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Sxvd.h"
 
 namespace XLS
@@ -55,7 +60,7 @@ BaseObjectPtr Sxvd::clone()
 
 void Sxvd::readFields(CFRecord& record)
 {
-	short flags;
+	short flags = 0;
 	record >> sxaxis >> cSub >> flags;
 	
 	fDefault	= GETBIT(flags, 0);

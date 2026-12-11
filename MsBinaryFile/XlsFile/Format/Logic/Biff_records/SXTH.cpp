@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "SXTH.h"
 
 namespace XLS
@@ -55,8 +60,8 @@ BaseObjectPtr SXTH::clone()
 
 void SXTH::readFields(CFRecord& record)
 {
-	_UINT32 flags1;
-	unsigned short flags2, reserved;
+	_UINT32 flags1 = 0;
+	unsigned short flags2 = 0, reserved = 0;
 
 	record >> frtHeaderOld >> flags1 >> sxaxis >> reserved >> isxvd >> csxvdXl >> flags2;
 

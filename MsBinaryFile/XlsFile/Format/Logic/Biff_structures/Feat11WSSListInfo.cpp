@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Feat11WSSListInfo.h"
 #include "BiffString.h"
 #include "Xnum.h"
@@ -51,9 +56,9 @@ BiffStructurePtr Feat11WSSListInfo::clone()
 
 void Feat11WSSListInfo::load(CFRecord& record)
 {
-	_UINT32	flags1, reserved;
+	_UINT32	flags1 = 0, reserved = 0;
 	_UINT16 unused2;
-	unsigned char flags2;
+	unsigned char flags2 = 0;
 	
 	record >> LCID >> cDec >> flags1 >> flags2 >> bDefaultType >> unused2;
 

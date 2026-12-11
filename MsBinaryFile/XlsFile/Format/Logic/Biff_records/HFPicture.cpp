@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "HFPicture.h"
 #include "../Biff_structures/FrtHeader.h"
 
@@ -59,7 +64,7 @@ void HFPicture::readFields(CFRecord& record)
 	FrtHeader frtHeader(rt_HFPicture);
 	record >> frtHeader;
 
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	
 	fIsDrawing		= GETBIT(flags, 0);

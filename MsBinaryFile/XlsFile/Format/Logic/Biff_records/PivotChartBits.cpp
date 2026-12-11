@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "PivotChartBits.h"
 
 namespace XLS
@@ -53,7 +58,7 @@ BaseObjectPtr PivotChartBits::clone()
 
 void PivotChartBits::readFields(CFRecord& record)
 {
-	unsigned short unused1, flags, reserved1, reserved2, reserved3;
+	unsigned short unused1 = 0, flags = 0, reserved1 = 0, reserved2 = 0, reserved3 = 0;
 	record >> rt >> unused1 >> flags >> reserved1 >> reserved2 >> reserved3;
 
 	fGXHide = GETBIT(flags, 0);
@@ -63,7 +68,7 @@ void PivotChartBits::writeFields(CFRecord& record)
 {
     record << rt;
     record.reserveNunBytes(2);
-    unsigned short flags;
+    unsigned short flags = 0;
     SETBIT(flags, 0, fGXHide);
     record << flags;
     record.reserveNunBytes(6);

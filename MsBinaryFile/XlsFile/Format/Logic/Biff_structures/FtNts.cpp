@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "FtNts.h"
 
 namespace XLS
@@ -45,7 +50,7 @@ BiffStructurePtr FtNts::clone()
 
 void FtNts::load(CFRecord& record)
 {
-	unsigned short ft, cb;
+	unsigned short ft = 0, cb = 0;
 	record >> ft >> cb;
 
 	if ( ft != 0x000d && cb != 0x0016)

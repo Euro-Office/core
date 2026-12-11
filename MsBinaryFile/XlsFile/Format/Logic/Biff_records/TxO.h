@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "BiffRecordContinued.h"
@@ -49,7 +54,7 @@ class TxO: public BiffRecordContinued
 	BIFF_RECORD_DEFINE_TYPE_INFO(TxO)
 	BASE_OBJECT_DEFINE_CLASS_NAME(TxO)
 public:
-	TxO(MsoDrawingPtr mso_drawing) : mso_drawing_(mso_drawing), fmla(false)
+	TxO(MsoDrawingPtr mso_drawing) : fmla(false), mso_drawing_(mso_drawing)
 	{
 		macrosSize			= 0;
 		nameLength			= 0;

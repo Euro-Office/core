@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "CellParsedFormula.h"
 
 namespace XLS
@@ -40,8 +45,8 @@ namespace XLS
 
 
 CellParsedFormula::CellParsedFormula(const bool is_part_of_a_revision)
-:	is_part_of_a_revision_(is_part_of_a_revision),
-	ParsedFormula(CellRef())
+:	ParsedFormula(CellRef()),
+	is_part_of_a_revision_(is_part_of_a_revision)
 {
 }
 
@@ -60,7 +65,7 @@ void CellParsedFormula::load(CFRecord& record)
 {	
     if (record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
-        _UINT16 cce;
+        _UINT16 cce = 0;
         record >> cce;
 
         //if (record.getGlobalWorkbookInfo()->Version < 0x0600)
@@ -76,12 +81,12 @@ void CellParsedFormula::load(CFRecord& record)
     }
     else
     {
-        _UINT32 cce;
+        _UINT32 cce = 0;
         record >> cce;
 
         rgce.load(record, cce);
 
-        _UINT32 cb;
+        _UINT32 cb = 0;
         record >> cb;
 
         if(cb > 0)

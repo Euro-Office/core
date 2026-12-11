@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include <string>
 
 #include "CodePageOle.h"
@@ -222,7 +227,7 @@ bool PropertyVecString::Read(XLS::CFStreamPtr stream)
 	_INT32 count;
 	*stream >> count;
 
-	for (size_t i = 0; i < count; ++i)
+	for (size_t i = 0; i < static_cast<size_t>(count); ++i)
 	{
 		PropertyString str(0, 0x001E, code_page);
 		str.Read(stream);
@@ -261,7 +266,7 @@ bool PropertyVecHeadingPair::Read(XLS::CFStreamPtr stream)
 	_INT32 count;
 	*stream >> count;
 
-	for (size_t i = 0; i < count / 2; ++i)
+	for (size_t i = 0; i < static_cast<size_t>(count / 2); ++i)
 	{
 		HeadingPair pair;
 		

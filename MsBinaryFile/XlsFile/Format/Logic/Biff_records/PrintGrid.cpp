@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "PrintGrid.h"
 
 namespace XLS
@@ -55,7 +60,7 @@ BaseObjectPtr PrintGrid::clone()
 
 void PrintGrid::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	fPrintGrid = GETBIT(flags, 0);
 }

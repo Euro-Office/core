@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Qsir.h"
 
 namespace XLS
@@ -58,7 +63,7 @@ void Qsir::readFields(CFRecord& record)
 {
     if (record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
-        _UINT32 flags;
+        _UINT32 flags = 0;
 
         record >> frtRefHeaderU >> cbQsirSaved >> cbQsifSaved >> flags >> iSortCustom >> cQsif >> cpstDeleted >> idFieldNext >> ccolExtraLeft >> ccolExtraRight;
         record >> idList >> rgbTitle;
@@ -76,7 +81,7 @@ void Qsir::readFields(CFRecord& record)
 
     else
     {
-        _UINT16 flags;
+        _UINT16 flags = 0;
 
         record >> flags >> idFieldNext >> ccolExtraLeft >> ccolExtraRight;
 

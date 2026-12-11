@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "UserSViewBegin.h"
 #include "../Biff_structures/CellRangeRef.h"
 
@@ -66,7 +71,7 @@ void UserSViewBegin::readFields(CFRecord& record)
 	record >> pnnSel;
 	record.skipNunBytes(3); // reserved
 	
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 
 	fShowBrks	= GETBIT(flags, 0);

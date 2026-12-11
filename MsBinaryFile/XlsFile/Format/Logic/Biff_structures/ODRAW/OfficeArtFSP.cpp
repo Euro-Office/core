@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "OfficeArtFSP.h"
 
 namespace ODRAW
@@ -52,7 +57,7 @@ XLS::BiffStructurePtr OfficeArtFSP::clone()
 
 void OfficeArtFSP::loadFields(XLS::CFRecord& record)
 {
-	_UINT32 flags;
+	_UINT32 flags = 0;
 	record >> spid >> flags;
 
 	fGroup = GETBIT(flags, 0);

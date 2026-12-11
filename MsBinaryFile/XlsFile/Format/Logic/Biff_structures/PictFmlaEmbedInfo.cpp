@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "PictFmlaEmbedInfo.h"
 
 namespace XLS
@@ -49,7 +54,7 @@ void PictFmlaEmbedInfo::load(CFRecord& record)
 {
 	record.skipNunBytes(1); // reserved
 
-	unsigned char cbClass;
+	unsigned char cbClass = 0;
 	record >> cbClass;
 	record.skipNunBytes(1); // reserved
 

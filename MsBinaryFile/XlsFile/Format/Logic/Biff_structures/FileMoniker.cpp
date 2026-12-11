@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "FileMoniker.h"
 
 namespace OSHARED
@@ -64,7 +69,7 @@ void FileMoniker::load(XLS::CFRecord& record)
 	record >> cbUnicodePathSize;
 	if(cbUnicodePathSize)
 	{
-		_UINT32 cbUnicodePathBytes;
+		_UINT32 cbUnicodePathBytes = 0;
 		record >> cbUnicodePathBytes >> usKeyValue;
 
 #if defined(_WIN32) || defined(_WIN64)

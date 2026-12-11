@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "FtPictFmla.h"
 
 namespace XLS
@@ -45,24 +50,20 @@ BiffStructurePtr FtPictFmla::clone()
 
 void FtPictFmla::load(CFRecord& record, int linkSize)
 {
-	bool  bLinked	= false;
- 	bool  bEmbedded = false;
-
 	if( linkSize >= 6 )
     {
-        _UINT16 nFmlaSize;
+        _UINT16 nFmlaSize = 0;
         record >> nFmlaSize;
 
         if( nFmlaSize > 0) 
         {
             record.skipNunBytes(4); 
-            _UINT16 nToken;
+            _UINT16 nToken = 0;
             record >> nToken;
 
             if( nToken == 1)//XclTokenArrayHelper::GetTokenId( EXC_TOKID_NAMEX, EXC_TOKCLASS_REF ) )
             {
-                bLinked = true;
-                _UINT16 nRefIdx, nNameIdx;
+                _UINT16 nRefIdx = 0, nNameIdx = 0;
 
                 record >> nRefIdx;
 				record.skipNunBytes(8); 
@@ -72,11 +73,11 @@ void FtPictFmla::load(CFRecord& record, int linkSize)
             }
             else if( nToken == 2)
             {
-                bEmbedded = true;
-
 				record.skipNunBytes( nFmlaSize - 1 );      // token ID already read
                 if( nFmlaSize & 1 )
+                {
                     record.skipNunBytes( 1 );              // padding byte
+                }
 
                 // a class name may follow inside the picture link
                 if( record.getRdPtr() + 2 <= record.getDataSize() )
@@ -95,7 +96,7 @@ void FtPictFmla::load(CFRecord& record, int linkSize)
 
 void FtPictFmla::load(CFRecord& record, FtPioGrbit& pictFlags)
 {
-	short ft, size;
+	short ft = 0, size = 0;
 	const size_t startPtr = record.getRdPtr();
 	record >> ft; // must be
 	if (ft != 0x0009)

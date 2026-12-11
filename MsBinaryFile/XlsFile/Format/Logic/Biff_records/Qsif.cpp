@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Qsif.h"
 #include "../Biff_structures/BIFF12/XLWideString.h"
 
@@ -56,7 +61,7 @@ void Qsif::readFields(CFRecord& record)
 {
     if (record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
-        _UINT16  flags1, flags2;
+        _UINT16 flags1 = 0, flags2 = 0;
         XLUnicodeString rgbTitle;
 
         record >> frtHeaderOld >> flags1 >> flags2 >> idField;
@@ -80,7 +85,7 @@ void Qsif::readFields(CFRecord& record)
 
     else
     {
-        _UINT32            flags;
+        _UINT32 flags = 0;
         XLSB::XLWideString irstName;
         record >> flags >> idField >> idList;
 

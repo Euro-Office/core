@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "XFPropColor.h"
 #include "../../../../Common/Utils/simple_xml_writer.h"
 
@@ -51,7 +56,7 @@ BiffStructurePtr XFPropColor::clone()
 
 void XFPropColor::load(CFRecord& record)
 {
-	unsigned char flags;
+	unsigned char flags = 0;
 	record >> flags;
 	
 	fValidRGBA	= GETBIT(flags, 0);

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "DXFN.h"
 
 namespace XLS
@@ -48,7 +53,7 @@ void DXFN::load(CFRecord& record)
 {
 	dxfnum.parent = dxffntd.parent = dxfalc.parent = dxfbdr.parent = dxfpat.parent = dxfprot.parent = this;
 //---------------------------------------------------
-	_UINT32 flags;
+	_UINT32 flags = 0;
 	record >> flags;
 
 	alchNinch		= GETBIT(flags, 0);
@@ -86,7 +91,7 @@ void DXFN::load(CFRecord& record)
 	
 	iReadingOrderNinch = GETBIT(flags, 31);
 	
-	unsigned short flags2;
+	unsigned short flags2 = 0;
 	record >> flags2;
 	
 	fIfmtUser	= GETBIT(flags2, 0);
@@ -199,7 +204,8 @@ int DXFN::serialize(std::wostream & stream)
 	{
 		CP_XML_NODE(L"dxf")
 		{
-			if (ibitAtrFnt || (xfext && (xfext->mapRgExt.end() != xfext->mapRgExt.find(ExtProp::FontScheme))))
+			const bool hasExtFont = xfext && (xfext->mapRgExt.count(ExtProp::FontScheme) || xfext->mapRgExt.count(ExtProp::TextColor));
+			if (ibitAtrFnt || hasExtFont)
 			{
 				dxffntd.serialize(CP_XML_STREAM(), ibitAtrFnt == false);
 			}

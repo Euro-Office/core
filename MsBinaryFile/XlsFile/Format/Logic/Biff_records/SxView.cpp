@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "SxView.h"
 
 namespace XLS
@@ -45,7 +50,7 @@ BaseObjectPtr SxView::clone()
 
 void SxView::readFields(CFRecord& record)
 {
-	short reserved, flags;
+	short reserved = 0, flags = 0;
 	record >> ref >> rwFirstHead >> rwFirstData >> colFirstData >> iCache >> reserved;
 	record >> sxaxis4Data >> ipos4Data;
 	record >> cDim >> cDimRw >> cDimCol >> cDimPg >> cDimData >> cRw >> cCol;

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "CondFmtStructure.h"
 
 namespace XLS
@@ -48,7 +53,7 @@ BiffStructurePtr CondFmtStructure::clone()
 void CondFmtStructure::load(CFRecord& record)
 {
 	record >> ccf;
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	fToughRecalc = GETBIT(flags, 0);
 	nID = GETBITS(flags, 1, 15);

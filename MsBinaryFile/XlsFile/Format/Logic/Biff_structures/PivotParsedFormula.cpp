@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "PivotParsedFormula.h"
 
 namespace XLS
@@ -58,14 +63,14 @@ void PivotParsedFormula::load(CFRecord& record)
 {	
     if (record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
-        unsigned short cce;
+        unsigned short cce = 0;
 
         record >> cce >> cSxName;
         rgce.load(record, cce);
     }
     else
     {
-        _UINT32 cce;
+        _UINT32 cce = 0;
         record >> cce;
 
         rgce.load(record, cce);

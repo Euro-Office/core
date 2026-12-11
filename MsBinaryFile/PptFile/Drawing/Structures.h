@@ -32,11 +32,15 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 #include "Attributes.h"
 
-#define GETBIT(from, num) ((from & (1 << num)) != 0)
-#define GETBITS(from, numL, numH) ((from & (((1 << (numH - numL + 1)) - 1) << numL)) >> numL)
+#include "../../../DesktopEditor/common/BitMacros.h"
 
 typedef std::vector<std::wstring> vector_string;
 

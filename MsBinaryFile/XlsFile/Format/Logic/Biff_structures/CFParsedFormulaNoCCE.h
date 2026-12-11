@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "ParsedFormula.h"
@@ -45,6 +50,8 @@ class CFParsedFormulaNoCCE : public ParsedFormula
 public:
 	CFParsedFormulaNoCCE(const CellRef& cell_base_ref_init);
 	BiffStructurePtr clone();
+	using ParsedFormula::operator=;
+	using ParsedFormula::load;
 	void load(CFRecord& record, const unsigned short cce);
     void save(CFRecord& record);
 

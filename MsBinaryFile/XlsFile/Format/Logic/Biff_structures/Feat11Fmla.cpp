@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Feat11Fmla.h"
 #include "CellRangeRef.h"
 
@@ -51,7 +56,7 @@ BiffStructurePtr Feat11Fmla::clone()
 
 void Feat11Fmla::load(CFRecord& record)
 {
-	unsigned short cbFmla;
+	unsigned short cbFmla = 0;
 	record >> cbFmla;
 
 	if(0 != cbFmla)

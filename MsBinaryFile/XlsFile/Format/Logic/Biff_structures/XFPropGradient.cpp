@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "XFPropGradient.h"
 #include "Xnum.h"
 
@@ -50,7 +55,7 @@ BiffStructurePtr XFPropGradient::clone()
 
 void XFPropGradient::load(CFRecord& record)
 {
-	_UINT32 temp;	
+	_UINT32 temp = 0;	
 
     if(record.getGlobalWorkbookInfo()->Version < 0x0800)
     {

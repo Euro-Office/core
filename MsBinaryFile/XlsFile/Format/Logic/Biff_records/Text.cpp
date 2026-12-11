@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Text.h"
 
 namespace XLS
@@ -59,7 +64,7 @@ BaseObjectPtr Text::clone()
 
 void Text::readFields(CFRecord& record)
 {
-	unsigned short flags1;
+	unsigned short flags1 = 0;
 	unsigned short flags2;
 	record >> at  >> vat >> wBkgMode >> rgbText >> x >> y >> dx >> dy >> flags1;
 	

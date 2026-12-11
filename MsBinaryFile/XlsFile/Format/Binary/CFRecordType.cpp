@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "CFRecordType.h"
 
 #include <vector>
@@ -435,7 +440,7 @@ CFRecordTypeValues[] =
 // Called only once per process
 CFRecordType::CFRecordType()
 {
-	for(int i = 0; i < sizeof(CFRecordTypeValues) / sizeof(CFRecordTypeValue); ++i)
+	for(size_t i = 0; i < sizeof(CFRecordTypeValues) / sizeof(CFRecordTypeValue); ++i)
 	{
 		CFRecordTypeValue val(CFRecordTypeValues[i]);
 		all_types_id.insert(std::make_pair(val.id, val.name));

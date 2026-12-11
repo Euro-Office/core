@@ -1324,7 +1324,7 @@ void XlsConverter::convert(XLS::OBJECTS* objects, XLS::WorksheetSubstream * shee
 	gr.count	= gr.spgr->child_records.size();
 	group_objects.push_back(gr);
 
-	if ((group_objects.back().spgr) && (group_objects.back().ind < group_objects.back().spgr->child_records.size()))
+	if ((group_objects.back().spgr) && (static_cast<size_t>(group_objects.back().ind) < group_objects.back().spgr->child_records.size()))
 	{
 		ODRAW::OfficeArtSpContainer *s	= dynamic_cast<ODRAW::OfficeArtSpContainer*>(group_objects.back().spgr->child_records[group_objects.back().ind].get());
 		if (s)
@@ -1374,7 +1374,7 @@ void XlsConverter::convert(XLS::OBJECTS* objects, XLS::WorksheetSubstream * shee
 		if (type_object == 0)
 		{
 			group_object gr;		
-			if (group_objects.back().ind < group_objects.back().spgr->child_records.size())
+			if (static_cast<size_t>(group_objects.back().ind) < group_objects.back().spgr->child_records.size())
 			{
 				gr.spgr		= dynamic_cast<ODRAW::OfficeArtSpgrContainer*>(group_objects.back().spgr->child_records[group_objects.back().ind++].get());
 				gr.count	= gr.spgr ? gr.spgr->child_records.size() : 0;

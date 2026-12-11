@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "ParsedFormula.h"
@@ -47,6 +52,7 @@ public:
 	DVParsedFormula& operator=(const std::wstring& value);
 	BiffStructurePtr clone();
 
+	using ParsedFormula::load;
 	void load(CFRecord& record, bool bLoad);
 	void load(CFRecord& record) override;
 	void save(CFRecord& record) override;

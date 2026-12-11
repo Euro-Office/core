@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "PropertyBag.h"
 
 namespace OSHARED
@@ -49,7 +54,7 @@ XLS::BiffStructurePtr PropertyBag::clone()
 
 void PropertyBag::load(XLS::CFRecord& record)
 {
-	unsigned short cProp;
+	unsigned short cProp = 0;
 	record >> id >> cProp;
 	record.skipNunBytes(2); // ignored
 	for (int i = 0; i < cProp ; i++)

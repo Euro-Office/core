@@ -33,7 +33,14 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "OfficeArtFDGGBlock.h"
+
+#include <algorithm>
 
 namespace ODRAW
 {
@@ -53,10 +60,18 @@ XLS::BiffStructurePtr OfficeArtFDGGBlock::clone()
 
 void OfficeArtFDGGBlock::loadFields(XLS::CFRecord& record)
 {
-	_UINT32 cidcl;
+	_UINT32 cidcl = 0;
 	record >> spidMax >> cidcl >> cspSaved >> cdgSaved;
 
-	for(size_t i = 0; i < cidcl - 1; ++i)
+	// cidcl is the number of OfficeArtIDCL entries + 1. A zero (or a header the record
+	// cut short) would wrap cidcl - 1 to 0xFFFFFFFF, and reads past the end of a record
+	// don't fail, so read no more entries than the remaining bytes can hold.
+	const size_t idclSize = 2 * sizeof(_UINT32);
+	const size_t rdPtr = record.getRdPtr();
+	const size_t available = record.getDataSize() > rdPtr ? (record.getDataSize() - rdPtr) / idclSize : 0;
+	const size_t count = cidcl > 0 ? std::min<size_t>(cidcl - 1, available) : 0;
+
+	for(size_t i = 0; i < count; ++i)
 	{
 		OfficeArtIDCL idcl;
 		record >> idcl;

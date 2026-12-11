@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "SXFDB.h"
 
 namespace XLS
@@ -54,7 +59,7 @@ BaseObjectPtr SXFDB::clone()
 
 void SXFDB::readFields(CFRecord& record)
 {
-	unsigned short	flags;
+	unsigned short	flags = 0;
 	record >> flags >> ifdbParent >> ifdbBase >> citmUnq >> csxoper >> cisxoper >> catm;
 	record >> stFieldName;
 

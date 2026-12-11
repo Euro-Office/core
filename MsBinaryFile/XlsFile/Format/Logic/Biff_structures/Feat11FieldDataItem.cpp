@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Feat11FieldDataItem.h"
 #include "CellRangeRef.h"
 
@@ -54,7 +59,7 @@ void Feat11FieldDataItem::load(CFRecord& record)
 	record >> cbFmtAgg;
 	record >> istnAgg;
 
-	_UINT32 flags;
+	_UINT32 flags = 0;
 	record >> flags;
 
 	fAutoFilter			= GETBIT(flags, 0);

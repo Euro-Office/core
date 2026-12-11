@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "BigName.h"
 
 namespace XLS
@@ -55,7 +60,6 @@ BaseObjectPtr BigName::clone()
 
 void BigName::readFields(CFRecord& record)
 {
-#pragma message("####################### BigName record is not implemented")
 	Log::error("BigName record is not implemented.");
 
 	record.skipNunBytes(record.getDataSize() - record.getRdPtr());

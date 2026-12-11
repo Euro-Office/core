@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Bar.h"
 #include "Chart3d.h"
 
@@ -57,7 +62,7 @@ BaseObjectPtr Bar::clone()
 
 void Bar::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> pcOverlap >> pcGap >> flags;
 	
 	fTranspose	= GETBIT(flags, 0);

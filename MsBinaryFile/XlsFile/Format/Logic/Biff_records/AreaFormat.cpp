@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 //
 #include "AreaFormat.h"
 
@@ -58,7 +63,7 @@ BaseObjectPtr AreaFormat::clone()
 
 void AreaFormat::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	
 	record >> rgbFore >> rgbBack >> fls >> flags >> icvFore >> icvBack;
 	

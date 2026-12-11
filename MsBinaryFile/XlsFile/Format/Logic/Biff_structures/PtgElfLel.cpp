@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "PtgElfLel.h"
 
 namespace XLS
@@ -46,7 +51,7 @@ BiffStructurePtr PtgElfLel::clone()
 
 void PtgElfLel::loadFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> ilel >> flags;
 	fQuoted = GETBIT(flags, 0);
 }

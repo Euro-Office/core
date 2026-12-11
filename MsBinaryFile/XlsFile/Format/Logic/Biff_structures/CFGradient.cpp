@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "CFGradient.h"
 
 namespace XLS
@@ -104,7 +109,7 @@ void CFGradient::load(CFRecord& record)
 
 	record >> cGradientCurve;
 
-	unsigned char flags;
+	unsigned char flags = 0;
 	record >> flags;
 
 	fClamp		= GETBIT(flags, 0);

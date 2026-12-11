@@ -21,6 +21,8 @@ if(NOT TARGET UnicodeConverter)
     add_subdirectory(${CORE_ROOT_DIR}/UnicodeConverter UnicodeConverter)
 endif()
 
+find_package(utf8cpp CONFIG REQUIRED)
+
 add_library(OdfFormatLib STATIC
     ${CMAKE_CURRENT_LIST_DIR}/odf_converter.cpp
     ${CMAKE_CURRENT_LIST_DIR}/odf_datatypes.cpp
@@ -67,10 +69,6 @@ add_library(OdfFormatLib STATIC
     ${ODF_FILE_ROOT_DIR}/Common/logging.h
     ${ODF_FILE_ROOT_DIR}/Common/readdocelement.h
     ${ODF_FILE_ROOT_DIR}/Common/readstring.h
-    ${ODF_FILE_ROOT_DIR}/Common/utf8cpp/utf8.h
-    ${ODF_FILE_ROOT_DIR}/Common/utf8cpp/utf8/checked.h
-    ${ODF_FILE_ROOT_DIR}/Common/utf8cpp/utf8/core.h
-    ${ODF_FILE_ROOT_DIR}/Common/utf8cpp/utf8/unchecked.h
     ${ODF_FILE_ROOT_DIR}/Common/writedocelement.h
     ${ODF_FILE_ROOT_DIR}/Common/xml/attributes.h
     ${ODF_FILE_ROOT_DIR}/Common/xml/nodetype.h
@@ -491,6 +489,10 @@ target_precompile_headers(OdfFormatLib PRIVATE
 if( MSVC )
     target_compile_options( OdfFormatLib PRIVATE /bigobj )
 endif()
+
+target_link_libraries(OdfFormatLib PRIVATE
+    utf8cpp::utf8cpp # header-only, used by Reader/Converter/oox_package.cpp
+)
 
 target_link_libraries(OdfFormatLib PUBLIC
     UnicodeConverter

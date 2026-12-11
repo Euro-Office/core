@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "ShapePropsStream.h"
 
 namespace XLS
@@ -81,8 +86,10 @@ void ShapePropsStream::writeFields(CFRecord& record)
 	_UINT32	cb= xml_.size();
 	record << cb;
 	auto limit = 8200;
-	if(cb <= limit)
+	if(cb <= static_cast<_UINT32>(limit))
+	{
 		limit = cb;
+	}
 	for(auto i = 0; i < limit; i++)
 		record << xml_[i];
 }

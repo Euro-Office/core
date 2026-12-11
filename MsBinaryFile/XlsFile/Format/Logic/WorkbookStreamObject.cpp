@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "WorkbookStreamObject.h"
 #include "../Binary/CFStream.h"
 #include "AnyObject.h"
@@ -204,21 +209,25 @@ const bool WorkbookStreamObject::loadContent(BinProcessor& proc)
 
 const bool WorkbookStreamObject::saveContent(BinProcessor& proc)
 {
-    if(m_GlobalsSubstream == nullptr || m_arWorksheetSubstream.empty())
-        return false;
+	if(m_GlobalsSubstream == nullptr || m_arWorksheetSubstream.empty())
+	{
+		return false;
+	}
 	auto globalInfo = proc.getGlobalWorkbookInfo();
-    proc.mandatory(*m_GlobalsSubstream);
-    for(auto i : m_arWorksheetSubstream)
-        if(i == nullptr)
-        {
-            Log::warning("Worksheet substream is corrupted");
-        }
-        else
+	proc.mandatory(*m_GlobalsSubstream);
+	for(auto i : m_arWorksheetSubstream)
+	{
+		if(i == nullptr)
 		{
-            proc.mandatory(*i);
+			Log::warning("Worksheet substream is corrupted");
+		}
+		else
+		{
+			proc.mandatory(*i);
 			globalInfo->current_sheet++;
 		}
-    return true;
+	}
+	return true;
 }
 
 } // namespace XLS

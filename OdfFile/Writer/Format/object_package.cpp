@@ -38,7 +38,6 @@
  * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
-#include <utf8cpp/utf8.h>
 #include <xml/simple_xml_writer.h>
 
 #include "object_package.h"

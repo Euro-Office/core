@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once 
 
 #include <iosfwd>
@@ -60,7 +65,7 @@ typedef _CP_PTR(xlsx_comments) xlsx_comments_ptr;
 struct comment_elm
 {
     comment_elm(std::wstring const & _filename, std::wstring const & _content, xlsx_comments_ptr _comments)
-        : filename(_filename), content(_content), comments(_comments)
+        : comments(_comments), filename(_filename), content(_content)
     {}
 	xlsx_comments_ptr comments;
     

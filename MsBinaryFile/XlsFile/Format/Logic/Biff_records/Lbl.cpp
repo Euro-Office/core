@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Lbl.h"
 
 namespace XLS
@@ -47,7 +52,7 @@ const wchar_t* const AutoFilterDefineNames[] =
 };
 
 
-Lbl::Lbl() : rgce(false), fGrp(0)
+Lbl::Lbl() : fGrp(0), rgce(false)
 {
 }
 
@@ -166,7 +171,6 @@ void Lbl::readFields(CFRecord& record)
                     Name =  (L"_xlnm._FilterDatabase");
                     break;
                 default:
-                    Name;
                     break;
                     // EXCEPT::RT::WrongBiffRecord(L"Unsupported value of built-in name.", record.getTypeString());
             }

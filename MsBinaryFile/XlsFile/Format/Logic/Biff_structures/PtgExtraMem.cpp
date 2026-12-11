@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "PtgExtraMem.h"
 
 namespace XLS
@@ -72,9 +77,9 @@ void PtgExtraMem::load(CFRecord& record)
     }
     else
     {
-        unsigned int count;
+        unsigned int count = 0;
         record >> count;
-        for(int i = 0; i < count; ++i)
+        for(unsigned int i = 0; i < count; ++i)
         {
             XLSB::UncheckedRfX uncheckedRfX;
             record >> uncheckedRfX;

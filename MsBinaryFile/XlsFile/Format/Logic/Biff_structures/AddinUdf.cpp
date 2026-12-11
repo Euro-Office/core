@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "AddinUdf.h"
 
 namespace XLS
@@ -49,7 +54,7 @@ void AddinUdf::load(CFRecord& record)
 	record.skipNunBytes(4); // reserved
 	record >> udfName;
 
-	unsigned short cb;
+	unsigned short cb = 0;
 	record >> cb;
 	record.skipNunBytes(cb); // unused
 }

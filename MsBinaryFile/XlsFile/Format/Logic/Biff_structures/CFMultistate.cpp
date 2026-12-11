@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "CFMultistate.h"
 #include "../../../../Common/Utils/simple_xml_writer.h"
 
@@ -50,7 +55,7 @@ void CFMultistate::load(CFRecord& record)
 	record.skipNunBytes(1); // reserved
 	record >> cStates >> iIconSet;
 	
-	unsigned char flags;
+	unsigned char flags = 0;
 	record >> flags;
 	fIconOnly = GETBIT(flags, 0);
 	fReverse = GETBIT(flags, 2);

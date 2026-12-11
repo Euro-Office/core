@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "BiffString.h"
@@ -69,6 +74,7 @@ public:
 
 	bool m_bAutoFilter;
 
+	using BiffStructure::serialize;
 	int serialize(std::wostream & strm, const std::wstring &node_name, const std::wstring &val);
 };
 

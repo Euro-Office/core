@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "DXF.h"
 
 namespace XLS
@@ -58,7 +63,7 @@ void DXF::readFields(CFRecord& record)
     if(record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
         record >> frtRefHeaderU;
-        _UINT16 flags;
+        _UINT16 flags = 0;
 
         record >> flags >> xfprops;
 
@@ -66,7 +71,7 @@ void DXF::readFields(CFRecord& record)
     }
     else
     {
-        _UINT16 flags;
+        _UINT16 flags = 0;
 
         record >> flags >> xfprops;
 

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "PIVOTVIEW.h"
 #include "PIVOTVIEWEX.h"
 #include "PIVOTCORE.h"
@@ -103,7 +108,7 @@ const bool PIVOTVIEW::loadContent(BinProcessor& proc)
 		elements_.pop_back();
 	}
 //-------------------------------------------------------------------------------------------------
-	PIVOTCACHEDEFINITION* pivot_cache = view->iCache < global_info_->arPIVOTCACHEDEFINITION.size() ? 
+	PIVOTCACHEDEFINITION* pivot_cache = static_cast<size_t>(view->iCache) < global_info_->arPIVOTCACHEDEFINITION.size() ? 
 										dynamic_cast<PIVOTCACHEDEFINITION*>(global_info_->arPIVOTCACHEDEFINITION[view->iCache].get()) : NULL;
 	if (pivot_cache)
 	{

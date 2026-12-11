@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "URLMoniker.h"
 #include "../../Binary/CFRecord.h"
 
@@ -59,7 +64,7 @@ XLS::BiffStructurePtr URLMoniker::clone()
 
 void URLMoniker::load(XLS::CFRecord& record)
 {
-	_UINT32 length;
+	_UINT32 length = 0;
 	record >> length;
 	try
 	{

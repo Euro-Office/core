@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "PIVOTCACHE.h"
 
 #include "SXFORMULA_bu.h"
@@ -138,12 +143,12 @@ const bool PIVOTCACHE::loadContent(BinProcessor& proc)
 			{
 				short index_cache = filt->isxvd;
 				short index_item = item->rgisxvi[i];
-				if (index_cache >= 0 && index_cache < m_arFDB.size())
+				if (index_cache >= 0 && static_cast<size_t>(index_cache) < m_arFDB.size())
 				{
 					FDB* field = dynamic_cast<FDB*>(m_arFDB[index_cache].get());
 					if (field)
 					{
-						if (index_item >= 0 && index_item < field->m_arSRCSXOPER.size())
+						if (index_item >= 0 && static_cast<size_t>(index_item) < field->m_arSRCSXOPER.size())
 						{
 							SXOPER* cache = dynamic_cast<SXOPER*>(field->m_arSRCSXOPER[index_item].get());
 							if (cache)

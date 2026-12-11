@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "ScenMan.h"
 
 namespace XLS
@@ -56,7 +61,6 @@ BaseObjectPtr ScenMan::clone()
 
 void ScenMan::readFields(CFRecord& record)
 {
-#pragma message("####################### ScenMan record is not implemented")
 	Log::error("ScenMan record is not implemented.");
 
 	record.skipNunBytes(record.getDataSize() - record.getRdPtr());
