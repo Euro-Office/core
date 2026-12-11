@@ -123,6 +123,7 @@ add_core_gtest(
             xlsx2ods_table_print_titles.cpp
             odt2docx_page_background_transparent.cpp
             ods2xlsx_trailing_cell_style.cpp
+            ods2xlsx_rows_after_empty_run.cpp
             ods2xlsx_header_footer_ampersand.cpp
             ods2xlsx_fit_to_page.cpp
             ods2xlsx_tab_color.cpp

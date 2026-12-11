@@ -337,8 +337,16 @@ void xlsx_table_state::end_table_column_group()
 {
 	group_columns_.pop_back();
 }
-void xlsx_table_state::add_empty_row(int count, bool bHeader)
+void xlsx_table_state::add_empty_row(unsigned int count, bool bHeader)
 {
+	// The repeat count comes from the file and can be any 32-bit value. No row past the last sheet row (1048576) is
+	// written, so the counter stops there and never wraps to a negative row.
+	const long long rows_left = 1048576LL - (current_table_row_ + 1LL);
+	if (rows_left <= 0)
+		return;
+	if (static_cast<long long>(count) > rows_left)
+		count = static_cast<unsigned int>(rows_left);
+
 	if (bHeader)
 	{
 		if ((false == rowsHeaders_.empty()) && (rowsHeaders_.back().first + rowsHeaders_.back().second == current_table_row_))

@@ -95,7 +95,11 @@ int table_table_cell_content::xlsx_convert(oox::xlsx_conversion_context & Contex
 
 void table_table_row::xlsx_convert(oox::xlsx_conversion_context & Context)
 {
-	bool bEndTable = Context.get_table_context().state()->get_end_table();
+	// After a long run of empty rows (below) the rest of the table is skipped, except rows with content: LibreOffice
+	// usually writes a gap of more than 0x0f00 empty rows as one such run, and the data after the gap would be lost.
+	// Empty rows stay skipped, even with a cell style, and so do rows starting past the last sheet row (1048576).
+	bool bEndTable = Context.get_table_context().state()->get_end_table() &&
+		(empty_content_cells(false) || Context.current_table_row() + 1 >= 1048576);
 	
 	if (attlist_.table_number_rows_repeated_ > 1 && empty())
 	{
@@ -199,6 +203,9 @@ void table_table_row::xlsx_convert(oox::xlsx_conversion_context & Context)
 
     for (unsigned int i = 0; i < attlist_.table_number_rows_repeated_; ++i)
     {
+		// The repeat count comes from the file: no repetition past the last sheet row is written.
+		if (Context.current_table_row() + 1 >= 1048576)
+			break;
         Context.get_table_context().state()->start_row(rowStyleName, defaultCellStyleName, bHeader);
 		
 		if (bBreakBefore)	Context.get_table_context().state()->set_row_break_before();
