@@ -121,6 +121,19 @@ void office_element::afterReadContent()
 		context_->last_paragraph = this;
 	}
 
+	if (type_ == typeTextSoftPageBreak)
+	{
+		// counted on the element of the text body that holds it: levels goes from the root down to this element
+		for (size_t i = 0; i + 1 < context_->levels.size(); i++)
+		{
+			if (context_->levels[i]->get_type() == typeOfficeText)
+			{
+				context_->levels[i + 1]->soft_page_breaks++;
+				break;
+			}
+		}
+	}
+
 	if (false == context_->levels.empty())
 		context_->levels.pop_back();
 }
