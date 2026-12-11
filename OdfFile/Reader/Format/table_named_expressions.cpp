@@ -76,7 +76,7 @@ namespace
 	// is the built-in print area of its sheet. A sheet has one print area: a table with table:print-ranges has
 	// it already (xlsx_table_context::set_print_area runs before the table's named expressions), so a second
 	// definition is dropped, and each further save would otherwise add one more name. Built-in names are
-	// scoped by localSheetId, so they do not take part in the workbook-wide renaming of user names.
+	// scoped by localSheetId, so they do not take part in the renaming of user names.
 	// Returns true when the name was handled here.
 	bool convert_sheet_print_area(oox::xlsx_conversion_context & Context, const std::wstring & name,
 								  const std::wstring & ref, bool formula, int tableId)
@@ -87,6 +87,26 @@ namespace
 		if (!Context.get_xlsx_defined_names().contains(print_area_name, tableId))
 			Context.get_xlsx_defined_names().add(print_area_name, ref, formula, tableId);
 		return true;
+	}
+
+	// Defined names are unique per scope: the workbook, or one sheet. ODF and OOXML both allow the same name
+	// in different scopes (a formula uses its sheet's name before the workbook's), so such a name is kept;
+	// renaming it would leave the formulas that use it pointing at the other scope or at nothing. Only a
+	// repeat in the same scope, or the name of a database range (written as a table or a workbook name),
+	// gets a suffix.
+	std::wstring unique_defined_name(oox::xlsx_conversion_context & Context, const std::wstring & name, int tableId)
+	{
+		std::map<std::wstring, int>::iterator pFind = Context.mapUsedNames_.find(name);
+		if (pFind == Context.mapUsedNames_.end())
+			pFind = Context.mapUsedNames_.insert(std::make_pair(name, 1)).first;
+
+		const bool repeated = !Context.setUsedScopedNames_.insert(std::make_pair(tableId, name)).second;
+		if (!repeated && Context.setDatabaseRangeNames_.find(name) == Context.setDatabaseRangeNames_.end())
+			return name;
+
+		const std::wstring renamed = name + L"_" + std::to_wstring(pFind->second);
+		pFind->second++;
+		return renamed;
 	}
 }
 
@@ -144,16 +164,7 @@ void table_named_range::xlsx_convert(oox::xlsx_conversion_context & Context)
 		if (convert_sheet_print_area(Context, name, table_cell_range_address_.get(), false, tableId))
 			return;
 
-		std::map<std::wstring, int>::iterator pFind = Context.mapUsedNames_.find(name);
-		if (pFind == Context.mapUsedNames_.end())
-		{
-			Context.mapUsedNames_.insert(std::make_pair(name, 1));
-		}
-		else
-		{
-			name += L"_" + std::to_wstring(pFind->second);
-			pFind->second++;
-		}
+		name = unique_defined_name(Context, name, tableId);
 		
 		Context.get_xlsx_defined_names().add(name, table_cell_range_address_.get(), false, tableId);
     }
@@ -194,16 +205,7 @@ void table_named_expression::xlsx_convert(oox::xlsx_conversion_context & Context
 		if (convert_sheet_print_area(Context, name, table_expression_.get(), true, tableId))
 			return;
 
-		std::map<std::wstring, int>::iterator pFind = Context.mapUsedNames_.find(name);
-		if (pFind == Context.mapUsedNames_.end())
-		{
-			Context.mapUsedNames_.insert(std::make_pair(name, 1));
-		}
-		else
-		{
-			name += L"_" + std::to_wstring(pFind->second);
-			pFind->second++;
-		}
+		name = unique_defined_name(Context, name, tableId);
         Context.get_xlsx_defined_names().add(name, table_expression_.get(), true, tableId);
     }
 }
