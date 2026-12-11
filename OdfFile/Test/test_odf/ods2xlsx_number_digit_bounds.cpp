@@ -65,7 +65,7 @@ std::wstring OdsToXlsxNumberDigitBounds::sheet;
 std::wstring OdsToXlsxNumberDigitBounds::styles;
 }
 
-// min-numerator-digits="1000" with a fixed denominator wrote 1000 '?' (a value of 50000000 made x2t use about 1.6 GB).
+// min-numerator-digits="1000" with a fixed denominator wrote 1000 '?' (a value of 50000000 made x2t use about 2.2 GB).
 TEST_F(OdsToXlsxNumberDigitBounds, NumeratorDigits)
 {
     ASSERT_FALSE(styles.empty()) << "ODS -> XLSX conversion failed";
