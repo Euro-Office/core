@@ -663,19 +663,14 @@ void xlsx_drawing_context::process_position_properties(drawing_object_descriptio
 			// from its start to its end cell
 			const bool is_line = obj.type_ == typeShape && obj.shape_type_ == 5; // draw:line
 			xlsx_table_position line_from = {0, 0, 0, 0};
-			// Whether the holding cell has a size even with hidden cells at their full size. Without one (rows
-			// without a row height, or a sheet without table:table-column elements) a line's coordinates cannot be
-			// measured in cells along that axis: it starts in its cell and ends in its end cell there, as any other
-			// shape does
+			// Whether the holding cell and the cell the coordinates end in both have a size, hidden cells at their
+			// full size. Without one (rows without a row height, or a sheet without table:table-column elements) a
+			// line's coordinates cannot be measured in cells along that axis: the search would put the end after
+			// the last described cell with the rest of the distance as the offset. There the line starts in its
+			// cell and ends in its end cell, as any other shape does
 			bool line_col_sized = false, line_row_sized = false;
 			if (is_line)
 			{
-				double full_x = 0, full_y = 0, full_next_x = 0, full_next_y = 0;
-				table_metrics.update_pt_with_hidden(column_start, row_start, full_x, full_y);
-				table_metrics.update_pt_with_hidden(column_start + 1, row_start + 1, full_next_x, full_next_y);
-				line_col_sized = full_next_x - full_x > 0;
-				line_row_sized = full_next_y - full_y > 0;
-
 				double start_x = obj.start_anchor_x_, start_y = obj.start_anchor_y_;
 				table_metrics.update_pt_with_hidden(column_start, row_start, start_x, start_y);
 
@@ -689,6 +684,18 @@ void xlsx_drawing_context::process_position_properties(drawing_object_descriptio
 
 				line_from = table_metrics.calc_with_hidden(start_x, start_y);
 				const xlsx_table_position line_to = table_metrics.calc_with_hidden(end_x, end_y);
+
+				double full_x = 0, full_y = 0, full_next_x = 0, full_next_y = 0;
+				table_metrics.update_pt_with_hidden(column_start, row_start, full_x, full_y);
+				table_metrics.update_pt_with_hidden(column_start + 1, row_start + 1, full_next_x, full_next_y);
+				double end_cell_x = 0, end_cell_y = 0, end_next_x = 0, end_next_y = 0;
+				table_metrics.update_pt_with_hidden(static_cast<int>(line_to.col), static_cast<int>(line_to.row),
+													end_cell_x, end_cell_y);
+				table_metrics.update_pt_with_hidden(static_cast<int>(line_to.col) + 1, static_cast<int>(line_to.row) + 1,
+													end_next_x, end_next_y);
+				line_col_sized = full_next_x - full_x > 0 && end_next_x - end_cell_x > 0;
+				line_row_sized = full_next_y - full_y > 0 && end_next_y - end_cell_y > 0;
+
 				if (line_col_sized)
 				{
 					to.col		= line_to.col;
