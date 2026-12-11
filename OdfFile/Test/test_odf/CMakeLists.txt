@@ -168,6 +168,7 @@ add_core_gtest(
             xlsx2ods_fit_to_pages.cpp
             ods2xlsx_styles_auto_data_style.cpp
             ods2xlsx_text_style_map.cpp
+            ods2xlsx_style_map_condition_blanks.cpp
             odt2docx_tracked_deleted_table.cpp
             pptx2odp_master_name.cpp
             xlsx2ods_chart_many_series.cpp
