@@ -637,7 +637,28 @@ TEST(XlsxToOdsNumberFormatSections, SingleSectionFraction)
 	EXPECT_NE(text->xml.find(fractions[4] + L"<number:text> in</number:text>"), std::wstring::npos) << text->xml;
 }
 
-// 0.00 with one section stays a number:number.
+// [$-407]# ?/3 with one section: the language token has no symbol, so it is left out and the section is a fraction, as it
+// is in a format with several sections. Only the 6 fraction codes of the file give a number:fraction; 0" km/h" and 0\/0
+// have a slash but are no fractions.
+TEST(XlsxToOdsNumberFormatSections, SingleSectionFractionLanguageToken)
+{
+	const std::vector<DataStyle> styles = single_fraction_styles();
+	ASSERT_FALSE(styles.empty()) << "XLSX -> ODS conversion failed";
+
+	const DataStyle* style = find_containing(styles, L"<number:fraction number:min-integer-digits=\"0\" "
+													 L"number:denominator-value=\"3\" number:min-numerator-digits=\"1\" "
+													 L"number:min-denominator-digits=\"1\"/>");
+	ASSERT_NE(style, nullptr);
+	EXPECT_EQ(style->xml.find(L"<number:number "), std::wstring::npos) << style->xml;
+
+	size_t fraction_styles = 0;
+	for (const DataStyle& data_style : styles)
+		if (data_style.xml.find(L"<number:fraction ") != std::wstring::npos)
+			++fraction_styles;
+	EXPECT_EQ(fraction_styles, 6u);
+}
+
+// 0.00 and 0" km/h" with one section stay a number:number.
 TEST(XlsxToOdsNumberFormatSections, SingleSectionNumberUnchanged)
 {
 	const std::vector<DataStyle> styles = single_fraction_styles();
@@ -645,4 +666,8 @@ TEST(XlsxToOdsNumberFormatSections, SingleSectionNumberUnchanged)
 
 	EXPECT_NE(find_containing(styles, L"<number:number number:decimal-places=\"2\" number:min-integer-digits=\"1\"/>"),
 			  nullptr);
+	const DataStyle* unit = find_containing(styles, L"km/h</number:text>");
+	ASSERT_NE(unit, nullptr);
+	EXPECT_NE(unit->xml.find(L"<number:number "), std::wstring::npos) << unit->xml;
+	EXPECT_EQ(unit->xml.find(L"<number:fraction "), std::wstring::npos) << unit->xml;
 }
