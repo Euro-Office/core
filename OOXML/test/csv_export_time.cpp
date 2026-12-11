@@ -60,3 +60,17 @@ TEST(CsvExportTime, TwelveHourClock)
 	EXPECT_EQ(cells["ampm_custom_noon"], "12:00 PM");
 	EXPECT_EQ(cells["clock24_noon"], "12:30");
 }
+
+// m or mm right before the seconds is the minutes, as after the hours: built-in format 45 (mm:ss) and a custom m:ss.
+// Before or after the day it stays the month.
+TEST(CsvExportTime, MinutesBeforeSeconds)
+{
+	std::string error;
+	std::map<std::string, std::string> cells = ExportTimes(error);
+	ASSERT_TRUE(error.empty()) << error;
+
+	EXPECT_EQ(cells["minsec_builtin"], "01:15");
+	EXPECT_EQ(cells["minsec_custom"], "1:15");
+	EXPECT_EQ(cells["month_date"], "03/15/2023");
+	EXPECT_EQ(cells["month_date_time"], "2023-03-15 12:30:00");
+}

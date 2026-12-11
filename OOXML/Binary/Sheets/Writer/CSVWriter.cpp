@@ -330,6 +330,26 @@ inline size_t sizeof_symbol(const std::wstring & sValue, wchar_t symbol, size_t 
 			break;
 	return i - start;
 }
+// True when the next code letter at or after `start` is s: m or mm right before the seconds means minutes (mm:ss).
+// Separators, quoted text and escaped characters in between are skipped.
+inline bool is_followed_by_seconds(const std::wstring & sValue, size_t start)
+{
+	for (size_t i = start; i < sValue.length(); ++i)
+	{
+		wchar_t c = sValue[i];
+		if (c == L'"')
+		{
+			i = sValue.find(L'"', i + 1);
+			if (i == std::wstring::npos)
+				return false;
+		}
+		else if (c == L'\\')
+			++i;
+		else if ((c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z'))
+			return c == L's' || c == L'S';
+	}
+	return false;
+}
 std::wstring CSVWriter::Impl::convert_date_time(const std::wstring & sValue, std::wstring format_code, bool bDate, bool bTime)
 {
 	try
@@ -510,7 +530,7 @@ std::wstring CSVWriter::Impl::convert_date_time(const std::wstring & sValue, std
 				case L'm':
 				case L'M':
 				{
-					if (bHourOutput)
+					if (bHourOutput || (symbol_size < 3 && is_followed_by_seconds(format_code, i + symbol_size)))
 					{
 						if (symbol_size > 1 && minutes < 10) output += L"0";
 						output += std::to_wstring(minutes);

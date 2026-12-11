@@ -20,6 +20,10 @@ CASES = [
     ('ampm_morning', 19, '0.41667824074074076'),      # 10:00:01
     ('ampm_custom_noon', 'hh:mm AM/PM', '0.5'),       # 12:00
     ('clock24_noon', 20, '0.52083333333333337'),      # 12:30
+    ('minsec_builtin', 45, '8.6805555555555551E-4'),  # 1 min 15 s
+    ('minsec_custom', 'm:ss', '8.6805555555555551E-4'),
+    ('month_date', 'mm/dd/yyyy', '45000'),            # 2023-03-15
+    ('month_date_time', 'yyyy-mm-dd hh:mm:ss', '45000.520833333336'),
 ]
 
 custom = []
