@@ -64,8 +64,8 @@ public:
 	virtual void load(CFRecord& record);
     virtual void save(CFRecord& record);
 
-	using BiffStructure::serialize;
-	int serialize(std::wostream & stream, bool extOnly = false);
+	int serialize(std::wostream & stream) override { return serialize(stream, false); }
+	int serialize(std::wostream & stream, bool extOnly);
 
     XLUnicodeStringNoCch stFontName;
 
