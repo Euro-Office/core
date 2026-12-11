@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "SvmEnums.h"
@@ -57,9 +62,10 @@ public:
 	CSvmDC* RestoreDC();
 	CSvmDC* GetDC();
 
+	// Takes the object over; past the object limit it deletes it at once, so do not use it after the call.
 	void RegisterObject	(CSvmObjectBase* pObject);
-	void SelectObject	(unsigned short ushIndex);
-	void DeleteObject	(unsigned short ushIndex);
+	void SelectObject	(unsigned int unIndex);
+	void DeleteObject	(unsigned int unIndex);
 	
 	CSvmObjectBase *GetLastObject (ESvmObjectType type);
 
@@ -81,8 +87,9 @@ private:
 	CSvmObjectMap				m_mObjects;
 	int							m_nFlags;
 	ESvnRasterOp				m_eRasterOp;
-	unsigned short              m_ushIndex;
-	std::vector<unsigned short> m_vAvailableIndexes;
+	unsigned int                m_unIndex;
+	std::vector<unsigned int>   m_vAvailableIndexes;
+	CSvmObjectBase*             m_arLastObjects[4]; // by ESvmObjectType: the newest object after index 0
 
 };
 
@@ -143,6 +150,12 @@ public:
 	
 	double          m_dPixelWidthPrefered;
 	double          m_dPixelHeightPrefered;
+
+	// The product of the relative map modes since the last absolute one: logical coordinates and
+	// font sizes are in units this much smaller than the absolute map mode's.
+	double          m_dRelativeScaleX;
+	double          m_dRelativeScaleY;
+	double          m_dBaseUnitInMillimetres;	// the header's map unit
 
 	TSvmMapMode     m_oMapMode;
 

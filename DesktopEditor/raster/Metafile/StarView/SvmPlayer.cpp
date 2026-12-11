@@ -84,7 +84,9 @@ CSvmPlayer::CSvmPlayer(CSvmFile* pFile)
 
 	m_nFlags = 0;
 	m_eRasterOp = ROP_OVERPAINT;
-	m_ushIndex = 0;
+	m_unIndex = 0;
+	for (CSvmObjectBase*& pLast : m_arLastObjects)
+		pLast = NULL;
 
 	InitStockObjects();
 }
@@ -130,17 +132,19 @@ void    CSvmPlayer::Clear()
 	}
 	m_nFlags = 0;
 	m_eRasterOp = ROP_OVERPAINT;
-	m_ushIndex = 0;
+	m_unIndex = 0;
 
 	m_pDC = pDC;
 	m_vDCStack.push_back(pDC);
 	m_vAvailableIndexes.clear();
+	for (CSvmObjectBase*& pLast : m_arLastObjects)
+		pLast = NULL;
 
 	InitStockObjects();
 }
-void CSvmPlayer::SelectObject(unsigned short ushIndex)
+void CSvmPlayer::SelectObject(unsigned int unIndex)
 {
-	CSvmObjectMap::const_iterator oPos = m_mObjects.find(ushIndex);
+	CSvmObjectMap::const_iterator oPos = m_mObjects.find(unIndex);
 	if (m_mObjects.end() != oPos)
 	{
 		CSvmObjectBase* pObject = oPos->second;
@@ -156,16 +160,12 @@ void CSvmPlayer::SelectObject(unsigned short ushIndex)
 }
 CSvmObjectBase *CSvmPlayer::GetLastObject (ESvmObjectType type)
 {
-	CSvmObjectMap::iterator oIterator = m_mObjects.end();
-	oIterator--;
-	for (; oIterator != m_mObjects.begin(); oIterator--)
-	{
-		if (oIterator->second->GetType() == type)
-		{
-			return oIterator->second;
-		}
-	}
-	return NULL;
+	// RegisterObject keeps the newest object of each type, so this does not walk all objects for
+	// every line record. As before, the object at index 0 (the stock brush) is not returned.
+	const int nType = type;
+	if (nType < 0 || nType >= (int)(sizeof(m_arLastObjects) / sizeof(m_arLastObjects[0])))
+		return NULL;
+	return m_arLastObjects[nType];
 }
 CSvmDC* CSvmPlayer::SaveDC()
 {
@@ -209,38 +209,55 @@ CSvmDC* CSvmPlayer::GetDC()
 
 void CSvmPlayer::RegisterObject(CSvmObjectBase* pObject)
 {
+	// Every colour, font and gradient record adds an object, and a state saved by PUSH may still
+	// point to any earlier one, so an index is never given out twice. Past the limit the picture
+	// keeps the colours and fonts it has: a new object is dropped.
+	static const unsigned int c_unMaxObjects = 1 << 20;
+	if (m_unIndex >= c_unMaxObjects)
+	{
+		delete pObject;
+		return;
+	}
+
 	// Find the smallest available index
-	unsigned short ushIndex = m_ushIndex;
+	unsigned int unIndex = m_unIndex;
 	int nAvailableIndex = -1;
 	if (m_vAvailableIndexes.size() > 0)
 	{
 		for (std::size_t nIterator = 0; nIterator != m_vAvailableIndexes.size(); ++nIterator)
 		{
-			if (ushIndex > m_vAvailableIndexes[nIterator])
+			if (unIndex > m_vAvailableIndexes[nIterator])
 			{
-				ushIndex = m_vAvailableIndexes[nIterator];
+				unIndex = m_vAvailableIndexes[nIterator];
 				nAvailableIndex = (int)nIterator;
 			}
 		}
 	}
 
-	CSvmObjectMap::const_iterator oPos = m_mObjects.find(ushIndex);
+	CSvmObjectMap::const_iterator oPos = m_mObjects.find(unIndex);
 	if (m_mObjects.end() != oPos)
 	{
 		CSvmObjectBase* pOldObject = oPos->second;
+		for (CSvmObjectBase*& pLast : m_arLastObjects)
+			if (pLast == pOldObject)
+				pLast = NULL;
 		delete pOldObject;
-		m_mObjects.erase(ushIndex);
+		m_mObjects.erase(unIndex);
 	}
 
-	m_mObjects.insert(std::pair<unsigned int, CSvmObjectBase*>(ushIndex, pObject));
+	m_mObjects.insert(std::pair<unsigned int, CSvmObjectBase*>(unIndex, pObject));
+
+	const int nType = pObject->GetType();
+	if (0 != unIndex && nType >= 0 && nType < (int)(sizeof(m_arLastObjects) / sizeof(m_arLastObjects[0])))
+		m_arLastObjects[nType] = pObject;
 
 	if (-1 != nAvailableIndex)
 		m_vAvailableIndexes.erase(m_vAvailableIndexes.begin() + nAvailableIndex);
 
-	if (ushIndex == m_ushIndex)
-		m_ushIndex++;
+	if (unIndex == m_unIndex)
+		m_unIndex++;
 
-	SelectObject(m_ushIndex-1);
+	SelectObject(m_unIndex-1);
 }
 void CSvmPlayer::SetRasterOp(int op)
 {
@@ -447,6 +464,8 @@ CSvmDC::CSvmDC()
 
 	m_dPixelHeight = m_dPixelHeightPrefered = 1;
 	m_dPixelWidth  = m_dPixelWidthPrefered	= 1;
+	m_dRelativeScaleX = m_dRelativeScaleY = 1;
+	m_dBaseUnitInMillimetres = 0;
 
 	m_oCurPos.x = 0;
 	m_oCurPos.y = 0;
@@ -481,6 +500,9 @@ CSvmDC*         CSvmDC::Copy() const
 	pNewDC->m_dPixelWidth = m_dPixelWidth;
 	pNewDC->m_dPixelHeightPrefered = m_dPixelHeightPrefered;
 	pNewDC->m_dPixelWidthPrefered = m_dPixelWidthPrefered;
+	pNewDC->m_dRelativeScaleX = m_dRelativeScaleX;
+	pNewDC->m_dRelativeScaleY = m_dRelativeScaleY;
+	pNewDC->m_dBaseUnitInMillimetres = m_dBaseUnitInMillimetres;
 
 	//pNewDC->m_oWindow.Copy(&m_oWindow);
 	//pNewDC->m_oViewport.Copy(&m_oViewport);
@@ -494,9 +516,59 @@ ESvmMapUnit CSvmDC::GetMapModeUnit() const
 {
 	return (ESvmMapUnit)m_oMapMode.unit;
 }
+// The size of a map unit in millimetres, 0 for units without a fixed size.
+static double MapUnitInMillimetres(unsigned short unUnit)
+{
+	switch (unUnit)
+	{
+	case MAP_100TH_MM:		return 0.01;
+	case MAP_10TH_MM:		return 0.1;
+	case MAP_MM:			return 1.;
+	case MAP_CM:			return 10.;
+	case MAP_1000TH_INCH:	return 25.4 / 1000.;
+	case MAP_100TH_INCH:	return 25.4 / 100.;
+	case MAP_10TH_INCH:		return 25.4 / 10.;
+	case MAP_INCH:			return 25.4;
+	case MAP_POINT:			return 25.4 / 72.;
+	case MAP_TWIP:			return 25.4 / 1440.;
+	default:				return 0.;
+	}
+}
+
+// Scales come from the file and multiply: keep them in a range that drawing can use.
+static double ClampScale(double dScale)
+{
+	return dScale > 1e6 ? 1e6 : (dScale > 1e-6 ? dScale : 1e-6);
+}
+
 void CSvmDC::SetMapMode(TSvmMapMode & mapMode, bool prefered )
 {
+	if (mapMode.unit == MAP_RELATIVE)
+	{
+		// Relative to the current map mode: its scale multiplies the current one, the unit stays.
+		m_dRelativeScaleX *= FractionToScale(mapMode.scaleX);
+		m_dRelativeScaleY *= FractionToScale(mapMode.scaleY);
+		m_dRelativeScaleX = ClampScale(m_dRelativeScaleX);
+		m_dRelativeScaleY = ClampScale(m_dRelativeScaleY);
+		return;
+	}
 	m_oMapMode = mapMode;
+
+	// Logical coordinates are drawn in the units of the header's map mode: a later absolute map
+	// mode (LibreOffice charts switch from twips to 1/100 mm for their labels) converts its units
+	// and applies its scale.
+	const double dUnit = MapUnitInMillimetres(mapMode.unit);
+	if (prefered)
+		m_dBaseUnitInMillimetres = dUnit;
+	const double dFactor = dUnit > 0 && m_dBaseUnitInMillimetres > 0 ? dUnit / m_dBaseUnitInMillimetres : 1.;
+	m_dRelativeScaleX = m_dRelativeScaleY = prefered ? 1. : dFactor;
+	if (!prefered)
+	{
+		m_dRelativeScaleX *= FractionToScale(mapMode.scaleX);
+		m_dRelativeScaleY *= FractionToScale(mapMode.scaleY);
+	}
+	m_dRelativeScaleX = ClampScale(m_dRelativeScaleX);
+	m_dRelativeScaleY = ClampScale(m_dRelativeScaleY);
 
 	double dPixel = 1.;//
 	switch (GetMapModeUnit())
