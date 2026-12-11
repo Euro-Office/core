@@ -45,3 +45,27 @@ TEST(OdtToDocxHyperlink, TargetFrameOnBookmarkLinkKeepsAnchor)
     EXPECT_NE(document.find(L"<w:hyperlink w:anchor=\"Bookmark1\""), std::wstring::npos);
 }
 } // namespace
+
+TEST(OdpToPptxHyperlink, TextLinksToSecondSlide)
+{
+    const auto dir = convert_odf_to_ooxml_dir(L"ExampleFiles/slide_link.fodp");
+    ASSERT_FALSE(dir.empty());
+    const auto slide = read_part(dir, L"ppt/slides/slide1.xml");
+    const auto rels = read_part(dir, L"ppt/slides/_rels/slide1.xml.rels");
+    const auto text = slide.find(L">Next slide</a:t>");
+    ASSERT_NE(text, std::wstring::npos);
+    const auto start = slide.rfind(L"<a:r>", text);
+    ASSERT_NE(start, std::wstring::npos);
+    const auto run = slide.substr(start, text - start);
+    ASSERT_NE(run.find(L"<a:hlinkClick"), std::wstring::npos);
+    EXPECT_NE(run.find(L"ppaction://hlinksldjump"), std::wstring::npos);
+    const auto id = run.find(L"r:id=\"");
+    ASSERT_NE(id, std::wstring::npos);
+    const auto value = run.substr(id + 6, run.find(L'"', id + 6) - (id + 6));
+    const auto rel = rels.find(L"Id=\"" + value + L"\"");
+    ASSERT_NE(rel, std::wstring::npos);
+    const auto tag = rels.rfind(L"<Relationship ", rel);
+    ASSERT_NE(tag, std::wstring::npos);
+    EXPECT_NE(rels.substr(tag, rels.find(L'>', rel) - tag).find(L"Target=\"slide2.xml\""), std::wstring::npos);
+    EXPECT_EQ(slide.find(L"<a:hlinkClick"), slide.rfind(L"<a:hlinkClick"));
+}

@@ -1091,11 +1091,6 @@ static std::wstring convert_href(oox::pptx_conversion_context& Context, const st
 void a::pptx_convert(oox::pptx_conversion_context & Context)
 {
 	Context.get_text_context().start_hyperlink();
-	for (size_t i = 0; i < content_.size(); i++)
-    {
-        content_[i]->pptx_convert(Context);
-    }
-	
 	std::wstring href = xlink_attlist_.href_.get_value_or(L"");
 
 	if (boost::algorithm::starts_with(href, L"#"))
@@ -1108,6 +1103,11 @@ void a::pptx_convert(oox::pptx_conversion_context & Context)
 	std::wstring hId = Context.get_slide_context().add_hyperlink(href);
 	
 	Context.get_text_context().set_rel_id(hId);
+
+	for (size_t i = 0; i < content_.size(); i++)
+    {
+        content_[i]->pptx_convert(Context);
+    }
 
 	Context.get_text_context().end_hyperlink();
 }
