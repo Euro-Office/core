@@ -75,6 +75,7 @@ SOURCES += main.cpp\
            xlsb_x14_array_constants.cpp\
            xlsx_hex_colour_alpha.cpp\
            docx_flat_missing_elements.cpp\
+           docx_picture_no_nvpr.cpp\
            workbook_facts.cpp\
            xlsb_workbook_protection.cpp\
            xlsb_protected_ranges.cpp\

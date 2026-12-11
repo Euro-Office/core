@@ -66,6 +66,7 @@ set(_ooxml_test_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_x14_array_constants.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsx_hex_colour_alpha.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/docx_flat_missing_elements.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/docx_picture_no_nvpr.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/rtf_formfield.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_data_validation_read.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xml_escaping.cpp
