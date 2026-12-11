@@ -1852,7 +1852,9 @@ void sequence::docx_convert(oox::docx_conversion_context & Context)
 	if (template_)
 	{
 		Context.add_new_run();
-		Context.output_stream() << L"<w:t>" << *template_ << L"</w:t>";
+		// the label ("Figure ") usually ends with the space before the number
+		Context.output_stream() << L"<w:t xml:space=\"preserve\">" << XmlUtils::EncodeXmlString(*template_, true)
+			<< L"</w:t>";
 		Context.finish_run();
 	}
 
