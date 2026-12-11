@@ -1997,13 +1997,13 @@ static std::wstring replace_unwanted(boost::wsmatch const & what)
 // section counts (mmmm;@). Any other format letter, a time part, elapsed time ([mm]) or a number placeholder means
 // it is no plain date.
 // create_date_style() writes quoted and escaped text as text ("Month: "mmmm, yyyy"年", \m yyyy), so those runs are
-// skipped here wherever they stand. It cuts a leading locale ([$-409]), but it reads letters in other brackets
-// ([Red]) as date or time parts, and it drops unquoted text in front of the first part unless quoted or escaped text
-// comes before it. Formats like [Blue]mmmm or Month mmmm would get a wrong style, so they keep none, as before: only
-// leading locales, quoted or escaped text, the date part and unquoted text without Latin letters after the part or
-// after quoted or escaped text are accepted. A locale after quoted or escaped text ("x"[$-409]mmmm) would be written
-// as text, a quote inside the locale ([$"-409]mmmm) makes the month minutes, and a quote that is never closed or a
-// backslash at the end escapes nothing: these are refused.
+// skipped here wherever they stand. It cuts a leading locale ([$-409]) and leading colours ([Red]), but it reads letters
+// in other brackets as date or time parts, and it drops unquoted text in front of the first part unless quoted or
+// escaped text comes before it. Formats like Month mmmm would get a wrong style, so they keep none, as before, and a
+// coloured one ([Blue]mmmm) keeps none either: only leading locales, quoted or escaped text, the date part and unquoted
+// text without Latin letters after the part or after quoted or escaped text are accepted. A locale after quoted or
+// escaped text ("x"[$-409]mmmm) would be written as text, a quote inside the locale ([$"-409]mmmm) makes the month
+// minutes, and a quote that is never closed or a backslash at the end escapes nothing: these are refused.
 static bool single_date_part(const std::wstring & code)
 {
 	static const std::wstring rejected(L"0#?%@[]()^");
