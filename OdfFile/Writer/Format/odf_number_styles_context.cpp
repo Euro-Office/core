@@ -314,7 +314,8 @@ void odf_number_styles_context::create_default(int oox_num_fmt, std::wstring for
 	case 19:	formatCode = L"h:mm:ss AM/PM";		state.ods_type =office_value_type::Time; break;
 	case 20:	formatCode = L"h:mm";				state.ods_type =office_value_type::Time; break;
 	case 21:	formatCode = L"h:mm:ss";			state.ods_type =office_value_type::Time; break;
-	case 22:	formatCode = L"m/d/yy h:mm";		state.ods_type =office_value_type::Time; break;
+	// a date with a time: a time style cannot hold the month, day and year
+	case 22:	formatCode = L"m/d/yy h:mm";		state.ods_type =office_value_type::DateTime; break;
 
 	case 37:	formatCode = L"#,##0 ;(#,##0)";		state.ods_type =office_value_type::Float; break;
 	case 38:	formatCode = L"#,##0 ;[Red](#,##0)"; state.ods_type =office_value_type::Float; break;
