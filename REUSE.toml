@@ -29,6 +29,11 @@ SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
+path = "OdfFile/Test/test_odf/ExampleFiles/trailing_empty_row_height.ods"
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
 path = "OdfFile/Test/test_odf/ExampleFiles/empty_custom_shape_formula.odp"
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
@@ -93,6 +98,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/content_control_checkbox_no_styles.docx",
     "OdfFile/Test/test_odf/ExampleFiles/content_control_short_value_newline.docx",
     "OdfFile/Test/test_odf/ExampleFiles/outline_levels_from_styles.docx",
+    "OdfFile/Test/test_odf/ExampleFiles/numid_zero_no_list.docx",
     "OdfFile/Test/test_odf/ExampleFiles/content_control_text_12pt.docx",
     "OdfFile/Test/test_odf/ExampleFiles/content_control_text_no_styles.docx",
     "OdfFile/Test/test_odf/ExampleFiles/content_control_value_newline.docx",
@@ -151,6 +157,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/print_area_no_local_sheet.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/print_area_sheet_name_space.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/print_area_sheet_name_space_two_areas.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/shared_formula_followers.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/sheet_header_footer_no_section.xlsx",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
@@ -347,6 +354,7 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 [[annotations]]
 path = [
     "OdfFile/Test/test_odf/ExampleFiles/hyperlink_target_frame.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/list_indent_legacy_mode.odt",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"

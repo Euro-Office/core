@@ -56,7 +56,9 @@ add_core_gtest(
             xlsx2ods_currency_literal_bracket.cpp
             xlsx2ods_inline_strings.cpp
             xlsx2ods_print_area.cpp
+            xlsx2ods_shared_formulas.cpp
             docx2odt_outline_level.cpp
+            docx2odt_numid_zero.cpp
             xlsx2ods_header_footer.cpp
             odt2docx_fields.cpp
             chart_series_name.cpp
@@ -83,6 +85,7 @@ add_core_gtest(
             ods2xlsx_percentage_text.cpp
             odt2docx_first_page_style_in_list.cpp
             odt2docx_links.cpp
+            odt2docx_list_indent.cpp
             odp2pptx_line_height.cpp
             xlsx2ods_row_optimal_height.cpp
             odt2docx_header_footer_not_inherited.cpp
