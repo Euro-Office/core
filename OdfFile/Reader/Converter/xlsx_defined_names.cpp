@@ -40,6 +40,8 @@
 
 #include "xlsx_defined_names.h"
 
+#include <set>
+#include <utility>
 #include <vector>
 
 #include "../../Formulas/formulasconvert.h"
@@ -73,15 +75,12 @@ public:
 		content_.back().name = name;
 		content_.back().ref = oox_ref;
 		content_.back().tableId = tableId;
+
+		names_.insert(std::make_pair(name, tableId));
 	}
 	bool contains(std::wstring const& name, int tableId) const
 	{
-		for (size_t i = 0; i < content_.size(); i++)
-		{
-			if (content_[i].tableId == tableId && content_[i].name == name)
-				return true;
-		}
-		return false;
+		return names_.find(std::make_pair(name, tableId)) != names_.end();
 	}
     void xlsx_serialize(std::wostream & _Wostream)
     {
@@ -126,6 +125,7 @@ private:
 		int				tableId;
 	};
 	std::vector<name_and_ref> content_;
+	std::set<std::pair<std::wstring, int>> names_; // (name, tableId) of content_, for contains()
 };
 
 xlsx_defined_names::xlsx_defined_names() : impl_(new xlsx_defined_names::Impl())

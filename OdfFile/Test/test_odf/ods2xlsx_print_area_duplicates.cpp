@@ -15,11 +15,13 @@
 
 namespace
 {
-	// The fixture has three sheets, each with A1 "x" and a sheet-local named range "_xlnm.Print_Area"
+	// The fixture has five sheets, each with A1 "x" and a sheet-local named range "_xlnm.Print_Area"
 	// (range-usable-as print-range):
 	// 1 "First"  print-ranges A1:B2, named range A1:B2 (the same area);
 	// 2 "Second" print-ranges A1:C3, named range A1:A1 (out of date), plus a named range "Total" B1:B2;
-	// 3 "Third"  no print-ranges, named range A1:B2.
+	// 3 "Third"  no print-ranges, named range A1:B2;
+	// 4 "Fourth" no print-ranges, named range A1:C1;
+	// 5 "Fifth"  print-ranges A1:D4, named range A1:A1 spelled "_xlnm.print_area".
 	std::wstring workbook()
 	{
 		static const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/sheet_print_area_duplicates.ods");
@@ -59,17 +61,28 @@ TEST(OdsToXlsx, PrintAreaIsDefinedOncePerSheet)
 	EXPECT_EQ(count(xml, print_area_start(0)), 1u) << xml;
 	EXPECT_EQ(count(xml, print_area_start(1)), 1u) << xml;
 	EXPECT_EQ(count(xml, print_area_start(2)), 1u) << xml;
+	EXPECT_EQ(count(xml, print_area_start(3)), 1u) << xml;
+	EXPECT_EQ(count(xml, print_area_start(4)), 1u) << xml;
 	EXPECT_EQ(xml.find(L"_xlnm.Print_Area_"), std::wstring::npos) << xml;
+	// built-in names are case-insensitive: "_xlnm.print_area" is the same name
+	EXPECT_EQ(xml.find(L"_xlnm.print_area"), std::wstring::npos) << xml;
 }
 
-TEST(OdsToXlsx, PrintAreaComesFromTablePrintRanges)
+TEST(OdsToXlsx, PrintAreaPrefersTablePrintRanges)
 {
 	ASSERT_FALSE(workbook().empty());
 	EXPECT_EQ(print_area(0), L"First!$A$1:$B$2");
 	// table:print-ranges wins over the out-of-date named range
 	EXPECT_EQ(print_area(1), L"Second!$A$1:$C$3");
-	// without table:print-ranges the named range is the sheet's print area
+	EXPECT_EQ(print_area(4), L"Fifth!$A$1:$D$4");
+}
+
+TEST(OdsToXlsx, PrintAreaComesFromTheNamedRangeWithoutTablePrintRanges)
+{
+	ASSERT_FALSE(workbook().empty());
+	// every sheet keeps its own print area, not only the first such sheet
 	EXPECT_EQ(print_area(2), L"Third!$A$1:$B$2");
+	EXPECT_EQ(print_area(3), L"Fourth!$A$1:$C$1");
 }
 
 TEST(OdsToXlsx, OtherSheetLocalNamesNextToThePrintAreaStay)
