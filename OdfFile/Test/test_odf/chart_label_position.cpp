@@ -3,9 +3,10 @@
 
 // ODF chart:label-position -> DrawingML c:dLblPos. DrawingML accepts only some
 // positions per chart type, and an editor draws no label at a position the
-// chart type does not accept. The fixture holds five charts whose series show
+// chart type does not accept. The fixture holds seven charts whose series show
 // value labels: horizontal bars "right", a line "top", a pie "outside",
-// stacked columns "top" and clustered columns "inside".
+// stacked columns "top", clustered columns "inside", a scatter chart "outside"
+// and an area chart "top".
 
 #include "gtest/gtest.h"
 
@@ -21,7 +22,7 @@ std::wstring chart(const std::wstring& marker1, const std::wstring& marker2)
 	const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/chart_label_position.ods");
 	if (dir.empty())
 		return L"";
-	for (int i = 1; i <= 5; ++i)
+	for (int i = 1; i <= 7; ++i)
 	{
 		const std::wstring xml = read_part(dir, L"xl/charts/chart" + std::to_wstring(i) + L".xml");
 		if (xml.find(marker1) != std::wstring::npos && xml.find(marker2) != std::wstring::npos)
@@ -69,4 +70,20 @@ TEST(OdfToOoxmlChartLabelPosition, ColumnInsideIsInsideEnd)
 	ASSERT_FALSE(xml.empty()) << "conversion failed or the clustered column chart is missing";
 	EXPECT_NE(xml.find(L"<c:dLblPos val=\"inEnd\"/>"), std::wstring::npos);
 	EXPECT_EQ(xml.find(L"<c:dLblPos val=\"ctr\"/>"), std::wstring::npos);
+}
+
+TEST(OdfToOoxmlChartLabelPosition, ScatterOutsideFallsBackToRight)
+{
+	const std::wstring xml = chart(L"<c:scatterChart>", L"<c:dLbls>");
+	ASSERT_FALSE(xml.empty()) << "conversion failed or the scatter chart is missing";
+	EXPECT_NE(xml.find(L"<c:dLblPos val=\"r\"/>"), std::wstring::npos);
+	EXPECT_EQ(xml.find(L"<c:dLblPos val=\"ctr\"/>"), std::wstring::npos);
+	EXPECT_EQ(xml.find(L"<c:dLblPos val=\"outEnd\"/>"), std::wstring::npos);
+}
+
+TEST(OdfToOoxmlChartLabelPosition, AreaWritesNoPosition)
+{
+	const std::wstring xml = chart(L"<c:areaChart>", L"<c:dLbls>");
+	ASSERT_FALSE(xml.empty()) << "conversion failed or the area chart is missing";
+	EXPECT_EQ(xml.find(L"<c:dLblPos"), std::wstring::npos);
 }
