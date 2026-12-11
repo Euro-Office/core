@@ -45,8 +45,12 @@
 #include "ods_conversion_context.h"
 
 #include "number_style.h"
+#include "style_map.h"
+#include "style_text_properties.h"
 
 #include <boost/algorithm/string.hpp>
+
+#include <algorithm>
 
 namespace cpdoccore {
 
@@ -241,6 +245,382 @@ static const def_language_code LanguageCodeTable[] =
 	{L"",					L"IR", L"fa",	0x00160429}
 };
 
+namespace
+{
+	// The sections of a format code, split at ';' outside quoted text, escapes and [] tokens; empty sections are kept.
+	std::vector<std::wstring> split_format_sections(const std::wstring & code)
+	{
+		std::vector<std::wstring> sections(1);
+		bool quoted = false, bracket = false;
+		for (size_t i = 0; i < code.size(); ++i)
+		{
+			const wchar_t c = code[i];
+			if (!quoted && !bracket && c == L'\\' && i + 1 < code.size())
+			{
+				sections.back() += c;
+				sections.back() += code[++i];
+				continue;
+			}
+			if (c == L'"' && !bracket)		quoted = !quoted;
+			else if (!quoted && c == L'[')	bracket = true;
+			else if (!quoted && c == L']')	bracket = false;
+			else if (!quoted && !bracket && c == L';')
+			{
+				sections.emplace_back();
+				continue;
+			}
+			sections.back() += c;
+		}
+		return sections;
+	}
+
+	// [Red] etc. and [Color1] to [Color8] (the same colours in the default palette). Other [ColorN] are colours too, but unknown.
+	bool format_color(const std::wstring & token, std::wstring & color)
+	{
+		static const wchar_t* names[]	= {L"black", L"white", L"red", L"green", L"blue", L"yellow", L"magenta", L"cyan"};
+		static const wchar_t* colors[]	= {L"#000000", L"#ffffff", L"#ff0000", L"#00ff00", L"#0000ff", L"#ffff00", L"#ff00ff", L"#00ffff"};
+
+		const std::wstring name = boost::algorithm::to_lower_copy(token);
+		for (size_t i = 0; i < 8; ++i)
+		{
+			if (name == names[i])
+			{
+				color = colors[i];
+				return true;
+			}
+		}
+		if (name.size() > 5 && name.compare(0, 5, L"color") == 0 &&
+			name.find_first_not_of(L"0123456789", 5) == std::wstring::npos)
+		{
+			const int index = std::stoi(name.substr(5, 3));
+			color = (index >= 1 && index <= 8) ? colors[index - 1] : L"";
+			return true;
+		}
+		return false;
+	}
+
+	// [<0], [>=100], [<>0] -> the ODF condition value()<0, value()>=100, value()!=0; empty when the token is no condition.
+	std::wstring format_condition(const std::wstring & token)
+	{
+		static const wchar_t* ops[] = {L"<=", L">=", L"<>", L"<", L">", L"="};
+		for (const wchar_t* op : ops)
+		{
+			const std::wstring o(op);
+			if (token.compare(0, o.size(), o) != 0)
+				continue;
+
+			// The limit is written into the ODF condition as it is, so it must be a plain number (1, -5, 0.5, .5, 1E+3).
+			// Every choice of the pattern is unambiguous: an ambiguous one backtracks on a long run of digits and Boost
+			// throws instead of matching.
+			static const boost::wregex number(L"[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?");
+			const std::wstring limit = boost::algorithm::trim_copy(token.substr(o.size()));
+			if (!boost::regex_match(limit, number))
+				return L"";
+			return L"value()" + (o == L"<>" ? std::wstring(L"!=") : o) + limit;
+		}
+		return L"";
+	}
+
+	// A fraction section: "# ?/?", "?/?", "0 ??/??", "#,##0 ?/8" = an optional integer part ended by spaces, the
+	// numerator digits, '/', and the denominator digits or a fixed denominator (a number that starts with 1-9).
+	// Anything else in the code (text, a second '/', a decimal point) means it is no fraction.
+	struct fraction_parts
+	{
+		_CP_OPT(int) integer_digits;	// minimum integer digits, none without an integer part
+		bool grouping = false;
+		int numerator_digits = 0;
+		int denominator_digits = 0;
+		_CP_OPT(int) denominator_value;
+	};
+
+	bool parse_fraction(const std::wstring & code, fraction_parts & result)
+	{
+		auto is_digit_token = [](wchar_t c) { return c == L'#' || c == L'0' || c == L'?'; };
+
+		const size_t slash = code.find(L'/');
+		if (slash == std::wstring::npos || code.find(L'/', slash + 1) != std::wstring::npos)
+			return false;
+
+		const std::wstring denominator = code.substr(slash + 1);
+		if (denominator.empty())
+			return false;
+		if (denominator[0] >= L'1' && denominator[0] <= L'9')
+		{
+			if (denominator.size() > 9 || denominator.find_first_not_of(L"0123456789") != std::wstring::npos)
+				return false;
+			result.denominator_value = std::stoi(denominator);
+		}
+		else if (std::find_if_not(denominator.begin(), denominator.end(), is_digit_token) != denominator.end())
+			return false;
+		result.denominator_digits = (int)denominator.size();
+
+		size_t numerator = slash;
+		while (numerator > 0 && is_digit_token(code[numerator - 1]))
+			--numerator;
+		result.numerator_digits = (int)(slash - numerator);
+		if (result.numerator_digits == 0)
+			return false;
+
+		if (numerator == 0)
+			return true;
+		const size_t integer_end = code.find_last_not_of(L' ', numerator - 1);
+		if (integer_end == std::wstring::npos || integer_end == numerator - 1)
+			return false;
+		const std::wstring integer = code.substr(0, integer_end + 1);
+		if (integer.find_first_not_of(L"#0?,") != std::wstring::npos || integer.find_first_of(L"#0?") == std::wstring::npos)
+			return false;
+		result.integer_digits = (int)std::count(integer.begin(), integer.end(), L'0');
+		result.grouping = integer.find(L',') != std::wstring::npos;
+		return true;
+	}
+
+	struct format_section
+	{
+		std::wstring code;		// without colour and condition
+		std::wstring color;		// #rrggbb, empty when none
+		std::wstring condition;	// value()..., empty when none
+	};
+
+	format_section parse_format_section(const std::wstring & code)
+	{
+		format_section result;
+		bool quoted = false;
+		for (size_t i = 0; i < code.size(); ++i)
+		{
+			const wchar_t c = code[i];
+			if (!quoted && c == L'\\' && i + 1 < code.size())
+			{
+				result.code += c;
+				result.code += code[++i];
+				continue;
+			}
+			if (c == L'"')
+				quoted = !quoted;
+			if (!quoted && c == L'[')
+			{
+				// A colour or a condition has no '[' inside, so the search stops at the next bracket: a long run of '['
+				// is scanned once, not once per '['.
+				const size_t end = code.find_first_of(L"[]", i + 1);
+				if (end != std::wstring::npos && code[end] == L']')
+				{
+					const std::wstring token = code.substr(i + 1, end - i - 1);
+					std::wstring color;
+					if (format_color(token, color))
+					{
+						if (result.color.empty())
+							result.color = color;
+						i = end;
+						continue;
+					}
+					const std::wstring condition = format_condition(token);
+					if (false == condition.empty())
+					{
+						result.condition = condition;
+						i = end;
+						continue;
+					}
+				}
+			}
+			result.code += c;
+		}
+		return result;
+	}
+
+	// Currency characters Excel shows as they are when they stand in a format code without quotes or [$...], e.g.
+	// $#,##0.00_);[Red]\($#,##0.00\).
+	bool is_bare_currency_sign(wchar_t c)
+	{
+		return c == L'$' || c == L'\u20AC' || c == L'\u00A3' || c == L'\u00A5';
+	}
+
+	// A section owns its sign: the literal text before its first and after its last digit placeholder ('-', '+', '(' and ')',
+	// a bare currency sign, quoted text and characters escaped with '\') is shown as written, e.g. -#,##0, \(#,##0\), $#,##0
+	// or "-"0. A space (plain or escaped) goes with that text only when it sits between the text and the number, e.g.
+	// #,##0.00\ "EUR" or "ca." 0; other spaces stay with the number as before. Returns false when the section has no digit
+	// placeholder (only text). "General" counts as a placeholder.
+	// Text between the currency token at [token_start, token_end] of the code and the number stays between the symbol and
+	// the number (inner_prefix, inner_suffix), e.g. [$€-413] -#,##0.00 shows "€ -1,234.00"; pass std::wstring::npos when
+	// the section has no token.
+	bool split_sign_literals(const std::wstring & code, bool question_marks_are_digits, size_t token_start, size_t token_end,
+							 std::wstring & prefix, std::wstring & inner_prefix, std::wstring & inner_suffix,
+							 std::wstring & suffix, std::wstring & core)
+	{
+		enum kind { other, digit, literal, space };
+		struct token { std::wstring code; kind type; std::wstring text; size_t pos; };
+		std::vector<token> tokens;
+		for (size_t i = 0; i < code.size(); ++i)
+		{
+			const wchar_t c = code[i];
+			if (c == L'"')
+			{
+				size_t end = code.find(L'"', i + 1);
+				if (end == std::wstring::npos) end = code.size() - 1;
+				const std::wstring text = code.substr(i + 1, end - i - 1);
+				tokens.push_back({code.substr(i, end - i + 1), text.empty() ? other : literal, text});
+				i = end;
+			}
+			else if (c == L'[')
+			{
+				size_t end = code.find(L']', i);
+				if (end == std::wstring::npos) end = code.size() - 1;
+				tokens.push_back({code.substr(i, end - i + 1), other, L""});
+				i = end;
+			}
+			else if ((c == L'\\' || c == L'_' || c == L'*') && i + 1 < code.size())
+			{
+				const wchar_t next = code[i + 1];
+				const kind type = c != L'\\' ? other : (next == L' ' ? space : literal);
+				tokens.push_back({code.substr(i, 2), type, std::wstring(1, next)});
+				++i;
+			}
+			else if ((c == L'E' || c == L'e') && i + 1 < code.size() && (code[i + 1] == L'+' || code[i + 1] == L'-'))
+			{
+				tokens.push_back({code.substr(i, 2), other, L""});
+				++i;
+			}
+			else if ((c == L'G' || c == L'g') && boost::algorithm::iequals(code.substr(i, 7), L"General"))
+			{
+				tokens.push_back({code.substr(i, 7), digit, L""});
+				i += 6;
+			}
+			else if (c == L'0' || c == L'#' || (c == L'?' && question_marks_are_digits))
+				tokens.push_back({std::wstring(1, c), digit, L""});
+			else if (c == L'-' || c == L'+' || c == L'(' || c == L')' || is_bare_currency_sign(c))
+				tokens.push_back({std::wstring(1, c), literal, std::wstring(1, c)});
+			else if (c == L' ')
+				tokens.push_back({std::wstring(1, c), space, std::wstring(1, c)});
+			else
+				tokens.push_back({std::wstring(1, c), other, L""});
+			tokens.back().pos = i;
+		}
+
+		size_t first = tokens.size(), last = 0;
+		for (size_t i = 0; i < tokens.size(); ++i)
+		{
+			if (tokens[i].type != digit) continue;
+			if (first == tokens.size()) first = i;
+			last = i;
+		}
+		if (first == tokens.size())
+			return false;
+
+		// The nearest token that is not a space, looking outwards from the number: a space before the number belongs to the
+		// prefix when that token is literal text, a space after the number to the suffix.
+		// Found in one pass per side, so a long run of spaces costs linear time.
+		std::vector<bool> outer_is_literal(tokens.size(), false);
+		bool literal_outside = false;
+		for (size_t i = 0; i < first; ++i)
+		{
+			if (tokens[i].type == space)
+				outer_is_literal[i] = literal_outside;
+			else
+				literal_outside = tokens[i].type == literal;
+		}
+		literal_outside = false;
+		for (size_t i = tokens.size(); i-- > last + 1;)
+		{
+			if (tokens[i].type == space)
+				outer_is_literal[i] = literal_outside;
+			else
+				literal_outside = tokens[i].type == literal;
+		}
+		for (size_t i = 0; i < tokens.size(); ++i)
+		{
+			const bool outside = i < first || i > last;
+			if (outside && (tokens[i].type == literal || (tokens[i].type == space && outer_is_literal[i])))
+			{
+				if (i < first)
+					(token_end != std::wstring::npos && tokens[i].pos > token_end ? inner_prefix : prefix) += tokens[i].text;
+				else
+					(token_start != std::wstring::npos && tokens[i].pos < token_start ? inner_suffix : suffix) += tokens[i].text;
+			}
+			else
+				core += tokens[i].code;
+		}
+		return true;
+	}
+
+	// The text a section without digits shows: quoted text and escaped characters as written; padding (_x), fill (*x) and
+	// [] tokens are left out.
+	std::wstring section_text(const std::wstring & code)
+	{
+		std::wstring text;
+		for (size_t i = 0; i < code.size(); ++i)
+		{
+			const wchar_t c = code[i];
+			if (c == L'"')
+			{
+				size_t end = code.find(L'"', i + 1);
+				if (end == std::wstring::npos) end = code.size();
+				text += code.substr(i + 1, end - i - 1);
+				i = end;
+			}
+			else if (c == L'[')
+			{
+				size_t end = code.find(L']', i);
+				i = (end == std::wstring::npos) ? code.size() : end;
+			}
+			else if (c == L'\\' && i + 1 < code.size())	text += code[++i];
+			else if ((c == L'_' || c == L'*') && i + 1 < code.size()) ++i;
+			else if (c != L'?' && c != L'@') text += c;
+		}
+		return text;
+	}
+
+	// The first [$<symbol>-<language id>] token of a section outside quoted text, e.g. [$€-407]: its position (start at '[',
+	// end at ']') and its symbol and language id. Returns false when the section has no such token.
+	bool section_currency(const std::wstring & code, size_t & start, size_t & end, std::wstring & symbol,
+						  unsigned int & language_code)
+	{
+		for (size_t i = 0; i < code.size(); ++i)
+		{
+			const wchar_t c = code[i];
+			if (c == L'"')
+			{
+				i = code.find(L'"', i + 1);
+				if (i == std::wstring::npos) return false;
+			}
+			else if (c == L'\\')	++i;
+			else if (c == L'[')
+			{
+				const size_t close = code.find(L']', i);
+				if (close == std::wstring::npos) return false;
+				if (i + 1 < close && code[i + 1] == L'$')
+				{
+					const std::wstring token = code.substr(i + 2, close - i - 2);
+					const size_t sep = token.find(L'-');
+					symbol = token.substr(0, sep);
+					language_code = 0;
+					if (sep != std::wstring::npos)
+					{
+						std::wstringstream ss;
+						ss << std::hex << token.substr(sep + 1);
+						ss >> language_code;
+					}
+					start = i;
+					end = close;
+					return true;
+				}
+				i = close;
+			}
+		}
+		return false;
+	}
+
+	bool is_number_type(odf_types::office_value_type::type type)
+	{
+		switch (type)
+		{
+		case office_value_type::Float:
+		case office_value_type::Scientific:
+		case office_value_type::Fraction:
+		case office_value_type::Currency:
+		case office_value_type::Percentage:	return true;
+		default:							return false;
+		}
+	}
+}
+
 odf_number_styles_context::odf_number_styles_context()
 {
 }
@@ -262,9 +642,9 @@ void odf_number_styles_context::create(int oox_num_fmt, std::wstring formatCode,
 
 //////////////////////////////
 
-	boost::algorithm::split(state.format_code, formatCode, boost::algorithm::is_any_of(L";"), boost::algorithm::token_compress_on);
+	state.format_code = split_format_sections(formatCode);
 
-	if (state.format_code.size() > 1 && state.format_code[state.format_code.size() - 1].find(L"@") >= 0)
+	if (state.format_code.size() > 1 && state.format_code[state.format_code.size() - 1].find(L"@") != std::wstring::npos)
 	{
 		state.format_code.pop_back();
 	}
@@ -349,9 +729,9 @@ void odf_number_styles_context::create_default(int oox_num_fmt, std::wstring for
 		else if (oox_num_fmt >= 75 && oox_num_fmt <= 80)	state.ods_type =office_value_type::Time;
 		else if (oox_num_fmt == 81)							state.ods_type =office_value_type::Date;
 	}
-    boost::algorithm::split(state.format_code, formatCode, boost::algorithm::is_any_of(L";"), boost::algorithm::token_compress_on);
+    state.format_code = split_format_sections(formatCode);
 
-	if (state.format_code.size() > 1 && state.format_code[state.format_code.size()-1].find(L"@") >= 0)
+	if (state.format_code.size() > 1 && state.format_code[state.format_code.size()-1].find(L"@") != std::wstring::npos)
 	{
 		state.format_code.pop_back();
 	}
@@ -389,6 +769,10 @@ void odf_number_styles_context::process_styles(office_element_ptr root )
 	{
 		create_style(number_format_array_[i]);
 
+		for (size_t j = 0; j < section_styles_.size(); j++)
+			root->add_child_element(section_styles_[j]);
+		section_styles_.clear();
+
 		root->add_child_element(styles_elments.back());
 	}
 }	
@@ -397,7 +781,10 @@ void odf_number_styles_context::create_style(number_format_state & state)
 {
 	office_element_ptr elm;
 
-	switch(state.ods_type)
+	if (state.format_code.size() > 1 && is_number_type(state.ods_type))
+		create_section_styles(state, elm);
+
+	if (!elm) switch(state.ods_type)
 	{
 		case office_value_type::Float:		
 		case office_value_type::Scientific:	
@@ -420,6 +807,249 @@ void odf_number_styles_context::create_style(number_format_state & state)
 	}
 	
 	styles_elments.push_back(elm);		
+}
+
+// A format with sections (positive;negative;zero) is written as LibreOffice does: one sub-style <name>P<n> per section but the
+// last, and the last section as the style itself, with a style:map per sub-style. Each section keeps its colour and its sign.
+void odf_number_styles_context::create_section_styles(number_format_state & state, office_element_ptr & main_elm)
+{
+	std::vector<format_section> sections;
+	for (size_t i = 0; i < state.format_code.size() && i < 3; ++i)
+		sections.push_back(parse_format_section(state.format_code[i]));
+
+	size_t last = sections.size() - 1;
+	const bool default_conditions = sections[0].condition.empty() && sections[last > 1 ? 1 : 0].condition.empty();
+	// [>100]0;[<-100]-0: when the second of two sections has its own condition, the values that match neither condition
+	// are shown as General (LibreOffice adds the same third section). Both sections become sub-styles with their own
+	// condition, and the style itself is General.
+	const bool general_rest = sections.size() == 2 && false == sections[1].condition.empty();
+
+	std::vector<office_element_ptr> parts;
+	std::vector<std::wstring> names;
+	for (size_t i = 0; i <= last; ++i)
+	{
+		number_format_state part = state;
+		part.format_code.assign(1, sections[i].code);
+
+		office_element_ptr elm;
+		// in the zero section of positive;negative;zero, '?' shows a blank (e.g. accounting formats show "-" for zero)
+		create_section_part(part, state.ods_type, elm, !(i == 2 && default_conditions));
+
+		number_style_base* style = dynamic_cast<number_style_base*>(elm.get());
+		if (!style)
+			return;
+
+		if (false == sections[i].color.empty())
+		{
+			create_element(L"style", L"text-properties", style->style_text_properties_, odf_context_);
+			if (style_text_properties* props = dynamic_cast<style_text_properties*>(style->style_text_properties_.get()))
+				props->content_.fo_color_ = odf_types::color(sections[i].color);
+		}
+		std::wstring name = (i < last || general_rest) ? state.style_name + L"P" + std::to_wstring(i) : state.style_name;
+		style->set_style_name(name);
+
+		parts.push_back(elm);
+		names.push_back(name);
+	}
+
+	if (general_rest)
+	{
+		office_element_ptr elm;
+		create_element(L"number", L"number-style", elm, odf_context_);
+		office_element_ptr elm_number;
+		create_element(L"number", L"number", elm_number, odf_context_);
+		number_style_base* style = dynamic_cast<number_style_base*>(elm.get());
+		number_number* number = dynamic_cast<number_number*>(elm_number.get());
+		if (!style || !number)
+			return;
+		number->number_min_integer_digits_ = 1;	// no decimal places: General
+		elm->add_child_element(elm_number);
+		style->set_style_name(state.style_name);
+
+		parts.push_back(elm);
+		names.push_back(state.style_name);
+		last = parts.size() - 1;
+	}
+
+	number_style_base* main_style = dynamic_cast<number_style_base*>(parts[last].get());
+	for (size_t i = 0; i < last; ++i)
+	{
+		std::wstring condition = sections[i].condition;
+		if (condition.empty())
+			condition = (last == 1) ? L"value()>=0" : (i == 0 ? L"value()>0" : L"value()<0");
+
+		office_element_ptr map_elm;
+		create_element(L"style", L"map", map_elm, odf_context_);
+		if (style_map* map = dynamic_cast<style_map*>(map_elm.get()))
+		{
+			map->style_condition_ = condition;
+			map->style_apply_style_name_ = names[i];
+			main_style->style_map_.push_back(map_elm);
+		}
+		section_styles_.push_back(parts[i]);
+	}
+	main_elm = parts[last];
+}
+
+void odf_number_styles_context::create_section_part(number_format_state & part, office_value_type::type type,
+													office_element_ptr & elm, bool question_marks_are_digits)
+{
+	// Each section shows its own currency, as in Excel and LibreOffice: a section with a [$<symbol>-...] token shows that
+	// symbol, a section without one shows none and is written as a number style (a token without a symbol is left out).
+	std::wstring symbol;
+	unsigned int language_code = 0;
+	size_t token_start = 0, token_end = 0;
+	const bool has_token = section_currency(part.format_code[0], token_start, token_end, symbol, language_code);
+	if (type == office_value_type::Currency || type == office_value_type::Float)
+	{
+		if (has_token && false == symbol.empty())
+		{
+			type = office_value_type::Currency;
+			part.currency_str = symbol;
+			part.language_code = language_code;
+		}
+		else
+		{
+			type = office_value_type::Float;
+			if (has_token)
+				part.format_code[0].erase(token_start, token_end - token_start + 1);
+		}
+	}
+
+	// The token's position is only still valid for a currency style (a number style has it erased above).
+	const bool keep_token = type == office_value_type::Currency && has_token;
+	std::wstring prefix, inner_prefix, inner_suffix, suffix, core;
+	if (!split_sign_literals(part.format_code[0], question_marks_are_digits,
+							 keep_token ? token_start : std::wstring::npos, keep_token ? token_end : std::wstring::npos,
+							 prefix, inner_prefix, inner_suffix, suffix, core))
+	{
+		const wchar_t* name = (type == office_value_type::Currency) ? L"currency-style"
+							: (type == office_value_type::Percentage) ? L"percentage-style" : L"number-style";
+		create_element(L"number", name, elm, odf_context_);
+
+		if (type == office_value_type::Currency && elm)
+		{
+			// text, symbol, text: e.g. the zero section _-* "-"??\ [$€-407]_- shows "- €"
+			auto add_text = [this, &elm](const std::wstring & literal)
+			{
+				if (literal.empty())
+					return;
+				office_element_ptr elm_text;
+				create_element(L"number", L"text", elm_text, odf_context_);
+				if (number_text* text = dynamic_cast<number_text*>(elm_text.get()))
+					text->add_text(literal);
+				elm->add_child_element(elm_text);
+			};
+			add_text(section_text(part.format_code[0].substr(0, token_start)));
+			office_element_ptr elm_symbol;
+			create_currency_symbol(part, elm_symbol);
+			elm->add_child_element(elm_symbol);
+			add_text(section_text(part.format_code[0].substr(token_end + 1)));
+			return;
+		}
+
+		office_element_ptr elm_text;
+		create_element(L"number", L"text", elm_text, odf_context_);
+		if (number_text* text = dynamic_cast<number_text*>(elm_text.get()))
+			text->add_text(section_text(part.format_code[0]));
+		if (elm)
+			elm->add_child_element(elm_text);
+		return;
+	}
+
+	part.format_code[0] = core;
+	fraction_parts fraction;
+	if (type == office_value_type::Float && parse_fraction(core, fraction))
+	{
+		// # ?/? is a number:fraction, as LibreOffice writes it; as a number:number it would lose the fraction, and an
+		// ODF reader that reads such a number without integer digits shows nothing at all.
+		create_element(L"number", L"number-style", elm, odf_context_);
+		office_element_ptr elm_fraction;
+		create_element(L"number", L"fraction", elm_fraction, odf_context_);
+		if (number_fraction* number = dynamic_cast<number_fraction*>(elm_fraction.get()))
+		{
+			number->number_min_integer_digits_ = fraction.integer_digits;
+			if (fraction.grouping)
+				number->number_grouping_ = true;
+			number->number_min_numerator_digits_ = fraction.numerator_digits;
+			number->number_min_denominator_digits_ = fraction.denominator_digits;
+			number->number_denominator_value_ = fraction.denominator_value;
+		}
+		if (elm)
+			elm->add_child_element(elm_fraction);
+	}
+	else switch (type)
+	{
+	case office_value_type::Currency:	create_currency_style	(part, elm);	break;
+	case office_value_type::Percentage:	create_percentage_style	(part, elm);	break;
+	default:							create_number_style		(part, elm);	break;
+	}
+
+	number_style_base* style = dynamic_cast<number_style_base*>(elm.get());
+	if (!style)
+		return;
+
+	// Text between the currency symbol and the number goes right next to the number, into the text that already
+	// separates them (the " " of create_currency_style) when there is one: [$€-413] -#,##0.00 -> "€", " -", number.
+	if (false == inner_prefix.empty() || false == inner_suffix.empty())
+	{
+		size_t number = 0;
+		while (number < style->content_.size() && (dynamic_cast<number_text*>(style->content_[number].get()) ||
+												   dynamic_cast<number_currency_symbol*>(style->content_[number].get())))
+			++number;
+		for (int i = 0; i < 2 && number < style->content_.size(); ++i)
+		{
+			const std::wstring & literal = i == 0 ? inner_prefix : inner_suffix;
+			if (literal.empty())
+				continue;
+			const size_t next = i == 0 ? number : number + 1;
+			number_text* text = nullptr;
+			if (i == 0 && number > 0)
+				text = dynamic_cast<number_text*>(style->content_[number - 1].get());
+			else if (i == 1 && next < style->content_.size())
+				text = dynamic_cast<number_text*>(style->content_[next].get());
+			if (text)
+			{
+				if (i == 0)	text->add_text(literal);
+				else		text->add_text_front(literal);
+				continue;
+			}
+			office_element_ptr elm_text;
+			create_element(L"number", L"text", elm_text, odf_context_);
+			if (number_text* new_text = dynamic_cast<number_text*>(elm_text.get()))
+				new_text->add_text(literal);
+			style->content_.insert(style->content_.begin() + next, elm_text);
+			if (i == 0)
+				++number;
+		}
+	}
+
+	// The schema allows no two adjacent number:text elements: a prefix or suffix next to a text (e.g. the '%' of (0.00%))
+	// goes into that text.
+	for (int i = 0; i < 2; ++i)
+	{
+		const std::wstring & literal = i == 0 ? prefix : suffix;
+		if (literal.empty())
+			continue;
+
+		number_text* text = nullptr;
+		if (false == style->content_.empty())
+			text = dynamic_cast<number_text*>((i == 0 ? style->content_.front() : style->content_.back()).get());
+		if (text)
+		{
+			if (i == 0)	text->add_text_front(literal);
+			else		text->add_text(literal);
+			continue;
+		}
+
+		office_element_ptr elm_text;
+		create_element(L"number", L"text", elm_text, odf_context_);
+		if (number_text* new_text = dynamic_cast<number_text*>(elm_text.get()))
+			new_text->add_text(literal);
+
+		if (i == 0)	style->content_.insert(style->content_.begin(), elm_text);
+		else		style->content_.push_back(elm_text);
+	}
 }
 
 void odf_number_styles_context::create_number_style(number_format_state & state, office_element_ptr & root_elm)
@@ -644,46 +1274,9 @@ void odf_number_styles_context::create_currency_style(number_format_state & stat
 				}
 			}
 		}
-		std::wstring number_country, number_language;
-
-		for (long i = 0; state.language_code > 0 && i < sizeof(LanguageCodeTable) / sizeof(def_language_code); i++)
-		{
-			if (LanguageCodeTable[i].id == state.language_code)
-			{
-				number_country = LanguageCodeTable[i].country_code;
-				number_language = LanguageCodeTable[i].language_code;
-				break;
-			}
-		}
-		//number_currency_style* currency_style_ = dynamic_cast<number_currency_style*>(root_elm.get());
-		//if (currency_style_)
-		//{
-		//	if (false == number_country.empty())
-		//	{
-		//		currency_style_->common_data_style_attlist_.number_country_ = number_country;
-		//	}
-		//	if (number_language.length() > 0)
-		//	{
-		//		currency_style_->common_data_style_attlist_.number_language_ = number_language;
-		//	}
-		//}
 		office_element_ptr elm_symbol;
-		create_element(L"number", L"currency-symbol", elm_symbol, odf_context_);
+		create_currency_symbol(state, elm_symbol);
 		styles_elments.push_back(elm_symbol);
-
-		number_currency_symbol* number_currency_symbol_ = dynamic_cast<number_currency_symbol*>(elm_symbol.get());
-		if (number_currency_symbol_)
-		{
-			if (false == number_country.empty())
-			{
-				number_currency_symbol_->number_country_ = number_country;
-			}			
-			if (number_language.length()>0)
-			{
-				number_currency_symbol_->number_language_ = number_language;
-			}
-			number_currency_symbol_->add_text(state.currency_str);
-		}
 ///////////////////
 		office_element_ptr elm_number;
         office_element_ptr empty;
@@ -707,6 +1300,36 @@ void odf_number_styles_context::create_currency_style(number_format_state & stat
 			root_elm->add_child_element(elm_text);
 			root_elm->add_child_element(elm_number);  
 		}
+	}
+}
+
+void odf_number_styles_context::create_currency_symbol(const number_format_state & state, office_element_ptr & elm_symbol)
+{
+	std::wstring number_country, number_language;
+
+	for (long i = 0; state.language_code > 0 && i < sizeof(LanguageCodeTable) / sizeof(def_language_code); i++)
+	{
+		if (LanguageCodeTable[i].id == state.language_code)
+		{
+			number_country = LanguageCodeTable[i].country_code;
+			number_language = LanguageCodeTable[i].language_code;
+			break;
+		}
+	}
+	create_element(L"number", L"currency-symbol", elm_symbol, odf_context_);
+
+	number_currency_symbol* number_currency_symbol_ = dynamic_cast<number_currency_symbol*>(elm_symbol.get());
+	if (number_currency_symbol_)
+	{
+		if (false == number_country.empty())
+		{
+			number_currency_symbol_->number_country_ = number_country;
+		}
+		if (number_language.length()>0)
+		{
+			number_currency_symbol_->number_language_ = number_language;
+		}
+		number_currency_symbol_->add_text(state.currency_str);
 	}
 }
 
