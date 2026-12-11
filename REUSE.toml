@@ -175,6 +175,9 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 path = [
     "OdfFile/Test/test_odf/ExampleFiles/cell_inline_strings.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/cell_time_only_serials.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/date_time_colour.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/date_time_colour_month_first.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/date_time_colour_more.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/list_label_followed_by.docx",
     "OdfFile/Test/test_odf/ExampleFiles/cell_type_d_date.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/cell_type_d_datetime.xlsx",
