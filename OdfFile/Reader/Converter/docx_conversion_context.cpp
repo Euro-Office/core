@@ -2572,12 +2572,6 @@ void docx_conversion_context::process_headers_footers()
 	{
 		set_settings_property(odf_reader::_property(L"evenAndOddHeaders", true));
 	}
-	// master pages per page layout: no section starts between master pages that share one
-	std::map<std::wstring, size_t> layout_users;
-	for (size_t i = 0; i < master_pages.size(); i++)
-	{
-		layout_users[pageLayouts.page_layout_name_by_style(master_pages[i]->attlist_.style_name_.get_value_or(L""))]++;
-	}
  	for (size_t i = 0; i < master_pages.size(); i++)
 	{
         const std::wstring & styleName = master_pages[i]->attlist_.style_name_.get_value_or( L"" );
@@ -2605,11 +2599,10 @@ void docx_conversion_context::process_headers_footers()
 			get_headers_footers().add(styleName, L"", headers_footers::none, rels_);
 		}
 		// A master page that is followed by itself has no header or footer where it defines none. One that hands
-		// over to another master page, or shares its page layout with one, is left as it is: its section can also
-		// hold pages of the other one.
+		// over to another master page is left as it is: its section can also hold pages of the other one. (Master
+		// pages that share a page layout get a section each unless neither has a header or footer.)
 		const _CP_OPT(std::wstring) & nextStyleName = master_pages[i]->attlist_.style_next_style_name_;
-		if ((!nextStyleName || nextStyleName->empty() || *nextStyleName == styleName) &&
-			layout_users[masterPageNameLayout] == 1)
+		if (!nextStyleName || nextStyleName->empty() || *nextStyleName == styleName)
 		{
 			get_headers_footers().set_no_inherit(styleName);
 		}

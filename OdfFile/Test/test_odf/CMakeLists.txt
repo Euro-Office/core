@@ -89,6 +89,7 @@ add_core_gtest(
             odp2pptx_line_height.cpp
             xlsx2ods_row_optimal_height.cpp
             odt2docx_header_footer_not_inherited.cpp
+            odt2docx_page_styles_one_layout.cpp
             odp2pptx_transition_without_subtype.cpp
             odt2docx_default_tab_stop.cpp
             odt2docx_add_para_table_spacing.cpp
