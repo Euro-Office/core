@@ -61,6 +61,7 @@ public:
 	bool						is3D_;
 
 	bool						labelPosEnabled_;
+	oox_data_labels::label_position_group labelPosGroup_;
 	_oox_chart_values			values_[5]; //cat, common, x, y, bubble, 
 
 	_oox_strRef					label_; //tx (Series Text) §21.2.2.215
