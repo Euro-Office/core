@@ -1,4 +1,9 @@
 ﻿/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+/*
  * File:	ximabmp.cpp
  * Purpose:	Platform Independent BMP Image Class Loader and Writer
  * 07/Aug/2001 Davide Pizzolato - www.xdp.it

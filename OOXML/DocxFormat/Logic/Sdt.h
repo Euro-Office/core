@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #pragma once
 #ifndef OOX_LOGIC_SDT_INCLUDE_H_
@@ -241,7 +256,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CFormPr)
-			CFormPr(OOX::Document *pMain = NULL);
+			CFormPr(OOX::Document *pMain = nullptr);
 			virtual ~CFormPr();
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
 			virtual void fromXML(XmlUtils::CXmlLiteReader& oReader);
@@ -265,7 +280,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CTextFormPr)
-			CTextFormPr(OOX::Document *pMain = NULL);
+			CTextFormPr(OOX::Document *pMain = nullptr);
 			virtual ~CTextFormPr();
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
 			virtual void fromXML(XmlUtils::CXmlLiteReader& oReader);
@@ -288,7 +303,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CComplexFormPr)
-			CComplexFormPr(OOX::Document *pMain = NULL);
+			CComplexFormPr(OOX::Document *pMain = nullptr);
 			virtual ~CComplexFormPr();
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
 			virtual void fromXML(XmlUtils::CXmlLiteReader& oReader);
@@ -308,7 +323,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CSdtComboBox)
-			CSdtComboBox(OOX::Document *pMain = NULL);
+			CSdtComboBox(OOX::Document *pMain = nullptr);
 			virtual ~CSdtComboBox();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -334,7 +349,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CDate)
-			CDate(OOX::Document *pMain = NULL);
+			CDate(OOX::Document *pMain = nullptr);
 			virtual ~CDate();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -362,7 +377,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CSdtDocPart)
-			CSdtDocPart(OOX::Document *pMain = NULL);
+			CSdtDocPart(OOX::Document *pMain = nullptr);
 			virtual ~CSdtDocPart();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -386,7 +401,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CSdtDropDownList)
-			CSdtDropDownList(OOX::Document *pMain = NULL);
+			CSdtDropDownList(OOX::Document *pMain = nullptr);
 			virtual ~CSdtDropDownList();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -410,7 +425,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CPlaceHolder)
-			CPlaceHolder(OOX::Document *pMain = NULL);
+			CPlaceHolder(OOX::Document *pMain = nullptr);
 			virtual ~CPlaceHolder();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -431,7 +446,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CSdtEndPr)
-			CSdtEndPr(OOX::Document *pMain = NULL);
+			CSdtEndPr(OOX::Document *pMain = nullptr);
 			virtual ~CSdtEndPr();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -448,7 +463,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CSdtCheckBoxSymbol)
-			CSdtCheckBoxSymbol(OOX::Document *pMain = NULL);
+			CSdtCheckBoxSymbol(OOX::Document *pMain = nullptr);
 			virtual ~CSdtCheckBoxSymbol();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -471,7 +486,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CSdtCheckBox)
-			CSdtCheckBox(OOX::Document *pMain = NULL);
+			CSdtCheckBox(OOX::Document *pMain = nullptr);
 			virtual ~CSdtCheckBox();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -492,7 +507,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CSdtPicture)
-			CSdtPicture(OOX::Document *pMain = NULL);
+			CSdtPicture(OOX::Document *pMain = nullptr);
 			virtual ~CSdtPicture();
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
 			virtual void fromXML(XmlUtils::CXmlLiteReader& oReader);
@@ -536,7 +551,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CSdtPr)
-			CSdtPr(OOX::Document *pMain = NULL);
+			CSdtPr(OOX::Document *pMain = nullptr);
 			virtual ~CSdtPr();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
@@ -588,7 +603,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CSdtContent)
-			CSdtContent(OOX::Document *pMain = NULL);
+			CSdtContent(OOX::Document *pMain = nullptr);
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
 			virtual void fromXML(XmlUtils::CXmlLiteReader& oReader);
@@ -596,7 +611,7 @@ namespace OOX
 			virtual std::wstring toXML() const;
 			virtual EElementType getType() const;
 
-			// Childs
+			// Children
 		};
 
 		//--------------------------------------------------------------------------------
@@ -606,7 +621,7 @@ namespace OOX
 		{
 		public:
 			WritingElement_AdditionMethods(CSdt)
-			CSdt(OOX::Document *pMain = NULL);
+			CSdt(OOX::Document *pMain = nullptr);
 			virtual ~CSdt();
 
 			virtual void fromXML(XmlUtils::CXmlNode& oNode);

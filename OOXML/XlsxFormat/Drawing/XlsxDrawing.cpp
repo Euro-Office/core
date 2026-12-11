@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "Drawing.h"
@@ -270,10 +285,10 @@ namespace OOX
 
 			for(auto anchor : m_arrItems)
 			{
-				if(anchor->m_oElement.IsInit())
+				// only a graphic frame can hold a chart; a shape or picture next to it is not written
+				if(anchor->m_oElement.IsInit() && anchor->m_oElement->is<PPTX::Logic::GraphicFrame>())
 				{
-					auto anchorElem = anchor->m_oElement->GetElem();
-					auto graphicFrame =  static_cast<PPTX::Logic::GraphicFrame*>(anchorElem.GetPointer());
+					auto graphicFrame = &anchor->m_oElement->as<PPTX::Logic::GraphicFrame>();
 					{
 
 						auto chartRect = new XLS::Chart;
@@ -283,15 +298,18 @@ namespace OOX
 							chartRect->y.dVal = anchor->m_oPos->m_oY->GetValue();
 						if(anchor->m_oExt.IsInit() && anchor->m_oExt->m_oCx.IsInit())
 							chartRect->dx.dVal = anchor->m_oExt->m_oCx->GetValue();
-						if(anchor->m_oExt.IsInit() && anchor->m_oExt->m_oCy->GetValue())
+						if(anchor->m_oExt.IsInit() && anchor->m_oExt->m_oCy.IsInit())
 							chartRect->dy.dVal = anchor->m_oExt->m_oCy->GetValue();
 						ChartFormatsPtr->m_ChartRect = XLS::BaseObjectPtr(chartRect);
 					}
 					if(graphicFrame->chartRec.IsInit() && graphicFrame->chartRec->id_data.IsInit())
 					{
 						auto chartRid = graphicFrame->chartRec->id_data.get();
-						auto castedChart = Get<OOX::File>(chartRid);
-						auto ChartFile = static_cast<OOX::Spreadsheet::CChartFile*>(castedChart.GetPointer());
+						// null if the r:id has no relationship or points at a part that is not a chart
+						auto chart = Get<OOX::Spreadsheet::CChartFile>(chartRid);
+						auto ChartFile = chart.GetPointer();
+						if(!ChartFile)
+							continue;
 						if(ChartFile->m_oChartSpace.m_spPr.IsInit())
 						{
 							ChartFormatsPtr->m_FRAME = ChartFile->m_oChartSpace.m_spPr->toXLSFrame();
@@ -401,7 +419,27 @@ namespace OOX
 								}
 							}
 						}
-						if(ChartFile->m_oChartSpace.m_chart->m_title != nullptr && ChartFile->m_oChartSpace.m_chart->m_title->m_tx != nullptr)
+						// the title text is rich text or, for a title linked to a cell, the cell's cached value
+						std::wstring titleText;
+						bool hasTitleText = false;
+						if(ChartFile->m_oChartSpace.m_chart != nullptr && ChartFile->m_oChartSpace.m_chart->m_title != nullptr
+							&& ChartFile->m_oChartSpace.m_chart->m_title->m_tx != nullptr)
+						{
+							auto tx = ChartFile->m_oChartSpace.m_chart->m_title->m_tx;
+							if(tx->m_oRich.IsInit())
+							{
+								titleText = tx->m_oRich->GetText();
+								hasTitleText = true;
+							}
+							else if(tx->m_strRef != nullptr && tx->m_strRef->m_strCache != nullptr
+								&& !tx->m_strRef->m_strCache->m_pt.empty() && tx->m_strRef->m_strCache->m_pt.front() != nullptr
+								&& tx->m_strRef->m_strCache->m_pt.front()->m_v.IsInit())
+							{
+								titleText = tx->m_strRef->m_strCache->m_pt.front()->m_v.get();
+								hasTitleText = true;
+							}
+						}
+						if(hasTitleText)
 						{
 							auto labelUnion = new XLS::ATTACHEDLABEL;
 							auto textRecord = new XLS::Text;
@@ -415,7 +453,7 @@ namespace OOX
 							auto objLink = new XLS::ObjectLink;
 							objLink->wLinkObj = 1;
 							auto seriesText = new XLS::SeriesText;
-							seriesText->stText = ChartFile->m_oChartSpace.m_chart->m_title->m_tx->m_oRich->GetText();
+							seriesText->stText = titleText;
 							auto aiUnion = new XLS::AI;
 							auto brai = new XLS::BRAI;
 							brai->rt = 1;

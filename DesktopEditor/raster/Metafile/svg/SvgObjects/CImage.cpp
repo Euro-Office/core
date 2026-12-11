@@ -1,3 +1,43 @@
+/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "CImage.h"
 
 #include "../CSvgFile.h"
@@ -37,7 +77,7 @@ namespace SVG
 		if (m_wsHref.empty() || !StartPath(pRenderer, pFile, oOldTransform, oMode))
 			return false;
 
-		TBounds oBounds = (NULL != m_pParent) ? m_pParent->GetBounds() : TBounds{0., 0., 0., 0.};
+		TBounds oBounds = (nullptr != m_pParent) ? m_pParent->GetBounds() : TBounds{0., 0., 0., 0.};
 
 		double dParentWidth  = oBounds.m_dRight  - oBounds.m_dLeft;
 		double dParentHeight = oBounds.m_dBottom - oBounds.m_dTop;
@@ -47,7 +87,7 @@ namespace SVG
 		double dWidth  = m_oRect.m_oWidth .ToDouble(NSCSS::Pixel, dParentWidth);
 		double dHeight = m_oRect.m_oHeight.ToDouble(NSCSS::Pixel, dParentHeight);
 
-		BYTE* pBuffer = NULL;
+		BYTE* pBuffer = nullptr;
 		DWORD ulSize = 0;
 		size_t unStart = m_wsHref.find(L"data:image");
 
@@ -68,31 +108,33 @@ namespace SVG
 
 			pBuffer = new(std::nothrow) BYTE[ulSize];
 
-			if (NULL == pBuffer)
+			if (nullptr == pBuffer)
 				return false;
 
-			NSBase64::Base64Decode(wsImageData.c_str(), wsImageData.length(), pBuffer, &(int&)ulSize);
+			int nDecodeLen = static_cast<int>(ulSize);
+			NSBase64::Base64Decode(wsImageData.c_str(), wsImageData.length(), pBuffer, &nDecodeLen);
+			ulSize = static_cast<DWORD>(nDecodeLen);
 		}
 		#ifndef METAFILE_DISABLE_FILESYSTEM
 		else
 		{
-			std::wstring wsFilePath = NSSystemPath::ShortenPath(m_wsHref);
-	
 			bool bIsAllowExternalLocalFiles = true;
 			if (NSProcessEnv::IsPresent(NSProcessEnv::Converter::gc_allowPrivateIP))
 				bIsAllowExternalLocalFiles = NSProcessEnv::GetBoolValue(NSProcessEnv::Converter::gc_allowPrivateIP);
 
-			if (!bIsAllowExternalLocalFiles && wsFilePath.length() >= 3 && L"../" == wsFilePath.substr(0, 3))
+			const std::wstring wsWorkingDirectory = pFile->GetWorkingDirectory();
+			const std::wstring wsFilePath = bIsAllowExternalLocalFiles ? NSSystemPath::ShortenPath(NSSystemPath::Combine(wsWorkingDirectory, m_wsHref))
+				                                                       : NSSystemPath::ResolveInDirectory(wsWorkingDirectory, wsWorkingDirectory, m_wsHref);
+
+			if (wsFilePath.empty())
 				return false;
-	
-			wsFilePath = pFile->GetWorkingDirectory() + L'/' + wsFilePath;
 	
 			if (!NSFile::CFileBinary::Exists(wsFilePath) || !NSFile::CFileBinary::ReadAllBytes(wsFilePath, &pBuffer, ulSize))
 				return false;
 		}
 		#endif
 
-		if (NULL == pBuffer)
+		if (nullptr == pBuffer)
 			return false;
 
 		CBgraFrame oBgraFrame;

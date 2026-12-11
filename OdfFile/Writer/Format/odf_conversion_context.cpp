@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include <boost/lexical_cast.hpp>
@@ -50,22 +65,22 @@ namespace odf_writer {
 
 	namespace utils
 	{
-		void calculate_size_font_symbols(_font_metrix & metrix, NSFonts::IApplicationFonts *appFonts)
+		void calculate_size_font_symbols(_font_metrix & metric, NSFonts::IApplicationFonts *appFonts)
 		{
-			std::pair<float, float> appr = _graphics_utils_::calculate_size_symbol_asc(metrix.font_name, metrix.font_size, metrix.italic, metrix.bold, appFonts);
+			std::pair<float, float> appr = _graphics_utils_::calculate_size_symbol_asc(metric.font_name, metric.font_size, metric.italic, metric.bold, appFonts);
 
 			if (appr.first < 0.01 || appr.second < 0.01)
 			{				
-				appr = _graphics_utils_::calculate_size_symbol_win(metrix.font_name, metrix.font_size, false/*metrix.italic*/, false/*metrix.bold*/);
+				appr = _graphics_utils_::calculate_size_symbol_win(metric.font_name, metric.font_size, false/*metric.italic*/, false/*metric.bold*/);
 				appr.first = 
 				appr.first = ((int)(appr.first + 0.5) + 2 * (int)appr.first) / 3.;
 			}
 
 			if (appr.first > 0)
 			{
-				metrix.approx_symbol_width = (int)appr.first;
-				metrix.approx_symbol_height = (int)appr.second;
-				metrix.IsCalc = true;
+				metric.approx_symbol_width = (int)appr.first;
+				metric.approx_symbol_height = (int)appr.second;
+				metric.IsCalc = true;
 			}
 
 		}
@@ -521,7 +536,8 @@ void odf_conversion_context::add_meta(const office_element_ptr& elm)
 	if (!elm) return;
 	objects_[current_object_]->meta.push_back(elm);
 }
-void odf_conversion_context::add_meta_user_define(const std::wstring& name, const std::wstring& content)
+void odf_conversion_context::add_meta_user_define(const std::wstring& name, const std::wstring& content,
+	odf_types::office_value_type::type value_type)
 {
 	office_element_ptr elm;
 	create_element(L"meta", L"user-defined", elm, this, true);
@@ -531,7 +547,7 @@ void odf_conversion_context::add_meta_user_define(const std::wstring& name, cons
 	{
 		meta_user->meta_name_ = name;
 		meta_user->content_ = content;
-		meta_user->meta_value_type_ = odf_types::office_value_type::String;
+		meta_user->meta_value_type_ = odf_types::office_value_type(value_type);
 
 		add_meta(elm);
 	}

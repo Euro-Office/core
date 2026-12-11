@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "MemoryUtils.h"
 #include "StringExt.h"
@@ -56,13 +71,13 @@ namespace NSFontConverter
 		m_nBucketsCount = 7;
 		m_ppTable = (THashBucket **)MemUtilsMallocArray( m_nBucketsCount, sizeof(THashBucket *));
 		for ( int nHashIndex = 0; nHashIndex < m_nBucketsCount; ++nHashIndex )
-			m_ppTable[ nHashIndex ] = NULL;
+			m_ppTable[ nHashIndex ] = nullptr;
 		m_nLength = 0;
 	}
 
 	CHash::~CHash()
 	{
-		THashBucket *pBucket = NULL;
+		THashBucket *pBucket = nullptr;
 
 		for ( int nHashIndex = 0; nHashIndex < m_nBucketsCount; ++nHashIndex )
 		{
@@ -77,7 +92,7 @@ namespace NSFontConverter
 				delete pBucket;
 			}
 		}
-		MemUtilsFree( m_ppTable );
+		MemUtilsFree( (void *)m_ppTable );
 	}
 
 	void CHash::Add(StringExt *seKey, void *pValue)
@@ -110,10 +125,11 @@ namespace NSFontConverter
 
 	void CHash::Replace(StringExt *seKey, void *pValue)
 	{
-		THashBucket *pBucket = NULL;
+		THashBucket *pBucket = nullptr;
 		int nHashIndex = 0;
 
-		if ( ( pBucket = Find( seKey, &nHashIndex ) ) )
+		pBucket = Find( seKey, &nHashIndex );
+		if ( pBucket )
 		{
 			pBucket->uValue.p = pValue;
 			delete seKey;
@@ -124,10 +140,11 @@ namespace NSFontConverter
 
 	void CHash::Replace(StringExt *seKey, int nValue)
 	{
-		THashBucket *pBucket = NULL;
+		THashBucket *pBucket = nullptr;
 		int nHashIndex = 0;
 
-		if ( ( pBucket = Find( seKey, &nHashIndex ) ) )
+		pBucket = Find( seKey, &nHashIndex );
+		if ( pBucket )
 		{
 			pBucket->uValue.i = nValue;
 			delete seKey;
@@ -138,41 +155,45 @@ namespace NSFontConverter
 
 	void *CHash::Lookup(StringExt *seKey)
 	{
-		THashBucket *pBucket = NULL;
+		THashBucket *pBucket = nullptr;
 		int nHashIndex = 0;
 
-		if ( !( pBucket = Find( seKey, &nHashIndex ) ) )
-			return NULL;
+		pBucket = Find( seKey, &nHashIndex );
+		if ( !pBucket )
+			return nullptr;
 		return pBucket->uValue.p;
 	}
 
 	int CHash::LookupInt(StringExt *seKey)
 	{
-		THashBucket *pBucket = NULL;
+		THashBucket *pBucket = nullptr;
 		int nHashIndex = 0;
 
-		if ( !( pBucket = Find( seKey, &nHashIndex ) ) )
+		pBucket = Find( seKey, &nHashIndex );
+		if ( !pBucket )
 			return 0;
 
 		return pBucket->uValue.i;
 	}
 
-	void *CHash::Lookup(char *sKey)
+	void *CHash::Lookup(const char *sKey)
 	{
-		THashBucket *pBucket = NULL;
+		THashBucket *pBucket = nullptr;
 		int nHashIndex = 0;
 
-		if ( !( pBucket = Find( sKey, &nHashIndex ) ) )
-			return NULL;
+		pBucket = Find( sKey, &nHashIndex );
+		if ( !pBucket )
+			return nullptr;
 		return pBucket->uValue.p;
 	}
 
-	int CHash::LookupInt(char *sKey)
+	int CHash::LookupInt(const char *sKey)
 	{
-		THashBucket *pBucket = NULL;
+		THashBucket *pBucket = nullptr;
 		int nHashIndex = 0;
 
-		if ( !( pBucket = Find( sKey, &nHashIndex ) ) )
+		pBucket = Find( sKey, &nHashIndex );
+		if ( !pBucket )
 			return 0;
 
 		return pBucket->uValue.i;
@@ -184,8 +205,9 @@ namespace NSFontConverter
 		THashBucket **ppBucket;
 		int nHashIndex = 0;
 
-		if ( !( pBucket = Find( seKey, &nHashIndex ) ) )
-			return NULL;
+		pBucket = Find( seKey, &nHashIndex );
+		if ( !pBucket )
+			return nullptr;
 
 		ppBucket = &m_ppTable[ nHashIndex ];
 		while ( *ppBucket != pBucket )
@@ -206,7 +228,8 @@ namespace NSFontConverter
 		THashBucket **ppBucket;
 		int nHashIndex = 0;
 
-		if ( !( pBucket = Find( seKey, &nHashIndex) ) )
+		pBucket = Find( seKey, &nHashIndex);
+		if ( !pBucket )
 			return 0;
 
 		ppBucket = &m_ppTable[ nHashIndex ];
@@ -223,14 +246,15 @@ namespace NSFontConverter
 		return nValue;
 	}
 
-	void *CHash::Remove(char *sKey)
+	void *CHash::Remove(const char *sKey)
 	{
 		THashBucket *pBucket;
 		THashBucket **ppBucket;
 		int nHashIndex = 0;
 
-		if ( !( pBucket = Find( sKey, &nHashIndex ) ) )
-			return NULL;
+		pBucket = Find( sKey, &nHashIndex );
+		if ( !pBucket )
+			return nullptr;
 		ppBucket = &m_ppTable[ nHashIndex ];
 		while ( *ppBucket != pBucket )
 			ppBucket = &((*ppBucket)->pNext);
@@ -246,13 +270,14 @@ namespace NSFontConverter
 		return pValue;
 	}
 
-	int CHash::RemoveInt(char *sKey)
+	int CHash::RemoveInt(const char *sKey)
 	{
 		THashBucket *pBucket;
 		THashBucket **ppBucket;
 		int nHashIndex = 0;
 
-		if ( !( pBucket = Find( sKey, &nHashIndex ) ) )
+		pBucket = Find( sKey, &nHashIndex );
+		if ( !pBucket )
 			return 0;
 
 		ppBucket = &m_ppTable[ nHashIndex ];
@@ -273,7 +298,7 @@ namespace NSFontConverter
 	{
 		*ppIter = new THashIter;
 		(*ppIter)->nHashIndex = -1;
-		(*ppIter)->pBucket = NULL;
+		(*ppIter)->pBucket = nullptr;
 	}
 
 	bool CHash::GetNext(THashIter **ppIter, StringExt **pseKey, void **ppValue)
@@ -289,7 +314,7 @@ namespace NSFontConverter
 			if (++(*ppIter)->nHashIndex == m_nBucketsCount)
 			{
 				delete *ppIter;
-				*ppIter = NULL;
+				*ppIter = nullptr;
 				return false;
 			}
 			(*ppIter)->pBucket = m_ppTable[(*ppIter)->nHashIndex];
@@ -312,7 +337,7 @@ namespace NSFontConverter
 			if (++(*ppIter)->nHashIndex == m_nBucketsCount)
 			{
 				delete *ppIter;
-				*ppIter = NULL;
+				*ppIter = nullptr;
 				return false;
 			}
 			(*ppIter)->pBucket = m_ppTable[(*ppIter)->nHashIndex ];
@@ -325,7 +350,7 @@ namespace NSFontConverter
 	void CHash::DeleteIter(THashIter **ppIter)
 	{
 		delete *ppIter;
-		*ppIter = NULL;
+		*ppIter = nullptr;
 	}
 
 	void CHash::Expand()
@@ -337,7 +362,7 @@ namespace NSFontConverter
 		m_nBucketsCount = 2 * m_nBucketsCount + 1;
 		m_ppTable = (THashBucket **)MemUtilsMallocArray( m_nBucketsCount, sizeof(THashBucket *) );
 		for ( nHashIndex = 0; nHashIndex < m_nBucketsCount; ++nHashIndex )
-			m_ppTable[ nHashIndex ] = NULL;
+			m_ppTable[ nHashIndex ] = nullptr;
 
 		for (int nIndex = 0; nIndex < nOldSize; ++nIndex )
 		{
@@ -350,7 +375,7 @@ namespace NSFontConverter
 				m_ppTable[ nHashIndex ] = pBucket;
 			}
 		}
-		MemUtilsFree( ppOldTab );
+		MemUtilsFree( (void *)ppOldTab );
 	}
 
 	THashBucket *CHash::Find(StringExt *seKey, int *pnHashIndex)
@@ -363,9 +388,9 @@ namespace NSFontConverter
 			if ( !pBucket->seKey->Compare( seKey ) )
 				return pBucket;
 		}
-		return NULL;
+		return nullptr;
 	}
-	THashBucket *CHash::Find(char       *sKey, int *pnHashIndex)
+	THashBucket *CHash::Find(const char *sKey, int *pnHashIndex)
 	{
 		THashBucket *pBucket;
 
@@ -375,7 +400,7 @@ namespace NSFontConverter
 			if ( !pBucket->seKey->Compare( sKey ) )
 				return pBucket;
 		}
-		return NULL;
+		return nullptr;
 	}
 
 	int CHash::Hash(StringExt *seKey)
@@ -390,9 +415,9 @@ namespace NSFontConverter
 		return (int)(nHash % m_nBucketsCount);
 	}
 
-	int CHash::Hash(char *sKey)
+	int CHash::Hash(const char *sKey)
 	{
-		char *sTemp;
+		const char *sTemp;
 		unsigned int nHash = 0;
 
 		for ( sTemp = sKey; *sTemp; ++sTemp )

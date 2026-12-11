@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: Euro-Office contributors
+
 import os
 import sys
 import shutil
+import hashlib
 import time
 import json
 import tarfile
@@ -48,7 +52,7 @@ nc.init_for_dep(
     workdir = Path( sys.argv[1] ).resolve(),
     installdir = Path( sys.argv[2] ).resolve(),
     forceredo = len(sys.argv) > 3 and sys.argv[3] == "force-redo",
-    version = "2"
+    version = "3"
 )
 
 download_dir = nc.work_dir / "download"
@@ -81,7 +85,7 @@ def cef_platform() -> str:
 
 
 def resolve_build():
-    """Pick a (cef_version, archive_filename) from the Spotify build index."""
+    """Pick a (cef_version, archive_filename, sha1) from the Spotify build index."""
     platform = cef_platform()
     print( f"Fetching CEF build index for {platform} ..." )
 
@@ -118,15 +122,21 @@ def resolve_build():
         nc.abort_op( f"No '{cef_distrib_type}' distrib for {chosen.get('cef_version')}. "
                      f"Available types: {available}" )
 
-    return chosen.get( "cef_version" ), match["name"]
+    return chosen.get( "cef_version" ), match["name"], match["sha1"]
 
 
-def download( url, dest ):
+def download( url, dest, sha1 ):
     for attempt in range( 1, max_download_retries + 1 ):
         try:
             req = urllib.request.Request( url, headers = { "User-Agent": "cef-fetch" } )
+            digest = hashlib.sha1()
             with urllib.request.urlopen( req ) as resp, open( dest, "wb" ) as out:
-                shutil.copyfileobj( resp, out )
+                for chunk in iter( lambda: resp.read( 1 << 20 ), b"" ):
+                    digest.update( chunk )
+                    out.write( chunk )
+            # urllib returns a body cut short by a dropped connection without an error
+            if digest.hexdigest() != sha1:
+                raise ValueError( f"SHA-1 mismatch: expected {sha1}, got {digest.hexdigest()}" )
             return
         except Exception as e:
             if attempt == max_download_retries:
@@ -140,13 +150,13 @@ def fetch_and_patch():
     nc.create_workdir()
     download_dir.mkdir( parents = True, exist_ok = True )
 
-    version, file_name = resolve_build()
+    version, file_name, sha1 = resolve_build()
     url = cef_download_base + urllib.parse.quote( file_name )
     archive = download_dir / file_name
 
     print( f"Downloading prebuilt CEF {version} ({cef_distrib_type})" )
     print( f"  {url}" )
-    download( url, archive )
+    download( url, archive, sha1 )
 
     print( "Extracting binary distribution ..." )
     with tarfile.open( archive, "r:bz2" ) as tar:

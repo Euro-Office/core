@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "../Workbook/Workbook.h"
 
@@ -225,10 +240,13 @@ namespace OOX
                         if (workSheetStream->m_DCON != nullptr)
                             m_oDataConsolidate = workSheetStream->m_DCON;
 
-                        if (!workSheetStream->m_arBrtRangeProtectionIso.empty())
-                            m_oProtectedRanges = workSheetStream->m_arBrtRangeProtectionIso;
-                        else if(!workSheetStream->m_arBrtRangeProtection.empty())
-                            m_oProtectedRanges = workSheetStream->m_arBrtRangeProtection;
+                        if (!workSheetStream->m_arBrtRangeProtectionIso.empty() ||
+                            !workSheetStream->m_arBrtRangeProtection.empty())
+                        {
+                            m_oProtectedRanges.Init();
+                            m_oProtectedRanges->fromBin(workSheetStream->m_arBrtRangeProtectionIso,
+                                                        workSheetStream->m_arBrtRangeProtection);
+                        }
 
                         if (workSheetStream->m_FRTWORKSHEET != nullptr)
                             m_oExtLst = workSheetStream->m_FRTWORKSHEET;
@@ -367,7 +385,7 @@ namespace OOX
 			}
 
 		}
-		XLS::BaseObjectPtr CWorksheet::toXLS()
+		XLS::BaseObjectPtr CWorksheet::toXLS(const std::set<unsigned int>& pivotCacheIds)
 		{
 			if(m_bIsChartSheet)
 			{
@@ -384,10 +402,11 @@ namespace OOX
 					chartSheetPtr->m_arWINDOW = m_oSheetViews->toXLS();
 				if(m_oDrawing.IsInit() && m_oDrawing->m_oId.IsInit())
 				{
-					RId drawingId = m_oDrawing->m_oId->GetValue();
-					auto castedDrawing = Get<OOX::File>(drawingId);
-					auto drawingPtr = static_cast<OOX::Spreadsheet::CDrawing*>(castedDrawing.GetPointer());
-					drawingPtr->toXLSChart(objPtr);
+					// null if the r:id has no relationship or points at a part that is not a drawing;
+					// the chart sheet is then written without a chart
+					auto drawing = Get<OOX::Spreadsheet::CDrawing>(RId(m_oDrawing->m_oId->GetValue()));
+					if(drawing.IsInit())
+						drawing->toXLSChart(objPtr);
 				}
 				return objPtr;
 
@@ -451,11 +470,12 @@ namespace OOX
 
 			if(m_oDrawing.IsInit() && m_oDrawing->m_oId.IsInit())
 			{
-
 				RId drawingId = m_oDrawing->m_oId->GetValue();
-				auto castedDrawing = Get<OOX::File>(drawingId);
-				auto drawingPtr = static_cast<OOX::Spreadsheet::CDrawing*>(castedDrawing.GetPointer());
-				if(drawingPtr->IsChart())
+				// null if the r:id has no relationship or points at a part that is not a drawing;
+				// the sheet is then written without its drawing
+				auto drawing = Get<OOX::Spreadsheet::CDrawing>(drawingId);
+				auto drawingPtr = drawing.GetPointer();
+				if(drawingPtr && drawingPtr->IsChart())
 				{
 					auto Objects = new XLS::OBJECTS(false);
 					auto objectsPtr =  XLS::BaseObjectPtr(Objects);
@@ -521,8 +541,10 @@ namespace OOX
 				{
 					auto tempPivot = static_cast<CPivotTableFile*>(file.GetPointer());
 					tempPivot->EnsureDefinition();
-					if(tempPivot->m_oPivotTableDefinition.IsInit())
-						worksheetPtr->m_arPIVOTVIEW.push_back(tempPivot->m_oPivotTableDefinition->toXLS());
+					// a view whose cache is not written would point at a cache stream that does not exist
+					const auto& definition = tempPivot->m_oPivotTableDefinition;
+					if(definition.IsInit() && definition->m_oCacheId.IsInit() && pivotCacheIds.count(definition->m_oCacheId->GetValue()))
+						worksheetPtr->m_arPIVOTVIEW.push_back(definition->toXLS());
 				}
 			}
 			return sheetPtr;
@@ -955,6 +977,8 @@ namespace OOX
 				m_oSheetData->toXML(writer);
 			if(m_oSheetProtection.IsInit())
 				m_oSheetProtection->toXML(writer);
+			if(m_oProtectedRanges.IsInit())
+				m_oProtectedRanges->toXML(writer);
 			if(m_oAutofilter.IsInit())
 				m_oAutofilter->toXML(writer);
 			if(m_oSortState.IsInit())

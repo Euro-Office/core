@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "CFStreamCacheReader.h"
@@ -52,7 +67,6 @@ const bool StreamCacheReader::checkNextRecord(const CFRecordType::TypeId desirab
 	// ANY_TYPE is checked just to make the fake read from stream and get an error if the stream is ended
 	for(std::list<CFRecordPtr>::const_iterator it = records_cache.begin(), itEnd = records_cache.end(); it != itEnd; ++it)
 	{
-		size_t type = (*it)->getTypeId();
 		if(desirable_type == (*it)->getTypeId() || desirable_type == CFRecordType::ANY_TYPE)
 		{
 			return true;
@@ -201,8 +215,6 @@ CFRecordPtr CFStreamCacheReader::getNextRecord(const CFRecordType::TypeId desira
 	if(gen_except)
 	{
 		// tags are different
-		std::string inType = XLS::CFRecordType::getStringById(desirable_type);
-		std::string outType = CFRecordType::getStringById(what_we_actually_read);		
 
 		Log::warning("The extracted record is not of requested type.\nRequested: \"" + 
 			XLS::CFRecordType::getStringById(desirable_type) + "\" Extracted: \"" + CFRecordType::getStringById(what_we_actually_read) + "\"");		
@@ -238,7 +250,6 @@ void CFStreamCacheReader::checkAndAppendContinueData()
 	for(std::list<CFRecordPtr>::iterator good = records_cache.begin(), it = ++records_cache.begin();
 		it != records_cache.end(); ++it, ++good)
 	{
-		size_t typeRecord = (*it)->getTypeId();
 		while(it != records_cache.end() && (rt_Continue == (*it)->getTypeId()) )
 		{
 			(*good)->appendRawData(*it);
@@ -255,7 +266,7 @@ void CFStreamCacheReader::checkAndAppendContinueData()
 
 bool CFStreamCacheReader::isEOF()
 {
-	if (stream_ == NULL) return true;
+	if (stream_ == nullptr) return true;
 
 	return !records_cache.size() && stream_->isEOF();
 }
@@ -347,8 +358,6 @@ CFRecordPtr FileStreamCacheReader::getNextRecord(const CFRecordType::TypeId desi
 	if(gen_except)
 	{
 		// tags are different
-		std::string inType = XLS::CFRecordType::getStringById(desirable_type);
-		std::string outType = CFRecordType::getStringById(what_we_actually_read);		
 
 		Log::warning("The extracted record is not of requested type.\nRequested: \"" + 
 			XLS::CFRecordType::getStringById(desirable_type) + "\" Extracted: \"" + CFRecordType::getStringById(what_we_actually_read) + "\"");		
@@ -384,7 +393,6 @@ void FileStreamCacheReader::checkAndAppendContinueData()
 	for (std::list<CFRecordPtr>::iterator good = records_cache.begin(), it = ++records_cache.begin();
 		it != records_cache.end(); ++it, ++good)
 	{
-		size_t typeRecord = (*it)->getTypeId();
 		while (it != records_cache.end() && (rt_Continue == (*it)->getTypeId()) )
 		{
 			(*good)->appendRawData(*it);
@@ -426,7 +434,6 @@ CFRecordPtr BinaryStreamCacheReader::getNextRecord(const CFRecordType::TypeId de
 
     while(readFromStream(1))
     {
-        CFRecordType::TypeString rec_name = records_cache.front()->getTypeString();
 
         //Log::warning(rec_name);
 
@@ -488,8 +495,6 @@ CFRecordPtr BinaryStreamCacheReader::getNextRecord(const CFRecordType::TypeId de
     if(gen_except)
     {
         // tags are different
-        std::string inType = XLS::CFRecordType::getStringById(desirable_type);
-        std::string outType = CFRecordType::getStringById(what_we_actually_read);
 
         Log::warning("The extracted record is not of requested type.\nRequested: \"" +
             XLS::CFRecordType::getStringById(desirable_type) + "\" Extracted: \"" + CFRecordType::getStringById(what_we_actually_read) + "\"");
@@ -538,7 +543,6 @@ void BinaryStreamCacheReader::checkAndAppendContinueData()
     for (std::list<CFRecordPtr>::iterator good = records_cache.begin(), it = ++records_cache.begin();
         it != records_cache.end(); ++it, ++good)
     {
-        size_t typeRecord = (*it)->getTypeId();
         while (it != records_cache.end() && (rt_Continue == (*it)->getTypeId()) )
         {
             (*good)->appendRawData(*it);

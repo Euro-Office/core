@@ -8,8 +8,7 @@ per-suite migration.
 
 ## Running the tests
 
-GoogleTest is pulled in through vcpkg via the `tests` manifest feature, so configure with
-that feature and `-DEO_BUILD_TESTS=ON`:
+Configure the build with `-DEO_BUILD_TESTS=ON`.
 
 ```bash
 cmake -GNinja -S . -B build \
@@ -30,6 +29,17 @@ ctest --test-dir build -R cfcpp_test --output-on-failure
 
 CI runs `ctest --test-dir build --output-on-failure` after the build step
 (`.github/workflows/build.yml`); a failing assertion fails the job.
+
+## Binary format (Editor.bin) guards
+
+The internal DOCY/XLSY/PPTY format that sdkjs reads is covered by the Python
+tools in [`Test/BinaryFormat/`](Test/BinaryFormat/README.md). One checks that
+the enum values in the `BinReaderWriterDefines.h` headers are only ever
+appended to. The second turns `Editor.bin` into a text dump; the conversion
+test compares the dumps of what x2t writes with `out_*_snap`. The third
+round-trips documents through x2t and real sdkjs with docbuilder and checks
+that their structure survives. All three run in CI, and the tools' self-tests
+and the template snapshots also run in CTest.
 
 ## How a migrated suite is wired
 
@@ -84,6 +94,14 @@ Done:
       round-trips `ExampleFiles/xlsx2bin/checkbox.xlsx` (Excel cell checkboxes) through
       Editor.bin and checks the regenerated `featurePropertyBag` part, its relationship and
       content type, and the `xfComplement` extLst on the checkbox xf only.
+      `rtf_formfield.cpp` converts RTF form fields (`\formfield`: text, check box,
+      `\ffdeftext` in the field instruction) to DOCX and checks the form field data,
+      the field result and the text after the field; every such RTF used to abort x2t.
+      `odp_notes_master.cpp` saves ODPs with speaker notes, with and without a notes master
+      (`ExampleFiles/odp2bin/`, built by `make_fixture.py`), from Editor.bin as PPTX and
+      ODP, and checks the notes slide, the notes master and its theme in the PPTX.
+      `docx_vml_textbox_tracked_changes.cpp` round-trips `ExampleFiles/docx/` through
+      Editor.bin and checks that tracked changes inside legacy VML text boxes are kept.
 - [x] `X2tConverter/test/TestOOOXml2Odf` (`ooxml2odf_math_test`) — 45 cases for
       `StarMath::COOXml2Odf`, which converts OOXML math (`m:oMath`) to StarMath/MathML when
       OdfFormatLib writes ODF. It has a `.pro` but was missed by the first migration. Links
@@ -203,6 +221,12 @@ Done:
       Carries the regression case (`Utf8TrailingLineBreakAddsNoEmptyRow`) for the #160
       ghost-row bug fixed in #170. The binary links the system `libstdc++` ahead of the
       converter chain on Linux (ICU interposition, #173).
+- [x] `UnicodeConverter/tests` — new suite (`unicodeconverter_test`), not a `.pro` migration.
+      Characters outside the BMP through `fromUnicode` and `SASLprepToUtf8` (UChar buffers
+      sized for 4-byte `wchar_t`).
+- [x] `DesktopEditor/common/test` (`mathutils_test`) — new suite, not a `.pro` migration.
+      Compiles `MathUtils.h` with Windows' empty `near`/`far` macros and checks
+      `perspectivex`.
 - [x] `OdfFile/Test/test_odf` — deps: OdfFormatLib (for `ConvertODF2OOXml`), kernel,
       graphics, UnicodeConverter; `OfficeFileFormatChecker2.cpp`, `pole.cpp` and
       `unicode_util.cpp` are compiled into the target (as `x2tTester` does). Owns its
@@ -284,9 +308,11 @@ Done:
       `vbaProject.bin` in `.ppt` files: a compressed record too short to hold its size field,
       a claimed size the stored data cannot inflate to or above the 128 MiB ceiling, data
       that does not inflate, and stored, compressed and named objects that must still come
-      out intact. Links `PptFormatLib` with the rest of the format-library group the same
-      way `OdfFile/Test/test_odf` does. `GTEST_MAIN`. No fixtures: each case writes its own
-      compound file into a fresh temp directory with POLE.
+      out intact. Also a fill picture stored inside a shape's property table (`CProperties`),
+      which must be stepped over without losing the properties after it. Links `PptFormatLib`
+      with the rest of the format-library group the same way `OdfFile/Test/test_odf` does.
+      `GTEST_MAIN`. No fixtures: each case writes its own compound file into a fresh temp
+      directory with POLE.
 - [x] `DesktopEditor/xmlsec/src/osign/test` — deps: kernel and a new `osign` CMake library
       target (`DesktopEditor/xmlsec/src/osign/lib/CMakeLists.txt`) ported from `osign.pro`.
       No fixtures — the suite generates its own passwords and certificates at run time.
@@ -300,6 +326,8 @@ Done:
       `EO_BUILD_TESTS` is OFF.
       `certificate.cpp` was written for OpenSSL 1.1 and was ported to the OpenSSL 4 API
       (opaque `ASN1_STRING`, const `X509_get_subject_name`/`X509_get_ext`) for this.
+
+- [x] `OOXML/XlsxFormat/Worksheets/test` — new suite (`xlsx_condfmt_test`), not a `.pro` migration. Regression coverage for xlsx conditional formatting through the XLSB binary intermediate: cellIs / expression / colorScale / dataBar / iconSet / top10 rules, dxf differential styles, a dangling-dxfId edge case, and the x14 dataBar fixture as a smoke test (whether the x14 extension itself survives the round trip is unverified), each driven through a full in-process xlsx → xlsb → xlsx round trip via `X2T_Convert` (same dylib harness as `OOXML/test` and `pptx_comments_test`, `GTEST_MAIN`, narrow UTF-8 paths on non-Windows, per-leg temp dirs). Fixtures under `ExampleFiles/` generated by the committed `make_fixtures.py`. Carries the ICU libstdc++ link-order workaround from `csv_reader_test` (#173).
 
 ### gtest suites to migrate
 

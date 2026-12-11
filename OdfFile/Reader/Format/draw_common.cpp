@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include <ostream>
 #include <sstream>
@@ -598,13 +613,25 @@ void Compute_GraphicFill(const common_draw_fill_attlist & props, const office_el
 				break;
 			}
 		}
-		if (props.draw_fill_image_width_ && props.draw_fill_image_height_)
+		// The fill mode in effect, from style:repeat or from the background image (a draw:fill-image without
+		// style:repeat is a tile; bStretch is then still the default true). A stretched bitmap fills the whole area
+		// whatever size is given (as in LibreOffice): the size would become insets that shrink the picture, down to
+		// nothing for a size of 0, or blow it up past the area. For a bitmap drawn once (no-repeat), a size of 0
+		// means the bitmap's own size, the same as no size at all, not a size of 0 %.
+		const bool bStretched = fill.bitmap->bStretch && !fill.bitmap->bTile;
+		const bool bOnce = !fill.bitmap->bStretch && !fill.bitmap->bTile;
+		if (props.draw_fill_image_width_ && props.draw_fill_image_height_ && !bStretched)
 		{
 			if (props.draw_fill_image_width_->get_type() == odf_types::length_or_percent::Percent &&
 				props.draw_fill_image_height_->get_type() == odf_types::length_or_percent::Percent)
 			{
-				fill.bitmap->sx = props.draw_fill_image_width_->get_percent().get_value();
-				fill.bitmap->sy = props.draw_fill_image_height_->get_percent().get_value();
+				const double width_percent = props.draw_fill_image_width_->get_percent().get_value();
+				const double height_percent = props.draw_fill_image_height_->get_percent().get_value();
+				if (!bOnce || (width_percent > 0 && height_percent > 0))
+				{
+					fill.bitmap->sx = width_percent;
+					fill.bitmap->sy = height_percent;
+				}
 
 				if ( !props.style_repeat_ && props.draw_fill_image_width_->get_percent().get_value() > 99.9 &&
 					props.draw_fill_image_height_->get_percent().get_value() > 99.9 &&
@@ -617,8 +644,14 @@ void Compute_GraphicFill(const common_draw_fill_attlist & props, const office_el
 			}
 			else
 			{
-				fill.bitmap->sx_pt = props.draw_fill_image_width_->get_length().get_value_unit(length::pt);
-				fill.bitmap->sy_pt = props.draw_fill_image_height_->get_length().get_value_unit(length::pt);
+				const double width_pt = props.draw_fill_image_width_->get_length().get_value_unit(length::pt);
+				const double height_pt = props.draw_fill_image_height_->get_length().get_value_unit(length::pt);
+				// Tiles keep a size of 0: the editor draws tile scale 0 at the bitmap's size, and it is saved back as 0.
+				if (!bOnce || (width_pt > 0 && height_pt > 0))
+				{
+					fill.bitmap->sx_pt = width_pt;
+					fill.bitmap->sy_pt = height_pt;
+				}
 			}
 		}
 	}

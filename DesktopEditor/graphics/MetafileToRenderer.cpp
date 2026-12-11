@@ -1,29 +1,43 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
-#pragma once
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+ 
 #include "agg_math.h"
 #include "./MetafileToRenderer.h"
 #include "../fontengine/FontManager.h"
@@ -51,7 +65,7 @@ public:
 		pCache->SetStreams(m_pApplication->GetStreams());
 		m_pManager->SetOwnerCache(pCache);
 
-		m_pRenderer = NULL;
+		m_pRenderer = nullptr;
 	}
 	CMetafileFontPicker(NSFonts::IApplicationFonts* pFonts)
 	{
@@ -63,7 +77,7 @@ public:
 		pCache->SetStreams(m_pApplication->GetStreams());
 		m_pManager->SetOwnerCache(pCache);
 
-		m_pRenderer = NULL;
+		m_pRenderer = nullptr;
 	}
 	~CMetafileFontPicker()
 	{
@@ -143,7 +157,7 @@ public:
 IMetafileToRenderter::IMetafileToRenderter(IRenderer* pRenderer)
 {
 	m_pRenderer = pRenderer;
-	m_pPicker = NULL;
+	m_pPicker = nullptr;
 }
 IMetafileToRenderter::~IMetafileToRenderter()
 {
@@ -151,7 +165,7 @@ IMetafileToRenderter::~IMetafileToRenderter()
 	{
 		CMetafileFontPicker* pPicker = (CMetafileFontPicker*)m_pPicker;
 		RELEASEOBJECT(pPicker);
-		m_pPicker = NULL;
+		m_pPicker = nullptr;
 	}
 }
 
@@ -218,7 +232,7 @@ std::wstring IMetafileToRenderter::GetImagePath(const std::wstring& sPath)
 					oFrame.put_Stride(4 * nSize);
 					oFrame.put_IsRGBA(true);
 					oFrame.SaveFile(sTempFile, 4); // PNG
-					oFrame.put_Data(NULL);
+					oFrame.put_Data(nullptr);
 					sImagePath = sTempFile;
 				}
 			}
@@ -231,6 +245,8 @@ std::wstring IMetafileToRenderter::GetImagePath(const std::wstring& sPath)
 		}
 		catch (...)
 		{
+			// ignore errors while decoding the embedded image
+			(void)0;
 		}
 	}
 	else
@@ -305,7 +321,7 @@ void IMetafileToRenderter::SetLinearGradiant(const double& x0, const double& y0,
 	m_pRenderer->put_BrushLinearAngle(dAngle);
 }
 
-void IMetafileToRenderter::SetRadialGradiant(const double& dX0, const double& dY0, const double& dR0, const double& dX1, const double& dY1, const double& dR1)
+void IMetafileToRenderter::SetRadialGradiant(const double&  /*dX0*/, const double&  /*dY0*/, const double&  /*dR0*/, const double&  /*dX1*/, const double&  /*dY1*/, const double&  /*dR1*/)
 {
 	// TODO:
 	m_pRenderer->put_BrushType(/*c_BrushTypePathGradient2*/2007);
@@ -327,7 +343,7 @@ namespace NSOnlineOfficeBinToPdf
 	bool ConvertBufferToRenderer(BYTE* pBuffer, LONG lBufferLen, IMetafileToRenderter* pCorrector)
 	{
 		IRenderer* pRenderer = pCorrector->m_pRenderer;
-		CMetafileFontPicker* pPicker = NULL;
+		CMetafileFontPicker* pPicker = nullptr;
 		if (pCorrector->m_pPicker)
 		{
 			pPicker = (CMetafileFontPicker*)pCorrector->m_pPicker;
@@ -429,6 +445,7 @@ namespace NSOnlineOfficeBinToPdf
 						pRenderer->PenDashPattern(pDash, nCountDash);
 						delete[] pDash;
 					}
+					[[fallthrough]];
 				}
 				default:
 					pRenderer->put_PenDashStyle(nDashType);
@@ -555,7 +572,7 @@ namespace NSOnlineOfficeBinToPdf
 						LONG lColorsCount = (LONG)oReader.ReadInt();
 						if (0 >= lColorsCount)
 						{
-							pRenderer->put_BrushGradientColors(NULL, NULL, 0);
+							pRenderer->put_BrushGradientColors(nullptr, nullptr, 0);
 						}
 						else
 						{
@@ -800,6 +817,8 @@ namespace NSOnlineOfficeBinToPdf
 				}
 				catch (...)
 				{
+					// ignore draw errors
+					(void)0;
 				}
 
 				break;
@@ -842,7 +861,7 @@ namespace NSOnlineOfficeBinToPdf
 				double y = oReader.ReadDouble();
 
 				unsigned int nCountUnicodes = (unsigned int)oReader.ReadInt();
-				unsigned int* pCodePoints = (0 != nCountUnicodes) ? new unsigned int[nCountUnicodes] : NULL;
+				unsigned int* pCodePoints = (0 != nCountUnicodes) ? new unsigned int[nCountUnicodes] : nullptr;
 				for (unsigned int nCodePointIndex = 0; nCodePointIndex < nCountUnicodes; ++nCodePointIndex)
 					pCodePoints[nCodePointIndex] = oReader.ReadInt();
 
@@ -886,39 +905,38 @@ namespace NSOnlineOfficeBinToPdf
 				// TODO: This command shouldn't be received
 				INT32 gradientType = oReader.ReadInt();
 
-				std::wstring sXml, sXmlStop;
 				if (0 == gradientType)	//	linearGradient
 				{
-					double x1 = oReader.ReadDouble();
-					double x2 = oReader.ReadDouble();
-					double y1 = oReader.ReadDouble();
-					double y2 = oReader.ReadDouble();
+					oReader.ReadDouble();
+					oReader.ReadDouble();
+					oReader.ReadDouble();
+					oReader.ReadDouble();
 
 					int stops = oReader.ReadInt();
 
 					for (int i = 0; i < stops; ++i)
 					{
-						INT32 color    = static_cast<INT32>(oReader.ReadByte());
-						double opacity = static_cast<double>(static_cast<INT32>(oReader.ReadByte())) / 255.0;
-						double offset  = static_cast<double>(static_cast<INT32>(oReader.ReadByte())) / 255.0;
+						oReader.ReadByte();
+						oReader.ReadByte();
+						oReader.ReadByte();
 						oReader.Skip(6 * 4 - 3);
 					}
 				}
 				else if (1 == gradientType)
 				{
-					double cx = oReader.ReadDouble();
-					double cy = oReader.ReadDouble();
-					double r  = oReader.ReadDouble();
-					double fx = oReader.ReadDouble();
-					double fy = oReader.ReadDouble();
+					oReader.ReadDouble();
+					oReader.ReadDouble();
+					oReader.ReadDouble();
+					oReader.ReadDouble();
+					oReader.ReadDouble();
 
 					int stops = oReader.ReadInt();
 
 					for (int i = 0; i < stops; ++i)
 					{
-						INT32 color    = static_cast<INT32>(oReader.ReadByte());
-						double opacity = static_cast<double>(static_cast<INT32>(oReader.ReadByte())) / 255.0;
-						double offset  = static_cast<double>(static_cast<INT32>(oReader.ReadByte())) / 255.0;
+						oReader.ReadByte();
+						oReader.ReadByte();
+						oReader.ReadByte();
 						oReader.Skip(6 * 4 - 3);
 					}
 				}
@@ -927,9 +945,9 @@ namespace NSOnlineOfficeBinToPdf
 			case ctGradientFillXML:
 			{
 				// TODO: This command shouldn't be received
-				INT32 gradientType = oReader.ReadInt();
+				oReader.ReadInt();
 				int nLen = oReader.ReadInt();
-				std::wstring wsTempString = oReader.ReadString16(nLen);
+				oReader.ReadString16(nLen);
 				break;
 			}
 			case ctGradientStroke:
@@ -938,36 +956,36 @@ namespace NSOnlineOfficeBinToPdf
 				INT32 gradientType = oReader.ReadInt();
 				if (0 == gradientType)	//	linearGradient
 				{
-					double x1 = oReader.ReadDouble();
-					double x2 = oReader.ReadDouble();
-					double y1 = oReader.ReadDouble();
-					double y2 = oReader.ReadDouble();
+					oReader.ReadDouble();
+					oReader.ReadDouble();
+					oReader.ReadDouble();
+					oReader.ReadDouble();
 
 					int stops = oReader.ReadInt();
 
 					for (int i = 0; i < stops; ++i)
 					{
-						INT32 color    = static_cast<INT32>(oReader.ReadByte());
-						double opacity = static_cast<double>(static_cast<INT32>(oReader.ReadByte())) / 255.0;
-						double offset  = static_cast<double>(static_cast<INT32>(oReader.ReadByte())) / 255.0;
+						oReader.ReadByte();
+						oReader.ReadByte();
+						oReader.ReadByte();
 						oReader.Skip(6 * 4 - 3);
 					}
 				}
 				else if (1 == gradientType)
 				{
-					double cx = oReader.ReadDouble();
-					double cy = oReader.ReadDouble();
-					double r  = oReader.ReadDouble();
-					double fx = oReader.ReadDouble();
-					double fy = oReader.ReadDouble();
+					oReader.ReadDouble();
+					oReader.ReadDouble();
+					oReader.ReadDouble();
+					oReader.ReadDouble();
+					oReader.ReadDouble();
 
 					int stops = oReader.ReadInt();
 
 					for (int i = 0; i < stops; ++i)
 					{
-						INT32 color    = static_cast<INT32>(oReader.ReadByte());
-						double opacity = static_cast<double>(static_cast<INT32>(oReader.ReadByte())) / 255.0;
-						double offset  = static_cast<double>(static_cast<INT32>(oReader.ReadByte())) / 255.0;
+						oReader.ReadByte();
+						oReader.ReadByte();
+						oReader.ReadByte();
 						oReader.Skip(6 * 4 - 3);
 					}
 				}
@@ -976,9 +994,9 @@ namespace NSOnlineOfficeBinToPdf
 			case ctGradientStrokeXML:
 			{
 				// TODO: This command shouldn't be received
-				INT32 gradientType = oReader.ReadInt();
-				int nLen = (int)oReader.ReadInt();
-				std::wstring wsTempString = oReader.ReadString16(nLen);
+				oReader.ReadInt();
+				int nLen = oReader.ReadInt();
+				oReader.ReadString16(nLen);
 				break;
 			}
 			// additional commands. Due to version compatibility, we can't change the format.
@@ -1168,10 +1186,6 @@ namespace NSOnlineOfficeBinToPdf
 				break;
 			}
 			case ctBrushType:
-			{
-				oReader.SkipInt();
-				break;
-			}
 			case ctBrushColor1:
 			{
 				oReader.SkipInt();
@@ -1253,10 +1267,6 @@ namespace NSOnlineOfficeBinToPdf
 				break;
 			}
 			case ctBrushTextureMode:
-			{
-				oReader.Skip(1);
-				break;
-			}
 			case ctBrushTextureAlpha:
 			{
 				oReader.Skip(1);
@@ -1276,10 +1286,6 @@ namespace NSOnlineOfficeBinToPdf
 				break;
 			}
 			case ctPathCommandMoveTo:
-			{
-				oReader.SkipInt(2);
-				break;
-			}
 			case ctPathCommandLineTo:
 			{
 				oReader.SkipInt(2);
@@ -1291,18 +1297,11 @@ namespace NSOnlineOfficeBinToPdf
 				break;
 			}
 			case ctPathCommandClose:
-			{
-				break;
-			}
 			case ctPathCommandEnd:
 			{
 				break;
 			}
 			case ctPathCommandOffset:
-			{
-				oReader.SkipInt(2);
-				break;
-			}
 			case ctPathCommandScale:
 			{
 				oReader.SkipInt(2);
@@ -1327,10 +1326,6 @@ namespace NSOnlineOfficeBinToPdf
 				break;
 			}
 			case ctFontSize:
-			{
-				oReader.SkipInt();
-				break;
-			}
 			case ctFontStyle:
 			{
 				oReader.SkipInt();
@@ -1352,10 +1347,6 @@ namespace NSOnlineOfficeBinToPdf
 				break;
 			}
 			case ctBeginCommand:
-			{
-				oReader.SkipInt();
-				break;
-			}
 			case ctEndCommand:
 			{
 				oReader.SkipInt();

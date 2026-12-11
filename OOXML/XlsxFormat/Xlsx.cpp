@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "Xlsx.h"
 
@@ -57,6 +72,8 @@
 #include "../../MsBinaryFile/XlsFile/Format/Logic/WorkbookStreamObject.h"
 #include "../../MsBinaryFile/XlsFile/Format/Logic/GlobalsSubstream.h"
 #include "../../MsBinaryFile/XlsFile/Format/Logic/Biff_unions/PIVOTCACHE.h"
+#include <algorithm>
+#include <set>
 
 #include <iomanip>
 
@@ -197,28 +214,45 @@ bool OOX::Spreadsheet::CXlsx::WriteXLS(const CPath& oFilePath)
 	PrepareToWrite();
 	if(nullptr == m_pWorkbook ||  m_arWorksheets.empty ())
 		return false;
+	// Both lists are made once here; the globals (CWorkbook::toXLS), the sheet substreams and the cache streams are
+	// all written from them, so they always agree.
+	// The sheets in tab order, paired by r:id.
+	const auto sheets = m_pWorkbook->GetSheetsForXLS();
+	// with no <sheet> that resolves there is no sheet data at all: report an error, not a workbook of empty tabs
+	if(std::none_of(sheets.begin(), sheets.end(), [](const CWorkbook::SheetForXLS& sheet) { return sheet.second != nullptr; }))
+		return false;
+	// The pivot caches that are written, in the order of their cache streams.
+	const auto pivotCaches = m_pWorkbook->GetPivotCachesForXLS();
 	auto workbookStream = new XLS::WorkbookStreamObject;
 	auto workbookPtr = XLS::BaseObjectPtr(workbookStream);
 	XlsWriter writer;
 	writer.globalInfoPtr.reset(new XLS::GlobalWorkbookInfo(XLS::WorkbookStreamObject::DefaultCodePage, nullptr));
-	// add pivot cache ids to global inf and fix 0 ids
-	if(m_pWorkbook->m_oPivotCaches.IsInit() && !m_pWorkbook->m_oPivotCaches->m_arrItems.empty())
+	// A pivot view refers to its cache by stream id (cacheId + 1, see CWorkbookPivotCache::toXLS) until SxView
+	// replaces it with the cache's index through this map. Only the views of these caches are written.
+	std::set<unsigned int> pivotCacheIds;
+	for(size_t index = 0; index < pivotCaches.size(); ++index)
 	{
-		auto cacheNum = 0;
-		for(auto cacheHeader : m_pWorkbook->m_oPivotCaches->m_arrItems)
-		{
-			if(!cacheHeader->m_oCacheId.IsInit())
-				continue;
-			cacheHeader->m_oCacheId = cacheHeader->m_oCacheId->GetValue() + 1;
-			writer.globalInfoPtr->mapPivotCacheIndex.emplace(cacheHeader->m_oCacheId->GetValue(), cacheNum);
-			cacheNum++;
-		}
+		const unsigned int cacheId = pivotCaches[index].first->m_oCacheId->GetValue();
+		pivotCacheIds.insert(cacheId);
+		writer.globalInfoPtr->mapPivotCacheIndex.emplace(cacheId + 1, static_cast<int>(index));
 	}
-	workbookStream->m_GlobalsSubstream = m_pWorkbook->toXLS();
+	workbookStream->m_GlobalsSubstream = m_pWorkbook->toXLS(sheets, pivotCaches);
 	auto CastedGlobalsStram = static_cast<XLS::GlobalsSubstream*>(workbookStream->m_GlobalsSubstream.get());
 	CastedGlobalsStram->global_info_ = writer.globalInfoPtr;
-	for(auto i : m_arWorksheets)
-		workbookStream->m_arWorksheetSubstream.push_back(i->toXLS());
+	for(const auto& sheet : sheets)
+	{
+		XLS::BaseObjectPtr sheetBin;
+		if(sheet.second)
+			sheetBin = sheet.second->toXLS(pivotCacheIds);
+		else
+		{
+			// a <sheet> whose r:id resolves to no sheet part: written as an empty worksheet so that it keeps its
+			// place (see CWorkbook::GetSheetsForXLS). Not attached to this document, so it is not added to m_arWorksheets.
+			CWorksheet emptySheet(nullptr);
+			sheetBin = emptySheet.toXLS(pivotCacheIds);
+		}
+		workbookStream->m_arWorksheetSubstream.push_back(sheetBin);
+	}
 	CastedGlobalsStram->m_arSUPBOOK.push_back(m_pWorkbook->WriteXtiRefsXLS());
 	if(m_pSharedStrings != nullptr)
 		m_pSharedStrings->toXLS(workbookStream->m_GlobalsSubstream);
@@ -265,21 +299,13 @@ bool OOX::Spreadsheet::CXlsx::WriteXLS(const CPath& oFilePath)
 	writer.Open(oFilePath.GetPath());
 	writer.WriteWorkbook(workbookPtr);
 
-	if(m_pWorkbook->m_oPivotCaches.IsInit() && !m_pWorkbook->m_oPivotCaches->m_arrItems.empty())
+	if(!pivotCaches.empty())
 	{
-		for(auto cacheHeader : m_pWorkbook->m_oPivotCaches->m_arrItems)
+		for(const auto& cache : pivotCaches)
 		{
-			if(!cacheHeader->m_oCacheId.IsInit() || !cacheHeader->m_oRid.IsInit() ||  !m_pWorkbook->IsExist(cacheHeader->m_oRid->GetValue()))
-				continue;
-			auto cacheFilePtr = m_pWorkbook->Find(cacheHeader->m_oRid->GetValue());
-			// r:id may point to a part of another type; EnsureDefinition writes to the object, so check before using it
-			auto CachePtr = dynamic_cast<CPivotCacheDefinitionFile*>(cacheFilePtr.GetPointer());
-			if (!CachePtr)
-				continue;
-			CachePtr->EnsureDefinition();
-			if (!CachePtr->m_oPivotCashDefinition.IsInit())
-				continue;
-			auto XLSBinCache = CachePtr->m_oPivotCashDefinition->toXLS(cacheHeader->m_oCacheId->GetValue());
+			auto CachePtr = cache.second;
+			const unsigned int streamId = cache.first->m_oCacheId->GetValue() + 1;
+			auto XLSBinCache = CachePtr->m_oPivotCashDefinition->toXLS(streamId);
 			auto castedCache = static_cast<XLS::PIVOTCACHE*>(XLSBinCache.get());
 			auto cacheRecordsPtr = CachePtr->Find(OOX::SpreadsheetBin::FileTypes::PivotCacheRecordsBin);
 			if(!(cacheRecordsPtr->type() == OOX::FileTypes::Unknown))
@@ -301,8 +327,7 @@ bool OOX::Spreadsheet::CXlsx::WriteXLS(const CPath& oFilePath)
 			}
 
 
-			if(CachePtr->m_oPivotCashDefinition.IsInit())
-				writer.WritePivotCache(XLSBinCache, cacheHeader->m_oCacheId->GetValue());
+			writer.WritePivotCache(XLSBinCache, streamId);
 		}
 	}
 	return true;
@@ -440,11 +465,13 @@ void OOX::Spreadsheet::CXlsx::PrepareWorkbook()
 		pWorksheet->m_oPageMargins->m_oHeader->FromInches(0.3);
 		pWorksheet->m_oPageMargins->m_oFooter.Init();
 		pWorksheet->m_oPageMargins->m_oFooter->FromInches(0.3);
-		m_arWorksheets.push_back(pWorksheet);
-		
+		// the constructor has put it into m_arWorksheets already
+
 		smart_ptr<OOX::File> pWorksheetFile(pWorksheet);
-		OOX::RId oRId = this->Add(pWorksheetFile);		
-		
+		OOX::RId oRId = this->Add(pWorksheetFile);
+		// the Editor.bin writer finds worksheets by rId, as for the CSV reader's sheet
+		m_mapWorksheets.insert(std::make_pair(oRId.ToString(), pWorksheet));
+
 		m_pWorkbook->m_oSheets.Init();
 		
 		OOX::Spreadsheet::CSheet* pSheet = new OOX::Spreadsheet::CSheet();

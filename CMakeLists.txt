@@ -13,6 +13,12 @@ set(CORE_ROOT_DIR "${CMAKE_CURRENT_LIST_DIR}")
 
 include(${CORE_ROOT_DIR}/common.cmake)
 
+# Only the third-party libraries (build.sh --third-party-only), which
+# common.cmake built and uploaded to the remote cache
+if(EO_THIRD_PARTY_ONLY)
+    return()
+endif()
+
 option(EO_BUILD_TESTS "Build C++ unit tests and register them with CTest" OFF)
 
 if(EMSCRIPTEN)
@@ -44,7 +50,7 @@ else()
 
     if(EO_BUILD_TESTS)
         enable_testing()
-        find_package(GTest CONFIG REQUIRED)
+        eo_find_gtest()
 
         add_subdirectory( "${CORE_ROOT_DIR}/Common/cfcpp/test" cfcpp_test )
         add_subdirectory( "${CORE_ROOT_DIR}/DesktopEditor/graphics/tests/BooleanOperations_Unit-tests" booleanoperations_test )
@@ -55,6 +61,7 @@ else()
         add_subdirectory( "${CORE_ROOT_DIR}/OOXML/Binary/Sheets/Reader/test" csv_reader_test )
         add_subdirectory( "${CORE_ROOT_DIR}/OfficeUtils/tests" officeutils_test )
         add_subdirectory( "${CORE_ROOT_DIR}/OfficeCryptReader/tests" officecrypt_test )
+        add_subdirectory( "${CORE_ROOT_DIR}/OOXML/XlsxFormat/Worksheets/test" xlsx_condfmt_test )
         add_subdirectory( "${CORE_ROOT_DIR}/OdfFile/Reader/Converter/SMCustomShape2OOXML/TestSMCustomShape" starmath_smcustomshape_test )
         add_subdirectory( "${CORE_ROOT_DIR}/OdfFile/Test/test_odf" test_odf )
         add_subdirectory( "${CORE_ROOT_DIR}/X2tConverter/test/TestOOOXml2Odf" ooxml2odf_math_test )
@@ -67,6 +74,8 @@ else()
         add_subdirectory( "${CORE_ROOT_DIR}/MsBinaryFile/PptFile/test" pptfile_test )
         add_subdirectory( "${CORE_ROOT_DIR}/DesktopEditor/raster/test" raster_formats_test )
         add_subdirectory( "${CORE_ROOT_DIR}/DesktopEditor/fontengine/test" fontengine_test )
+        add_subdirectory( "${CORE_ROOT_DIR}/DesktopEditor/common/test" systemutils_test )
+        add_subdirectory( "${CORE_ROOT_DIR}/UnicodeConverter/tests" unicodeconverter_test )
 
         # doctrenderer (V8) gtest suites. The V8 monolith is built in CI by
         # common.cmake (build_3rdparty.py) and is self-contained at run time:
@@ -77,6 +86,7 @@ else()
         add_subdirectory( "${CORE_ROOT_DIR}/DesktopEditor/doctrenderer/test/json" doctrenderer_json_test )
         add_subdirectory( "${CORE_ROOT_DIR}/DesktopEditor/doctrenderer/test/js_internal" doctrenderer_jsinternal_test )
         add_subdirectory( "${CORE_ROOT_DIR}/DesktopEditor/doctrenderer/test/embed/internal/hash" doctrenderer_hash_test )
+        add_subdirectory( "${CORE_ROOT_DIR}/DesktopEditor/doctrenderer/test/x2t_params" doctrenderer_x2t_params_test )
         # The JS engine embedding itself: run these first after updating V8
         add_subdirectory( "${CORE_ROOT_DIR}/DesktopEditor/doctrenderer/test/engine" doctrenderer_engine_test )
 
@@ -84,6 +94,10 @@ else()
         add_subdirectory( "${CORE_ROOT_DIR}/PdfFile/test/jbig2" pdf_jbig2_test )
         add_subdirectory( "${CORE_ROOT_DIR}/DjVuFile/test" djvu_test )
         add_subdirectory( "${CORE_ROOT_DIR}/DesktopEditor/xmlsec/src/osign/test" osign_test )
+        add_subdirectory( "${CORE_ROOT_DIR}/Common/Network/tests" kernel_network_socketio_url_test )
+
+        # Python: binary format tool self-tests and template snapshots
+        add_subdirectory( "${CORE_ROOT_DIR}/Test/BinaryFormat" binformat_test )
     endif()
 
 endif()

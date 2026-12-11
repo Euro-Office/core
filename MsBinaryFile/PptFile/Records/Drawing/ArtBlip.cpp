@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "ArtBlip.h"
 
@@ -42,7 +57,7 @@ void CRecordOfficeArtBlip::ReadFromStream(SRecordHeader & oHeader, POLE::Stream*
 {
 	if ((oHeader.RecVersion == PSFLAG_CONTAINER) || ((oHeader.RecVersion & 0x0F) == 0x0F)) return;
 	
-	CRYPT::ECMADecryptor *pDecryptor = m_pDocumentInfo ? m_pDocumentInfo->m_arUsers[0]->m_pDecryptor : NULL;
+	CRYPT::ECMADecryptor *pDecryptor = m_pDocumentInfo ? m_pDocumentInfo->m_arUsers[0]->m_pDecryptor : nullptr;
 
 	CMetaFileBuffer	oMetaFile;
 	std::wstring sExt = L".jpg";
@@ -67,10 +82,10 @@ void CRecordOfficeArtBlip::ReadFromStream(SRecordHeader & oHeader, POLE::Stream*
 			Gdiplus::ENHMETAHEADER3 oEmfHeader;
 			oMetaHeader.ToEMFHeader(&oEmfHeader);
 
-			oMetaFile.SetHeader(NULL, 0);
+			oMetaFile.SetHeader(nullptr, 0);
 
 			int nDataSize = oHeader.RecLen - lOffset;
-			BYTE* pData = (nDataSize > 0 && nDataSize < 0xffffff ) ? (new BYTE[nDataSize]) : NULL;
+			BYTE* pData = (nDataSize > 0 && nDataSize < 0xffffff ) ? (new BYTE[nDataSize]) : nullptr;
 			
 			if (pData)
 			{
@@ -204,7 +219,7 @@ void CRecordOfficeArtBlip::ReadFromStream(SRecordHeader & oHeader, POLE::Stream*
 	}
 	else if (oHeader.RecType == RECORD_TYPE_ESCHER_BLIP_PICT)
 	{
-		unsigned char* newData = NULL;
+		unsigned char* newData = nullptr;
 		unsigned int newDataSize = oMetaFile.ToBuffer(newData);
 
 		std::wstring strFile = L"Image " + std::to_wstring(nImagesCount + 1) + sExt;
@@ -230,6 +245,7 @@ void CRecordOfficeArtBlip::ReadFromStream(SRecordHeader & oHeader, POLE::Stream*
 		}
 		catch (...)
 		{
+			(void)0;
 		}
 		m_fileName = strFile;
 	}
@@ -247,7 +263,8 @@ void CRecordOfficeArtBlip::ReadFromStream(SRecordHeader & oHeader, POLE::Stream*
 		if (oHeader.RecType == RECORD_TYPE_ESCHER_BLIP_PNG)
 		{
 			std::string test((char*)pImage, (std::min)((int)oHeader.RecLen - lOffset, 4096));
-			if (std::string::npos != (lOffset2 = test.find("GIF89")))
+			lOffset2 = test.find("GIF89");
+			if (std::string::npos != lOffset2)
 			{//gif in png chunks - TODO read from header, chunks ....
 				sExt = L".gif";
 				lOffset += lOffset2;
@@ -276,7 +293,7 @@ void CRecordOfficeArtBlip::ReadFromStream(SRecordHeader & oHeader, POLE::Stream*
 			fileImage.CloseFile();
 		}
 		if (pImage)delete[] pImage;
-		pImage = NULL;	
+		pImage = nullptr;	
 
 		m_fileName = strFile;
 	}

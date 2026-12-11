@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "formulasconvert.h"
 
@@ -345,30 +360,30 @@ namespace formulasconvert {
 			boost::wregex(L"('.*?')|(\".*?\")"),
 			&convert_scobci, boost::match_default | boost::format_all);
 
-		std::vector< std::wstring > splitted;
+		std::vector< std::wstring > split;
 	    
-		boost::algorithm::split(splitted, workstr, boost::algorithm::is_any_of(L".:"), boost::algorithm::token_compress_on);
+		boost::algorithm::split(split, workstr, boost::algorithm::is_any_of(L".:"), boost::algorithm::token_compress_on);
 	  
 		bool res = false;
-		if (splitted.size() == 2)
+		if (split.size() == 2)
 		{
-			table		= splitted[0];	
-			ref_first	= splitted[1];
-			ref_last	= splitted[1];
+			table		= split[0];	
+			ref_first	= split[1];
+			ref_last	= split[1];
 			res = true;
 		}
-		if (splitted.size() == 3)
+		if (split.size() == 3)
 		{
-			table		= splitted[0];	
-			ref_first	= splitted[1];
-			ref_last	= splitted[2];
+			table		= split[0];	
+			ref_first	= split[1];
+			ref_last	= split[2];
 			res = true;
 		}
-		if (splitted.size() == 4)
+		if (split.size() == 4)
 		{
-			table		= splitted[0];	
-			ref_first	= splitted[1];
-			ref_last	= splitted[3];
+			table		= split[0];	
+			ref_first	= split[1];
+			ref_last	= split[3];
 			res = true;
 		}
 		replace_tmp_back( table );
@@ -381,7 +396,7 @@ namespace formulasconvert {
 	{
                 boost::wregex re(L"\\[(?:\\$)?([^\\.]+?){0,1}\\.([\\w^0-9\\$]+\\d+)(?::\\.([\\w^0-9]+\\d+)){0,1}\\]");
 		boost::wsmatch result;
-		bool b = boost::regex_search(expr, result, re);
+		boost::regex_search(expr, result, re);
 
 		size_t sz = result.size();
 		if (sz == 4 && !result[1].matched)
@@ -432,18 +447,14 @@ namespace formulasconvert {
 
 		if (sz < 6) return what[0].str();
 
-		std::wstring c0			= what[0].str(); 
 		std::wstring external	= sz == 7 ? what[1].matched ? what[1].str() : what[2].str() : what[1].str();
 		std::wstring sheet1		= sz == 7 ? what[3].str() : what[2].str();
 		std::wstring ref1		= sz == 7 ? what[4].str() : what[3].str();
-		std::wstring sheet2		= sz == 7 ? what[5].str() : what[4].str();
 		std::wstring ref2		= sz == 7 ? what[6].str() : what[5].str();
 		
 		XmlUtils::replace_all( sheet1, L"$", L"");
 
-		std::wstring result;
-
-		if (false == external.empty())
+		if (!external.empty())
 		{
 			replace_tmp_back(external);
 
@@ -487,7 +498,7 @@ namespace formulasconvert {
 
 			ref1 = oox::getCellAddress(col, row, true);
 
-			if (false == ref2.empty())
+			if (!ref2.empty())
 			{
 				oox::getCellAddressInv(ref2, col, row);
 				ref2 = oox::getCellAddress(col, row, true);
@@ -505,19 +516,14 @@ namespace formulasconvert {
 	}
 	std::wstring odf2oox_converter::Impl::replace_named_ref_formater_2(boost::wsmatch const & what)
 	{
-		const size_t sz = what.size();
+		//if (what.size() < 6) return what[0].str();
 
-		//if (sz < 6) return what[0].str();
-
-		std::wstring c0 = what[0].str();
 		std::wstring sheet1 = what[1].str();
 		std::wstring ref1 = what[2].str();
 		std::wstring ref2 = what[3].str();
 
 		XmlUtils::replace_all(sheet1, L"$", L"");
 		XmlUtils::replace_all(ref2, L":", L"");
-
-		std::wstring result;
 
 		if (std::wstring::npos != sheet1.find(L" "))
 		{
@@ -536,7 +542,7 @@ namespace formulasconvert {
 
 			ref1 = oox::getCellAddress(col, row, true);
 
-			if (false == ref2.empty())
+			if (!ref2.empty())
 			{
 				oox::getCellAddressInv(ref2, col, row);
 				ref2 = oox::getCellAddress(col, row, true);
@@ -854,7 +860,7 @@ namespace formulasconvert {
 
 		replace_tmp_back( workstr );
 
-		if (table_name_.empty() == false)
+		if (!table_name_.empty())
 		{
 			replace_tmp_back( table_name_ );
 		}
@@ -885,8 +891,7 @@ namespace formulasconvert {
 			replace_vertical(workstr);
 			workstr = odf2oox_function_names(workstr);
 
-			size_t res_find = 0;
-			if ((res_find = workstr.find(L"CONCATINATE")) != std::wstring::npos)
+			if (workstr.find(L"CONCATINATE") != std::wstring::npos)
 			{
 				//ranges can be partially specified
 				//TODO
@@ -894,7 +899,7 @@ namespace formulasconvert {
 			}
 			replace_tmp_back(workstr);
 
-			if (table_name_.empty() == false)
+			if (!table_name_.empty())
 			{
 				replace_tmp_back(table_name_);
  			}

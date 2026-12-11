@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "VmlDrawing.h"
 #include <boost/lexical_cast.hpp>
@@ -72,10 +87,10 @@ namespace OOX
 							
 					XmlUtils::CXmlLiteReader oSubReader;//we need xml and the objects themselves
 					
-					if (oSubReader.FromString(strXml) == false) continue;						
+					if (!oSubReader.FromString(strXml)) continue;						
 					oSubReader.ReadNextNode();
 
-					OOX::WritingElement *pItem = NULL;
+					OOX::WritingElement *pItem = nullptr;
 
 					int nStylesDepth1 = oSubReader.GetDepth();
 					while ( oSubReader.ReadNextSiblingNode( nStylesDepth1 ) )//
@@ -161,8 +176,10 @@ namespace OOX
 										AssignPtrXmlContent(pItem, OOX::Vml::CShapeType, oSubReader)
 									}
 									break;
+								default: break;
 								}								
 							}break;
+								default: break;
 						}
 					}	
 
@@ -206,7 +223,6 @@ namespace OOX
 							}
 							elementContent.clear();
                             bReadyElement   = false;
-                            bComment        = false;
 						}
 						else
 						{
@@ -246,7 +262,7 @@ namespace OOX
 		}
 
 
-		if (false == m_sFileContent.empty())
+		if (!m_sFileContent.empty())
 		{
 			// elements like <br> without </br>
 			// test_vml4.xlsx
@@ -274,7 +290,7 @@ namespace OOX
 	{
 		if ((!m_mapComments || m_mapComments->empty()) && m_arObjectXml.empty() && m_arControlXml.empty())
 		{
-			if (false == m_sFileContent.empty())
+			if (!m_sFileContent.empty())
 			{
 				NSFile::CFileBinary::SaveToFile(oPath.GetPath(), m_sFileContent);
 				oContent.AddDefault(oPath.GetExtention(false));
@@ -296,13 +312,13 @@ xmlns:x=\"urn:schemas-microsoft-com:office:excel\">");
 			sXml.WriteString(m_arObjectXml[i]);
 		}
 		
-		if (false == m_arControlXml.empty() || ((NULL != m_mapComments) && (false == m_mapComments->empty())))
+		if (!m_arControlXml.empty() || ((nullptr != m_mapComments) && (!m_mapComments->empty())))
 		{
 			int data = (int)((m_lObjectIdVML + 4096) / 1024);
 			sXml.WriteString(L"<o:shapelayout v:ext=\"edit\"><o:idmap v:ext=\"edit\" data=\"" + std::to_wstring(data) + L"\"/></o:shapelayout>");
 		}
 		
-		if (false == m_arControlXml.empty())
+		if (!m_arControlXml.empty())
 		{
 
 			sXml.WriteString(L"<v:shapetype id=\"_x0000_t201\" coordsize=\"21600,21600\" o:spt=\"201\"");
@@ -317,7 +333,7 @@ xmlns:x=\"urn:schemas-microsoft-com:office:excel\">");
 		}
 		
 		long nIndex = 4096 + m_lObjectIdVML;
-		if ((NULL != m_mapComments) && (false == m_mapComments->empty()))
+		if ((nullptr != m_mapComments) && (!m_mapComments->empty()))
 		{				
 			sXml.WriteString(L"<v:shapetype id=\"_x0000_t202\" coordsize=\"21600,21600\" o:spt=\"202\"");
 			sXml.WriteString(L" path=\"m,l,21600r21600,l21600,xe\">");
@@ -350,10 +366,10 @@ xmlns:x=\"urn:schemas-microsoft-com:office:excel\">");
 				}
 				std::wstring sClientData = L"<x:ClientData ObjectType=\"Note\">";
 
-				if(comment->m_bMove.IsInit() && true == comment->m_bMove.get())
+				if(comment->m_bMove.IsInit() && comment->m_bMove.get())
 					sClientData += L"<x:MoveWithCells/>";
 
-				if(comment->m_bSize.IsInit() && true == comment->m_bSize.get())
+				if(comment->m_bSize.IsInit() && comment->m_bSize.get())
 					sClientData += L"<x:SizeWithCells/>";
 
 				if( comment->m_nLeft.IsInit()   && comment->m_nLeftOffset.IsInit()  &&

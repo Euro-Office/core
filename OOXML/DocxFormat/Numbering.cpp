@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "Numbering.h"
@@ -293,11 +308,7 @@ namespace OOX
 					{
 						std::wstring sName = oReader.GetName();
 
-						if (L"mc:Choice" == sName)
-						{
-							ReadElements(oReader, nDepth + 2);
-						}
-						else if (L"mc:Fallback" == sName)
+						if (L"mc:Choice" == sName || L"mc:Fallback" == sName)
 						{
 							ReadElements(oReader, nDepth + 2);
 						}
@@ -375,7 +386,7 @@ namespace OOX
 			for ( size_t nIndex = 0; nIndex < m_arrLvl.size(); nIndex++ )
 			{
 				if ( m_arrLvl[nIndex] ) delete m_arrLvl[nIndex];
-				m_arrLvl[nIndex] = NULL;
+				m_arrLvl[nIndex] = nullptr;
 			}
 			m_arrLvl.clear();
 		}
@@ -501,8 +512,7 @@ namespace OOX
 		void CAbstractNum::ReadAttributes(XmlUtils::CXmlLiteReader& oReader)
 			{
 				WritingElement_ReadAttributes_Start( oReader )
-					WritingElement_ReadAttributes_Read_if		( oReader, _T("w:abstractNumId"), m_oAbstractNumId )
-					WritingElement_ReadAttributes_Read_else_if	( oReader, _T("w:listDefId"), m_oAbstractNumId )
+					if ( _T("w:abstractNumId") == wsName || _T("w:listDefId") == wsName ) m_oAbstractNumId = oReader.GetText();
 				WritingElement_ReadAttributes_End( oReader )
 			}
 
@@ -584,7 +594,7 @@ namespace OOX
 			for ( unsigned int nIndex = 0; nIndex < m_arrLvlOverride.size(); nIndex++ )
 			{
 				if ( m_arrLvlOverride[nIndex] ) delete m_arrLvlOverride[nIndex];
-				m_arrLvlOverride[nIndex] = NULL;
+				m_arrLvlOverride[nIndex] = nullptr;
 			}
 			m_arrLvlOverride.clear();
 		}
@@ -680,8 +690,7 @@ namespace OOX
 		void CNum::ReadAttributes(XmlUtils::CXmlLiteReader& oReader)
 			{
 				WritingElement_ReadAttributes_Start( oReader )
-					WritingElement_ReadAttributes_Read_if		( oReader, _T("w:numId"), m_oNumId )
-					WritingElement_ReadAttributes_Read_else_if	( oReader, _T("w:ilfo"), m_oNumId )
+					if ( _T("w:numId") == wsName || _T("w:ilfo") == wsName ) m_oNumId = oReader.GetText();
 				WritingElement_ReadAttributes_End( oReader )
 			}
 
@@ -726,7 +735,7 @@ namespace OOX
 		}
 		std::wstring CNumPicBullet::toXML() const
 		{
-			if (false == m_oNumPicBulletId.IsInit()) return L"";
+			if (!m_oNumPicBulletId.IsInit()) return L"";
 
 			std::wstring sResult = L"<w:numPicBullet ";
 
@@ -771,35 +780,35 @@ namespace OOX
 			if (docx->m_bGlossaryRead)	docx->m_oGlossary.numbering = this;
 			else						docx->m_oMain.numbering = this;
 		}
-		read( oRootPath, oPath );
+		CNumbering::read( oRootPath, oPath );
 	}
-	CNumbering::CNumbering(XmlUtils::CXmlNode& oNode) : File(NULL), OOX::IFileContainer(NULL)
+	CNumbering::CNumbering(XmlUtils::CXmlNode& oNode) : File(nullptr), OOX::IFileContainer(nullptr)
 	{
-		fromXML( oNode );
+		CNumbering::fromXML( oNode );
 	}
-	CNumbering::CNumbering(XmlUtils::CXmlLiteReader& oReader) : File(NULL), OOX::IFileContainer(NULL)
+	CNumbering::CNumbering(XmlUtils::CXmlLiteReader& oReader) : File(nullptr), OOX::IFileContainer(nullptr)
 	{
-		fromXML( oReader );
+		CNumbering::fromXML( oReader );
 	}
 	CNumbering::~CNumbering()
 	{
 		for ( unsigned int nIndex = 0; nIndex < m_arrNumPicBullet.size(); nIndex++ )
 		{
 			if (m_arrNumPicBullet[nIndex])delete m_arrNumPicBullet[nIndex];
-			m_arrNumPicBullet[nIndex] = NULL;
+			m_arrNumPicBullet[nIndex] = nullptr;
 		}
 		m_arrNumPicBullet.clear();
 
 		for ( unsigned int nIndex = 0; nIndex < m_arrNum.size(); nIndex++ )
 		{
 			if (m_arrNum[nIndex])delete m_arrNum[nIndex];
-			m_arrNum[nIndex] = NULL;
+			m_arrNum[nIndex] = nullptr;
 		}
 		m_arrNum.clear();
 		for ( unsigned int nIndex = 0; nIndex < m_arrAbstractNum.size(); nIndex++ )
 		{
 			if (m_arrAbstractNum[nIndex])delete m_arrAbstractNum[nIndex];
-			m_arrAbstractNum[nIndex] = NULL;
+			m_arrAbstractNum[nIndex] = nullptr;
 		}
 
 		m_arrAbstractNum.clear();
@@ -867,6 +876,10 @@ namespace OOX
 				{
 					m_mapAbstractNum.insert(std::make_pair(*pAbstractNum->m_oAbstractNumId, m_arrAbstractNum.size()));
 					m_arrAbstractNum.push_back(pAbstractNum);
+				}
+				else
+				{
+					delete pAbstractNum;
 				}
 			}
 			else if ( L"w:num" == sName || L"w:list" == sName)

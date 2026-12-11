@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include <iostream>
@@ -709,7 +724,7 @@ void odf_document::Impl::parse_meta(office_element *element)
 
 		if (user_defined->meta_name_.empty()) continue;
 		
-		context_->DocProps().add_user_defined(user_defined->meta_name_, user_defined->content_);
+		context_->DocProps().add_user_defined(user_defined->meta_name_, user_defined->content_, user_defined->meta_value_type_);
 	}
 
 	dc_creator * dc_creator_ = dynamic_cast<dc_creator*>(meta->dc_creator_.get());
@@ -748,9 +763,20 @@ void odf_document::Impl::parse_meta(office_element *element)
 	if (meta_creation_date_)
 		context_->DocProps().creation_date_ = meta_creation_date_->content_;
 	
-	meta_keyword * meta_keyword_ = dynamic_cast<meta_keyword*>(meta->meta_keyword_.get());
-	if (meta_keyword_)
-		context_->DocProps().keyword_ = meta_keyword_->content_;
+	meta_initial_creator * meta_initial_creator_ = dynamic_cast<meta_initial_creator*>(meta->meta_initial_creator_.get());
+	if (meta_initial_creator_)
+		context_->DocProps().initial_creator_ = meta_initial_creator_->content_;
+
+	// ODF has one meta:keyword element per keyword, OOXML one cp:keywords string: join them with a space.
+	for (size_t i = 0; i < meta->meta_keyword_.size(); i++)
+	{
+		meta_keyword * meta_keyword_ = dynamic_cast<meta_keyword*>(meta->meta_keyword_[i].get());
+		if (!meta_keyword_ || meta_keyword_->content_.empty()) continue;
+
+		if (!context_->DocProps().keyword_.empty())
+			context_->DocProps().keyword_ += L" ";
+		context_->DocProps().keyword_ += meta_keyword_->content_;
+	}
 	meta_document_statistic * meta_document_statistic_ = dynamic_cast<meta_document_statistic*>(meta->meta_document_statistic_.get());
 	if (meta_document_statistic_)
 	{
@@ -883,6 +909,18 @@ void odf_document::Impl::parse_styles(office_element *element)
 
                 context_->listStyleContainer().add_list_style(listStyle);
             }
+            // data styles: LibreOffice may write a data style that a content.xml cell style uses only here.
+            // Added first, so a data style of the same name in office:styles or in content.xml replaces it.
+            for (size_t i = 0; i < automaticStyles->styles_.number_styles_.size(); i++)
+            {
+                office_element_ptr & elm = automaticStyles->styles_.number_styles_[i];
+
+                const number_style_base * style = dynamic_cast<const number_style_base *>(elm.get());
+                if (!style)
+                    continue;
+
+                context_->numberStyles().add(style->get_style_name(), elm);
+            }
         }
         while(0); 
 
@@ -980,7 +1018,7 @@ void odf_document::Impl::parse_styles(office_element *element)
                     continue;
                 }
 
-                if (styleInst->style_master_page_name_ && !styleInst->style_master_page_name_->empty())
+                if (styleInst->style_master_page_name_)
                     context_->styleContainer().add_master_page_name(styleInst->style_name_, *styleInst->style_master_page_name_);
 
                 context_->styleContainer().add_style(styleInst->style_name_,

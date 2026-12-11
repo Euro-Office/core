@@ -1,3 +1,43 @@
+/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "CXmlOutput.h"
 #include "../../common/Base64.h"
 
@@ -17,6 +57,8 @@ namespace MetaFile
 		}
 		catch(...)
 		{
+			// not an int - try a wider integer type below
+			(void)0;
 		}
 
 		try
@@ -30,8 +72,8 @@ namespace MetaFile
 	}
 
 	CXmlOutput::CXmlOutput(TypeXmlOutput oTypeXmlOutput) :
-		m_pXmlWriter    (NULL),
-		m_pXmlLiteReader(NULL)
+		m_pXmlWriter    (nullptr),
+		m_pXmlLiteReader(nullptr)
 	{
 		if (oTypeXmlOutput == TypeXmlOutput::IsWriter)
 			m_pXmlWriter = new XmlUtils::CXmlWriter;
@@ -52,17 +94,17 @@ namespace MetaFile
 
 	bool CXmlOutput::IsWriter() const
 	{
-		return NULL != m_pXmlWriter;
+		return nullptr != m_pXmlWriter;
 	}
 
 	bool CXmlOutput::IsReader() const
 	{
-		return NULL != m_pXmlLiteReader;
+		return nullptr != m_pXmlLiteReader;
 	}
 
 	bool CXmlOutput::IsValid() const
 	{
-		return (IsReader()) ? m_pXmlLiteReader->IsValid() : m_pXmlLiteReader->IsValid();
+		return m_pXmlLiteReader->IsValid();
 	}
 
 	bool CXmlOutput::IsEmptyNode() const
@@ -706,7 +748,7 @@ namespace MetaFile
 
 	void CXmlOutput::WriteNode(const std::wstring &wsNameNode, const unsigned int *pUnValues, const unsigned int &unSize)
 	{
-		if (NULL == pUnValues || unSize == 0)
+		if (nullptr == pUnValues || unSize == 0)
 			return;
 
 		WriteNodeBegin(wsNameNode);
@@ -750,7 +792,7 @@ namespace MetaFile
 
 	bool CXmlOutput::IsRecord() const
 	{
-		return (IsReader() && m_pXmlLiteReader->GetDepth() == 1) ? true : false;
+		return IsReader() && m_pXmlLiteReader->GetDepth() == 1;
 	}
 
 	std::wstring CXmlOutput::GetName() const
@@ -1004,7 +1046,7 @@ namespace MetaFile
 		*this >> oTEmfSmallTextout.oBounds;
 
 		oTEmfSmallTextout.pTextString = new unsigned short[oTEmfSmallTextout.unCChars];
-		*this >> (unsigned short*)oTEmfSmallTextout.pTextString;
+		*this >> oTEmfSmallTextout.pTextString;
 	}
 
 	void CXmlOutput::operator>>(TEmrTextW &oTEmfEmrText)

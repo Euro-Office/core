@@ -1,30 +1,41 @@
-﻿// SPDX-FileCopyrightText: 2010-2023 Ascensio System SIA
-// SPDX-FileCopyrightText: 2026 Euro-Office contributors
-// SPDX-License-Identifier: AGPL-3.0-only
-
-/*
- * (c) Copyright Ascensio System SIA 2010-2023
+﻿/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "../../../OOXML/Base/Unit.h"
 
@@ -237,7 +248,7 @@ void odf_number_styles_context::set_odf_context(odf_conversion_context * Context
 {
 	odf_context_ = Context;
 }
-void odf_number_styles_context::create(int oox_num_fmt, std::wstring formatCode)
+void odf_number_styles_context::create(int oox_num_fmt, std::wstring formatCode, bool field_picture)
 {
 	if (oox_num_fmt < 164) return create_default(oox_num_fmt, formatCode);
 
@@ -247,6 +258,7 @@ void odf_number_styles_context::create(int oox_num_fmt, std::wstring formatCode)
 	state.style_name = std::wstring(L"NF1000") + boost::lexical_cast<std::wstring>( number_format_array_.size() + 1);
 	state.ods_type = office_value_type::Custom;
 	state.language_code = 0;
+	state.field_picture = field_picture;
 
 //////////////////////////////
 
@@ -353,6 +365,7 @@ void odf_number_styles_context::create_default(int oox_num_fmt, std::wstring for
 }
 number_format_state & odf_number_styles_context::add_or_find(int oox_num_fmt, std::wstring formatCode)
 {
+	const bool field_picture = oox_num_fmt < 0;
 	if (oox_num_fmt < 0)
 	{
 		//not spreadsheet TODO - search by formatCode
@@ -365,7 +378,7 @@ number_format_state & odf_number_styles_context::add_or_find(int oox_num_fmt, st
 	}
 	else
 	{
-		create(oox_num_fmt, formatCode);
+		create(oox_num_fmt, formatCode, field_picture);
 		return number_format_array_.back();
 	}
 }
@@ -609,10 +622,12 @@ void odf_number_styles_context::create_currency_style(number_format_state & stat
 {
 	create_element(L"number", L"currency-style", root_elm, odf_context_);
 	{
-        int res1 = (int)state.format_code[0].rfind(L"[");
+		int res4 = (int)state.format_code[0].rfind(L"]");
+		// The '[' that opens the last bracketed token: a literal '[' after it
+		// (escaped or quoted text) would make the erase range below run backwards.
+		int res1 = (int)state.format_code[0].rfind(L"[", res4 >= 0 ? (size_t)res4 : std::wstring::npos);
         int res2 = (int)state.format_code[0].rfind(L"#");
         int res3 = (int)state.format_code[0].rfind(L"0");
-		int res4 = (int)state.format_code[0].rfind(L"]");
 
 		if (res1 >= 0 && res4 >= 0)
 		{
@@ -721,23 +736,139 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 	}
 //---------------------------------------------------------------------------------
 	std::wstring s = state.format_code[0];
-	
+
+	// The locale in front ([$-409]mmmm) is read in detect_format. The regex below drops it when a separator follows the
+	// first part, but a format with one part would keep it in that part and get the wrong length (mmmm as "Jun").
+	size_t locale_end = 0;
+	while (s.compare(locale_end, 2, L"[$") == 0)
+	{
+		const size_t close = s.find(L']', locale_end + 2);
+		if (close == std::wstring::npos)
+			break;
+		locale_end = close + 1;
+	}
+	s.erase(0, locale_end);
+
 	boost::wregex re(L"([mMdDyYhHsS^(AM)^(PM)^(am)^(pm)]+)([^m^M^d^D^y^Y^h^H^s^S^(AM)^(PM)^(am)^(pm)]+)");
 	
 	std::list<std::wstring> result;
 	bool b = boost::regex_split(std::back_inserter(result),s, re);
 	result.push_back(s);
 
+	// m and mm are minutes when the next date or time part is seconds, or when hours come before them (or seconds that
+	// follow no minutes); otherwise, and always for mmm and longer, they are the month. The editor (sdkjs) reads format
+	// codes the same way: mm-dd-yy and mmm-yy start with the month, h:mm and mm:ss hold minutes.
+	// A Word field picture (DATE \@ "dd.MM.yyyy HH:mm") decides by case instead, as Word does: M is the month, m the
+	// minutes.
+	// The parts are runs of the same format letter, so hhmm holds hours and minutes. Quoted text ("Stand: ") and
+	// backslash-escaped characters (\h) are literal and have no part. The regex above drops the text before its first
+	// match; it is read here only to know whether the first token starts inside quotes.
+	const std::wstring & code = state.format_code[0];
+	size_t tokens_length = 0;
+	for (const std::wstring & token : result)
+		tokens_length += token.length();
+
+	bool quoted = false, escaped = false;
+	auto format_letters = [&quoted, &escaped](const std::wstring & text) -> std::wstring
+	{
+		std::wstring letters;
+		for (const wchar_t c : text)
+		{
+			if (escaped)			escaped = false;
+			else if (quoted)		quoted = (c != L'"');
+			else if (c == L'\\')	escaped = true;
+			else if (c == L'"')	quoted = true;
+			else					letters += c;
+		}
+		return letters;
+	};
+	if (tokens_length <= code.length())
+		format_letters(code.substr(0, code.length() - tokens_length));
+
+	auto lower = [](const wchar_t c) -> wchar_t { return (c >= L'A' && c <= L'Z') ? c - L'A' + L'a' : c; };
+	std::vector<wchar_t> runs;		// 'm' (month or minutes), 'h', 's', 'd' or 'y'; 'm' becomes 'M' (month) or 'n' (minutes)
+	std::vector<size_t> run_lengths;
+	std::vector<bool> run_upper;		// the run is of upper-case letters (M in a field picture is the month)
+	std::vector<size_t> token_month_run; // the first m run of each token, or npos
+	for (const std::wstring & token : result)
+	{
+		const std::wstring letters = format_letters(token);
+		size_t month_run = std::wstring::npos;
+		if (std::wstring::npos == letters.find(L"AM") && std::wstring::npos == letters.find(L"am") &&
+			std::wstring::npos == letters.find(L"PM") && std::wstring::npos == letters.find(L"pm"))
+		{
+			for (size_t i = 0, j = 0; i < letters.length(); i = j)
+			{
+				const wchar_t letter = lower(letters[i]);
+				for (j = i + 1; j < letters.length(); ++j)
+					if (state.field_picture ? letters[j] != letters[i] : lower(letters[j]) != letter) break;
+
+				if (letter != L'm' && letter != L'h' && letter != L's' && letter != L'd' && letter != L'y') continue;
+
+				if (letter == L'm' && month_run == std::wstring::npos) month_run = runs.size();
+				runs.push_back(letter);
+				run_lengths.push_back(j - i);
+				run_upper.push_back(letters[i] != letter);
+			}
+		}
+		token_month_run.push_back(month_run);
+	}
+
+	for (size_t n = 0; n < runs.size(); ++n)
+	{
+		if (runs[n] != L'm') continue;
+
+		if (state.field_picture)
+		{
+			runs[n] = run_upper[n] ? L'M' : L'n';
+			continue;
+		}
+
+		bool minutes = false;
+		if (run_lengths[n] <= 2)
+		{
+			if (n + 1 < runs.size())
+				minutes = runs[n + 1] == L's';
+
+			bool seconds_before = false;
+			for (size_t j = n; false == minutes && j-- > 0;)
+			{
+				if (runs[j] == L'h')
+				{
+					minutes = true;
+					break;
+				}
+				if (runs[j] == L's')
+				{
+					seconds_before = true;
+				}
+				else if (runs[j] == L'n' || runs[j] == L'M') // minutes or month resolved before
+				{
+					if (runs[j] == L'n') seconds_before = false;
+					break;
+				}
+				else if (seconds_before)
+				{
+					break;
+				}
+			}
+			minutes = minutes || seconds_before;
+		}
+		runs[n] = minutes ? L'n' : L'M';
+	}
+
 	size_t sz = 0;
 	
-	bool bDate = false;
 	bool bTime = false;
 	bool bAM = false;
 
+	size_t n = 0;
 	for (std::list<std::wstring>::iterator i = result.begin(); i != result.end(); ++i)
 	{
 		office_element_ptr elm;
 		s = *i;
+		const bool month = token_month_run[n] != std::wstring::npos && runs[token_month_run[n]] == L'M';
+		++n;
 		if (s.empty()) continue;
 
 		sz = s.length();
@@ -756,7 +887,7 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 		}
 		else if (std::wstring::npos != s.find(L"m") || std::wstring::npos != s.find(L"M"))
 		{
-			if (bDate)
+			if (month)
 			{
 				create_element(L"number", L"month", elm, odf_context_);
 				number_month* number_month_ = dynamic_cast<number_month*>(elm.get());
@@ -773,21 +904,18 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 		else if (std::wstring::npos != s.find(L"h") || std::wstring::npos != s.find(L"H"))
 		{
 			bTime = true;
-			bDate = false;
 
 			create_element(L"number", L"hours", elm, odf_context_);
 		}
 		else if (std::wstring::npos != s.find(L"s") || std::wstring::npos != s.find(L"S"))
 		{
 			bTime = true;
-			bDate = false;
 
 			create_element(L"number", L"seconds", elm, odf_context_);
 		}
 		else if (std::wstring::npos != s.find(L"d") || std::wstring::npos != s.find(L"D"))
 		{
 			bTime = false;
-			bDate = true;
 			
 			if (sz < 3)
 			{
@@ -802,7 +930,6 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 			else
 			{
 				bTime = false;
-				bDate = true;
 				
 				create_element(L"number", L"day-of-week", elm, odf_context_);
 				number_day_of_week* number_day_of_week_ = dynamic_cast<number_day_of_week*>(elm.get());
@@ -816,7 +943,6 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 		else if (std::wstring::npos != s.find(L"y") || std::wstring::npos != s.find(L"Y"))
 		{
 			bTime = false;
-			bDate = true;
 
 			create_element(L"number", L"year", elm, odf_context_);
 			number_year* number_year_ = dynamic_cast<number_year*>(elm.get());
@@ -933,6 +1059,49 @@ static std::wstring replace_unwanted(boost::wsmatch const & what)
 {
 	return L"";
 }
+// mmmm, yyyy, dddd, m月: a date format with only one date part (a run of m, d or y). The rule in detect_format
+// needs two parts, so these formats got no data style and their cells showed the serial number. Only the first
+// section counts (mmmm;@). Any other format letter, a time part, elapsed time ([mm]) or a number placeholder means
+// it is no plain date.
+// create_date_style() cuts a leading locale ([$-409]), but it reads letters in other brackets ([Red]), in quoted
+// text and after a backslash as date or time parts, and it drops text in front of the first part. Formats like
+// [Blue]mmmm, "Month: "mmmm or \m yyyy would get a wrong style, so they keep none, as before: only leading locales,
+// the date part and text after it without Latin letters are accepted. Quotes are refused anywhere, also inside the
+// locale: the date writer copies quoted text with its quote marks (yyyy"年" would show 2022"年"), and a quote in the
+// locale ([$"-409]mmmm) makes it read the month as minutes.
+static bool single_date_part(const std::wstring & code)
+{
+	static const std::wstring rejected(L"0#?%@[]\\()^\"");
+	size_t parts = 0;
+	wchar_t part = 0;
+	for (size_t i = 0; i < code.size(); ++i)
+	{
+		const wchar_t c = code[i];
+		const wchar_t lower = (c >= L'A' && c <= L'Z') ? (wchar_t)(c - L'A' + L'a') : c;
+		const bool latin = lower >= L'a' && lower <= L'z';
+		if (c == L';')	break;
+
+		if (lower == L'm' || lower == L'd' || lower == L'y')
+		{
+			if (lower != part)
+				++parts;
+			part = lower;
+			continue;
+		}
+		part = 0;
+		if (parts == 0 && c == L'[' && i + 1 < code.size() && code[i + 1] == L'$')
+		{
+			const size_t close = code.find_first_of(L"]\"", i + 2);
+			if (close == std::wstring::npos || code[close] == L'"')
+				return false;
+			i = close;
+			continue;
+		}
+		if (parts == 0 || latin || std::wstring::npos != rejected.find(c))
+			return false;
+	}
+	return parts == 1;
+}
 void odf_number_styles_context::detect_format(number_format_state & state)
 {
 	if (state.ods_type != office_value_type::Custom) return;
@@ -942,14 +1111,20 @@ void odf_number_styles_context::detect_format(number_format_state & state)
 	
 	std::wstring strFormatCode = boost::regex_replace(state.format_code[0], re_unwanted, &replace_unwanted,	boost::match_any | boost::format_all);
 
-	// The locale suffix is optional, e.g. [$€] and [$€-407].
-	boost::wregex re(L"(\\[\\$[^\\]]*\\])");
-	
+	// The locale suffix is optional, e.g. [$€] and [$€-407]. The token runs from the first "[$" to the next "]".
+	// Searched by hand: a regex rescans the rest of the code for every unclosed "[$" and gives up on long codes.
 	std::vector<std::wstring> result;
-	std::wstring tmp = strFormatCode;
-	bool b = boost::regex_split(std::back_inserter(result), tmp, re);
+	std::wstring tmp;
 
-	if (b && result.size() > 0)
+	size_t token_start = strFormatCode.find(L"[$");
+	if (token_start != std::wstring::npos)
+	{
+		size_t token_end = strFormatCode.find(L']', token_start + 2);
+		if (token_end != std::wstring::npos)
+			result.push_back(strFormatCode.substr(token_start, token_end - token_start + 1));
+	}
+
+	if (result.size() > 0)
 	{//split Currency String		
 		tmp = result[0].substr(1, result[0].size() - 2);
 		size_t sep = tmp.find(L"-");
@@ -1004,6 +1179,15 @@ void odf_number_styles_context::detect_format(number_format_state & state)
 			return;
 		}
 		if (b2 && result2.size() > 1)
+		{
+			state.ods_type = office_value_type::Date;
+			return;
+		}
+		// [$-F800] and [$-F400] stand for the system's long date and time format, which one date part does not show.
+		// A Word field picture (TIME \@ "mm") means minutes by a lower-case m, so there the one part must not be m:
+		// MMMM, yyyy and dddd are dates in Word too.
+		if ((!state.field_picture || std::wstring::npos == state.format_code[0].find(L'm')) &&
+			state.language_code != 0xF800 && state.language_code != 0xF400 && single_date_part(state.format_code[0]))
 		{
 			state.ods_type = office_value_type::Date;
 			return;

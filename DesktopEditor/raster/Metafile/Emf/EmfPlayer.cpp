@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "EmfPlayer.h"
 #include "EmfParser/CEmfParserBase.h"
@@ -36,7 +51,7 @@ namespace MetaFile
 
 		if (!m_pDC)
 		{
-			if (NULL != m_pParser) m_pParser->SetError();
+			if (nullptr != m_pParser) m_pParser->SetError();
 			return;
 		}
 
@@ -81,7 +96,7 @@ namespace MetaFile
 		m_pDC = new CEmfDC(this);
 		if (!m_pDC)
 		{
-			if (NULL != m_pParser) m_pParser->SetError();
+			if (nullptr != m_pParser) m_pParser->SetError();
 			return;
 		}
 
@@ -95,14 +110,14 @@ namespace MetaFile
 	{
 		if (!m_pDC)
 		{
-			if (NULL != m_pParser) m_pParser->SetError();
+			if (nullptr != m_pParser) m_pParser->SetError();
 			return;
 		}
 
 		CEmfDC* pNewDC = m_pDC->Copy();
 		if (!pNewDC)
 		{
-			if (NULL != m_pParser) m_pParser->SetError();
+			if (nullptr != m_pParser) m_pParser->SetError();
 			return;
 		}
 
@@ -133,7 +148,7 @@ namespace MetaFile
 		{
 			if (m_mDCs.empty() || m_mDCs.begin()->first > nIndex)
 			{
-				if (NULL != m_pParser) m_pParser->SetError();
+				if (nullptr != m_pParser) m_pParser->SetError();
 				return;
 			}
 
@@ -154,7 +169,7 @@ namespace MetaFile
 				m_pDC = oFound->second;
 				m_mDCs.erase(oFound);
 			}
-			else if (NULL != m_pParser)
+			else if (nullptr != m_pParser)
 				m_pParser->SetError();
 		}
 	}
@@ -192,7 +207,7 @@ namespace MetaFile
 	{
 		// DEFAULT_PALETTE
 		if (ulIndex == 0x8000000F)
-			m_pDC->SetPalette(NULL);
+			m_pDC->SetPalette(nullptr);
 
 		CEmfObjectMap::const_iterator oPos = m_mObjects.find(ulIndex);
 		if (m_mObjects.end() != oPos)
@@ -288,9 +303,9 @@ namespace MetaFile
 	{
 		m_pPlayer   = pPlayer;
 		m_ulMapMode = MM_TEXT;
-		m_pBrush    = NULL;
-		m_pPen      = NULL;
-		m_pFont     = NULL;
+		m_pBrush    = nullptr;
+		m_pPen      = nullptr;
+		m_pFont     = nullptr;
 		m_oTransform.Init();
 		m_oInverseTransform.Init();
 		m_oTextColor.Set(0, 0, 0);
@@ -330,7 +345,7 @@ namespace MetaFile
 		m_oDefaultFont.oLogFontEx.oLogFont.nWeight = 400;
 		m_oDefaultFont.oLogFontEx.oLogFont.nWidth = 0;
 
-		m_oDefaultFont.oDesignVector.pValues = NULL;
+		m_oDefaultFont.oDesignVector.pValues = nullptr;
 		m_oDefaultFont.oDesignVector.unNumAxes = 0;
 	}
 	CEmfDC::~CEmfDC()
@@ -340,7 +355,7 @@ namespace MetaFile
 	{
 		CEmfDC* pNewDC = new CEmfDC(m_pPlayer);
 		if (!pNewDC)
-			return NULL;
+			return nullptr;
 
 		pNewDC->m_oClip.Copy(m_oClip);
 		pNewDC->m_ulMapMode      = m_ulMapMode;
@@ -427,6 +442,10 @@ namespace MetaFile
 				UpdatePixelMetrics();
 				break;
 			}
+			default:
+			{
+				break;
+			}
 		}
 
 		UpdateFinalTransform();
@@ -499,7 +518,7 @@ namespace MetaFile
 	void CEmfDC::RemoveBrush(IBrush* pBrush)
 	{
 		if (pBrush == m_pBrush)
-			m_pBrush = NULL;
+			m_pBrush = nullptr;
 	}
 	const IBrush* CEmfDC::GetBrush() const
 	{
@@ -512,11 +531,11 @@ namespace MetaFile
 	void CEmfDC::RemoveFont(IFont* pFont)
 	{
 		if (pFont == m_pFont)
-			m_pFont = NULL;
+			m_pFont = nullptr;
 	}
 	const IFont* CEmfDC::GetFont() const
 	{
-		return (NULL != m_pFont) ? m_pFont : &m_oDefaultFont;
+		return (nullptr != m_pFont) ? m_pFont : &m_oDefaultFont;
 	}
 	void CEmfDC::SetTextAlign(unsigned int ulAlign)
 	{
@@ -565,7 +584,7 @@ namespace MetaFile
 	void CEmfDC::RemovePen(IPen* pPen)
 	{
 		if (pPen == m_pPen)
-			m_pPen = NULL;
+			m_pPen = nullptr;
 	}
 	const IPen* CEmfDC::GetPen() const
 	{
@@ -759,7 +778,7 @@ namespace MetaFile
 	void CEmfDC::RemovePalette(CEmfLogPalette* pPalette)
 	{
 		if (m_pPalette == pPalette)
-			m_pPalette = NULL;
+			m_pPalette = nullptr;
 	}
 	const CEmfLogPalette* CEmfDC::GetPalette() const
 	{

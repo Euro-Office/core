@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "CharacterPropertiesMapping.h"
@@ -28,7 +43,7 @@
 namespace DocFileFormat
 {
 	CharacterPropertiesMapping::CharacterPropertiesMapping( XMLTools::CStringXmlWriter* writer, WordDocument* doc, RevisionData* rev, ParagraphPropertyExceptions* currentPapx, bool styleChpx, bool isRunStyleNeeded)
-		: PropertiesMapping( writer ), _isRunStyleNeeded(isRunStyleNeeded), _isOwnRPr(true), _isRTL(false)
+		: PropertiesMapping( writer ), _isRTL(false), _isRunStyleNeeded(isRunStyleNeeded), _isOwnRPr(true)
 	{
 		_doc			= doc;
         _rPr			= new XMLTools::XMLElement( L"w:rPr");
@@ -40,7 +55,7 @@ namespace DocFileFormat
 	}
 
     CharacterPropertiesMapping::CharacterPropertiesMapping( XMLTools::XMLElement* rPr, WordDocument* doc, RevisionData* rev, ParagraphPropertyExceptions* currentPapx, bool styleChpx, bool isRunStyleNeeded )
-		: PropertiesMapping( NULL ), _isRunStyleNeeded(isRunStyleNeeded), _isOwnRPr(false), _isRTL(false)   
+		: PropertiesMapping( nullptr ), _isRTL(false), _isRunStyleNeeded(isRunStyleNeeded), _isOwnRPr(false)   
 	{
 		_doc			= doc;
 		_rPr			= rPr;
@@ -67,7 +82,7 @@ namespace DocFileFormat
 		//convert the normal SPRMS
 		convertSprms( dynamic_cast<CharacterPropertyExceptions*>( chpx )->grpprl, _rPr );
 
-		// apend revision changes
+		// append revision changes
 		if ((_revisionData) && (_revisionData->Type == Changed))
 		{
             XMLTools::XMLElement rPrChange( L"w:rPrChange");
@@ -94,7 +109,7 @@ namespace DocFileFormat
 		}
 
 		//write properties
-		if ( ( m_pXmlWriter != NULL ) && ( ( _rPr->GetChildCount() > 0 ) || ( _rPr->GetAttributeCount() > 0 ) ) )
+		if ( ( m_pXmlWriter != nullptr ) && ( ( _rPr->GetChildCount() > 0 ) || ( _rPr->GetAttributeCount() > 0 ) ) )
 		{
 			m_pXmlWriter->WriteString( _rPr->GetXMLString());
 		}
@@ -413,7 +428,7 @@ namespace DocFileFormat
 					{
 						size_t nIndex = FormatUtils::BytesToUInt16(iter->Arguments, 0, iter->argumentsSize);
 
-						if (nIndex >= 0 && nIndex < _doc->FontTable->Data.size())
+						if (nIndex < _doc->FontTable->Data.size())
 						{
 							XMLTools::XMLAttribute* eastAsia = new XMLTools::XMLAttribute(L"w:eastAsia");
 							FontFamilyName* ffn = static_cast<FontFamilyName*>(_doc->FontTable->operator [] (nIndex));
@@ -428,7 +443,7 @@ namespace DocFileFormat
 					{
 						size_t nIndex = FormatUtils::BytesToUInt16(iter->Arguments, 0, iter->argumentsSize);
 
-						if (nIndex >= 0 && nIndex < _doc->FontTable->Data.size())
+						if (nIndex < _doc->FontTable->Data.size())
 						{
 							XMLTools::XMLAttribute* ansi = new XMLTools::XMLAttribute(L"w:hAnsi");
 							FontFamilyName* ffn = static_cast<FontFamilyName*>(_doc->FontTable->operator [] (nIndex));
@@ -467,8 +482,9 @@ namespace DocFileFormat
 							hint.SetValue(L"cs");
 							rFonts->AppendAttribute(hint);
 						}break;
-						case 0: break;	// default
-						case 0xFF:	break;	//No ST_Hint equivalent
+						case 0:					// default
+						case 0xFF:				//No ST_Hint equivalent
+						default: break;
 						}
 					}break;
 					case sprmCPbiIBullet:
@@ -487,6 +503,7 @@ namespace DocFileFormat
 					{
 						//used picture bullet
 						int val = FormatUtils::BytesToUInt16(iter->Arguments, 0, iter->argumentsSize);
+						(void)val;
 
 					}break;
 					case sprmCRsidProp:
@@ -502,13 +519,17 @@ namespace DocFileFormat
 						{
 						case 1:
 							nProperty = FormatUtils::BytesToUChar(iter->Arguments, 0, iter->argumentsSize);
+							(void)nProperty;
 							break;
 						case 2:
 							nProperty = FormatUtils::BytesToUInt16(iter->Arguments, 0, iter->argumentsSize);
+							(void)nProperty;
 							break;
 						case 4:
 							nProperty = FormatUtils::BytesToInt32(iter->Arguments, 0, iter->argumentsSize);
+							(void)nProperty;
 							break;
+						default: break;
 						}
 					}break;
 				}
@@ -516,7 +537,7 @@ namespace DocFileFormat
 		}
 		if (_doc->nWordVersion > 0)
 		{
-			if (false == m_sAsciiFont.empty())
+			if (!m_sAsciiFont.empty())
 			{
 				if (m_sEastAsiaFont.empty())
 				{
@@ -568,7 +589,7 @@ namespace DocFileFormat
 
 	/// CHPX flags are special flags because the can be 0,1,128 and 129,
 	/// so this method overrides the appendFlagElement method.
-    void CharacterPropertiesMapping::appendFlagElement( XMLTools::XMLElement* node, const SinglePropertyModifier& sprm, const wchar_t* elementName, bool unique )
+    void CharacterPropertiesMapping::appendFlagElement( XMLTools::XMLElement* node, const SinglePropertyModifier& sprm, const std::wstring& elementName, bool unique )
 	{
 		unsigned char flag = sprm.Arguments[0];
 
@@ -605,7 +626,7 @@ namespace DocFileFormat
 				{
 					styleId = _currentIstd;
 				}
-				else if( _currentPapx != NULL )
+				else if( _currentPapx != nullptr )
 				{
 					styleId = _currentPapx->istd;
 				}
@@ -650,7 +671,7 @@ namespace DocFileFormat
 		unsigned int istd = (unsigned int)istdStart;
 		bool goOn = true;
 
-		if ( ( styleSheet != NULL ) && ( styleSheet->Styles != NULL ) )
+		if ( ( styleSheet != nullptr ) && ( styleSheet->Styles != nullptr ) )
 		{
 			while ( goOn )
 			{
@@ -664,10 +685,10 @@ namespace DocFileFormat
 							break;
 						CharacterPropertyExceptions* baseChpx = style->chpx;
 
-						if ( baseChpx != NULL )
+						if ( baseChpx != nullptr )
 						{
 							hierarchy.push_back( baseChpx );
-							istd = (unsigned int)styleSheet->Styles->at( istd )->istdBase;
+							istd = styleSheet->Styles->at( istd )->istdBase;
 						}
 						else
 						{
@@ -722,14 +743,7 @@ namespace DocFileFormat
 		else if ( toggle == 129 )
 		{
 			//invert the current value
-			if ( currentValue )
-			{
-				return false;
-			}
-			else
-			{
-				return true;
-			}
+			return !currentValue;
 		}
 		else if ( toggle == 128 )
 		{

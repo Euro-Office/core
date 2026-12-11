@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "gtest/gtest.h"
 #include "../lib/include/osign.h"
 #include "../../../../common/File.h"
@@ -165,4 +170,28 @@ TEST_F(COSignTest, serialize_storage_by_property)
 		sValue = iterFind->second;
 
 	EXPECT_EQ(sValueTest, sValue);
+}
+
+// generated certificates get a random serial number: every one must load back
+// from a saved storage (one random serial in 512 used to make a certificate
+// that does not load; 4096 tries miss that with a chance of about 3 in 10000)
+TEST_F(COSignTest, generated_certificates_load_back)
+{
+	const int nCount = 4096;
+
+	OSign::CStorage oStorage;
+	for (int i = 0; i < nCount; ++i)
+	{
+		OSign::CCertificate* pCert = new OSign::CCertificate();
+		pCert->Generate();
+		oStorage.Add(pCert);
+	}
+
+	OSign::CStorageBuffer oStorageBuffer;
+	ASSERT_TRUE(oStorage.Save(&oStorageBuffer));
+
+	OSign::CStorage oStorageLoad;
+	ASSERT_TRUE(oStorageLoad.Load(&oStorageBuffer));
+
+	EXPECT_EQ(oStorageLoad.GetCount(), nCount);
 }

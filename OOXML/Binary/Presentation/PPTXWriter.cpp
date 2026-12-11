@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "PPTXWriter.h"
@@ -46,6 +61,7 @@ namespace NSBinPptxRW
 		{
 			m_oPresentation.m_bMacroEnabled = false;
 			m_bIsDefaultNoteMaster = true;
+			m_nDefaultNotesTheme = 0;
 			m_oDocument.main = &m_oPresentation;
 		}
 		CPPTXWriter::~CPPTXWriter()
@@ -100,7 +116,6 @@ namespace NSBinPptxRW
 			if (cur_pos == len || cur_pos == start_pos)
 				return;
 
-			std::string __str_ppty((char*)(pBuffer + start_pos), cur_pos - start_pos);
 			start_pos = cur_pos + 1;
 
 			cur_pos = start_pos;
@@ -110,7 +125,7 @@ namespace NSBinPptxRW
 			if (cur_pos == len || cur_pos == start_pos)
 				return;
 
-			std::string __str_version((char*)(pBuffer + start_pos), cur_pos - start_pos);
+			std::string str_version((char*)(pBuffer + start_pos), cur_pos - start_pos);
 			start_pos = cur_pos + 1;
 
 			cur_pos = start_pos;
@@ -120,23 +135,23 @@ namespace NSBinPptxRW
 			if (cur_pos == len || cur_pos == start_pos)
 				return;
 
-			std::string __str_decode_len_ansi((char*)(pBuffer + start_pos), cur_pos - start_pos);
-			std::wstring  __str_decode_len = std::wstring(__str_decode_len_ansi.begin(), __str_decode_len_ansi.end());
+			std::string str_decode_len_ansi((char*)(pBuffer + start_pos), cur_pos - start_pos);
+			std::wstring  str_decode_len = std::wstring(str_decode_len_ansi.begin(), str_decode_len_ansi.end());
 			start_pos = cur_pos + 1;
 
 			pBuffer += start_pos;
 			len -= start_pos;
-			int dstLenTemp = XmlUtils::GetInteger(__str_decode_len);
+			int dstLenTemp = XmlUtils::GetInteger(str_decode_len);
 			//int dstLenTemp = Base64DecodeGetRequiredLength(len);
 
 			int nVersion = 1;
-			if (__str_version.length() > 1)
+			if (str_version.length() > 1)
 			{
-				nVersion = std::stoi(__str_version.substr(1).c_str());
+				nVersion = std::stoi(str_version.substr(1).c_str());
 			}
 			bool bIsNoBase64 = nVersion == g_nFormatVersionNoBase64;
 
-			BYTE* pDstBuffer = NULL;
+			BYTE* pDstBuffer = nullptr;
 			int dstLen = 0;
 			if (!bIsNoBase64)
 			{
@@ -160,7 +175,7 @@ namespace NSBinPptxRW
 			{
 				BYTE _type = 0;
 
-				if (false == m_oReader.GetUCharWithResult(&_type))
+				if (!m_oReader.GetUCharWithResult(&_type))
 					break;
 
 				if (0 == _type)
@@ -237,7 +252,7 @@ namespace NSBinPptxRW
 				LONG _count = m_oReader.GetLong();
 				for (LONG i = 0; i < _count; ++i)
 				{
-					BYTE _master_type = m_oReader.GetUChar(); // must be 0
+					m_oReader.GetUChar(); // must be 0; the call advances the stream
 					ReadMasterInfo(i);
 				}
 			}
@@ -252,7 +267,7 @@ namespace NSBinPptxRW
 
 					if (index >= 0 && index < (int)m_arSlideLayouts_Master.size())
 					{
-						m_arSlideLayouts_Master[index] = (LONG)i;
+						m_arSlideLayouts_Master[index] = i;
 					}
 				}
 			}
@@ -408,6 +423,8 @@ namespace NSBinPptxRW
 					}
 					catch (...)
 					{
+						/* malformed record: keep whatever was parsed so far */
+						(void)0;
 					}
 
 					std::wstring strMasterXml = L"theme" + std::to_wstring(i + 1) + L".xml";
@@ -437,7 +454,7 @@ namespace NSBinPptxRW
 				m_oReader.Seek(pPair->second);
 				m_oReader.Skip(4);
 
-				LONG __nCountLayouts = 0;
+				LONG nCountLayouts = 0;
 
 				for (LONG i = 0; i < nCountMasters; ++i)
 				{
@@ -452,6 +469,8 @@ namespace NSBinPptxRW
 					}
 					catch (...)
 					{
+						/* malformed record: keep whatever was parsed so far */
+						(void)0;
 					}
 
 					std::vector<PPTX::Logic::XmlId>& arrLays = m_arSlideMasters[i].sldLayoutIdLst;
@@ -460,12 +479,12 @@ namespace NSBinPptxRW
 					{
 						arrLays.push_back(PPTX::Logic::XmlId(L"p:sldLayoutId"));
 
-						std::wstring sId = std::to_wstring((_UINT64)(0x80000000 + __nCountLayouts + j + 1));
+						std::wstring sId = std::to_wstring((_UINT64)(0x80000000 + nCountLayouts + j + 1));
 
 						arrLays[j].id = sId;
 						arrLays[j].rid = (size_t)(j + 1);
 					}
-					__nCountLayouts += (LONG)(lLayouts + 1);
+					nCountLayouts += (LONG)(lLayouts + 1);
 
 					m_oReader.m_pRels->CloseRels();
 
@@ -508,6 +527,8 @@ namespace NSBinPptxRW
 					}
 					catch (...)
 					{
+						/* malformed record: keep whatever was parsed so far */
+						(void)0;
 					}
 					m_oReader.m_pRels->CloseRels();
 
@@ -561,6 +582,8 @@ namespace NSBinPptxRW
 						}
 						catch (...)
 						{
+							/* malformed record: keep whatever was parsed so far */
+							(void)0;
 						}
 
 						m_oReader.m_pRels->CloseRels();
@@ -596,18 +619,26 @@ namespace NSBinPptxRW
 					PPTX::NotesMaster elm(&m_oDocument);
 					m_arNotesMasters.push_back(elm);
 
-					m_oReader.m_pRels->Clear();
-					m_oReader.m_pRels->StartThemeNotesMaster(m_arNotesMasters_Theme[0]);
-
 					bNotesMasterPresent = true;
 					if (lCount > 0)
 					{
+						// The notes master's theme, an index into the themes. Without
+						// NotesMastersRels (or with a bad index) give it a default theme.
+						LONG nNotesTheme = m_arNotesMasters_Theme.empty() ? -1 : m_arNotesMasters_Theme[0];
+						if (nNotesTheme < 0 || nNotesTheme >= (LONG)m_arThemes.size())
+							nNotesTheme = CreateDefaultNotesTheme();
+
+						m_oReader.m_pRels->Clear();
+						m_oReader.m_pRels->StartThemeNotesMaster(nNotesTheme);
+
 						try
 						{
 							m_arNotesMasters.back().fromPPTY(&m_oReader);
 						}
 						catch (...)
 						{
+							/* malformed record: keep whatever was parsed so far */
+							(void)0;
 						}
 						m_oReader.m_pRels->CloseRels();
 
@@ -624,7 +655,9 @@ namespace NSBinPptxRW
 					}
 					else
 					{
-						CreateDefaultNotesMasters(m_arNotesMasters_Theme[0]);
+						// Notes slides but no notes master, e.g. from an ODP whose master
+						// pages have no notes: there is no NotesMastersRels either
+						CreateDefaultNotesMasters();
 					}
 				}
 			}
@@ -659,6 +692,8 @@ namespace NSBinPptxRW
 						}
 						catch (...)
 						{
+							/* malformed record: keep whatever was parsed so far */
+							(void)0;
 						}
 						m_oReader.m_pRels->CloseRels();
 
@@ -708,6 +743,8 @@ namespace NSBinPptxRW
 					}
 					catch (...)
 					{
+						/* malformed record: keep whatever was parsed so far */
+						(void)0;
 					}
 
 					if (m_arSlides[i].comments.is_init())
@@ -765,6 +802,8 @@ namespace NSBinPptxRW
 				}
 				catch (...)
 				{
+					/* malformed record: keep whatever was parsed so far */
+					(void)0;
 				}
 				SetRequiredDefaultsApp();
 			}
@@ -780,6 +819,8 @@ namespace NSBinPptxRW
 				}
 				catch (...)
 				{
+					/* malformed record: keep whatever was parsed so far */
+					(void)0;
 				}
 				SetRequiredDefaultsCore();
 			}
@@ -795,6 +836,8 @@ namespace NSBinPptxRW
 				}
 				catch (...)
 				{
+					/* malformed record: keep whatever was parsed so far */
+					(void)0;
 				}
 			}
 			else
@@ -812,6 +855,8 @@ namespace NSBinPptxRW
 				}
 				catch (...)
 				{
+					/* malformed record: keep whatever was parsed so far */
+					(void)0;
 				}
 			}
 			else
@@ -829,6 +874,8 @@ namespace NSBinPptxRW
 				}
 				catch (...)
 				{
+					/* malformed record: keep whatever was parsed so far */
+					(void)0;
 				}
 			}
 			if (m_oTableStyles.Styles.empty())
@@ -879,6 +926,8 @@ namespace NSBinPptxRW
 				}
 				catch (...)
 				{
+					/* malformed record: keep whatever was parsed so far */
+					(void)0;
 				}
 			}
 			if (m_oCustomProperties.IsInit())
@@ -904,7 +953,7 @@ namespace NSBinPptxRW
 
 				for (int i = 0; i < nCountCustoms; ++i)
 				{
-					smart_ptr<OOX::CCustomXML> pCustomXml = new OOX::CCustomXML(NULL, false);
+					smart_ptr<OOX::CCustomXML> pCustomXml = new OOX::CCustomXML(nullptr, false);
 
 					pCustomXml->fromPPTY(&m_oReader);
 
@@ -938,6 +987,8 @@ namespace NSBinPptxRW
 				}
 				catch (...)
 				{
+					/* malformed record: keep whatever was parsed so far */
+					(void)0;
 				}
 				m_oPresentation.sldMasterIdLst.clear();
 				LONG nCountLayouts = 0;
@@ -1061,6 +1112,10 @@ namespace NSBinPptxRW
 			{
 				pContentTypes->Registration(L"application/vnd.openxmlformats-officedocument.theme+xml", L"/ppt/theme", L"theme" + std::to_wstring((int)i + 1) + L".xml");
 			}
+			if (m_nDefaultNotesTheme > 0)
+			{
+				pContentTypes->Registration(L"application/vnd.openxmlformats-officedocument.theme+xml", L"/ppt/theme", L"theme" + std::to_wstring(m_nDefaultNotesTheme) + L".xml");
+			}
 	// notes master
 			if (!m_arNotesMasters.empty())
 			{
@@ -1143,11 +1198,11 @@ namespace NSBinPptxRW
 					}
 					case 1:
 					{
-						std::string strMaster64 = m_oReader.GetString2A();
+						m_oReader.GetString2A(); // value unused: the call still advances the stream
 						break;
 					}
-					default:
-						break;
+				default:
+					break;
 				}
 			}
 
@@ -1172,11 +1227,11 @@ namespace NSBinPptxRW
 						}
 						case 1:
 						{
-							std::string strLayout64 = m_oReader.GetString2A();
+							m_oReader.GetString2A(); // value unused: the call still advances the stream
 							break;
 						}
-						default:
-							break;
+					default:
+						break;
 					}
 				}
 			}
@@ -1185,7 +1240,7 @@ namespace NSBinPptxRW
 		}
 		void CPPTXWriter::SetRequiredDefaultsApp()
 		{
-			m_oApp.m_sAppVersion.reset(NULL);
+			m_oApp.m_sAppVersion.reset(nullptr);
 			std::wstring sApplication = NSSystemUtils::GetEnvVariable(NSSystemUtils::gc_EnvApplicationName);
 			if (sApplication.empty())
 				sApplication = NSSystemUtils::gc_EnvApplicationNameDefault;
@@ -1308,13 +1363,20 @@ namespace NSBinPptxRW
 		{
 			// nothing
 		}
-		void CPPTXWriter::CreateDefaultNotesMasters(int nIndexTheme)
+		int CPPTXWriter::CreateDefaultNotesTheme()
 		{
-			std::wstring strThemeNotes = L"theme" + std::to_wstring(nIndexTheme) + L".xml";
+			// The next free theme part: the themes of the binary are theme1.xml .. themeN.xml
+			m_nDefaultNotesTheme = (int)m_arThemes.size() + 1;
 
-			OOX::CPath pathNotesTheme = m_oReader.m_strFolderThemes + FILE_SEPARATOR_STR + strThemeNotes;
+			OOX::CPath pathNotesTheme = m_oReader.m_strFolderThemes + FILE_SEPARATOR_STR + L"theme" + std::to_wstring(m_nDefaultNotesTheme) + L".xml";
 			Writers::DefaultNotesThemeWriter notesTheme;
 			notesTheme.Write(pathNotesTheme.GetPath());
+
+			return m_nDefaultNotesTheme - 1;
+		}
+		void CPPTXWriter::CreateDefaultNotesMasters()
+		{
+			int nIndexTheme = CreateDefaultNotesTheme() + 1;
 			/////////////////////
 			OOX::CPath pathNotesMasters = m_strDstFolder + FILE_SEPARATOR_STR + L"ppt" + FILE_SEPARATOR_STR + L"notesMasters";
 			NSDirectory::CreateDirectory(pathNotesMasters.GetPath());

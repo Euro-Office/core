@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "office_body.h"
@@ -127,9 +142,23 @@ void office_body::docx_convert(oox::docx_conversion_context & Context)
 	{
 		odf_reader::page_layout_container & pgContainer = Context.root()->odf_context().pageLayoutContainer();
 		page_layout_instance * backgroundLayout = pgContainer.page_layout_by_name(Context.get_page_properties());
-		
-		if (!backgroundLayout || !backgroundLayout->properties() ||
-			!backgroundLayout->properties()->attlist_.common_background_color_attlist_.fo_background_color_)
+
+		oox::_oox_fill fill;
+		bool hasBackground = false;
+		if (backgroundLayout && backgroundLayout->properties())
+		{
+			style_page_layout_properties * layout_properties = backgroundLayout->properties();
+			Compute_GraphicFill(layout_properties->attlist_.common_draw_fill_attlist_,
+								layout_properties->style_background_image_, Context.root(), fill);
+			// The DOCX page background carries a picture (2) or a gradient (3) fill, but no hatch,
+			// no solid fill without a page colour and no incomplete fill (-1).
+			hasBackground = layout_properties->attlist_.common_background_color_attlist_.fo_background_color_ ||
+							fill.type == 2 || fill.type == 3;
+		}
+
+		// Only a first page style without a colour and without a picture or gradient fill of its own
+		// takes the colour of another page style.
+		if (!hasBackground)
 		{
 			std::vector<style_master_page*> & masterPagesAll = pgContainer.master_pages();
 			for (size_t i = 0; i < masterPagesAll.size(); ++i)
@@ -143,6 +172,9 @@ void office_body::docx_convert(oox::docx_conversion_context & Context)
 					if (pl && pl->properties() && pl->properties()->attlist_.common_background_color_attlist_.fo_background_color_)
 					{
 						backgroundLayout = pl;
+						fill.clear();
+						Compute_GraphicFill(pl->properties()->attlist_.common_draw_fill_attlist_,
+											pl->properties()->style_background_image_, Context.root(), fill);
 						break;
 					}
 				}
@@ -152,11 +184,6 @@ void office_body::docx_convert(oox::docx_conversion_context & Context)
 		{
 			if (style_page_layout_properties * layout_properties = backgroundLayout->properties())
 			{
-				oox::_oox_fill fill;
-
-				Compute_GraphicFill(layout_properties->attlist_.common_draw_fill_attlist_,
-									layout_properties->style_background_image_, Context.root(), fill);
-
 				if (layout_properties->attlist_.common_background_color_attlist_.fo_background_color_ || fill.type != 0)
 				{
 					if ((fill.bitmap) && (fill.bitmap->rId.empty()))

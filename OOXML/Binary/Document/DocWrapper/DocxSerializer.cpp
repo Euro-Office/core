@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "DocxSerializer.h"
  
@@ -103,7 +118,7 @@ namespace BinDocxRW
 				WritingElement_ReadAttributes_Read_else_if(oReader, L"pkg:compression", compression)
 			WritingElement_ReadAttributes_End(oReader)
 
-			if (name.IsInit() == false) return;
+			if (!name.IsInit()) return;
 
 			if (contentType.IsInit())
 			{
@@ -146,7 +161,7 @@ namespace BinDocxRW
 				file.CloseFile();
 			}
 		}
-		void WriteBinaryFile(const std::wstring & name, std::string & data, const std::wstring & compression)
+		void WriteBinaryFile(const std::wstring & name, std::string & data, const std::wstring &  /*compression*/)
 		{
 			if (name.empty()) return;
 			
@@ -163,7 +178,7 @@ namespace BinDocxRW
 			NSFile::CFileBinary file;
 			if (file.CreateFileW(fileName))
 			{
-				BYTE* pDstBuffer = NULL;
+				BYTE* pDstBuffer = nullptr;
 				int dstLen = Base64::Base64DecodeGetRequiredLength((int)data.size());
 
 				pDstBuffer = new BYTE[dstLen];
@@ -183,8 +198,8 @@ namespace BinDocxRW
 
 BinDocxRW::CDocxSerializer::CDocxSerializer() : m_bIsMacro(false), m_bIsNoBase64Save(false), m_bIsNoBase64(false), m_bIsOForm(false)
 {
-	m_pParamsWriter		= NULL;
-	m_pCurFileWriter	= NULL;
+	m_pParamsWriter		= nullptr;
+	m_pCurFileWriter	= nullptr;
 }
 BinDocxRW::CDocxSerializer::~CDocxSerializer()
 {
@@ -208,8 +223,8 @@ bool BinDocxRW::CDocxSerializer::saveToFile(const std::wstring& sDstFileName, co
 	oDrawingConverter.SetFontManager(pFontManager);
 	NSBinPptxRW::CBinaryFileWriter& oBufferedStream = *oDrawingConverter.m_pBinaryWriter;
 
-	NSFontCutter::CEmbeddedFontsManager* pEmbeddedFontsManager = NULL;
-    if(false == m_sEmbeddedFontsDir.empty())
+	NSFontCutter::CEmbeddedFontsManager* pEmbeddedFontsManager = nullptr;
+    if(!m_sEmbeddedFontsDir.empty())
 	{
 		NSDirectory::CreateDirectory(m_sEmbeddedFontsDir);
 
@@ -259,7 +274,7 @@ bool BinDocxRW::CDocxSerializer::saveToFile(const std::wstring& sDstFileName, co
 		int nBase64BufferLen = Base64::Base64EncodeGetRequiredLength(nBinBufferLen, Base64::B64_BASE64_FLAG_NOCRLF);
         BYTE* pbBase64Buffer = new BYTE[nBase64BufferLen + 64];
 //        if(TRUE == Base64::Base64Encode(pbBinBuffer, nBinBufferLen, (LPSTR)pbBase64Buffer, &nBase64BufferLen, Base64::B64_BASE64_FLAG_NOCRLF))
-        if(true == Base64_1::Base64Encode(pbBinBuffer, nBinBufferLen, pbBase64Buffer, &nBase64BufferLen))
+        if(Base64_1::Base64Encode(pbBinBuffer, nBinBufferLen, pbBase64Buffer, &nBase64BufferLen))
 		{
 			NSFile::CFileBinary oFile;
 			oFile.CreateFileW(sDstFileName);
@@ -315,7 +330,7 @@ bool BinDocxRW::CDocxSerializer::loadFromFile(const std::wstring& sSrcFileName, 
 	RELEASEOBJECT(m_pCurFileWriter);
 	
 	NSFile::CFileBinary oFile;
-	if (false == oFile.OpenFile(sSrcFileName)) return false;
+	if (!oFile.OpenFile(sSrcFileName)) return false;
 	
 	bool bResultOk = false;
 
@@ -378,7 +393,7 @@ bool BinDocxRW::CDocxSerializer::loadFromFile(const std::wstring& sSrcFileName, 
 		NSBinPptxRW::CDrawingConverter oDrawingConverter;
 		NSBinPptxRW::CBinaryFileReader& oBufferedStream = *oDrawingConverter.m_pBinaryReader;
 		int nDataSize = 0;
-		BYTE* pData = NULL;
+		BYTE* pData = nullptr;
 		if (!bIsNoBase64)
 		{
 			nDataSize = atoi(dst_len.c_str());
@@ -400,7 +415,7 @@ bool BinDocxRW::CDocxSerializer::loadFromFile(const std::wstring& sSrcFileName, 
 			oBufferedStream.Seek(nIndex);
 		}
 
-		if (NULL != pData)
+		if (nullptr != pData)
 		{
 			oDrawingConverter.SetDocxSerializer(this);
 			oDrawingConverter.SetDstPath(sDstPath + FILE_SEPARATOR_STR + L"word");
@@ -431,29 +446,29 @@ bool BinDocxRW::CDocxSerializer::loadFromFile(const std::wstring& sSrcFileName, 
 
 			OOX::CPath DocProps = std::wstring(_T("docProps"));
 
-			if (NULL != m_pCurFileWriter->m_pApp)
+			if (nullptr != m_pCurFileWriter->m_pApp)
 			{
 				m_pCurFileWriter->m_pApp->write(pathDocProps + FILE_SEPARATOR_STR + _T("app.xml"), DocProps, *pContentTypes);
 			}
 			else
 			{
-				OOX::CApp pApp(NULL);
+				OOX::CApp pApp(nullptr);
 				pApp.SetDefaults();
 				pApp.write(pathDocProps + FILE_SEPARATOR_STR + _T("app.xml"), DocProps, *pContentTypes);
 			}
 
-			if (NULL != m_pCurFileWriter->m_pCore)
+			if (nullptr != m_pCurFileWriter->m_pCore)
 			{
 				m_pCurFileWriter->m_pCore->write(pathDocProps + FILE_SEPARATOR_STR + _T("core.xml"), DocProps, *pContentTypes);
 			}
 			else
 			{
-				OOX::CCore pCore(NULL);
+				OOX::CCore pCore(nullptr);
 				pCore.SetDefaults();
 				pCore.write(pathDocProps + FILE_SEPARATOR_STR + _T("core.xml"), DocProps, *pContentTypes);
 			}
 
-			if (NULL != m_pCurFileWriter->m_pCustomProperties)
+			if (nullptr != m_pCurFileWriter->m_pCustomProperties)
 			{
 				m_pCurFileWriter->m_pCustomProperties->write(pathDocProps + FILE_SEPARATOR_STR + _T("custom.xml"), DocProps, *pContentTypes);
 			}
@@ -475,7 +490,7 @@ bool BinDocxRW::CDocxSerializer::loadFromFile(const std::wstring& sSrcFileName, 
 
 	return bResultOk;
 }
-bool BinDocxRW::CDocxSerializer::getXmlContent(NSBinPptxRW::CBinaryFileReader& oBufferedStream, long lLength, std::wstring& sOutputXml)
+bool BinDocxRW::CDocxSerializer::getXmlContent(NSBinPptxRW::CBinaryFileReader& oBufferedStream, long  /*lLength*/, std::wstring& sOutputXml)
 {
 	long nLength = oBufferedStream.GetLong();
 	Writers::ContentWriter oTempContentWriter;
@@ -487,7 +502,7 @@ bool BinDocxRW::CDocxSerializer::getXmlContent(NSBinPptxRW::CBinaryFileReader& o
 }
 bool BinDocxRW::CDocxSerializer::getBinaryContent(const std::wstring& bsTxContent, NSBinPptxRW::CBinaryFileWriter& oBufferedStream, long& lDataSize)
 {
-	if(NULL == m_pParamsWriter)
+	if(nullptr == m_pParamsWriter)
 		return false;
 	long nStartPos = oBufferedStream.GetPosition();
 
@@ -516,7 +531,7 @@ bool BinDocxRW::CDocxSerializer::getBinaryContent(const std::wstring& bsTxConten
 	int nCurPos = oBinaryCommonWriter.WriteItemWithLengthStart();
 	BinDocxRW::ParamsDocumentWriter oParams(oParamsWriter.m_pCurRels);
 	
-	BinDocxRW::BinaryDocumentTableWriter oBinaryDocumentTableWriter(oParamsWriter, oParams, &oParamsWriter.m_mapIgnoreComments, NULL);
+	BinDocxRW::BinaryDocumentTableWriter oBinaryDocumentTableWriter(oParamsWriter, oParams, &oParamsWriter.m_mapIgnoreComments, nullptr);
 	oBinaryDocumentTableWriter.WriteDocumentContent(oSdtContent.m_arrItems);
 	oBinaryCommonWriter.WriteItemWithLengthEnd(nCurPos);
 
@@ -527,7 +542,7 @@ bool BinDocxRW::CDocxSerializer::getBinaryContent(const std::wstring& bsTxConten
 }
 bool BinDocxRW::CDocxSerializer::getBinaryContentElem(OOX::EElementType eElemType, void* pElem, NSBinPptxRW::CBinaryFileWriter& oBufferedStream, long& lDataSize)
 {
-	if(NULL == m_pParamsWriter)
+	if(nullptr == m_pParamsWriter)
 		return false;
 	long nStartPos = oBufferedStream.GetPosition();
 
@@ -539,7 +554,7 @@ bool BinDocxRW::CDocxSerializer::getBinaryContentElem(OOX::EElementType eElemTyp
 	int nCurPos = oBinaryCommonWriter.WriteItemWithLengthStart();
 	
 	BinDocxRW::ParamsDocumentWriter oParams(oParamsWriter.m_pCurRels);
-	BinDocxRW::BinaryDocumentTableWriter oBinaryDocumentTableWriter(oParamsWriter, oParams, &oParamsWriter.m_mapIgnoreComments, NULL);
+	BinDocxRW::BinaryDocumentTableWriter oBinaryDocumentTableWriter(oParamsWriter, oParams, &oParamsWriter.m_mapIgnoreComments, nullptr);
 	if(OOX::et_m_oMathPara == eElemType)
 	{
 		OOX::Logic::COMathPara* pMathPara = static_cast<OOX::Logic::COMathPara*>(pElem);
@@ -628,7 +643,7 @@ bool BinDocxRW::CDocxSerializer::convertFlat(const std::wstring& sSrcFileName, c
 	docxflat.m_sTempPath = sTempPath;
 	docxflat.read(sSrcFileName);
 
-	if (false == docxflat.m_pDocument.IsInit())
+	if (!docxflat.m_pDocument.IsInit())
 		return false;
 
 	OOX::CDocx docx;

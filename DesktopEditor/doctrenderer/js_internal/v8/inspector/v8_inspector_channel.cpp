@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include <functional>
 #include "v8_inspector_channel.h"
 #include "utils.h"
@@ -11,7 +16,7 @@ namespace NSJSBase
 	{
 	}
 
-	void CV8InspectorChannelImpl::sendResponse(int nCallId, std::unique_ptr<v8_inspector::StringBuffer> pMessage)
+	void CV8InspectorChannelImpl::sendResponse(int  /*nCallId*/, std::unique_ptr<v8_inspector::StringBuffer> pMessage)
 	{
 		const std::string response = convertToString(m_pIsolate, pMessage->string());
 		m_fOnResponce(response);

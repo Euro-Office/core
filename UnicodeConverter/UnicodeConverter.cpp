@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "stdint.h"
 #include "./UnicodeConverter.h"
@@ -29,6 +44,8 @@
 #include "unicode/ustring.h"
 #include "unicode/ucnv.h"     /* C   Converter API    */
 #include "unicode/usprep.h"
+
+#include <vector>
 
 #if !defined (_WIN32) && !defined (_WIN64)
 #if defined (_LINUX) && !defined(__ANDROID__) && !defined(_IOS) && !defined(_MAC)
@@ -98,6 +115,8 @@ namespace NSUnicodeConverter
 			UErrorCode status = U_ZERO_ERROR;
 
 			int32_t nUCharCapacity = (int32_t)nInputLen;// UTF-16 uses 2 code-points per char
+			if (sizeof(wchar_t) > 2)
+				nUCharCapacity *= 2;
 
 			UChar* pUChar = new UChar[(uint32_t)nUCharCapacity * sizeof(UChar)];
 			if (pUChar)
@@ -105,44 +124,45 @@ namespace NSUnicodeConverter
 				const UChar* pUCharStart = pUChar;
 				int32_t nUCharLength = 0;
 
-				u_strFromWCS(pUChar, nUCharCapacity, &nUCharLength, sInput, (int32_t)nInputLen, &status);
+				// Invalid code points (lone surrogates, above U+10FFFF) become U+FFFD instead of failing
+				if (sizeof(wchar_t) == 4)
+					u_strFromUTF32WithSub(pUChar, nUCharCapacity, &nUCharLength, (const UChar32*)sInput, (int32_t)nInputLen, 0xFFFD, nullptr, &status);
+				else
+					u_strFromWCS(pUChar, nUCharCapacity, &nUCharLength, sInput, (int32_t)nInputLen, &status);
 				if (U_SUCCESS(status))
 				{
+					auto toUtf8 = [](const UChar* pText, int32_t nLength)
+					{
+						std::string sUtf8((size_t)nLength * 3, '\0');
+						int32_t nUtf8Length = 0;
+						UErrorCode utf8Status = U_ZERO_ERROR;
+						u_strToUTF8WithSub(&sUtf8[0], (int32_t)sUtf8.size(), &nUtf8Length, pText, nLength, 0xFFFD, nullptr, &utf8Status);
+						sUtf8.resize(U_SUCCESS(utf8Status) ? (size_t)nUtf8Length : 0);
+						return sUtf8;
+					};
+
 					UStringPrepProfile *profile = usprep_openByType(USPREP_RFC4013_SASLPREP, &status);
-
-					UParseError parseError;
-
-					int32_t nOutputLen = nUCharLength * 2;
 					if (U_SUCCESS(status))
 					{
-						UChar* pOutput = new UChar[(uint32_t)nOutputLen * sizeof(UChar) * 3];
-						nOutputLen = usprep_prepare(profile, pUCharStart, nUCharLength, pOutput, nOutputLen, 0, &parseError, &status );
-
-						if (U_SUCCESS(status))
+						// Allow code points unassigned in Unicode 3.2 (as for queries), so text with emoji is prepared instead of rejected
+						UParseError parseError;
+						std::vector<UChar> prepared((size_t)nUCharLength * 3 + 1);
+						int32_t nPreparedLength = usprep_prepare(profile, pUCharStart, nUCharLength, prepared.data(), (int32_t)prepared.size(), USPREP_ALLOW_UNASSIGNED, &parseError, &status);
+						if (U_BUFFER_OVERFLOW_ERROR == status)
 						{
-							UConverter* conv = ucnv_open("UTF-8", &status);
-							if (U_SUCCESS(status))
-							{
-								const UChar* pOutputLimit = pOutput + nOutputLen;
-								const UChar* pOutputStart = pOutput;
-
-								char *sResStart = new char[(size_t)nOutputLen * (size_t)ucnv_getMaxCharSize(conv)];
-								char *sResCur = sResStart;
-								const char *sResLimit = sResCur + (size_t)nOutputLen * (size_t)ucnv_getMaxCharSize(conv);
-
-								ucnv_fromUnicode(conv, &sResCur, sResLimit, &pOutputStart, pOutputLimit, nullptr, TRUE, &status);
-								if (U_SUCCESS(status))
-								{
-									sRes = std::string(sResStart, sResCur - sResStart);
-								}
-								delete []sResStart;
-								ucnv_close(conv);
-							}
+							status = U_ZERO_ERROR;
+							prepared.resize((size_t)nPreparedLength);
+							nPreparedLength = usprep_prepare(profile, pUCharStart, nUCharLength, prepared.data(), nPreparedLength, USPREP_ALLOW_UNASSIGNED, &parseError, &status);
 						}
-						delete []pOutput;
+						if (U_SUCCESS(status))
+							sRes = toUtf8(prepared.data(), nPreparedLength);
 						usprep_close(profile);
 					}
 
+					// Text SASLprep rejects (e.g. control characters) or maps entirely to
+					// nothing (e.g. a soft hyphen) is used as it is
+					if (sRes.empty())
+						sRes = toUtf8(pUCharStart, nUCharLength);
 				}
 				delete []pUChar;
 			}
@@ -162,8 +182,9 @@ namespace NSUnicodeConverter
 			if (U_SUCCESS(status))
 			{
 				int32_t nUCharCapacity = (int32_t)nInputLen;// UTF-16 uses 2 code-points per char
+				if (sizeof(wchar_t) > 2)
+					nUCharCapacity *= 2;
 
-				//UChar* pUChar = new UChar[nUCharCapacity];
 				UChar* pUChar = (UChar*)malloc((uint32_t)nUCharCapacity * sizeof(UChar));
 				if (pUChar)
 				{
@@ -189,7 +210,7 @@ namespace NSUnicodeConverter
 							sRes.clear();
 						}
 					}
-					//delete []pUCharStart;
+					free(pUChar);
 				}
 				ucnv_close(conv);
 			}

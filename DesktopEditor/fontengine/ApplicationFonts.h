@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #ifndef _BUILD_APPLICATIONFONTS_H_
 #define _BUILD_APPLICATIONFONTS_H_
@@ -84,30 +99,60 @@ public:
 		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Liberation Sans", 2));
 		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Helvetica", 2));
 		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Nimbus Sans L", 2));
+		// Metric twins of Arial under other names (StarOffice, ChromeOS, URW), as LibreOffice and
+		// fontconfig alias them.
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Albany", 2));
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Albany AMT", 2));
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Arimo", 2));
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Nimbus Sans", 2));
 
 		std::vector<std::wstring> ar2;
 		ar2.push_back(L"Arial");
 		ar2.push_back(L"Liberation Sans");
 		ar2.push_back(L"Helvetica");
 		ar2.push_back(L"Nimbus Sans L");
+		ar2.push_back(L"Arimo");
+		ar2.push_back(L"Nimbus Sans");
 		m_listLikes.push_back(ar2);
 
 		// 3 [Times New Roman]
 		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Times New Roman", 3));
 		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Liberation Serif", 3));
+		// Metric twins of Times New Roman under other names (PostScript, StarOffice, ChromeOS, URW).
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Times", 3));
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Thorndale", 3));
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Thorndale AMT", 3));
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Tinos", 3));
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Nimbus Roman", 3));
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Nimbus Roman No9 L", 3));
 
 		std::vector<std::wstring> ar3;
 		ar3.push_back(L"Times New Roman");
 		ar3.push_back(L"Liberation Serif");
+		ar3.push_back(L"Tinos");
+		ar3.push_back(L"Nimbus Roman");
+		ar3.push_back(L"Nimbus Roman No9 L");
 		m_listLikes.push_back(ar3);
 
 		// 4 [Courier New]
 		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Courier New", 4));
 		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Liberation Mono", 4));
+		// Metric twins of Courier New under other names (PostScript, StarOffice, ChromeOS, URW).
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Courier", 4));
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Cumberland", 4));
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Cumberland AMT", 4));
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Cousine", 4));
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Nimbus Mono PS", 4));
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Nimbus Mono", 4));
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Nimbus Mono L", 4));
 
 		std::vector<std::wstring> ar4;
 		ar4.push_back(L"Courier New");
 		ar4.push_back(L"Liberation Mono");
+		ar4.push_back(L"Cousine");
+		ar4.push_back(L"Nimbus Mono PS");
+		ar4.push_back(L"Nimbus Mono");
+		ar4.push_back(L"Nimbus Mono L");
 		m_listLikes.push_back(ar4);
 
 		// 5 [Segoe]
