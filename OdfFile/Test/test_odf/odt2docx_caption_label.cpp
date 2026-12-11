@@ -47,12 +47,17 @@ TEST(OdtToDocxCaptionLabel, FieldWithoutLabelUnchanged)
     const std::wstring xml = caption_document();
     ASSERT_FALSE(xml.empty()) << "ODT -> DOCX conversion failed";
 
-    // The third caption has no text in front of its field: no extra run.
+    // The third caption has no text in front of its field: no text run,
+    // not even an empty one, between the start of the paragraph and the field.
     const size_t gamma = xml.find(L": Gamma");
     ASSERT_NE(gamma, std::wstring::npos);
     const size_t previous_end = xml.rfind(L"</w:p>", gamma);
     ASSERT_NE(previous_end, std::wstring::npos);
-    const std::wstring before = xml.substr(previous_end, gamma - previous_end);
-    EXPECT_NE(before.find(L"SEQ Figure"), std::wstring::npos);
-    EXPECT_EQ(before.find(L"Figure </w:t>"), std::wstring::npos);
+    const size_t field = xml.find(L"<w:fldSimple", previous_end);
+    ASSERT_NE(field, std::wstring::npos);
+    ASSERT_LT(field, gamma);
+    const std::wstring before_field = xml.substr(previous_end, field - previous_end);
+    EXPECT_EQ(before_field.find(L"<w:t>"), std::wstring::npos);
+    EXPECT_EQ(before_field.find(L"<w:t "), std::wstring::npos);
+    EXPECT_NE(xml.substr(field, gamma - field).find(L"SEQ Figure"), std::wstring::npos);
 }
