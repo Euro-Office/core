@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include <iosfwd>
@@ -56,9 +61,12 @@ struct xlsx_drawing_position
 class _xlsx_drawing : public _oox_drawing
 {
 public:
-	_xlsx_drawing() : _oox_drawing(), type_anchor(1) {}
+	_xlsx_drawing() : _oox_drawing(), type_anchor(1), resize_with_cell(false) {}
 	
 	int type_anchor;
+	// type_anchor 1 only: the shape has an end cell (table:end-cell-address), its style does not protect the size, so it
+	// resizes with its cells
+	bool resize_with_cell;
     
 	xlsx_drawing_position	from_;
     xlsx_drawing_position	to_;

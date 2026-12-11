@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include <string>
@@ -129,6 +134,8 @@ public:
 	
 	void set_anchor_start(std::wstring anchor, double x_pt, double y_pt, bool group = false);
 	void set_anchor_end	(std::wstring anchor, double x_pt, double y_pt, bool group = false);
+	// After set_anchor_end: the shape also has a start cell, its position is the offset from that cell
+	void set_anchor_start_cell(std::wstring anchor, double x_pt, double y_pt);
 	
 	void set_fill(_oox_fill & fill);
 

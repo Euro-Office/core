@@ -374,7 +374,7 @@ void _xlsx_drawing::serialize(std::wostream & strm, const std::wstring & ns, boo
 			{
 				CP_XML_NODE(ns + L":twoCellAnchor")
 				{
-					CP_XML_ATTR(L"editAs", L"oneCell");//"absolute");oneCell
+					CP_XML_ATTR(L"editAs", resize_with_cell ? L"twoCell" : L"oneCell");
 
 					from_.serialize(CP_XML_STREAM());
 					to_.serialize(CP_XML_STREAM());
