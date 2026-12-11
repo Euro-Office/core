@@ -1660,8 +1660,7 @@ bool docx_conversion_context::process_page_properties(std::wostream & strm)
 {
     if ( is_next_dump_page_properties() || get_section_context().get_last().is_dump_ )
     {
-        std::wstring pageProperties = get_page_properties();
-		odf_reader::page_layout_instance * page_layout_instance_ = root()->odf_context().pageLayoutContainer().page_layout_by_name(pageProperties);
+		odf_reader::page_layout_instance * page_layout_instance_ = section_page_layout();
 
 		if (page_layout_instance_) 
 		{
@@ -1686,6 +1685,19 @@ bool docx_conversion_context::process_page_properties(std::wostream & strm)
 		return true;
     }
 	return false;
+}
+
+odf_reader::page_layout_instance * docx_conversion_context::section_page_layout()
+{
+	odf_reader::page_layout_container & layouts = root()->odf_context().pageLayoutContainer();
+	// a title page shares the section of the master page it hands over to, with that one's page layout
+	const std::wstring follow = layouts.title_page_follow(get_master_page_name());
+	if (false == follow.empty() && get_page_properties() == layouts.page_layout_name_by_style(get_master_page_name()))
+	{
+		if (odf_reader::page_layout_instance * layout = layouts.page_layout_by_name(layouts.page_layout_name_by_style(follow)))
+			return layout;
+	}
+	return layouts.page_layout_by_name(get_page_properties());
 }
 
 void docx_conversion_context::end_process_style_content(bool in_styles)
@@ -2585,6 +2597,58 @@ void docx_conversion_context::process_headers_footers()
        
 		add_page_properties(masterPageNameLayout);
 		
+		// A title page (page_layout_container::title_page_follow): its section holds its own page and the pages of the
+		// master page it hands over to, so the section has its header and footer for the first page and the others of
+		// that master page.
+		const std::wstring follow = pageLayouts.title_page_follow(styleName);
+		if (false == follow.empty())
+		{
+			odf_reader::style_master_page * next = pageLayouts.master_page_by_name(follow);
+			odf_reader::office_element * first_header = master_pages[i]->style_header_first_ ?
+				master_pages[i]->style_header_first_.get() : master_pages[i]->style_header_.get();
+			odf_reader::office_element * first_footer = master_pages[i]->style_footer_first_ ?
+				master_pages[i]->style_footer_first_.get() : master_pages[i]->style_footer_.get();
+			process_one_header_footer(*this, styleName, first_header,	headers_footers::headerFirst);
+			process_one_header_footer(*this, styleName, first_footer,	headers_footers::footerFirst);
+
+			remove_page_properties();
+			add_page_properties(pageLayouts.page_layout_name_by_style(follow));
+			process_one_header_footer(*this, styleName, next->style_header_.get(),		headers_footers::header);
+			process_one_header_footer(*this, styleName, next->style_footer_.get(),		headers_footers::footer);
+			process_one_header_footer(*this, styleName, next->style_header_left_.get(),	headers_footers::headerLeft);
+			process_one_header_footer(*this, styleName, next->style_footer_left_.get(),	headers_footers::footerLeft);
+			if (bOddEvenPages && !next->style_header_left_)
+				process_one_header_footer(*this, styleName, next->style_header_.get(),	headers_footers::headerLeft);
+			if (bOddEvenPages && !next->style_footer_left_)
+				process_one_header_footer(*this, styleName, next->style_footer_.get(),	headers_footers::footerLeft);
+
+			// where only one of the two pages has a header (footer), the other one shows an empty one
+			if (!first_header && next->style_header_)
+				get_headers_footers().add_empty(styleName, headers_footers::headerFirst);
+			if (!first_footer && next->style_footer_)
+				get_headers_footers().add_empty(styleName, headers_footers::footerFirst);
+			if (first_header && !next->style_header_)
+			{
+				get_headers_footers().add_empty(styleName, headers_footers::header);
+				if (bOddEvenPages && !next->style_header_left_)
+					get_headers_footers().add_empty(styleName, headers_footers::headerLeft);
+			}
+			if (first_footer && !next->style_footer_)
+			{
+				get_headers_footers().add_empty(styleName, headers_footers::footer);
+				if (bOddEvenPages && !next->style_footer_left_)
+					get_headers_footers().add_empty(styleName, headers_footers::footerLeft);
+			}
+			if (!first_header && !first_footer && !next->style_header_ && !next->style_footer_ &&
+				!next->style_header_left_ && !next->style_footer_left_)
+			{
+				rels rels_;
+				get_headers_footers().add(styleName, L"", headers_footers::none, rels_);
+			}
+			get_headers_footers().set_no_inherit(styleName); // the section goes on like the master page that repeats
+			remove_page_properties();
+			continue;
+		}
 		process_one_header_footer(*this, styleName, master_pages[i]->style_header_.get(),		headers_footers::header);
         process_one_header_footer(*this, styleName, master_pages[i]->style_footer_.get(),		headers_footers::footer );
         process_one_header_footer(*this, styleName, master_pages[i]->style_header_first_.get(),	headers_footers::headerFirst);

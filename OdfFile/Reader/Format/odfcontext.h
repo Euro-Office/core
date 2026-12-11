@@ -277,6 +277,8 @@ public:
 	style_presentation_page_layout * presentation_page_layout_by_name(const std::wstring & Name); 
    
 	bool compare_page_properties(const std::wstring & master1, const std::wstring & master2);
+	// The master page that a title page hands over to, or "": see odfcontext.cpp
+	std::wstring title_page_follow(const std::wstring & master);
 	
 	void add_linenumbering(odf_reader::text_linenumbering_configuration *linenumbering) { linenumberingcConfiguration = linenumbering; }
 	odf_reader::text_linenumbering_configuration *linenumbering() { return linenumberingcConfiguration; }

@@ -625,15 +625,7 @@ void soft_page_break::docx_convert(oox::docx_conversion_context & Context)
 	if (Context.process_headers_footers_) 
 		return;
 
-	std::wstring currentMasterPageName = Context.get_master_page_name();
-	style_master_page* masterPage = Context.root()->odf_context().pageLayoutContainer().master_page_by_name(currentMasterPageName);
-
-	if (masterPage && masterPage->attlist_.style_next_style_name_)
-	{
-		Context.set_next_master_page_name(*masterPage->attlist_.style_next_style_name_);
-		Context.next_dump_page_properties(true);
-	}
-	
+	// The page style chain goes on at the element before the one with this break (office_text::docx_convert)
 	if (0 == Context.get_page_break_after() && 0 == Context.get_page_break_before())
 	{
 		Context.output_stream() << L"<w:lastRenderedPageBreak/>";

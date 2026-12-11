@@ -113,11 +113,12 @@ TEST_F(OdtToDocxHeaderFooterNotInherited, MissingHeaderIsEmptyOnce)
     EXPECT_EQ(all[3], L"header:default=A-HEADER footer:default=A-FOOTER");
 }
 
-// D hands over to A after its first page, and its section also holds the pages
-// of A: it is left as it is. E, which has nothing, then hides both.
-TEST_F(OdtToDocxHeaderFooterNotInherited, MasterPageWithAnotherNextStyleIsLeftAlone)
+// D hands over to A after its first page and differs from it only in its header:
+// its section holds the pages of A too, with D's header on the title page and an
+// empty footer there. E, which has nothing, then hides both.
+TEST_F(OdtToDocxHeaderFooterNotInherited, MasterPageThatHandsOverIsATitlePage)
 {
-    EXPECT_EQ(all[4], L"header:default=D-HEADER");
+    EXPECT_EQ(all[4], L"header:first=D-HEADER header:default=A-HEADER footer:default=A-FOOTER footer:first= titlePg");
     EXPECT_EQ(all[5], L"header:default= footer:default=");
 }
 
@@ -162,6 +163,6 @@ TEST_F(OdtToDocxHeaderFooterNotInherited, EmptyPartTakesNoRoom)
             EXPECT_NE(part.find(L"w:line=\"1\" w:lineRule=\"exact\""), std::wstring::npos) << part;
         }
     }
-    // B footer, C header, E header and footer, G header and first-page header, H footer
-    EXPECT_EQ(empty, 7u);
+    // B footer, C header, D first-page footer, E header and footer, G header and first-page header, H footer
+    EXPECT_EQ(empty, 8u);
 }
