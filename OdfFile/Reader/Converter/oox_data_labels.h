@@ -90,7 +90,15 @@ public:
 	};
 	void set_position		(int Val, label_position_group group){position_ = Val; positionGroup_ = group;}
 
-	void add_dLbl			(int ind, odf_reader::text_format_properties_ptr text_properties);
+	// The label of one data point. A show flag the point does not set is taken from the series.
+	struct point_label
+	{
+		odf_reader::text_format_properties_ptr text_properties;
+		_CP_OPT(bool) showVal;
+		_CP_OPT(bool) showPercent;
+		_CP_OPT(bool) showCatName;
+	};
+	void add_dLbl			(int ind, const point_label & label);
 	void set_common_dLbl	( odf_reader::text_format_properties_ptr text_properties);
 
 	void set_general_dLbls_status( bool flag );
@@ -116,7 +124,7 @@ private:
 	label_position_group positionGroup_;
 
 	odf_reader::text_format_properties_ptr					textPr_;
-	std::map<int, odf_reader::text_format_properties_ptr>	dLbls_;
+	std::map<int, point_label>								dLbls_;
 
 
 //delete (Delete) §21.2.2.40
