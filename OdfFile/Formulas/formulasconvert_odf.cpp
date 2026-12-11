@@ -441,6 +441,28 @@ namespace formulasconvert {
 	//	return L"";
 	//}
 
+	// An OOXML reference needs quotes around a sheet name unless the name has only ASCII letters, digits, '_' and '.'
+	// and does not start with a digit ("Sheet1", "Data_2024"); "Sheet-A", "Sheet1_(2)" and "Sheet 1" need them.
+	// A name that is quoted in the ODF reference arrives here already quoted (or as a placeholder of letters only).
+	static void quote_sheet_name(std::wstring& sheet)
+	{
+		if (sheet.empty() || sheet[0] == L'\'')
+			return;
+
+		bool quote = (sheet[0] >= L'0' && sheet[0] <= L'9');
+		for (size_t i = 0; !quote && i < sheet.size(); i++)
+		{
+			const wchar_t c = sheet[i];
+			const bool word = (c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z') || (c >= L'0' && c <= L'9');
+			quote = !(word || c == L'_' || c == L'.');
+		}
+		if (quote)
+		{
+			XmlUtils::replace_all(sheet, L"'", L"''");
+			sheet = L"'" + sheet + L"'";
+		}
+	}
+
 	std::wstring odf2oox_converter::Impl::replace_named_ref_formater(boost::wsmatch const & what)
 	{
 		const size_t sz = what.size();
@@ -481,12 +503,9 @@ namespace formulasconvert {
 
 			sheet1 = L"'[" + std::to_wstring(id) + L"]" + sheet1 + L"'";
 		}
-		else if (std::wstring::npos != sheet1.find(L" "))
+		else
 		{
-			if (sheet1[0] != L'\'')
-			{
-				sheet1 = L"'" + sheet1 + L"'";
-			}
+			quote_sheet_name(sheet1);
 		}
 		
 		table_name_ = sheet1;
@@ -525,13 +544,7 @@ namespace formulasconvert {
 		XmlUtils::replace_all(sheet1, L"$", L"");
 		XmlUtils::replace_all(ref2, L":", L"");
 
-		if (std::wstring::npos != sheet1.find(L" "))
-		{
-			if (sheet1[0] != L'\'')
-			{
-				sheet1 = L"'" + sheet1 + L"'";
-			}
-		}
+		quote_sheet_name(sheet1);
 
 		table_name_ = sheet1;
 
@@ -917,9 +930,18 @@ namespace formulasconvert {
 	{
 	}
 
+	// The sheet name of the last converted reference without the quotes of the reference syntax ("'Sheet-A'" -> "Sheet-A",
+	// "'It''s'" -> "It's"): the callers compare it with sheet names or write it where OOXML wants the plain name.
+	// A reference to another file ("'[1]Sheet'") stays as it is.
 	std::wstring odf2oox_converter::get_table_name()
 	{
-		return impl_->table_name_;
+		std::wstring name = impl_->table_name_;
+		if (name.size() >= 2 && name[0] == L'\'' && name[name.size() - 1] == L'\'' && name[1] != L'[')
+		{
+			name = name.substr(1, name.size() - 2);
+			XmlUtils::replace_all(name, L"''", L"'");
+		}
+		return name;
 	}
 	std::wstring odf2oox_converter::convert_list_values(std::wstring const & expr)
 	{
