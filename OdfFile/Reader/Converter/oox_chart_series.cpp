@@ -38,6 +38,8 @@
  * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
+#include <algorithm>
+
 #include <boost/algorithm/string.hpp>
 #include <boost/ref.hpp>
 
@@ -58,6 +60,111 @@
 namespace cpdoccore {
 namespace oox {
 
+namespace
+{
+// A series has no more points than a sheet column has rows.
+const size_t c_nMaxSeriesPoints = 1048576;
+
+// Number of cells of one area such as "Sheet1!$B$2:$B$40", 0 when it is not an area of whole
+// cells (a whole column or row, a name).
+size_t area_cell_count(const std::wstring& area_ref)
+{
+	const size_t sheet_end = area_ref.rfind(L'!');
+	const std::wstring area = (std::wstring::npos == sheet_end) ? area_ref : area_ref.substr(sheet_end + 1);
+
+	if (area.empty() || std::wstring::npos != area.find_first_of(L"'\"()"))
+		return 0;
+
+	const size_t colon = area.find(L':');
+	const std::wstring ref_1 = area.substr(0, colon);
+	const std::wstring ref_2 = (std::wstring::npos == colon) ? ref_1 : area.substr(colon + 1);
+
+	if (std::wstring::npos == ref_1.find_first_of(L"0123456789") || std::wstring::npos == ref_2.find_first_of(L"0123456789"))
+		return 0;
+
+	size_t col_1 = 0, row_1 = 0, col_2 = 0, row_2 = 0;
+	if (false == getCellAddressInv(ref_1, col_1, row_1) || false == getCellAddressInv(ref_2, col_2, row_2))
+		return 0;
+
+	const size_t cols = (col_1 > col_2 ? col_1 - col_2 : col_2 - col_1) + 1;
+	const size_t rows = (row_1 > row_2 ? row_1 - row_2 : row_2 - row_1) + 1;
+	return cols * rows;
+}
+
+// Number of cells of a reference: the sum over its areas ("Sheet1!$B$2:$B$3,Sheet1!$D$2:$D$5";
+// a comma inside a quoted sheet name does not separate areas). 0 when an area cannot be counted.
+size_t reference_cell_count(const std::wstring& formula)
+{
+	size_t nCells = 0;
+	size_t area_begin = 0;
+	bool bQuoted = false;
+	for (size_t i = 0; i <= formula.size(); i++)
+	{
+		if (i < formula.size())
+		{
+			if (L'\'' == formula[i]) bQuoted = !bQuoted;
+			if (bQuoted || (L',' != formula[i] && L';' != formula[i])) continue;
+		}
+		else if (bQuoted)
+		{
+			// A quote that is never closed: the areas cannot be told apart.
+			return 0;
+		}
+		const size_t nArea = area_cell_count(formula.substr(area_begin, i - area_begin));
+		if (0 == nArea) return 0;
+
+		nCells = (std::min)(nCells + (std::min)(nArea, c_nMaxSeriesPoints), c_nMaxSeriesPoints);
+		area_begin = i + 1;
+	}
+	return nCells;
+}
+
+// How many points the series can have: the longest value cache or referenced range (all its areas).
+// A reference that cannot be counted, or a series without values and references, allows the sheet maximum.
+size_t series_point_limit(const _oox_chart_values (&values)[5])
+{
+	size_t nLimit = 0;
+	for (int i = 0; i < 5; i++)
+	{
+		if (!values[i].present) continue;
+
+		nLimit = (std::max)(nLimit, (size_t)(std::max)(values[i].numRef_.num_cache_count, values[i].strRef_.str_cache_count));
+
+		for (const std::wstring* formula : {&values[i].numRef_.formula, &values[i].strRef_.formula})
+		{
+			if (formula->empty()) continue;
+
+			const size_t nCells = reference_cell_count(*formula);
+			if (0 == nCells) return c_nMaxSeriesPoints;
+
+			nLimit = (std::max)(nLimit, nCells);
+		}
+	}
+	return (0 == nLimit) ? c_nMaxSeriesPoints : (std::min)(nLimit, c_nMaxSeriesPoints);
+}
+
+// The label flags a data point style sets itself (chart:data-label-number, chart:data-label-text);
+// false when it sets none.
+bool point_label_flags(odf_reader::chart_format_properties_ptr & properties, oox_data_labels::point_label & label)
+{
+	_CP_OPT(int) nNumber;
+	_CP_OPT(bool) bText;
+	odf_reader::GetProperty(properties, L"data-label-number", nNumber);
+	odf_reader::GetProperty(properties, L"data-label-text", bText);
+
+	if (nNumber)
+	{
+		// 0 none, 1 value, 2 percentage, 3 value-and-percentage
+		label.showVal		= (*nNumber == 1 || *nNumber == 3);
+		label.showPercent	= (*nNumber == 2 || *nNumber == 3);
+	}
+	if (bText)
+		label.showCatName = *bText;
+
+	return nNumber || bText;
+}
+} // namespace
+
 oox_chart_series::oox_chart_series()
 {
 	values_[0].type	= L"c:cat";//labels
@@ -69,6 +176,7 @@ oox_chart_series::oox_chart_series()
 	iSymbolMarkerType_		= 0;
 	bCacheOnly_				= false;
 	labelPosEnabled_		= true;
+	labelPosGroup_			= oox_data_labels::labelPosLine;
 	is3D_					= false;
 }
 void oox_chart_series::setName(const std::wstring &value)
@@ -154,6 +262,11 @@ void oox_chart_series::parse_properties()
 		if (!data_labels_)	data_labels_ = oox_data_labels();
 		
 		if (*nTypeFormat == 1)	data_labels_->set_showVal(true); 
+		if (*nTypeFormat == 3)
+		{
+			data_labels_->set_showVal(true);
+			data_labels_->set_showPercent(true);
+		}
 		if (*nTypeFormat == 2)
 		{
 			data_labels_->set_showPercent(true); 		
@@ -171,7 +284,7 @@ void oox_chart_series::parse_properties()
 	{
 		if (!data_labels_)	data_labels_ = oox_data_labels();
 		
-		data_labels_->set_position(*intVal); 
+		data_labels_->set_position(*intVal, labelPosGroup_);
 	}
 }
 
@@ -529,10 +642,21 @@ void oox_chart_series::oox_serialize_common(std::wostream & _Wostream)
 			}
 		}
 
-		int indPoint = 0;
-		for (size_t i = 0 ; !bEmpty_dPt && i < content_.points_.size(); i++)
+		// chart:repeated may count past the end of the series; points beyond its last value are not written.
+		const size_t nPointLimit = bEmpty_dPt ? 0 : series_point_limit(values_);
+
+		size_t indPoint = 0;
+		for (size_t i = 0 ; !bEmpty_dPt && i < content_.points_.size() && indPoint < nPointLimit; i++)
 		{
-			for (size_t j = 0 ; j < content_.points_[i].repeated_; j++)
+			if (false == content_.points_[i].bEnabled)
+			{
+				// Points without a style of their own look like the rest of the series: there is nothing to
+				// write for them, only their indices are skipped.
+				indPoint += content_.points_[i].repeated_;
+				continue;
+			}
+			const size_t nRun = (std::min)((size_t)content_.points_[i].repeated_, nPointLimit - indPoint);
+			for (size_t j = 0 ; j < nRun; j++)
 			{
 				CP_XML_NODE(L"c:dPt")
 				{
@@ -546,11 +670,17 @@ void oox_chart_series::oox_serialize_common(std::wostream & _Wostream)
 						shape.set(empty, content_.points_[i].fill_);
 						shape.oox_serialize(CP_XML_STREAM());
 					}
-					if (!content_.points_[i].text_properties_)
+					// A point that sets its own label flags gets a label of its own, also when its style has text
+					// properties; the flags it does not set are taken from the series.
+					oox_data_labels::point_label label;
+					const bool bOwnLabel = point_label_flags(content_.points_[i].properties_, label);
+					if (!content_.points_[i].text_properties_ || bOwnLabel)
 					{
 						if (!data_labels_) data_labels_ = oox_data_labels();
 
-						data_labels_->add_dLbl(indPoint - 1, content_.points_[i].text_properties_);
+						if (bOwnLabel)
+							label.text_properties = content_.points_[i].text_properties_;
+						data_labels_->add_dLbl((int)(indPoint - 1), label);
 					}
 					_CP_OPT(int) intVal;
 					odf_reader::GetProperty(content_.points_[i].properties_, L"symbol-type", intVal);   //    noneSymbol,    autoSymbol,     namedSymbol
