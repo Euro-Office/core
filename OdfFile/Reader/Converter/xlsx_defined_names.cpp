@@ -69,6 +69,15 @@ public:
 		content_.back().ref = oox_ref;
 		content_.back().tableId = tableId;
 	}
+	bool contains(std::wstring const& name, int tableId) const
+	{
+		for (size_t i = 0; i < content_.size(); i++)
+		{
+			if (content_[i].tableId == tableId && content_[i].name == name)
+				return true;
+		}
+		return false;
+	}
     void xlsx_serialize(std::wostream & _Wostream)
     {
         if (content_.empty()) return;
@@ -129,6 +138,10 @@ void xlsx_defined_names::add(std::wstring const & name, std::wstring const & ref
 void xlsx_defined_names::add(std::wstring const& name, std::wstring const& oox_ref, int tableId)
 {
 	return impl_->add(name, oox_ref, tableId);
+}
+bool xlsx_defined_names::contains(std::wstring const& name, int tableId) const
+{
+	return impl_->contains(name, tableId);
 }
 void xlsx_defined_names::xlsx_serialize(std::wostream & _Wostream)
 {

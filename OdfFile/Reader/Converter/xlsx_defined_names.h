@@ -50,6 +50,8 @@ namespace oox {
 
         void add(std::wstring const & name, std::wstring const & ref, bool formula, int tableId);
         void add(std::wstring const& name, std::wstring const& oox_ref, int tableId);
+        // true when a name of that name was added for that sheet (tableId) already
+        bool contains(std::wstring const& name, int tableId) const;
 
         void xlsx_serialize(std::wostream & _Wostream);
 

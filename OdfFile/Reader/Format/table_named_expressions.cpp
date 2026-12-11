@@ -46,6 +46,18 @@
 namespace cpdoccore { 
 namespace odf_reader {
 
+namespace
+{
+	// A table with table:print-ranges has its print area as the built-in name of that sheet already
+	// (xlsx_table_context::set_print_area). A sheet-local "_xlnm.Print_Area" named range or expression,
+	// as earlier XLSX -> ODS conversions wrote it, would define the print area a second time, and each
+	// further save would add one more name; table:print-ranges is the sheet's print area.
+	bool is_print_area_of_table(oox::xlsx_conversion_context & Context, const std::wstring & name, int tableId)
+	{
+		return tableId >= 0 && name == L"_xlnm.Print_Area" && Context.get_xlsx_defined_names().contains(name, tableId);
+	}
+}
+
 
 
 // table:table-source
@@ -97,6 +109,9 @@ void table_named_range::xlsx_convert(oox::xlsx_conversion_context & Context)
 			tableId = Context.get_table_context().state()->get_table_id();
 		}
 		std::wstring name = table_name_.get();
+		if (is_print_area_of_table(Context, name, tableId))
+			return;
+
 		std::map<std::wstring, int>::iterator pFind = Context.mapUsedNames_.find(name);
 		if (pFind == Context.mapUsedNames_.end())
 		{
@@ -144,6 +159,9 @@ void table_named_expression::xlsx_convert(oox::xlsx_conversion_context & Context
 			tableId = Context.get_table_context().state()->get_table_id();
 		}
 		std::wstring name = table_name_.get();
+		if (is_print_area_of_table(Context, name, tableId))
+			return;
+
 		std::map<std::wstring, int>::iterator pFind = Context.mapUsedNames_.find(name);
 		if (pFind == Context.mapUsedNames_.end())
 		{
