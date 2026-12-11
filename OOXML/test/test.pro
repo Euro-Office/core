@@ -59,6 +59,7 @@ SOURCES += main.cpp\
            conversion.cpp\
            xlsb_password_data_length.cpp\
            docx_vml_textbox_tracked_changes.cpp\
+           docx_table_direction.cpp\
            editorbin_pivots.cpp\
            xlsb_pivot_member_property_index.cpp\
            parameter_type.cpp\
