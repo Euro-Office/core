@@ -4004,6 +4004,9 @@ void DocxConverter::convert_settings()
 	odt_context->settings_context()->add_config_content_item(L"AddParaTableSpacing", L"boolean",
 		bAddParaTableSpacing ? L"true" : L"false");
 
+	// Always set: tracked changes with no text:track-changes attribute mean "recording on" in ODF.
+	odt_context->set_record_changes(settings && settings->m_oTrackRevisions.IsInit() && settings->m_oTrackRevisions->m_oVal.ToBool());
+
 	if (!settings) return;
 
 	// w:revisionView w:insDel="0": shown without the markup of tracked insertions and deletions
