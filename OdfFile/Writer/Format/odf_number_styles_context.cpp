@@ -619,6 +619,15 @@ namespace
 		default:							return false;
 		}
 	}
+
+	// # ?/8, ?/16, [Red]0 ?/4, # ?/10" in": a format with one section that create_section_part writes as a fraction.
+	bool is_fraction_section(const std::wstring & code)
+	{
+		std::wstring prefix, inner_prefix, inner_suffix, suffix, core;
+		fraction_parts fraction;
+		return split_sign_literals(parse_format_section(code).code, true, std::wstring::npos, std::wstring::npos,
+								   prefix, inner_prefix, inner_suffix, suffix, core) && parse_fraction(core, fraction);
+	}
 }
 
 odf_number_styles_context::odf_number_styles_context()
@@ -781,7 +790,10 @@ void odf_number_styles_context::create_style(number_format_state & state)
 {
 	office_element_ptr elm;
 
-	if (state.format_code.size() > 1 && is_number_type(state.ods_type))
+	// A fraction in one section goes the same way: create_number_style would write a whole number.
+	if ((state.format_code.size() > 1 && is_number_type(state.ods_type)) ||
+		(state.format_code.size() == 1 && state.ods_type == office_value_type::Float &&
+		 is_fraction_section(state.format_code[0])))
 		create_section_styles(state, elm);
 
 	if (!elm) switch(state.ods_type)
