@@ -49,6 +49,7 @@
 #include "../../DesktopEditor/xmlsec/src/include/CertificateCommon.h"
 #include "../PdfFile.h"
 #include "../PdfWriter.h"
+#include "pdf_reader.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -871,4 +872,324 @@ TEST_F(CPdfFileTest, ColorGlyphsAsCachedLosslessImages)
 
 	std::unique_ptr<CPdfFile> pRead = Load(wsPdf);
 	EXPECT_EQ(1, pRead->GetPagesCount());
+}
+
+// CDocument::CreateShading builds the shading for a gradient fill:
+//  - when every stop is opaque it returns a plain axial or radial shading;
+//  - otherwise it returns the colour shading plus an ExtGState whose /SMask is a
+//    luminosity mask: a form XObject the size of the page that paints a second
+//    shading with the same geometry, whose grey levels are the stop alphas. The
+//    page becomes a transparency group;
+//  - in PDF/A, which does not allow transparency, it leaves the mask out.
+// CDocument is internal to the PdfFile library, so these tests reach
+// CreateShading through the renderer (SetLinearGradient / SetRadialGradient and
+// DrawPath) and read back what it wrote with the small reader in pdf_reader.h,
+// not the library's own, so they see the objects as written.
+using PdfTest::CPdfObjects;
+using PdfTest::CPdfOperation;
+using PdfTest::CPdfValue;
+using PdfTest::ParseContent;
+
+namespace
+{
+	// ISO 32000-1, 8.5.3: once a path is started (and maybe marked as a clip with
+	// W), only more path construction, W or a path-painting operator may follow;
+	// the path ends with the painting operator, n if nothing is to be painted.
+	// Returns what breaks that rule first, empty if nothing does.
+	std::string UnfinishedPath(const std::vector<CPdfOperation>& arrOperations)
+	{
+		static const std::vector<std::string> arrConstruct = { "m", "l", "c", "v", "y", "h", "re" };
+		static const std::vector<std::string> arrClip      = { "W", "W*" };
+		static const std::vector<std::string> arrPaint     = { "n", "S", "s", "f", "F", "f*", "B", "B*", "b", "b*" };
+		auto isIn = [](const std::vector<std::string>& arr, const std::string& s) {
+			return std::find(arr.begin(), arr.end(), s) != arr.end();
+		};
+		bool bInPath = false;
+		for (size_t i = 0; i < arrOperations.size(); ++i)
+		{
+			const std::string& sOperator = arrOperations[i].sOperator;
+			if (isIn(arrConstruct, sOperator) || isIn(arrClip, sOperator))
+				bInPath = true;
+			else if (isIn(arrPaint, sOperator))
+				bInPath = false;
+			else if (bInPath)
+				return "'" + sOperator + "' (operation " + std::to_string(i) + ") inside an unfinished path";
+		}
+		return bInPath ? "the content ends inside an unfinished path" : "";
+	}
+
+	LONG Rgba(BYTE r, BYTE g, BYTE b, BYTE a)
+	{
+		return (LONG)(((unsigned)a << 24) | ((unsigned)b << 16) | ((unsigned)g << 8) | r);
+	}
+
+	double MMToPt(double dMM) { return dMM * 72.0 / 25.4; }
+}
+
+class CPdfShadingTest : public CPdfFileTest
+{
+protected:
+	struct CGradient
+	{
+		bool bAxial;
+		std::vector<LONG> arrColors; // 0xAABBGGRR
+		std::vector<double> arrPositions;
+	};
+
+	// Gradient i fills the box [c_dBoxX, BoxY(i)] of c_dBoxW x c_dBoxH mm, on A4.
+	// An axial gradient runs left to right, a radial one from the box centre.
+	static constexpr double c_dBoxX = 20;
+	static constexpr double c_dBoxW = 100;
+	static constexpr double c_dBoxH = 50;
+	static double BoxY(size_t i) { return 20 + 70 * i; }
+
+	// The shading geometry CreateShading gets for gradient i, in points
+	static std::vector<double> Coords(const CGradient& oGradient, size_t i)
+	{
+		const double dPageH = c_oA4.dHeightMM;
+		if (oGradient.bAxial)
+			return { MMToPt(c_dBoxX), MMToPt(dPageH - BoxY(i)), MMToPt(c_dBoxX + c_dBoxW), MMToPt(dPageH - BoxY(i)) };
+		const double dX = MMToPt(c_dBoxX + c_dBoxW / 2), dY = MMToPt(dPageH - BoxY(i) - c_dBoxH / 2);
+		return { dX, dY, 0, dX, dY, MMToPt(c_dBoxH / 2) };
+	}
+	// The colour of each stop, 0..1
+	static std::vector<std::vector<double>> StopColors(const CGradient& oGradient)
+	{
+		std::vector<std::vector<double>> arrRes;
+		for (LONG lColor : oGradient.arrColors)
+			arrRes.push_back({ (lColor & 0xFF) / 255.0, ((lColor >> 8) & 0xFF) / 255.0, ((lColor >> 16) & 0xFF) / 255.0 });
+		return arrRes;
+	}
+	// The alpha of each stop as the grey of a luminosity mask, 0..1
+	static std::vector<std::vector<double>> StopAlphas(const CGradient& oGradient)
+	{
+		std::vector<std::vector<double>> arrRes;
+		for (LONG lColor : oGradient.arrColors)
+		{
+			const double dAlpha = ((lColor >> 24) & 0xFF) / 255.0;
+			arrRes.push_back({ dAlpha, dAlpha, dAlpha });
+		}
+		return arrRes;
+	}
+
+	std::string WriteGradients(const std::vector<CGradient>& arrGradients, bool bPdfA = false)
+	{
+		const std::wstring wsPdf = Path(L"gradients.pdf");
+		std::unique_ptr<CPdfFile> pPdf = NewPdf();
+		pPdf->CreatePdf(bPdfA);
+		pPdf->NewPage();
+		pPdf->put_Width(c_oA4.dWidthMM);
+		pPdf->put_Height(c_oA4.dHeightMM);
+		for (size_t i = 0; i < arrGradients.size(); ++i)
+		{
+			const CGradient& oGradient = arrGradients[i];
+			const double dY = BoxY(i);
+			std::vector<LONG> arrColors = oGradient.arrColors;
+			std::vector<double> arrPositions = oGradient.arrPositions;
+			pPdf->put_BrushGradientColors(arrColors.data(), arrPositions.data(), (LONG)arrColors.size());
+			if (oGradient.bAxial)
+				pPdf->SetLinearGradient(c_dBoxX, dY, c_dBoxX + c_dBoxW, dY);
+			else
+				pPdf->SetRadialGradient(c_dBoxX + c_dBoxW / 2, dY + c_dBoxH / 2, 0, c_dBoxX + c_dBoxW / 2, dY + c_dBoxH / 2, c_dBoxH / 2);
+			pPdf->PathCommandStart();
+			pPdf->PathCommandMoveTo(c_dBoxX, dY);
+			pPdf->PathCommandLineTo(c_dBoxX + c_dBoxW, dY);
+			pPdf->PathCommandLineTo(c_dBoxX + c_dBoxW, dY + c_dBoxH);
+			pPdf->PathCommandLineTo(c_dBoxX, dY + c_dBoxH);
+			pPdf->PathCommandClose();
+			pPdf->DrawPath(c_nWindingFillMode);
+			pPdf->PathCommandEnd();
+		}
+		EXPECT_EQ(0, pPdf->SaveToFile(wsPdf));
+		const std::vector<BYTE> arrData = ReadAll(wsPdf);
+		return std::string(arrData.begin(), arrData.end());
+	}
+
+	// Each "sh" in a content stream, with the ExtGState in force when it runs
+	struct CPainted
+	{
+		const CPdfValue* pShading;
+		const CPdfValue* pExtGState; // nullptr when none was set
+	};
+	static std::vector<CPainted> PaintedShadings(const CPdfObjects& oPdf, const std::vector<CPdfOperation>& arrOperations, const CPdfValue& oResources)
+	{
+		const CPdfValue& oShadings = oPdf.Resolve(oResources["/Shading"]);
+		const CPdfValue& oExtGStates = oPdf.Resolve(oResources["/ExtGState"]);
+		std::vector<CPainted> arrRes;
+		std::vector<const CPdfValue*> arrStack = { nullptr };
+		for (const CPdfOperation& oOperation : arrOperations)
+		{
+			if ("q" == oOperation.sOperator)
+				arrStack.push_back(arrStack.back());
+			else if ("Q" == oOperation.sOperator && arrStack.size() > 1)
+				arrStack.pop_back();
+			else if ("gs" == oOperation.sOperator && !oOperation.arrOperands.empty())
+				arrStack.back() = &oPdf.Resolve(oExtGStates[oOperation.arrOperands.back()]);
+			else if ("sh" == oOperation.sOperator && !oOperation.arrOperands.empty())
+				arrRes.push_back({ &oPdf.Resolve(oShadings[oOperation.arrOperands.back()]), arrStack.back() });
+		}
+		return arrRes;
+	}
+
+	// The value of each stop in a shading function: a type 2 function for two
+	// stops, a type 3 stitching of type 2 functions for more
+	static std::vector<std::vector<double>> StopValues(const CPdfObjects& oPdf, const CPdfValue& oShading)
+	{
+		const CPdfValue& oFunction = oPdf.Resolve(oShading["/Function"]);
+		if (2 == (int)oFunction["/FunctionType"].dNumber)
+			return { oFunction["/C0"].Numbers(), oFunction["/C1"].Numbers() };
+		std::vector<std::vector<double>> arrRes;
+		const std::vector<CPdfValue>& arrParts = oFunction["/Functions"].arrItems;
+		for (const CPdfValue& oPart : arrParts)
+			arrRes.push_back(oPdf.Resolve(oPart)["/C0"].Numbers());
+		if (!arrParts.empty())
+			arrRes.push_back(oPdf.Resolve(arrParts.back())["/C1"].Numbers());
+		return arrRes;
+	}
+
+	static void ExpectNear(const std::vector<double>& arrExpected, const std::vector<double>& arrActual, const std::string& sWhat)
+	{
+		ASSERT_EQ(arrExpected.size(), arrActual.size()) << sWhat;
+		for (size_t i = 0; i < arrExpected.size(); ++i)
+			EXPECT_NEAR(arrExpected[i], arrActual[i], 1e-3) << sWhat << " [" << i << "]";
+	}
+	static void ExpectNear(const std::vector<std::vector<double>>& arrExpected, const std::vector<std::vector<double>>& arrActual, const std::string& sWhat)
+	{
+		ASSERT_EQ(arrExpected.size(), arrActual.size()) << sWhat;
+		for (size_t i = 0; i < arrExpected.size(); ++i)
+			ExpectNear(arrExpected[i], arrActual[i], sWhat + ", stop " + std::to_string(i));
+	}
+
+	// Geometry and stop colours of a shading drawn for a gradient
+	static void ExpectShading(const CPdfObjects& oPdf, const CPdfValue& oShading, const CGradient& oGradient, size_t i,
+							  const std::vector<std::vector<double>>& arrStops, const std::string& sWhat)
+	{
+		EXPECT_EQ(oGradient.bAxial ? 2 : 3, (int)oShading["/ShadingType"].dNumber) << sWhat;
+		ExpectNear(Coords(oGradient, i), oShading["/Coords"].Numbers(), sWhat + ", coords");
+		ExpectNear(arrStops, StopValues(oPdf, oShading), sWhat);
+	}
+};
+
+// Opaque stops: the shading alone, no soft mask and no transparency group
+TEST_F(CPdfShadingTest, OpaqueGradientIsAPlainShading)
+{
+	const std::vector<CGradient> arrGradients = {
+		{ true,  { Rgba(220, 30, 30, 255), Rgba(30, 60, 220, 255) }, { 0.0, 1.0 } },
+		{ false, { Rgba(250, 140, 0, 255), Rgba(140, 40, 180, 255), Rgba(20, 160, 60, 255) }, { 0.0, 0.5, 1.0 } },
+	};
+	const CPdfObjects oPdf(WriteGradients(arrGradients));
+	const std::vector<CPdfOperation> arrPage = ParseContent(oPdf.PageContent());
+	const std::vector<CPainted> arrPainted = PaintedShadings(oPdf, arrPage, oPdf.Resolve(oPdf.Page()["/Resources"]));
+
+	ASSERT_EQ(arrGradients.size(), arrPainted.size());
+	for (size_t i = 0; i < arrPainted.size(); ++i)
+	{
+		const std::string sWhat = "gradient " + std::to_string(i);
+		ExpectShading(oPdf, *arrPainted[i].pShading, arrGradients[i], i, StopColors(arrGradients[i]), sWhat);
+		EXPECT_TRUE(!arrPainted[i].pExtGState || CPdfValue::Null == (*arrPainted[i].pExtGState)["/SMask"].eType) << sWhat << " has a soft mask";
+	}
+	EXPECT_EQ(0u, oPdf.Count("/Type", "/Mask"));
+	EXPECT_EQ(0u, oPdf.Count("/Subtype", "/Form"));
+	EXPECT_EQ(CPdfValue::Null, oPdf.Page()["/Group"].eType) << "the page needs no transparency group";
+	EXPECT_EQ("", UnfinishedPath(arrPage));
+}
+
+// See-through stops: the colour shading, painted under a luminosity soft mask
+// whose form paints the stop alphas with the same geometry, on a page that is a
+// transparency group. The paths in the page and in the masks are all finished:
+// MuPDF carries an unfinished one into the next path on the page (#147).
+TEST_F(CPdfShadingTest, SeeThroughGradientGetsALuminositySoftMask)
+{
+	const std::vector<CGradient> arrGradients = {
+		{ true,  { Rgba(220, 30, 30, 255), Rgba(220, 30, 30, 64) }, { 0.0, 1.0 } },
+		{ false, { Rgba(30, 60, 220, 255), Rgba(30, 160, 220, 128), Rgba(30, 60, 220, 32) }, { 0.0, 0.5, 1.0 } },
+	};
+	const CPdfObjects oPdf(WriteGradients(arrGradients));
+	const std::vector<CPdfOperation> arrPage = ParseContent(oPdf.PageContent());
+	const std::vector<CPainted> arrPainted = PaintedShadings(oPdf, arrPage, oPdf.Resolve(oPdf.Page()["/Resources"]));
+
+	ASSERT_EQ(arrGradients.size(), arrPainted.size());
+	for (size_t i = 0; i < arrPainted.size(); ++i)
+	{
+		const std::string sWhat = "gradient " + std::to_string(i);
+		ExpectShading(oPdf, *arrPainted[i].pShading, arrGradients[i], i, StopColors(arrGradients[i]), sWhat);
+
+		ASSERT_NE(nullptr, arrPainted[i].pExtGState) << sWhat << " is painted without an ExtGState";
+		const CPdfValue& oMask = oPdf.Resolve((*arrPainted[i].pExtGState)["/SMask"]);
+		ASSERT_EQ(CPdfValue::Dict, oMask.eType) << sWhat << " has no soft mask";
+		EXPECT_EQ("/Luminosity", oMask["/S"].sText) << sWhat;
+
+		const CPdfValue& oForm = oPdf.Resolve(oMask["/G"]);
+		EXPECT_EQ("/Form", oForm["/Subtype"].sText) << sWhat;
+		ExpectNear({ 0, 0, MMToPt(c_oA4.dWidthMM), MMToPt(c_oA4.dHeightMM) }, oForm["/BBox"].Numbers(), sWhat + ", mask bbox");
+
+		const std::vector<CPdfOperation> arrForm = ParseContent(oPdf.Stream(oMask["/G"]));
+		const std::vector<CPainted> arrAlpha = PaintedShadings(oPdf, arrForm, oPdf.Resolve(oForm["/Resources"]));
+		ASSERT_EQ(1u, arrAlpha.size()) << sWhat << ": the mask paints one shading";
+		ASSERT_EQ(CPdfValue::Dict, arrAlpha[0].pShading->eType) << sWhat << ": the mask's shading is missing";
+		ExpectShading(oPdf, *arrAlpha[0].pShading, arrGradients[i], i, StopAlphas(arrGradients[i]), sWhat + ", mask");
+		EXPECT_EQ("", UnfinishedPath(arrForm)) << sWhat << ", mask content";
+	}
+	EXPECT_EQ("/Transparency", oPdf.Page()["/Group"]["/S"].sText) << "the page is a transparency group";
+	EXPECT_EQ("", UnfinishedPath(arrPage)) << "page content";
+}
+
+// PDF/A does not allow transparency: the colour shading only, without a soft
+// mask or a transparency group
+TEST_F(CPdfShadingTest, SeeThroughGradientInPdfAHasNoSoftMask)
+{
+	const std::vector<CGradient> arrGradients = {
+		{ true, { Rgba(220, 30, 30, 255), Rgba(220, 30, 30, 64) }, { 0.0, 1.0 } },
+	};
+	const CPdfObjects oPdf(WriteGradients(arrGradients, true));
+	const std::vector<CPdfOperation> arrPage = ParseContent(oPdf.PageContent());
+	const std::vector<CPainted> arrPainted = PaintedShadings(oPdf, arrPage, oPdf.Resolve(oPdf.Page()["/Resources"]));
+
+	ASSERT_EQ(1u, arrPainted.size());
+	ExpectShading(oPdf, *arrPainted[0].pShading, arrGradients[0], 0, StopColors(arrGradients[0]), "gradient");
+	EXPECT_TRUE(!arrPainted[0].pExtGState || CPdfValue::Null == (*arrPainted[0].pExtGState)["/SMask"].eType) << "PDF/A with a soft mask";
+	EXPECT_EQ(CPdfValue::Null, oPdf.Page()["/Group"].eType) << "PDF/A with a transparency group";
+	EXPECT_EQ("", UnfinishedPath(arrPage));
+}
+
+// Rendered, a gradient with see-through stops stays inside the path it fills:
+// the page around the boxes stays white, and each box starts with its opaque
+// stop colour
+TEST_F(CPdfShadingTest, SeeThroughGradientStaysInsideItsPath)
+{
+	const std::vector<CGradient> arrGradients = {
+		{ true, { Rgba(220, 30, 30, 255), Rgba(220, 30, 30, 64) }, { 0.0, 1.0 } },
+		{ true, { Rgba(30, 60, 220, 255), Rgba(30, 60, 220, 64) }, { 0.0, 1.0 } },
+	};
+	WriteGradients(arrGradients);
+	std::unique_ptr<CPdfFile> pRead = Load(Path(L"gradients.pdf"));
+	ASSERT_EQ(1, pRead->GetPagesCount());
+
+	// One pixel per mm
+	const int nW = (int)c_oA4.dWidthMM, nH = (int)c_oA4.dHeightMM;
+	BYTE* pPixels = pRead->ConvertToPixels(0, nW, nH, true);
+	ASSERT_NE(nullptr, pPixels);
+	auto pixel = [&](double dX, double dY) {
+		const BYTE* p = pPixels + ((int)dY * nW + (int)dX) * 4;
+		return std::vector<int>{ p[0], p[1], p[2] };
+	};
+	auto expectColor = [&](const std::vector<int>& arrExpected, double dX, double dY, int nTolerance, const std::string& sWhat) {
+		const std::vector<int> arrPixel = pixel(dX, dY);
+		for (int c = 0; c < 3; ++c)
+			EXPECT_NEAR(arrExpected[c], arrPixel[c], nTolerance) << sWhat << " at (" << dX << ", " << dY << ") mm, channel " << c;
+	};
+
+	const std::vector<int> arrWhite = { 255, 255, 255 };
+	for (size_t i = 0; i < arrGradients.size(); ++i)
+	{
+		const std::string sWhat = "gradient " + std::to_string(i);
+		const double dTop = BoxY(i), dMiddle = dTop + c_dBoxH / 2;
+		const std::vector<std::vector<double>> arrStops = StopColors(arrGradients[i]);
+		expectColor({ (int)(arrStops[0][0] * 255), (int)(arrStops[0][1] * 255), (int)(arrStops[0][2] * 255) }, c_dBoxX + 2, dMiddle, 40, sWhat + " start");
+		expectColor(arrWhite, c_dBoxX / 2, dMiddle, 2, sWhat + ", left of the box");
+		expectColor(arrWhite, (c_dBoxX + c_dBoxW + nW) / 2, dMiddle, 2, sWhat + ", right of the box");
+		expectColor(arrWhite, c_dBoxX + c_dBoxW / 2, dTop + c_dBoxH + 10, 2, sWhat + ", below the box");
+	}
+	expectColor(arrWhite, nW / 2.0, nH - 10, 2, "page bottom");
+	delete[] pPixels;
 }
