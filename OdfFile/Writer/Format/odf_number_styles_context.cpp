@@ -620,12 +620,23 @@ namespace
 		}
 	}
 
-	// # ?/8, ?/16, [Red]0 ?/4, # ?/10" in": a format with one section that create_section_part writes as a fraction.
+	// # ?/8, ?/16, [Red]0 ?/4, # ?/10" in", [$-407]# ?/3: a format with one section that create_section_part writes as a
+	// fraction. A [$-407] token without a symbol is left out first, as create_section_part does for a number style.
 	bool is_fraction_section(const std::wstring & code)
 	{
+		std::wstring section = parse_format_section(code).code;
+		std::wstring symbol;
+		unsigned int language_code = 0;
+		size_t token_start = 0, token_end = 0;
+		if (section_currency(section, token_start, token_end, symbol, language_code))
+		{
+			if (false == symbol.empty())
+				return false;
+			section.erase(token_start, token_end - token_start + 1);
+		}
 		std::wstring prefix, inner_prefix, inner_suffix, suffix, core;
 		fraction_parts fraction;
-		return split_sign_literals(parse_format_section(code).code, true, std::wstring::npos, std::wstring::npos,
+		return split_sign_literals(section, true, std::wstring::npos, std::wstring::npos,
 								   prefix, inner_prefix, inner_suffix, suffix, core) && parse_fraction(core, fraction);
 	}
 }
