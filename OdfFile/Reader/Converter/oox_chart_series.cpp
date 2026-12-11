@@ -142,6 +142,26 @@ size_t series_point_limit(const _oox_chart_values (&values)[5])
 	}
 	return (0 == nLimit) ? c_nMaxSeriesPoints : (std::min)(nLimit, c_nMaxSeriesPoints);
 }
+
+// The label flags a data point style sets itself (chart:data-label-number, chart:data-label-text); false when it sets none.
+bool point_label_flags(odf_reader::chart_format_properties_ptr & properties, oox_data_labels::point_label & label)
+{
+	_CP_OPT(int) nNumber;
+	_CP_OPT(bool) bText;
+	odf_reader::GetProperty(properties, L"data-label-number", nNumber);
+	odf_reader::GetProperty(properties, L"data-label-text", bText);
+
+	if (nNumber)
+	{
+		// 0 none, 1 value, 2 percentage, 3 value-and-percentage
+		label.showVal		= (*nNumber == 1 || *nNumber == 3);
+		label.showPercent	= (*nNumber == 2 || *nNumber == 3);
+	}
+	if (bText)
+		label.showCatName = *bText;
+
+	return nNumber || bText;
+}
 } // namespace
 
 oox_chart_series::oox_chart_series()
@@ -241,6 +261,11 @@ void oox_chart_series::parse_properties()
 		if (!data_labels_)	data_labels_ = oox_data_labels();
 		
 		if (*nTypeFormat == 1)	data_labels_->set_showVal(true); 
+		if (*nTypeFormat == 3)
+		{
+			data_labels_->set_showVal(true);
+			data_labels_->set_showPercent(true);
+		}
 		if (*nTypeFormat == 2)
 		{
 			data_labels_->set_showPercent(true); 		
@@ -644,11 +669,15 @@ void oox_chart_series::oox_serialize_common(std::wostream & _Wostream)
 						shape.set(empty, content_.points_[i].fill_);
 						shape.oox_serialize(CP_XML_STREAM());
 					}
-					if (!content_.points_[i].text_properties_)
+					// A point that sets its own label flags gets a label of its own, also when its style has text
+					// properties; the flags it does not set are taken from the series.
+					oox_data_labels::point_label label;
+					const bool bOwnLabel = point_label_flags(content_.points_[i].properties_, label);
+					if (!content_.points_[i].text_properties_ || bOwnLabel)
 					{
 						if (!data_labels_) data_labels_ = oox_data_labels();
 
-						data_labels_->add_dLbl((int)(indPoint - 1), content_.points_[i].text_properties_);
+						data_labels_->add_dLbl((int)(indPoint - 1), label);
 					}
 					_CP_OPT(int) intVal;
 					odf_reader::GetProperty(content_.points_[i].properties_, L"symbol-type", intVal);   //    noneSymbol,    autoSymbol,     namedSymbol
