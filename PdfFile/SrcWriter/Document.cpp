@@ -1148,7 +1148,7 @@ namespace PdfWriter
 		pStream->WriteReal(dWidth);
 		pStream->WriteChar(' ');
 		pStream->WriteReal(dHeight);
-		pStream->WriteStr(" re\012W\012\n\012/S1 sh\012");
+		pStream->WriteStr(" re\012W\012n\012/S1 sh\012");
 
 		// Create a mask object for the graphic state
 		CDictObject* pMask = new CDictObject();
