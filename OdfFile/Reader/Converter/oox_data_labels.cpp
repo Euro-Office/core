@@ -120,9 +120,9 @@ bool oox_data_labels::get_general_dLbls_status() const
 	return set_genereal_dLbls;
 }
 
-void oox_data_labels::add_dLbl(int ind, odf_reader::text_format_properties_ptr text_properties)
+void oox_data_labels::add_dLbl(int ind, const point_label & label)
 {
-	dLbls_.insert(std::make_pair(ind, text_properties));
+	dLbls_.insert(std::make_pair(ind, label));
 }
 
 void oox_data_labels::oox_serialize(std::wostream & _Wostream)
@@ -152,7 +152,7 @@ void oox_data_labels::oox_serialize(std::wostream & _Wostream)
 			}
 			oox_serialize_default_text(CP_XML_STREAM(), textPr_);
 	
-			for (std::map<int, odf_reader::text_format_properties_ptr>::iterator it = dLbls_.begin(); it != dLbls_.end(); ++it)
+			for (std::map<int, point_label>::iterator it = dLbls_.begin(); it != dLbls_.end(); ++it)
 			{
 				CP_XML_NODE(L"c:dLbl")
 				{
@@ -160,7 +160,7 @@ void oox_data_labels::oox_serialize(std::wostream & _Wostream)
 					{
 						CP_XML_ATTR(L"val", it->first);
 					}
-					oox_serialize_default_text(CP_XML_STREAM(), it->second);
+					oox_serialize_default_text(CP_XML_STREAM(), it->second.text_properties);
 
 					CP_XML_NODE(L"c:showLegendKey")
 					{
@@ -168,11 +168,11 @@ void oox_data_labels::oox_serialize(std::wostream & _Wostream)
 					}
 					CP_XML_NODE(L"c:showVal")
 					{
-						CP_XML_ATTR(L"val", showVal_);
+						CP_XML_ATTR(L"val", it->second.showVal.get_value_or(showVal_));
 					}
 					CP_XML_NODE(L"c:showCatName")
 					{
-						CP_XML_ATTR(L"val", showCatName_);
+						CP_XML_ATTR(L"val", it->second.showCatName.get_value_or(showCatName_));
 					}
 					CP_XML_NODE(L"c:showSerName")
 					{
@@ -180,7 +180,7 @@ void oox_data_labels::oox_serialize(std::wostream & _Wostream)
 					}
 					CP_XML_NODE(L"c:showPercent")
 					{
-						CP_XML_ATTR(L"val", showPercent_);
+						CP_XML_ATTR(L"val", it->second.showPercent.get_value_or(showPercent_));
 					}
 					CP_XML_NODE(L"c:showBubbleSize")
 					{
