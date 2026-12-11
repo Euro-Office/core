@@ -580,3 +580,69 @@ TEST(XlsxToOdsNumberFormatSections, RoundTripFixedDenominator)
 	ASSERT_NE(positive, nullptr);
 	EXPECT_NE(positive->xml.find(fraction), std::wstring::npos) << positive->xml;
 }
+
+namespace
+{
+	std::vector<DataStyle> single_fraction_styles()
+	{
+		const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/number_format_single_fraction.xlsx");
+		if (dir.empty())
+			return {};
+		const std::wstring xml = read_part(dir, L"styles.xml");
+		EXPECT_TRUE(is_well_formed(xml));
+		return data_styles(xml);
+	}
+
+	const DataStyle* find_containing(const std::vector<DataStyle>& styles, const std::wstring& piece)
+	{
+		for (const DataStyle& style : styles)
+			if (style.xml.find(piece) != std::wstring::npos)
+				return &style;
+		return nullptr;
+	}
+}
+
+// # ?/8, ?/16, # ??/??, [Red]0 ?/4 and # ?/10" in" with one section: a number:fraction, as with several sections. Before,
+// each was a number:number without decimal places, so the cell showed a whole number and the fraction was lost when the
+// ODS was read back.
+TEST(XlsxToOdsNumberFormatSections, SingleSectionFraction)
+{
+	const std::vector<DataStyle> styles = single_fraction_styles();
+	ASSERT_FALSE(styles.empty()) << "XLSX -> ODS conversion failed";
+
+	const std::wstring fractions[] = {
+		L"<number:fraction number:min-integer-digits=\"0\" number:denominator-value=\"8\" "
+		L"number:min-numerator-digits=\"1\" number:min-denominator-digits=\"1\"/>",
+		L"<number:fraction number:denominator-value=\"16\" number:min-numerator-digits=\"1\" "
+		L"number:min-denominator-digits=\"2\"/>",
+		L"<number:fraction number:min-integer-digits=\"0\" number:min-numerator-digits=\"2\" "
+		L"number:min-denominator-digits=\"2\"/>",
+		L"<number:fraction number:min-integer-digits=\"1\" number:denominator-value=\"4\" "
+		L"number:min-numerator-digits=\"1\" number:min-denominator-digits=\"1\"/>",
+		L"<number:fraction number:min-integer-digits=\"0\" number:denominator-value=\"10\" "
+		L"number:min-numerator-digits=\"1\" number:min-denominator-digits=\"2\"/>"};
+	for (const std::wstring& fraction : fractions)
+	{
+		const DataStyle* style = find_containing(styles, fraction);
+		ASSERT_NE(style, nullptr) << fraction;
+		EXPECT_EQ(style->xml.find(L"<number:number "), std::wstring::npos) << style->xml;
+		EXPECT_EQ(style->xml.find(L"<style:map "), std::wstring::npos) << style->xml;
+	}
+
+	const DataStyle* red = find_containing(styles, fractions[3]);
+	ASSERT_NE(red, nullptr);
+	EXPECT_NE(red->xml.find(kRed), std::wstring::npos) << red->xml;
+	const DataStyle* text = find_containing(styles, fractions[4]);
+	ASSERT_NE(text, nullptr);
+	EXPECT_NE(text->xml.find(fractions[4] + L"<number:text> in</number:text>"), std::wstring::npos) << text->xml;
+}
+
+// 0.00 with one section stays a number:number.
+TEST(XlsxToOdsNumberFormatSections, SingleSectionNumberUnchanged)
+{
+	const std::vector<DataStyle> styles = single_fraction_styles();
+	ASSERT_FALSE(styles.empty()) << "XLSX -> ODS conversion failed";
+
+	EXPECT_NE(find_containing(styles, L"<number:number number:decimal-places=\"2\" number:min-integer-digits=\"1\"/>"),
+			  nullptr);
+}
