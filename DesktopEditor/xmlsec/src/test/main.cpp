@@ -80,7 +80,8 @@ static int CheckVerifyPKCS7()
 }
 
 // Generated certificates get a random serial number. Each one must read back
-// from its own encoding. Returns 0 on success.
+// from its own encoding through OpenSSL, which generated it and rejects a
+// serial that is not in the shortest DER form. Returns 0 on success.
 static int CheckGeneratedCertificatesReadBack()
 {
 	// one random serial in 512 used to make an unreadable certificate:
@@ -96,7 +97,7 @@ static int CheckGeneratedCertificatesReadBack()
 			return 1;
 		}
 
-		ICertificate* pRead = NSCertificate::CreateInstance();
+		ICertificate* pRead = NSCertificate::CreateInstance(CERTIFICATE_ENGINE_TYPE_OPENSSL);
 		if (!pRead || !pRead->LoadFromBase64Data(pCertificate->GetCertificateBase64()))
 			++nUnreadable;
 
