@@ -102,6 +102,7 @@ add_core_gtest(
             xlsx2ods_row_padding.cpp
             xlsx2ods_date_style_month_first.cpp
             xlsx2ods_date_style_single_field.cpp
+            xlsx2ods_date_style_text_quotes.cpp
             chart_subtitle.cpp
             xlsx2ods_empty_cells.cpp
             odf_text_meta.cpp

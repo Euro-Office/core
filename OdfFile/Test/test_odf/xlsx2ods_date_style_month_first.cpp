@@ -82,20 +82,12 @@ TEST(XlsxToOds, DateStyleMonthFirst)
 	EXPECT_EQ(found["month-name year"], 2) << all;
 	// A5: month first, minutes after the hours
 	EXPECT_EQ(found["month day year hours minutes"], 1) << all;
-	// A7 and A8 did not change: day or year first
-	EXPECT_EQ(found["day month year"], 1) << all;
+	// A7 and A8 did not change: day or year first; A10 and A12: the month after the day, and the quoted text in
+	// front adds no date or time field, whatever letters it holds
+	EXPECT_EQ(found["day month year"], 3) << all;
 	EXPECT_EQ(found["year month day hours minutes seconds"], 1) << all;
 	// A9: the month, then minutes before the seconds
 	EXPECT_EQ(found["day month year minutes seconds"], 1) << all;
-	// A10 and A12: the month after the day, whatever letters the quoted text before it holds; A7 too
-	int day_month_year = 0;
-	for (const auto& f : found)
-	{
-		const std::string end = "day month year";
-		if (f.first.size() >= end.size() && f.first.compare(f.first.size() - end.size(), end.size(), end) == 0)
-			day_month_year += f.second;
-	}
-	EXPECT_EQ(day_month_year, 3) << all;
 	// A11: hh\hmm holds minutes after the hours
 	EXPECT_EQ(found["day month year hours minutes"], 1) << all;
 
