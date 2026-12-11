@@ -1812,6 +1812,11 @@ void DocxConverter::convert(OOX::Logic::CParagraphProperty	*oox_paragraph_pr,
 	odt_context->text_context()->set_KeepNextParagraph(false);
 	
 	if (!paragraph_properties)	return;
+	// the first paragraph of a section restarts the page numbers, also one without its own properties
+	if ((current_section_properties) && (current_section_properties->props) && (current_section_properties->props->m_oPgNumType.IsInit()) && (current_section_properties->props->m_oPgNumType->m_oStart.IsInit()))
+	{
+		paragraph_properties->style_page_number_ = current_section_properties->props->m_oPgNumType->m_oStart->GetValue();
+	}
 	if (!oox_paragraph_pr)		
 	{
 		if (current_section_properties)
@@ -2051,10 +2056,6 @@ void DocxConverter::convert(OOX::Logic::CParagraphProperty	*oox_paragraph_pr,
 
 	if (current_section_properties) 
 	{
-		if ((current_section_properties->props) && (current_section_properties->props->m_oPgNumType.IsInit()) && (current_section_properties->props->m_oPgNumType->m_oStart.IsInit()))
-		{
-			paragraph_properties->style_page_number_ = current_section_properties->props->m_oPgNumType->m_oStart->GetValue();
-		}
 		convert(current_section_properties->props, !current_section_properties->bContinue, L"", false,
 				paragraph_page_break_before_);
 	
