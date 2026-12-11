@@ -32,8 +32,14 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #include "xlsx_table_metrics.h"
 
+#include <cmath>
 #include <vector>
 
 namespace cpdoccore {
@@ -104,22 +110,49 @@ public:
 
 		if (pos < 0)//cs102.ods
 		{
-			int c_skip = 0, i = 0;
-			for (i = 0; i < (int)region_.size(); i++)
+			// A negative offset starts the shape in a cell before the given one: go back over the cells before it
+			// until the offset is no longer negative, at most to the first cell. Cells after the last region have
+			// the size of its cells (as in search(int)), cells without a size are passed over (without any
+			// regions no cell has a size).
+			const double rounding = 1e-6;
+			int i = (int)region_.size() - 1;
+
+			if (region_.empty())
+				offset = 0;
+
+			while (pos < -rounding && offset > 0 && i >= 0)
 			{
-				if (region_[i].count + c_skip > offset)
+				while (i > 0 && region_[i].start_cell >= offset)
+					i--;
+
+				const region & r = region_[i];
+				const int cells = offset - r.start_cell;
+
+				if (cells <= 0)
 					break;
-				c_skip += region_[i].count;
-			}
-			for (; i >= 0 && pos < 0; i--)
-			{
-				pos += region_[i].length * region_[i].count;
-				offset--;
+
+				if (!(r.length > 0))
+				{
+					offset -= cells;
+				}
+				else if (-pos >= cells * r.length)
+				{
+					pos += cells * r.length;
+					offset -= cells;
+				}
+				else
+				{
+					int step = (int)std::ceil(-pos / r.length);
+					if (step < 1)		step = 1;
+					if (step > cells)	step = cells;
+
+					pos += step * r.length;
+					offset -= step;
+				}
 			}
 
 			if (offset	< 0) offset	= 0;
 			if (pos		< 0) pos	= 0;
-
 		}
         
 		for (size_t i = 0; i < region_.size(); i++)
