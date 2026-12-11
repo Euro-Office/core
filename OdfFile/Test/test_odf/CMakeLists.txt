@@ -101,6 +101,8 @@ add_core_gtest(
             chart_vary_colors.cpp
             odt2docx_first_body_element.cpp
             odt2docx_master_page_break.cpp
+            odt2docx_page_usage.cpp
+            docx2odt_odd_even_sections.cpp
             odt2docx_page_background_tile.cpp
             odt2docx_meta_template.cpp
             xlsx2ods_row_padding.cpp
@@ -138,6 +140,8 @@ add_core_gtest(
             odt2docx_section_columns.cpp
             odt2docx_symbol_bullets.cpp
             odt2docx_chapter_field.cpp
+            odt2docx_page_numbers.cpp
+            docx2odt_page_numbers.cpp
             odt2docx_database_display.cpp
             odt2docx_note_body_whitespace.cpp
             xlsx2ods_default_cell_style.cpp
