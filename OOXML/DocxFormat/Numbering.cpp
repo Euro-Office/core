@@ -737,10 +737,19 @@ namespace OOX
 		{
 			if (!m_oNumPicBulletId.IsInit()) return L"";
 
-			std::wstring sResult = L"<w:numPicBullet ";
-
-			sResult += std::to_wstring(*m_oNumPicBulletId) + L">";
-			sResult += m_oDrawing->toXML();
+			std::wstring sResult = L"<w:numPicBullet w:numPicBulletId=\"" + std::to_wstring(*m_oNumPicBulletId) + L"\">";
+			if (m_oDrawing.IsInit())
+			{
+				sResult += m_oDrawing->toXML();
+			}
+			if (m_oVmlDrawing.IsInit())
+			{
+				//the original xml of w:pict is kept by CPicture
+				if (m_oVmlDrawing->m_sXml.IsInit())
+					sResult += *m_oVmlDrawing->m_sXml;
+				else
+					sResult += m_oVmlDrawing->toXML();
+			}
 			sResult += L"</w:numPicBullet>";
 
 			return sResult;
