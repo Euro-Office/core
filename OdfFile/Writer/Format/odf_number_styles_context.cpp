@@ -758,6 +758,8 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 	// m and mm are minutes when the next date or time part is seconds, or when hours come before them (or seconds that
 	// follow no minutes); otherwise, and always for mmm and longer, they are the month. The editor (sdkjs) reads format
 	// codes the same way: mm-dd-yy and mmm-yy start with the month, h:mm and mm:ss hold minutes.
+	// A Word field picture (DATE \@ "dd.MM.yyyy HH:mm") decides by case instead, as Word does: M is the month, m the
+	// minutes.
 	// The parts are runs of the same format letter, so hhmm holds hours and minutes. Quoted text ("Stand: ") and
 	// backslash-escaped characters (\h) are literal and have no part. The regex above drops the text before its first
 	// match; it is read here only to know whether the first token starts inside quotes.
@@ -786,6 +788,7 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 	auto lower = [](const wchar_t c) -> wchar_t { return (c >= L'A' && c <= L'Z') ? c - L'A' + L'a' : c; };
 	std::vector<wchar_t> runs;		// 'm' (month or minutes), 'h', 's', 'd' or 'y'; 'm' becomes 'M' (month) or 'n' (minutes)
 	std::vector<size_t> run_lengths;
+	std::vector<bool> run_upper;		// the run is of upper-case letters (M in a field picture is the month)
 	std::vector<size_t> token_month_run; // the first m run of each token, or npos
 	for (const std::wstring & token : result)
 	{
@@ -797,13 +800,15 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 			for (size_t i = 0, j = 0; i < letters.length(); i = j)
 			{
 				const wchar_t letter = lower(letters[i]);
-				for (j = i + 1; j < letters.length() && lower(letters[j]) == letter; ++j);
+				for (j = i + 1; j < letters.length(); ++j)
+					if (state.field_picture ? letters[j] != letters[i] : lower(letters[j]) != letter) break;
 
 				if (letter != L'm' && letter != L'h' && letter != L's' && letter != L'd' && letter != L'y') continue;
 
 				if (letter == L'm' && month_run == std::wstring::npos) month_run = runs.size();
 				runs.push_back(letter);
 				run_lengths.push_back(j - i);
+				run_upper.push_back(letters[i] != letter);
 			}
 		}
 		token_month_run.push_back(month_run);
@@ -812,6 +817,12 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 	for (size_t n = 0; n < runs.size(); ++n)
 	{
 		if (runs[n] != L'm') continue;
+
+		if (state.field_picture)
+		{
+			runs[n] = run_upper[n] ? L'M' : L'n';
+			continue;
+		}
 
 		bool minutes = false;
 		if (run_lengths[n] <= 2)
@@ -1173,9 +1184,10 @@ void odf_number_styles_context::detect_format(number_format_state & state)
 			return;
 		}
 		// [$-F800] and [$-F400] stand for the system's long date and time format, which one date part does not show.
-		// A Word field picture (TIME \@ "mm") means minutes by a lower-case m, so the rule is for spreadsheets only.
-		if (!state.field_picture && state.language_code != 0xF800 && state.language_code != 0xF400 &&
-			single_date_part(state.format_code[0]))
+		// A Word field picture (TIME \@ "mm") means minutes by a lower-case m, so there the one part must not be m:
+		// MMMM, yyyy and dddd are dates in Word too.
+		if ((!state.field_picture || std::wstring::npos == state.format_code[0].find(L'm')) &&
+			state.language_code != 0xF800 && state.language_code != 0xF400 && single_date_part(state.format_code[0]))
 		{
 			state.ods_type = office_value_type::Date;
 			return;

@@ -135,6 +135,24 @@ def target_arch() -> str:
 def is_arm64() -> bool:
     return target_arch() == "arm64"
 
+def require_msvc_env():
+    """Abort unless an MSVC developer environment is active.
+
+    Only on a Windows host building for Windows (Android/wasm cross builds bring
+    their own toolchain). VSCMD_ARG_TGT_ARCH is only set by vcvars*.bat /
+    VsDevCmd.bat, and INCLUDE/LIB are what cl.exe and link.exe actually need;
+    probing PATH for a tool (nmake, cl) can be fooled by a stray install.
+    """
+    if not is_windows() or is_android() or is_wasm():
+        return
+    missing = [ v for v in ( "VSCMD_ARG_TGT_ARCH", "INCLUDE", "LIB" )
+                if not os.environ.get( v, "" ).strip() ]
+    if missing:
+        raise RuntimeError(
+            f"MSVC environment is not set up ({ ', '.join( missing ) } not set).\n"
+            "Run 'vcvars64.bat' (or 'vcvarsarm64.bat') or use a Native Tools Command Prompt."
+        )
+
 def baseline_arch_flags() -> list[ str ]:
     """Compiler flags that pin the x86_64 Linux baseline (no x86-64-v2).
 
@@ -681,6 +699,7 @@ def ensure_dep( build_fn, forceredo=None ):
         print( "  [WARN]  Remote copy missing/incomplete, building locally." )
 
     # 2. Build locally, then archive + upload for next time.
+    require_msvc_env()
     build_fn()
     if not ( install_dir / "ok_marker" ).exists():
         print( f"  [WARN]  { name }: build finished but no ok-marker was created" )

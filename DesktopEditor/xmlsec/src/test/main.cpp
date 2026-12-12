@@ -79,6 +79,35 @@ static int CheckVerifyPKCS7()
 	return nResult;
 }
 
+// Generated certificates get a random serial number. Each one must read back
+// from its own encoding. Returns 0 on success.
+static int CheckGeneratedCertificatesReadBack()
+{
+	// one random serial in 512 used to make an unreadable certificate:
+	// 4096 tries miss that with a chance of about 3 in 10000
+	const int nCount = 4096;
+	int nUnreadable = 0;
+	for (int i = 0; i < nCount; ++i)
+	{
+		ICertificate* pCertificate = NSCertificate::GenerateByAlg("ed25519");
+		if (!pCertificate)
+		{
+			printf("Generate: could not generate a certificate\n");
+			return 1;
+		}
+
+		ICertificate* pRead = NSCertificate::CreateInstance();
+		if (!pRead || !pRead->LoadFromBase64Data(pCertificate->GetCertificateBase64()))
+			++nUnreadable;
+
+		RELEASEOBJECT(pRead);
+		RELEASEOBJECT(pCertificate);
+	}
+
+	printf("Generate: %d of %d certificates do not read back\n", nUnreadable, nCount);
+	return (0 == nUnreadable) ? 0 : 1;
+}
+
 int main()
 {
 	// Sample files (file.docx, keys/) are expected in the current working
@@ -189,6 +218,9 @@ int main()
 	if (CheckVerifyPKCS7() != 0)
 		nResult = 1;
 #endif
+
+	if (CheckGeneratedCertificatesReadBack() != 0)
+		nResult = 1;
 
 	RELEASEARRAYOBJECTS(pDataDst);
 

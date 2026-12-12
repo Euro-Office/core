@@ -5,6 +5,7 @@
 
 import datetime
 import io
+import os
 import runpy
 import tempfile
 import unittest
@@ -168,6 +169,28 @@ class BaselineArchFlagsTest( unittest.TestCase ):
         self.assertIn( "-march=x86-64", cmd )
         self.assertEqual( ( env or {} ).get( "CFLAGS" ), "" )
         self.assertEqual( ( env or {} ).get( "CXXFLAGS" ), "" )
+
+
+class RequireMsvcEnvTest( unittest.TestCase ):
+    VCVARS = { "VSCMD_ARG_TGT_ARCH": "x64", "INCLUDE": "C:\\inc", "LIB": "C:\\lib" }
+
+    def check( self, env, windows=True, target="" ):
+        with mock.patch.object( nc, "is_windows", lambda: windows ), \
+             mock.patch.object( nc, "CROSS_TARGET", target ), \
+             mock.patch.dict( os.environ, env, clear=True ):
+            nc.require_msvc_env()
+
+    def test_vcvars_env_passes( self ):
+        self.check( self.VCVARS )
+
+    def test_missing_vars_are_named( self ):
+        with self.assertRaisesRegex( RuntimeError, "INCLUDE, LIB" ):
+            self.check( { "VSCMD_ARG_TGT_ARCH": "x64", "INCLUDE": "", "PATH": "C:\\nmake" } )
+
+    def test_not_needed_off_windows_or_when_cross_compiling( self ):
+        self.check( {}, windows=False )
+        self.check( {}, target="android-arm64" )
+        self.check( {}, target="wasm" )
 
 
 if __name__ == "__main__":

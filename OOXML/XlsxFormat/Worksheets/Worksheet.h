@@ -171,6 +171,10 @@ namespace OOX
 			std::map<std::wstring, unsigned int> m_mapStyleMerges2003;
 
 		private:
+			// While read() parses a worksheet that the sheetData scanner took: the document, handed to the first
+			// <sheetData> under the root (see SheetDataScanner.h).
+			SheetDataScan::CDocument* m_pSheetDataScan = nullptr;
+
 			void PrepareDataValidations();
 			void PrepareConditionalFormatting();
 			void PrepareComments(OOX::Spreadsheet::CComments* pComments, OOX::Spreadsheet::CThreadedComments* pThreadedComments, OOX::Spreadsheet::CLegacyDrawingWorksheet* pLegacyDrawing);

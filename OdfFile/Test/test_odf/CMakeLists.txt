@@ -131,6 +131,8 @@ add_core_gtest(
             odf2ooxml_white_space.cpp
             docx2odt_white_space.cpp
             ods2xlsx_hidden_header_footer.cpp
+            ods2xlsx_default_master_page.cpp
+            odp2pptx_background_objects_visible.cpp
             ods2xlsx_page_setup_size.cpp
             ods2xlsx_font_size_column_width.cpp
             ods2xlsx_database_range.cpp
@@ -157,6 +159,7 @@ add_core_gtest(
             ods2xlsx_styles_auto_data_style.cpp
             ods2xlsx_text_style_map.cpp
             odt2docx_tracked_deleted_table.cpp
+            pptx2odp_master_name.cpp
             xlsx2ods_chart_many_series.cpp
             docx2odt_endnote_page.cpp
             odt2docx_endnote_page.cpp

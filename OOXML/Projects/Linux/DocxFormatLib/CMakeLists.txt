@@ -178,6 +178,7 @@ add_library(DocxFormatLib STATIC
     ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/DataValidation.cpp
     ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/MergeCells.cpp
     ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/SheetData.cpp
+    ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/SheetDataScanner.cpp
     ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/Sparkline.cpp
     ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/Worksheet.cpp
     ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/WorksheetChildOther.cpp
@@ -372,6 +373,7 @@ add_library(DocxFormatLib STATIC
     ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/Hyperlinks.h
     ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/MergeCells.h
     ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/SheetData.h
+    ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/SheetDataScanner.h
     ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/Sparkline.h
     ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/Worksheet.h
     ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/WorksheetChildOther.h
