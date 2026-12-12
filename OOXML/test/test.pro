@@ -70,6 +70,7 @@ SOURCES += main.cpp\
            xlsb_default_row_height.cpp\
            vml_shape_size.cpp\
            vml_fill_relationship_id.cpp\
+           vml_horizontal_rule.cpp\
            xlsb_workbook_flags.cpp\
            xlsb_array_constant.cpp\
            xlsb_x14_array_constants.cpp\
