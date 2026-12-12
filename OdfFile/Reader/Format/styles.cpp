@@ -1583,6 +1583,9 @@ void style_page_layout_properties::xlsx_serialize(std::wostream & strm, oox::xls
 		}
 		unsigned int fit_width = 0, fit_height = 0;
 		const bool fit_to_pages = attlist_.get_fit_to_pages(fit_width, fit_height);
+		// ODF prints top to bottom by default, like XLSX (downThenOver)
+		const bool across_first = attlist_.style_print_page_order_ &&
+			attlist_.style_print_page_order_->get_type() == odf_types::direction::Ltr;
 
 		// LibreOffice prints a sheet on a page of fo:page-width x fo:page-height (its default page when
 		// they are missing); style:print-orientation does not turn that page. In XLSX the paper is
@@ -1605,7 +1608,7 @@ void style_page_layout_properties::xlsx_serialize(std::wostream & strm, oox::xls
 			*attlist_.style_print_orientation_ == L"landscape";
 		const bool landscape = has_size && (w > h || landscape_flag);
 
-		if (has_size || attlist_.style_scale_to_ || fit_to_pages ||
+		if (has_size || attlist_.style_scale_to_ || fit_to_pages || across_first ||
 			attlist_.common_page_number_attlist_.style_first_page_number_)
 		{
 			CP_XML_NODE(L"pageSetup")
@@ -1643,6 +1646,10 @@ void style_page_layout_properties::xlsx_serialize(std::wostream & strm, oox::xls
 				if (fit_to_pages)
 				{
 					CP_XML_ATTR(L"fitToHeight", fit_height);
+				}
+				if (across_first)
+				{
+					CP_XML_ATTR(L"pageOrder", L"overThenDown");
 				}
 				// Always written: Editor.bin -> XLSX writes a pageSetup only when it has a paper size or an
 				// orientation, so a sheet with a scale but no page size would lose its scale on the way.
