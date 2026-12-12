@@ -32,6 +32,10 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "office_elements.h"
@@ -59,6 +63,9 @@ public:
 	_CP_OPT(std::wstring) draw_text_style_name_;
 	_CP_OPT(std::wstring) draw_style_name_;
 };
+//-----------------------------------------------------------------------------------------------------------
+// forgets the annotation names collected while parsing (call once the document is converted)
+void clear_annotation_end_names();
 //-----------------------------------------------------------------------------------------------------------
 //  office:annotation-end 
 class office_annotation_end : public office_element_impl<office_annotation_end>

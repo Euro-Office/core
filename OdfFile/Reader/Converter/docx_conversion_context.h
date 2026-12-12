@@ -526,19 +526,22 @@ public:
 			ref_end_.push_back(pFind->second);		
 		}
 	}
-	void start_comment(const std::wstring & content, const std::wstring & author, const std::wstring & date, _CP_OPT(std::wstring) name)
+	// ranged: the annotation has an office:annotation-end (named). Otherwise it is a point comment and gets an
+	// empty range (start, end and reference together) so that its position survives in the editor.
+	void start_comment(const std::wstring & content, const std::wstring & author, const std::wstring & date, _CP_OPT(std::wstring) name, bool ranged = true)
 	{
 		int id = comments_.size() + 1;
 		_comment_desc new_comment(content, id, author, date);
 		
-		if ((name) && (false == name->empty()))
+		if (ranged && (name) && (false == name->empty()))
 		{
 			comments_map_.insert(std::make_pair(*name, id));
 			ref_start_.push_back(id);
 		}
 		else
 		{
-			ref_.push_back(id);
+			ref_start_.push_back(id);
+			ref_end_.push_back(id);
 		}
 		comments_.push_back(new_comment);
 	}

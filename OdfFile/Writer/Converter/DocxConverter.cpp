@@ -1000,6 +1000,9 @@ void DocxConverter::convert(OOX::Logic::CParagraph *oox_paragraph)
 		if (odt_context->text_context()->get_KeepNextParagraph())
 			odt_context->end_paragraph();
 		odt_context->text_context()->set_KeepNextParagraph(false);
+
+		if (false == global_comments_done)
+			convert_global_comments();
 	}
 //---------------------------------------------------------------------------------------------------------------------
 	if (false == current_font_size.empty())
@@ -4985,6 +4988,41 @@ void DocxConverter::convert_comment(int oox_comm_id)
 		}
 	}
 	oox_current_child_document = back_document;
+}
+// Comments the editor keeps for the whole document (no text range, word/commentsDocument.xml): ODF has no such thing, they
+// become comments at the start of the first paragraph instead of being dropped.
+void DocxConverter::convert_global_comments()
+{
+	global_comments_done = true;
+
+	if (!docx_document || !docx_document->m_pDocumentComments) return;
+
+	OOX::CDocumentComments *pComments = docx_document->m_pDocumentComments;
+
+	for (size_t i = 0; i < pComments->m_arrComments.size(); ++i)
+	{
+		OOX::CComment* oox_comment = pComments->m_arrComments[i];
+		if (oox_comment == nullptr) continue;
+
+		if (odt_context->start_comment(1000000 + (int)i) <= 0) continue;
+
+		OOX::IFileContainer* back_document = oox_current_child_document;
+		oox_current_child_document = dynamic_cast<OOX::IFileContainer*>(pComments);
+
+		odt_context->start_comment_content();
+		{
+			if (oox_comment->m_oAuthor.IsInit())	odt_context->comment_context()->set_author	(*oox_comment->m_oAuthor);
+			if (oox_comment->m_oDate.IsInit())		odt_context->comment_context()->set_date		(oox_comment->m_oDate->GetValue());
+
+			for (size_t j = 0; j < oox_comment->m_arrItems.size(); ++j)
+			{
+				convert(oox_comment->m_arrItems[j]);
+			}
+		}
+		odt_context->end_comment_content();
+
+		oox_current_child_document = back_document;
+	}
 }
 void DocxConverter::convert_footnote(int oox_ref_id)
 {
