@@ -76,7 +76,15 @@ namespace NExtractTools
 
 	int getReturnErrorCode(_UINT32 nDefine)
 	{
-		return 0 == nDefine ? 0 : nDefine - AVS_ERROR_FIRST - AVS_FILEUTILS_ERROR_FIRST;
+		if (0 == nDefine)
+			return 0;
+		// An AVS_FILEUTILS_ERROR_* exits with its offset (80 for _CONVERT, 96 for _CELLLIMITS...). Any other
+		// code (AVS_ERROR_UNEXPECTED from a converter's catch (...), AVS_ERROR_FILEFORMAT...) is a failed
+		// conversion: its offset could have a low byte of 0, and the exit status keeps only the low byte.
+		const _UINT32 nFirst = (_UINT32)(AVS_ERROR_FIRST + AVS_FILEUTILS_ERROR_FIRST);
+		if (nDefine > nFirst && nDefine - nFirst <= 0xFF)
+			return (int)(nDefine - nFirst);
+		return (int)((_UINT32)AVS_FILEUTILS_ERROR_CONVERT - nFirst);
 	}
 
 	bool copyOrigin(const std::wstring& sFileFrom, const std::wstring& sFileTo)

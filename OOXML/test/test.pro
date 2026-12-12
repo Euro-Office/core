@@ -84,6 +84,7 @@ SOURCES += main.cpp\
            xlsb_data_validation_read.cpp\
            xml_escaping.cpp\
            sheetdata_scanner.cpp\
+           x2t_exit_code.cpp\
 
 HEADERS += common.h workbook_facts.h
 
