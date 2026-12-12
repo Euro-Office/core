@@ -364,6 +364,10 @@ namespace oox {
 
 		xlsx_conversion_context_->get_xlsx_defined_names().add(L"_xlnm.Print_Titles", oox_ref, false, xlsx_table_states_.size() - 1);
 	}
+	void xlsx_table_context::set_not_printed()
+	{
+		xlsx_conversion_context_->get_xlsx_defined_names().add(xlsx_no_print_name, L"TRUE", xlsx_table_states_.size() - 1, true);
+	}
 	void xlsx_table_context::end_table()
 	{
 		xlsx_conversion_context_->get_dataValidations_context().clear();

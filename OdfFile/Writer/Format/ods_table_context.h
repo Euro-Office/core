@@ -73,6 +73,7 @@ public:
 
     void add_defined_range(const std::wstring & name, const  std::wstring & cell_range, int sheet_id, bool printable = false);
     void add_defined_expression(const std::wstring & name, const  std::wstring & value, int sheet_id, bool printable = false);
+    void set_table_not_printed(int sheet_id);
 
 	void add_autofilter(std::wstring ref);
 	

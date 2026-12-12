@@ -516,6 +516,13 @@ void ods_table_state::set_table_print_ranges(const std::wstring &ranges)
 
 	table->attlist_.table_print_ranges_ = ranges;
 }
+void ods_table_state::set_table_print(bool val)
+{
+	table_table* table = dynamic_cast<table_table*>(office_table_.get());
+	if (table == NULL)return;
+
+	table->attlist_.table_print_ = val;
+}
 void ods_table_state::set_table_tab_color(_CP_OPT(color) & _color)
 {
 	if (!office_table_style_)return;
