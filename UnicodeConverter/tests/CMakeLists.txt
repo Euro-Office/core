@@ -16,6 +16,7 @@ endif()
 add_core_gtest(
     NAME    unicodeconverter_test
     SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/unicodeconverter_test.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/codepage_test.cpp
     LIBS    UnicodeConverter
     GTEST_MAIN
 )

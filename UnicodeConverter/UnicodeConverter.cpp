@@ -68,6 +68,17 @@ std::string g_overrideIcuDataPath = "";
 
 namespace NSUnicodeConverter
 {
+	// Last resort when a code page cannot be converted: each byte becomes the
+	// character with that value (0..255, not sign-extended)
+	static std::wstring WidenBytes(const char* sInput, unsigned int nInputLen)
+	{
+		std::wstring sRes;
+		sRes.reserve(nInputLen);
+		for (unsigned int i = 0; i < nInputLen; ++i)
+			sRes.push_back((wchar_t)(unsigned char)sInput[i]);
+		return sRes;
+	}
+
 	class CUnicodeConverter_Private
 	{
 	public:
@@ -235,9 +246,11 @@ namespace NSUnicodeConverter
 					const char* source = sInput;
 					const char* sourceLimit = source + nInputLen;
 
-					unsigned int uBufSize = (nInputLen / (uint8_t)ucnv_getMinCharSize(conv));
+					// a character takes at least minCharSize bytes and gives at most 2 UChars
+					// (a surrogate pair), which UTF-32 needs for a character outside the BMP
+					unsigned int uBufSize = (nInputLen / (uint8_t)ucnv_getMinCharSize(conv)) * 2;
 
-					UChar* targetStart = new UChar[uBufSize * sizeof(UChar)];
+					UChar* targetStart = new UChar[uBufSize];
 					if (targetStart)
 					{
 						UChar* target = targetStart;
@@ -272,8 +285,7 @@ namespace NSUnicodeConverter
 
 			if (!isExact && sRes.empty() && nInputLen > 0)
 			{
-				std::string ws(sInput, nInputLen);
-				sRes = std::wstring(ws.begin(), ws.end());
+				sRes = WidenBytes(sInput, nInputLen);
 			}
 			return sRes;
 		}
@@ -290,9 +302,11 @@ namespace NSUnicodeConverter
 					const char* source = sInput;
 					const char* sourceLimit = source + nInputLen;
 
-					unsigned int uBufSize = (nInputLen / (uint8_t)ucnv_getMinCharSize(conv));
+					// a character takes at least minCharSize bytes and gives at most 2 UChars
+					// (a surrogate pair), which UTF-32 needs for a character outside the BMP
+					unsigned int uBufSize = (nInputLen / (uint8_t)ucnv_getMinCharSize(conv)) * 2;
 
-					UChar* targetStart = new UChar[uBufSize * sizeof(UChar)];
+					UChar* targetStart = new UChar[uBufSize];
 					if (targetStart)
 					{
 						UChar* target = targetStart;
@@ -323,8 +337,7 @@ namespace NSUnicodeConverter
 
 			if (isExact && sRes.empty() && nInputLen > 0)
 			{
-				std::string ws(sInput, nInputLen);
-				sRes = std::wstring(ws.begin(), ws.end());
+				sRes = WidenBytes(sInput, nInputLen);
 			}
 			return sRes;
 		}
@@ -369,11 +382,24 @@ namespace NSUnicodeConverter
 					iconv_close(ic);
 				}
 #endif
+				if (ansi)
+				{
+					// ICU could not open this code page by number and the platform could not convert it
+					// (iconv does not know the name CP<n> for ISO-8859-x, KOI8, EUC, GB18030, UTF-8/16/32...,
+					// macOS, Android and iOS have no iconv, and MultiByteToWideChar does not decode UTF-16 and
+					// UTF-32 for native applications): open it by name instead, as RtfFile does
+					std::map<int, std::string>::const_iterator pFind = mapEncodingsICU.find(nCodepage);
+					if (pFind != mapEncodingsICU.end())
+					{
+						std::wstring sByName = toUnicode(sInput, nInputLen, pFind->second.c_str(), false);
+						if (!sByName.empty())
+							return sByName;
+					}
+				}
 			}
 			if (ansi)
 			{
-				std::string inp(sInput, nInputLen);
-				sResult = std::wstring(inp.begin(), inp.end());
+				sResult = WidenBytes(sInput, nInputLen);
 			}
 
 			return sResult;
