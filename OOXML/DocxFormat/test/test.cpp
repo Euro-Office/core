@@ -234,3 +234,59 @@ TEST(DocxNumbering, LvlToXml_FullyPopulatedLevel_ElementsInSchemaOrder)
 			<< std::string(sXml.begin(), sXml.end());
 	}
 }
+
+// CNumPicBullet::toXML() must write the numPicBulletId attribute name and the
+// picture (DrawingML or VML) it holds.
+namespace
+{
+void ParseNumPicBullet(const std::wstring& sXml, OOX::Numbering::CNumPicBullet& oPicBullet)
+{
+	XmlUtils::CXmlLiteReader oReader;
+	EXPECT_TRUE(oReader.FromString(sXml));
+	EXPECT_TRUE(oReader.ReadNextNode());
+
+	oPicBullet.fromXML(oReader);
+}
+
+void AssertXmlIsWellFormed(const std::wstring& sXml)
+{
+	XmlUtils::CXmlLiteReader oReader;
+	ASSERT_TRUE(oReader.FromString(sXml));
+	ASSERT_TRUE(oReader.ReadNextNode());
+}
+}
+
+TEST(DocxNumbering, NumPicBulletToXmlWritesIdAttribute)
+{
+	std::wstring sXml =
+		L"<w:numPicBullet xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" "
+		L"w:numPicBulletId=\"3\">"
+		L"<w:drawing/>"
+		L"</w:numPicBullet>";
+
+	OOX::Numbering::CNumPicBullet oPicBullet;
+	ParseNumPicBullet(sXml, oPicBullet);
+	std::wstring sResult = oPicBullet.toXML();
+
+	EXPECT_NE(sResult.find(L"w:numPicBulletId=\"3\""), std::wstring::npos);
+	AssertXmlIsWellFormed(sResult);
+}
+
+TEST(DocxNumbering, NumPicBulletToXmlKeepsVmlPicture)
+{
+	std::wstring sXml =
+		L"<w:numPicBullet xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" "
+		L"xmlns:v=\"urn:schemas-microsoft-com:vml\" "
+		L"w:numPicBulletId=\"3\">"
+		L"<w:pict><v:shape style=\"width:9pt;height:6.5pt\"/></w:pict>"
+		L"</w:numPicBullet>";
+
+	OOX::Numbering::CNumPicBullet oPicBullet;
+	ParseNumPicBullet(sXml, oPicBullet);
+	std::wstring sResult = oPicBullet.toXML();
+
+	EXPECT_NE(sResult.find(L"w:numPicBulletId=\"3\""), std::wstring::npos);
+	EXPECT_NE(sResult.find(L"<w:pict"), std::wstring::npos);
+	EXPECT_NE(sResult.find(L"<v:shape"), std::wstring::npos);
+	AssertXmlIsWellFormed(sResult);
+}
