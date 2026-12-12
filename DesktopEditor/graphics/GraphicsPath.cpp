@@ -49,12 +49,12 @@ namespace Aggplus
 		m_internal = new CGraphicsPath_private();
 	}
 
-	CGraphicsPath::CGraphicsPath(const CGraphicsPath& other) noexcept
+	CGraphicsPath::CGraphicsPath(const CGraphicsPath& other) noexcept : ISimpleGraphicsPath(), m_internal(nullptr)
 	{
 		*this = other;
 	}
 
-	CGraphicsPath::CGraphicsPath(CGraphicsPath&& other) noexcept
+	CGraphicsPath::CGraphicsPath(CGraphicsPath&& other) noexcept : ISimpleGraphicsPath(), m_internal(nullptr)
 	{
 		*this = other;
 	}
@@ -989,10 +989,17 @@ namespace Aggplus
 		if (&other == this)
 			return *this;
 
-		m_internal = new CGraphicsPath_private;
-		m_internal->m_agg_ps	= other.m_internal->m_agg_ps;
-		m_internal->m_bEvenOdd	= other.m_internal->m_bEvenOdd;
-		m_internal->m_bIsMoveTo	= other.m_internal->m_bIsMoveTo;
+		// Build the copy first, then free the old path: assigning used to leak it.
+		// An allocation failure still terminates in this noexcept function.
+		CGraphicsPath_private* pInternal = new CGraphicsPath_private;
+		if (other.m_internal)
+		{
+			pInternal->m_agg_ps		= other.m_internal->m_agg_ps;
+			pInternal->m_bEvenOdd	= other.m_internal->m_bEvenOdd;
+			pInternal->m_bIsMoveTo	= other.m_internal->m_bIsMoveTo;
+		}
+		RELEASEOBJECT(m_internal);
+		m_internal = pInternal;
 
 		return *this;
 	}
@@ -1002,6 +1009,7 @@ namespace Aggplus
 		if (&other == this)
 			return *this;
 
+		RELEASEOBJECT(m_internal);
 		m_internal = other.m_internal;
 		other.m_internal = nullptr;
 
