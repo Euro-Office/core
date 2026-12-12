@@ -52,6 +52,7 @@ SOURCES += main.cpp\
            activex_groupname.cpp\
            xlsb_x14_second_formula.cpp\
            common.cpp\
+           filled_heap.cpp\
            checkbox.cpp\
            xlsb_pivot_field_without_items.cpp\
            richvalue.cpp\
@@ -73,6 +74,7 @@ SOURCES += main.cpp\
            xlsb_workbook_flags.cpp\
            xlsb_array_constant.cpp\
            xlsb_x14_array_constants.cpp\
+           xlsb_style_init.cpp\
            xlsx_hex_colour_alpha.cpp\
            docx_flat_missing_elements.cpp\
            workbook_facts.cpp\
@@ -85,7 +87,7 @@ SOURCES += main.cpp\
            xml_escaping.cpp\
            sheetdata_scanner.cpp\
 
-HEADERS += common.h workbook_facts.h
+HEADERS += common.h filled_heap.h workbook_facts.h
 
 DESTDIR = $$CORE_BUILDS_BINARY_PATH
 

@@ -33,6 +33,7 @@ set(_ooxml_test_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/activex_groupname.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_x14_second_formula.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/common.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/filled_heap.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/checkbox.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_pivot_field_without_items.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/richvalue.cpp
@@ -64,6 +65,7 @@ set(_ooxml_test_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_workbook_flags.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_array_constant.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_x14_array_constants.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_style_init.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsx_hex_colour_alpha.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/docx_flat_missing_elements.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/rtf_formfield.cpp
