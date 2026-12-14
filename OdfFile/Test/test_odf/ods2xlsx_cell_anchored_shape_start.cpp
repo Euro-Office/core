@@ -55,17 +55,22 @@ namespace
 	// 0.5 cm / 0.3 cm to 1.5 cm / 1 cm, ends in C3 at 1.5 cm / 0.1 cm (starts in a row with a height, its coordinates
 	// end below the rows that have one)
 	// Sheet7 (columns 2 cm, rows 1..2 0.5 cm, rows 3..4 without a row height, rows 5..10 0.5 cm): B2 line
-	// LineAcrossRowsWithoutHeight from 0.5 cm / 0.1 cm to 1.5 cm / 2.5 cm, ends in B7 at 1.5 cm / 0.096 cm; C2 rectangle
-	// RectAcrossRowsWithoutHeight at 0.5 cm / 0.1 cm, 1 x 2.4 cm, ends in C7 at 1.5 cm / 0.096 cm
+	// LineAcrossRowsWithoutHeight from 0.5 cm / 0.1 cm to 1.5 cm / 2.5 cm, ends in B7 at 1.5 cm / 0.096 cm; C2
+	// rectangle RectAcrossRowsWithoutHeight at 0.5 cm / 0.1 cm, 1 x 2.4 cm, ends in C7 at 1.5 cm / 0.096 cm
 	// Sheet8 (columns 2 cm, rows 1..3 without a row height, rows 4..10 0.5 cm): B2 rectangle RectBeforeSizedRows at
 	// 0.5 cm / 0.3 cm, ends in C3 at 0.5 cm / 0.1 cm; C2 line LineBeforeSizedRows from 0.5 cm / 0.3 cm to 2.5 cm /
 	// 0.55 cm, ends in D3 at 0.5 cm / 0.1 cm
-	// Except for RectPlain, LineUpRight, LineInHidden, LineNoColumns, LineNoRowHeights, the Sheet5 shapes and the
-	// Sheet7 and Sheet8 shapes other than RectBeforeSizedRows, no shape's start is its end minus its size, so a start
-	// derived that way fails these tests (RectClampTop only vertically). RectPlain and LineUpRight guard documents whose
-	// sizes match; the other three lines and LineIntoRowsWithoutHeight check where a line's start and end come from (its
-	// coordinates, or its cells where they have no size); the Sheet5 shapes only check editAs. The expected positions on
-	// Sheet4 and Sheet6..8 are those LibreOffice writes when it saves the fixture as XLSX.
+	// Sheet9 (columns 2 cm, rows 1..2 0.5 cm, rows 3..4 of height 0): B2 rectangle RectZeroHeightRows at
+	// 0.5 cm / 0.3 cm, 2 x 0.5 cm, and B2 line LineZeroHeightRows from 0.5 cm / 0.3 cm to 2.5 cm / 0.8 cm, both end
+	// in C4 at 0.5 cm / 0.1 cm
+	// Except for RectPlain, LineUpRight, LineInHidden, LineNoColumns, LineNoRowHeights, LineIntoRowsWithoutHeight,
+	// the Sheet5 shapes and the Sheet7 and Sheet8 shapes other than RectBeforeSizedRows, no shape's start is its end
+	// minus its size, so a start derived that way fails these tests (RectClampTop only vertically). RectPlain and
+	// LineUpRight guard documents whose sizes match; the other lines check where a line's start and end come from
+	// (its coordinates, or its cells where they have no size); the Sheet5 shapes only check editAs. The expected
+	// positions on Sheet4 and Sheet6..8 are those LibreOffice writes when it saves the fixture as XLSX. LibreOffice
+	// stores a row of 0.5 cm as 283 twips (0.4992 cm), so some of its offsets are 0.001 cm larger than those computed
+	// with 0.5 cm in the comments below.
 	std::wstring drawing_xml(const std::wstring& part = L"xl/drawings/drawing1.xml")
 	{
 		static const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/sheet_cell_anchored_shape_start.ods");
@@ -409,7 +414,8 @@ TEST(OdsToXlsxCellAnchoredShapeStart, LineIntoRowsWithoutHeightEndsAtItsCoordina
 
 	// The line starts in row 2, which has a height, and its coordinates end below it in the rows without a row height,
 	// which have the standard height: 0.7 cm down from B2 + 0.3 cm (0.8 cm from the top) is 1.5 cm, 0.048 cm into
-	// row 4 (row 3 starts at 1 cm, row 4 at 1.452 cm), not in the end cell C3 and not after the last row of the sheet.
+	// row 4 (row 3 starts at 1 cm, row 4 at 1.452 cm; LibreOffice: 0.049 cm), not in the end cell C3 and not after
+	// the last row of the sheet.
 	// Horizontally the coordinates decide as well: B + 1.5 cm, not the end cell's column C
 	const std::wstring anchor = anchor_of(xml, L"LineIntoRowsWithoutHeight");
 	ASSERT_FALSE(anchor.empty());
@@ -423,7 +429,8 @@ TEST(OdsToXlsxCellAnchoredShapeStart, LineAcrossRowsWithoutHeightEndsAtItsCoordi
 	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
 
 	// Rows 3..4 without a row height lie between rows with one and count with the standard height: 2.4 cm down from
-	// B2 + 0.1 cm (0.6 cm from the top) is 3 cm, 0.097 cm into row 7 (row 7 starts at 2.903 cm), not two rows lower
+	// B2 + 0.1 cm (0.6 cm from the top) is 3 cm, 0.097 cm into row 7 (row 7 starts at 2.903 cm; LibreOffice:
+	// 0.099 cm), not two rows lower
 	const std::wstring line = anchor_of(xml, L"LineAcrossRowsWithoutHeight");
 	ASSERT_FALSE(line.empty());
 	expect_position(line, L"from", 1, 0.5, 1, 0.1);
@@ -454,6 +461,25 @@ TEST(OdsToXlsxCellAnchoredShapeStart, ShapesInRowsWithoutHeightBeforeSizedRowsEn
 	ASSERT_FALSE(line.empty());
 	expect_position(line, L"from", 2, 0.5, 1, 0.3);
 	expect_position(line, L"to", 3, 0.5, 2, 0.099);
+}
+
+TEST(OdsToXlsxCellAnchoredShapeStart, ShapesOnRowsOfHeightZeroStayInTheSheet)
+{
+	const std::wstring xml = drawing_xml(L"xl/drawings/drawing9.xml");
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+
+	// The last rows of the sheet have a height of 0, so a position in them cannot be measured in cells: the rectangle
+	// and the line start in their cell B2 at their offset and end in their end cell C4, and no row of their anchors
+	// lies outside the sheet
+	for (const wchar_t* name : {L"RectZeroHeightRows", L"LineZeroHeightRows"})
+	{
+		const std::wstring anchor = anchor_of(xml, name);
+		ASSERT_FALSE(anchor.empty());
+		expect_position(anchor, L"from", 1, 0.5, 1, 0.3);
+		EXPECT_EQ(value(anchor, L"to", L"col"), 2);
+		EXPECT_NEAR(value(anchor, L"to", L"colOff"), 0.5 * emu_per_cm, tolerance);
+		EXPECT_EQ(value(anchor, L"to", L"row"), 3);
+	}
 }
 
 TEST(OdsToXlsxCellAnchoredShapeStart, ShapeWithAnEndCellResizesWithItsCells)
