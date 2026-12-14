@@ -6,6 +6,7 @@
 #include "gtest/gtest.h"
 
 #include "../Numbering.h"
+#include "../Logic/RunContent.h"
 // Needed for compile-time completeness of OOX::Logic::CParagraphProperty's own
 // members (CLvl's implicit copy constructor, triggered by any return-by-value
 // of a CLvl, requires this even though this file never names the type
@@ -103,6 +104,46 @@ namespace
 			positions.push_back(sXml.find(tag));
 		return positions;
 	}
+}
+
+// Absolute position tab (w:ptab): the three attributes are read and written back as they were.
+static std::wstring ReadAndWritePTab(const std::wstring& sXml, OOX::Logic::CPTab& oPTab)
+{
+	XmlUtils::CXmlLiteReader oReader;
+	EXPECT_TRUE(oReader.FromString(sXml));
+	EXPECT_TRUE(oReader.ReadNextNode());
+	oPTab.fromXML(oReader);
+	return oPTab.toXML();
+}
+
+TEST(DocxPTab, FromXmlToXml_KeepsAlignmentRelativeToAndLeader)
+{
+	OOX::Logic::CPTab oPTab;
+	const std::wstring sOut = ReadAndWritePTab(
+		L"<w:ptab xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" "
+		L"w:relativeTo=\"margin\" w:alignment=\"right\" w:leader=\"none\"/>", oPTab);
+
+	ASSERT_TRUE(oPTab.m_oAlignment.IsInit());
+	ASSERT_TRUE(oPTab.m_oRelativeTo.IsInit());
+	ASSERT_TRUE(oPTab.m_oLeader.IsInit());
+	EXPECT_EQ(oPTab.m_oAlignment->ToString(), L"right");
+	EXPECT_EQ(oPTab.m_oRelativeTo->ToString(), L"margin");
+	EXPECT_EQ(oPTab.m_oLeader->ToString(), L"none");
+	EXPECT_NE(sOut.find(L"w:alignment=\"right\""), std::wstring::npos);
+	EXPECT_NE(sOut.find(L"w:relativeTo=\"margin\""), std::wstring::npos);
+	EXPECT_NE(sOut.find(L"w:leader=\"none\""), std::wstring::npos);
+	EXPECT_EQ(oPTab.getType(), OOX::et_w_ptab);
+}
+
+TEST(DocxPTab, FromXml_CenterIndentDot)
+{
+	OOX::Logic::CPTab oPTab;
+	ReadAndWritePTab(
+		L"<w:ptab xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" "
+		L"w:relativeTo=\"indent\" w:alignment=\"center\" w:leader=\"dot\"/>", oPTab);
+	EXPECT_EQ(oPTab.m_oAlignment->ToString(), L"center");
+	EXPECT_EQ(oPTab.m_oRelativeTo->ToString(), L"indent");
+	EXPECT_EQ(oPTab.m_oLeader->ToString(), L"dot");
 }
 
 TEST(DocxNumbering, LvlToXml_BulletLevel_ElementsInSchemaOrder)
