@@ -27,6 +27,11 @@ CASES = [
     ('clock_15_digits', 20, '0.520833333333333'),     # 12:30 with 15 digits, as LibreOffice writes it
     ('date_time_15_digits', 'yyyy-mm-dd hh:mm', '45000.5208333333'),
     ('clock_before_midnight', 21, '0.99999999'),      # 23:59:59.999
+    ('tenths_builtin', 47, '8.7384259259259262E-4'),  # 1 min 15.5 s
+    ('tenths_custom', 'mm:ss.0', '8.7384259259259262E-4'),
+    ('hundredths', 'h:mm:ss.00', '4.3095486111111109E-2'),  # 1:02:03.45
+    ('thousandths', 'hh:mm:ss.000', '0.50000142361111111'),  # 12:00:00.123
+    ('tenths_no_carry', 'ss.0', '6.9398148148148151E-4'),    # 59.96 s
 ]
 
 custom = []

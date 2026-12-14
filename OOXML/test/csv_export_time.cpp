@@ -87,3 +87,18 @@ TEST(CsvExportTime, RoundedSeconds)
 	EXPECT_EQ(cells["date_time_15_digits"], "2023-03-15 12:30");
 	EXPECT_EQ(cells["clock_before_midnight"], "23:59:59");
 }
+
+// ss.0, ss.00 and ss.000 write the decimals of the seconds, also in built-in format 47 (mm:ss.0). The last decimal is
+// rounded, or cut off when rounding would reach the next second: 59.96 with one decimal is 59.9.
+TEST(CsvExportTime, FractionalSeconds)
+{
+	std::string error;
+	std::map<std::string, std::string> cells = ExportTimes(error);
+	ASSERT_TRUE(error.empty()) << error;
+
+	EXPECT_EQ(cells["tenths_builtin"], "01:15.5");
+	EXPECT_EQ(cells["tenths_custom"], "01:15.5");
+	EXPECT_EQ(cells["hundredths"], "1:02:03.45");
+	EXPECT_EQ(cells["thousandths"], "12:00:00.123");
+	EXPECT_EQ(cells["tenths_no_carry"], "59.9");
+}

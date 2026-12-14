@@ -368,6 +368,23 @@ inline double round_day_seconds(double seconds, double value)
 	double rounded = std::round(seconds * scale) / scale;
 	return rounded >= 86400. ? seconds : rounded;
 }
+// The first `digits` decimals of a fraction of a second, rounded, or truncated when rounding would reach the next
+// second, as LibreOffice does (tools::Time::GetClock): 59.96 seconds with one decimal is 59.9, not 59.0 or 60.0.
+// Decimals after the ninth are written as zeros.
+inline std::wstring fraction_of_second(double fraction, size_t digits)
+{
+	if (!(fraction > 0.))
+		fraction = 0.;
+	size_t computed = (std::min)(digits, (size_t)9);
+	double scale = std::pow(10., (double)computed);
+	double scaled = std::round(fraction * scale);
+	if (scaled >= scale)
+		scaled = std::floor(fraction * scale);
+	std::wstring text = std::to_wstring((long long)scaled);
+	if (text.length() > computed)
+		text = std::wstring(computed, L'9');
+	return std::wstring(computed - text.length(), L'0') + text + std::wstring(digits - computed, L'0');
+}
 std::wstring CSVWriter::Impl::convert_date_time(const std::wstring & sValue, std::wstring format_code, bool bDate, bool bTime)
 {
 	try
@@ -604,6 +621,15 @@ std::wstring CSVWriter::Impl::convert_date_time(const std::wstring & sValue, std
 				{
 					if (symbol_size > 1 && sec < 10) output += L"0";
 					output += std::to_wstring((int)sec);
+					// ss.0, ss.00, ss.000: the zeros after the point are the decimals of the seconds
+					size_t point = i + symbol_size;
+					if (point + 1 < format_code.length() && format_code[point] == L'.' && format_code[point + 1] == L'0')
+					{
+						size_t digits = sizeof_symbol(format_code, L'0', point + 1);
+						output += L'.';
+						output += fraction_of_second(sec - (int)sec, digits);
+						symbol_size += 1 + digits;
+					}
 				}break;
 				case L'y':
 				case L'Y':
@@ -1079,7 +1105,7 @@ void CSVWriter::Impl::GetDefaultFormatCode(int numFmt, std::wstring & format_cod
 
 	case 45:	format_code = L"mm:ss";			format_type = SimpleTypes::Spreadsheet::celltypeTime; break;
 	case 46:	format_code = L"[h]:mm:ss";		format_type = SimpleTypes::Spreadsheet::celltypeTime; break;
-	case 47:	format_code = L"mmss.0";		format_type = SimpleTypes::Spreadsheet::celltypeTime; break;
+	case 47:	format_code = L"mm:ss.0";		format_type = SimpleTypes::Spreadsheet::celltypeTime; break;
 
 	default:
 		////////////////////////////////// with undefined format_code .. it is set in the file
