@@ -32,6 +32,7 @@ CASES = [
     ('hundredths', 'h:mm:ss.00', '4.3095486111111109E-2'),  # 1:02:03.45
     ('thousandths', 'hh:mm:ss.000', '0.50000142361111111'),  # 12:00:00.123
     ('tenths_no_carry', 'mm:ss.0', '6.9398148148148151E-4'),  # 59.96 s
+    ('date_time_before_midnight', 'yyyy-mm-dd hh:mm:ss', '45000.99999999999'),  # seconds round to 86400
 ]
 
 custom = []
