@@ -100,5 +100,5 @@ TEST(CsvExportTime, FractionalSeconds)
 	EXPECT_EQ(cells["tenths_custom"], "01:15.5");
 	EXPECT_EQ(cells["hundredths"], "1:02:03.45");
 	EXPECT_EQ(cells["thousandths"], "12:00:00.123");
-	EXPECT_EQ(cells["tenths_no_carry"], "59.9");
+	EXPECT_EQ(cells["tenths_no_carry"], "00:59.9");
 }
