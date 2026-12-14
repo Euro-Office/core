@@ -120,15 +120,6 @@ static const struct ActionNamesSmv
     { META_COMMENT_ACTION,               L"META_COMMENT_ACTION" }
 };
 
-// The bytes left in the current record (a size read from a record cannot reach beyond it).
-unsigned int CSvmFile::BytesLeftInRecord() const
-{
-	const unsigned long long ullEnd = (unsigned long long)m_unRecordPos + m_unRecordSize;
-	const unsigned int unPos = m_oStream.Tell();
-	const unsigned long long ullLeft = ullEnd > unPos ? ullEnd - unPos : 0;
-	return ullLeft < m_oStream.CanRead() ? (unsigned int)ullLeft : m_oStream.CanRead();
-}
-
 void CSvmFile::PlayMetaFile()
 {
 	m_oStream.SeekToStart();
@@ -247,14 +238,9 @@ void CSvmFile::PlayMetaFile()
 		// Go on at the end of the record (LibreOffice also skips to the end of each record).
 		const unsigned long long ullRecordEnd = (unsigned long long)m_unRecordPos + m_unRecordSize;
 		const unsigned int unPos = m_oStream.Tell();
-		int need_skip = 0;
-		if (ullRecordEnd < unPos)
-			m_oStream.SeekBack(unPos - (unsigned int)ullRecordEnd);
-		else
-		{
-			need_skip = (int)(std::min)(ullRecordEnd - unPos, (unsigned long long)m_oStream.CanRead());
-			m_oStream.Skip((unsigned int)need_skip);
-		}
+		// A reader cannot pass the record end: the stream's block ends there.
+		const int need_skip = (int)(std::min)(ullRecordEnd - unPos, (unsigned long long)m_oStream.CanRead());
+		m_oStream.Skip((unsigned int)need_skip);
 
 #ifdef _DEBUG
 		if (100 <= actionType && actionType <= META_LAST_ACTION && need_skip > 0 && !m_pOutput)
@@ -624,8 +610,8 @@ void CSvmFile::Read_META_ARRAYTEXT()
 	m_oStream >> nArrayLen;
 
 	// The length comes from the file: no more entries than 4-byte values are left in the record.
-	if (nArrayLen > BytesLeftInRecord() / 4)
-		nArrayLen = BytesLeftInRecord() / 4;
+	if (nArrayLen > m_oStream.CanRead() / 4)
+		nArrayLen = m_oStream.CanRead() / 4;
 
 	int *mpDXAry = NULL;
 	if( nArrayLen > 0 )
@@ -1183,8 +1169,8 @@ void CSvmFile::Read_META_BMP(TSvmBitmap & bitmap_info, BYTE** ppDstBuffer, unsig
             const unsigned long long ullRows = (bitmap_info.nHeight & 0x80000000) ? 0x100000000ULL - bitmap_info.nHeight : bitmap_info.nHeight;
             ullUsable = (std::min)(ullUsable, 4ULL * nColors + ullRow * ullRows);
         }
-        if (srcSize > BytesLeftInRecord())
-            srcSize = BytesLeftInRecord();
+        if (srcSize > m_oStream.CanRead())
+            srcSize = m_oStream.CanRead();
         if (destSize > (unsigned long long)srcSize * 1032)
             destSize = (ULONG)((unsigned long long)srcSize * 1032);
         if (destSize > ullUsable)
@@ -1206,7 +1192,7 @@ void CSvmFile::Read_META_BMP(TSvmBitmap & bitmap_info, BYTE** ppDstBuffer, unsig
         MetaFile::ReadImage((BYTE*)&bitmap_info, nKnownSize, destBuf, destSize, ppDstBuffer, pulWidth, pulHeight, unColorUsed);
         delete []destBuf;
     }
-    else if (nHeaderSize >= bitmap_info.nSize && nHeaderSize - bitmap_info.nSize <= BytesLeftInRecord())
+    else if (nHeaderSize >= bitmap_info.nSize && nHeaderSize - bitmap_info.nSize <= m_oStream.CanRead())
     {
         // The known part of the header, then what follows the whole header (the palette), as
         // ReadImage reads the palette right after the first 40 bytes.
@@ -1216,8 +1202,8 @@ void CSvmFile::Read_META_BMP(TSvmBitmap & bitmap_info, BYTE** ppDstBuffer, unsig
 
         m_oStream.ReadBytes(Header + nKnownSize, nRestSize);
 
-        if (bitmap_info.nSizeImage > BytesLeftInRecord())
-            bitmap_info.nSizeImage = BytesLeftInRecord();
+        if (bitmap_info.nSizeImage > m_oStream.CanRead())
+            bitmap_info.nSizeImage = m_oStream.CanRead();
 
         MetaFile::ReadImage(Header , nKnownSize + nRestSize,  m_oStream.GetCurPtr(), bitmap_info.nSizeImage, ppDstBuffer, pulWidth, pulHeight, unColorUsed);
         m_oStream.Skip(bitmap_info.nSizeImage);
