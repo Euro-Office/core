@@ -83,6 +83,7 @@ SOURCES += main.cpp\
            xlsx_protected_range_title.cpp\
            xlsb_data_validation_read.cpp\
            xml_escaping.cpp\
+           xml_reader_input.cpp\
            sheetdata_scanner.cpp\
 
 HEADERS += common.h workbook_facts.h
