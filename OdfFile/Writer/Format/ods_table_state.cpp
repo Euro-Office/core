@@ -546,6 +546,14 @@ void ods_table_state::end_group()
 {
 	current_level_.pop_back();
 }
+// table:display="false": the row or column group that is open at the moment is closed (its detail hidden)
+void ods_table_state::set_group_closed()
+{
+	if (table_table_row_group* row_group = dynamic_cast<table_table_row_group*>(current_level_.back().get()))
+		row_group->table_table_row_group_attlist_.table_display_ = false;
+	else if (table_table_column_group* column_group = dynamic_cast<table_table_column_group*>(current_level_.back().get()))
+		column_group->table_table_column_group_attlist_.table_display_ = false;
+}
 void ods_table_state::start_rows(office_element_ptr& elm)
 {
 	current_level_.back()->add_child_element(elm);

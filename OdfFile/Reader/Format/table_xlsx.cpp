@@ -93,19 +93,43 @@ int table_table_cell_content::xlsx_convert(oox::xlsx_conversion_context & Contex
     return sharedStrId;
 }
 
+// Rows that get no row element. The first row after a closed group still gets one, with collapsed="1" (see
+// xlsx_table_state::take_row_collapsed).
+void table_table_row::add_skipped_rows(oox::xlsx_conversion_context & Context)
+{
+	unsigned int count = attlist_.table_number_rows_repeated_;
+	if (count > 0 && Context.get_table_context().state()->take_row_collapsed())
+	{
+		Context.get_table_context().state()->add_empty_row(1, bHeader);
+		CP_XML_WRITER(Context.current_sheet().sheetData())
+		{
+			CP_XML_NODE(L"row")
+			{
+				CP_XML_ATTR(L"r", Context.current_table_row() + 1);
+				CP_XML_ATTR(L"collapsed", 1);
+				if (attlist_.table_visibility_.get_type() != table_visibility::Visible)
+					CP_XML_ATTR(L"hidden", 1);
+			}
+		}
+		count--;
+	}
+	if (count > 0)
+		Context.get_table_context().state()->add_empty_row(count, bHeader);
+}
+
 void table_table_row::xlsx_convert(oox::xlsx_conversion_context & Context)
 {
 	bool bEndTable = Context.get_table_context().state()->get_end_table();
 	
 	if (attlist_.table_number_rows_repeated_ > 1 && empty())
 	{
-		Context.get_table_context().state()->add_empty_row(attlist_.table_number_rows_repeated_, bHeader);
+		add_skipped_rows(Context);
 		return;
 	}
 	if (attlist_.table_number_rows_repeated_ > 0x0f00 && empty_content_cells(false) || bEndTable)//0xf000 - conv_KDZO3J3xLIbZ5fC0HR0__xlsx.ods
 	{
 		Context.get_table_context().state()->set_end_table();
-		Context.get_table_context().state()->add_empty_row(attlist_.table_number_rows_repeated_, bHeader);
+		add_skipped_rows(Context);
 		return;		//conv_hSX8n3lVbhALjt0aafg__xlsx.ods, conv_MA2CauoNfX_7ejKS5eg__xlsx.ods
 	}
 
@@ -219,14 +243,14 @@ void table_table_row::xlsx_convert(oox::xlsx_conversion_context & Context)
 						int columns = Context.get_table_context().columns_count();
 						if (columns > 0x4000) columns = 0x4000;
 						std::wstring str_spans = L"1:" + std::to_wstring(columns);
-						ht = L"";
 
-						CP_XML_ATTR(L"collapsed", Context.get_table_context().state()->group_rows_.back());
 						CP_XML_ATTR(L"outlineLevel", Context.get_table_context().state()->group_rows_.size());
 						CP_XML_ATTR(L"spans", str_spans);						
-						
-						if (Context.get_table_context().state()->group_rows_.back()) hidden = false;
 					}					
+					if (Context.get_table_context().state()->take_row_collapsed())
+					{
+						CP_XML_ATTR(L"collapsed", 1);
+					}
 
                     if (hidden || filter)
                     {
@@ -548,26 +572,12 @@ void table_table_column::xlsx_convert(oox::xlsx_conversion_context & Context)
 	double cm_width = 0.0;  
 	double in_width = 0.0;  
     
-    CP_XML_WRITER(strm)
-    {
-        CP_XML_NODE(L"col")
-        {
-            bool hidden = attlist_.table_visibility_.get_type() == table_visibility::Collapse;
+	const bool hidden = attlist_.table_visibility_.get_type() == table_visibility::Collapse;
+	const size_t outlineLevel = Context.get_table_context().state()->group_columns_.size();
+	const bool collapsed = Context.get_table_context().state()->take_column_collapsed();
 
-			if (false == Context.get_table_context().state()->group_columns_.empty())
-			{
-				CP_XML_ATTR(L"outlineLevel", Context.get_table_context().state()->group_columns_.size());
-				CP_XML_ATTR(L"collapsed", Context.get_table_context().state()->group_columns_.back());
-
-				if (Context.get_table_context().state()->group_columns_.back()) hidden = false;
-			}
-			if (hidden)
-            {
-                CP_XML_ATTR(L"hidden", L"true");
-            }
-
-			CP_XML_ATTR(L"max", cMax);
-			CP_XML_ATTR(L"min", (cMin + 1));
+	_CP_OPT(double) xmlWidth;
+	bool customWidth = false;
 
             if (attlist_.table_style_name_)
             {
@@ -603,8 +613,8 @@ void table_table_column::xlsx_convert(oox::xlsx_conversion_context & Context)
 							{
 								width = *prop->attlist_.loext_column_width_sym_;
 
-								CP_XML_ATTR(L"width", *width);
-								CP_XML_ATTR(L"customWidth", true);
+								xmlWidth = *width;
+								customWidth = true;
 								Context.table_column_last_width(*width);
 							}
 							if (prop->attlist_.style_column_width_)
@@ -625,9 +635,9 @@ void table_table_column::xlsx_convert(oox::xlsx_conversion_context & Context)
 
 									// see ECMA-376 page 1768
 									if (in_width > 0)
-										CP_XML_ATTR(L"width", *width);
+										xmlWidth = *width;
 
-									CP_XML_ATTR(L"customWidth", true);
+									customWidth = true;
 									Context.table_column_last_width(*width);
 								}
                             }
@@ -647,20 +657,57 @@ void table_table_column::xlsx_convert(oox::xlsx_conversion_context & Context)
 				if (!width)//??? default set
 				{
 					width = 11.52;
-                    CP_XML_ATTR(L"width", *width);
-                    CP_XML_ATTR(L"customWidth", false);
+                    xmlWidth = *width;
+                    customWidth = false;
                     Context.table_column_last_width(*width);
 				}
 			}
 			else
 			{//a column without a style has the default width, otherwise it prints with none
-				CP_XML_ATTR(L"width", 11.52);
-				CP_XML_ATTR(L"customWidth", false);
+				xmlWidth = 11.52;
+				customWidth = false;
 				Context.table_column_last_width(11.52);
 			}
 
-        } // col
-    } // CP_XML_WRITER 
+	auto write_col = [&](int first, int last, bool collapsedFlag)
+	{
+		CP_XML_WRITER(strm)
+		{
+			CP_XML_NODE(L"col")
+			{
+				if (outlineLevel > 0)
+				{
+					CP_XML_ATTR(L"outlineLevel", outlineLevel);
+				}
+				if (collapsedFlag)
+				{
+					CP_XML_ATTR(L"collapsed", 1);
+				}
+				if (hidden)
+				{
+					CP_XML_ATTR(L"hidden", L"true");
+				}
+				CP_XML_ATTR(L"max", last);
+				CP_XML_ATTR(L"min", first);
+				if (xmlWidth)
+				{
+					CP_XML_ATTR(L"width", *xmlWidth);
+				}
+				CP_XML_ATTR(L"customWidth", customWidth);
+			}
+		}
+	};
+	// "collapsed" marks only the first column after a closed group, as for rows: split a repeated
+	// run so that the rest of it does not carry the flag.
+	if (collapsed && cMax > cMin + 1)
+	{
+		write_col(cMin + 1, cMin + 1, true);
+		write_col(cMin + 2, cMax, false);
+	}
+	else
+	{
+		write_col(cMin + 1, cMax, collapsed);
+	}
     
 	if (pt_width < 1)
 	{

@@ -1892,10 +1892,11 @@ void XlsxConverter::convert(OOX::Spreadsheet::CRow *oox_row, OOX::Spreadsheet::C
 		level = oox_row->m_oOutlineLevel->GetValue();
 	}
 
-	ods_context->start_row(row_number, 1, level, _default);
+	const bool collapsed = oox_row->m_oCollapsed.IsInit() && oox_row->m_oCollapsed->ToBool();
+	ods_context->start_row(row_number, 1, level, _default, collapsed);
 	
+	// Only hidden hides a row. collapsed marks the summary row of a collapsed group, and that row stays visible.
 	if (oox_row->m_oHidden.IsInit() && oox_row->m_oHidden->ToBool())		ods_context->current_table()->set_row_hidden(true);
-	if (oox_row->m_oCollapsed.IsInit() && oox_row->m_oCollapsed->ToBool())		ods_context->current_table()->set_row_hidden(true);
 	
 	std::wstring style_cell_name;
 	if (oox_row->m_oS.IsInit() && ( oox_row->m_oCustomFormat.IsInit() && oox_row->m_oCustomFormat->GetValue()==1))
@@ -2288,7 +2289,8 @@ void XlsxConverter::convert(OOX::Spreadsheet::CCol *oox_column)
 		level = oox_column->m_oOutlineLevel->GetValue();
 	}
 
-	ods_context->add_column(start_column, repeated, level);
+	const bool collapsed = oox_column->m_oCollapsed.IsInit() && oox_column->m_oCollapsed->ToBool();
+	ods_context->add_column(start_column, repeated, level, false, collapsed);
 
 	double width = oox_column->m_oWidth.IsInit() ? oox_column->m_oWidth->GetValue() : -1;
 

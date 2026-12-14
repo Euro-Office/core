@@ -327,6 +327,8 @@ void xlsx_table_state::start_table_row_group(bool collapsed)
 }
 void xlsx_table_state::end_table_row_group()
 {
+	if (false == group_rows_.back())
+		closed_row_level_ = (std::max)(closed_row_level_, group_rows_.size());
 	group_rows_.pop_back();
 }
 void xlsx_table_state::start_table_column_group(bool collapsed)
@@ -335,7 +337,21 @@ void xlsx_table_state::start_table_column_group(bool collapsed)
 }
 void xlsx_table_state::end_table_column_group()
 {
+	if (false == group_columns_.back())
+		closed_column_level_ = (std::max)(closed_column_level_, group_columns_.size());
 	group_columns_.pop_back();
+}
+bool xlsx_table_state::take_row_collapsed()
+{
+	const bool collapsed = closed_row_level_ > group_rows_.size();
+	closed_row_level_ = 0;
+	return collapsed;
+}
+bool xlsx_table_state::take_column_collapsed()
+{
+	const bool collapsed = closed_column_level_ > group_columns_.size();
+	closed_column_level_ = 0;
+	return collapsed;
 }
 void xlsx_table_state::add_empty_row(int count, bool bHeader)
 {
