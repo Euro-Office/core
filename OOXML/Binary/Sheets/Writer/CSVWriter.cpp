@@ -59,6 +59,8 @@
 #include <boost/format.hpp>
 #include <boost/regex.hpp>
 
+#include <algorithm>
+#include <cmath>
 #include <ctime>
 #include <locale>
 #include <memory>
@@ -350,20 +352,33 @@ inline bool is_followed_by_seconds(const std::wstring & sValue, size_t start)
 	}
 	return false;
 }
+// Seconds of the day, rounded before they are split into hours, minutes and seconds, as LibreOffice does
+// (tools::Time::GetClock): to nanoseconds, or to fewer decimals when the value also holds a date, because the date then
+// uses up significant digits. 12:30 saved with 15 digits (0.520833333333333) is 12:30:00, not 12:29:59.99999999997.
+// The unrounded seconds stay when rounding would reach the next day.
+inline double round_day_seconds(double seconds, double value)
+{
+	if (!std::isfinite(seconds) || !std::isfinite(value))
+		return seconds;
+	int decimals = 9;
+	double days = std::fabs(value);
+	if (days >= 1.0)
+		decimals = (std::max)(2, (std::min)(9, 10 - (int)std::ceil(std::log10(days))));
+	double scale = std::pow(10., decimals);
+	double rounded = std::round(seconds * scale) / scale;
+	return rounded >= 86400. ? seconds : rounded;
+}
 std::wstring CSVWriter::Impl::convert_date_time(const std::wstring & sValue, std::wstring format_code, bool bDate, bool bTime)
 {
 	try
 	{
-		double dTime = XmlUtils::GetDouble(sValue);
-		int iDate = (int)dTime;
-		dTime -= iDate;
+		double dValue = XmlUtils::GetDouble(sValue);
+		int iDate = (int)dValue;
+		double dTime = dValue - iDate;
 
 		boost::gregorian::date date_ = boost::gregorian::date(1900, 1, 1) + boost::gregorian::date_duration(iDate - 2);
 
-		boost::posix_time::time_duration day(24, 0, 0);
-		double millisec = day.total_milliseconds() * dTime;
-
-		double sec = millisec / 1000.;
+		double sec = round_day_seconds(86400. * dTime, dValue);
 		int hours = (int)(sec / 60. / 60.);
 		int minutes = (int)((sec - (hours * 60 * 60)) / 60.);
 		sec = sec - (hours * 60 + minutes) * 60.;

@@ -74,3 +74,16 @@ TEST(CsvExportTime, MinutesBeforeSeconds)
 	EXPECT_EQ(cells["month_date"], "03/15/2023");
 	EXPECT_EQ(cells["month_date_time"], "2023-03-15 12:30:00");
 }
+
+// The seconds are rounded before the split into hours, minutes and seconds: 12:30 saved with 15 significant digits, as
+// LibreOffice writes it, is not 12:29, also when the value holds a date. Rounding never reaches the next day.
+TEST(CsvExportTime, RoundedSeconds)
+{
+	std::string error;
+	std::map<std::string, std::string> cells = ExportTimes(error);
+	ASSERT_TRUE(error.empty()) << error;
+
+	EXPECT_EQ(cells["clock_15_digits"], "12:30");
+	EXPECT_EQ(cells["date_time_15_digits"], "2023-03-15 12:30");
+	EXPECT_EQ(cells["clock_before_midnight"], "23:59:59");
+}

@@ -5,7 +5,7 @@
 
 One sheet, one row per case: column A holds the case name, column B a time
 value with the number format of the case. Values are written with 17
-significant digits, as Excel writes them.
+significant digits, as Excel writes them, unless the case says otherwise.
 """
 import os
 import sys
@@ -24,6 +24,9 @@ CASES = [
     ('minsec_custom', 'm:ss', '8.6805555555555551E-4'),
     ('month_date', 'mm/dd/yyyy', '45000'),            # 2023-03-15
     ('month_date_time', 'yyyy-mm-dd hh:mm:ss', '45000.520833333336'),
+    ('clock_15_digits', 20, '0.520833333333333'),     # 12:30 with 15 digits, as LibreOffice writes it
+    ('date_time_15_digits', 'yyyy-mm-dd hh:mm', '45000.5208333333'),
+    ('clock_before_midnight', 21, '0.99999999'),      # 23:59:59.999
 ]
 
 custom = []
