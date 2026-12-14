@@ -64,6 +64,7 @@ SOURCES += main.cpp\
            parameter_type.cpp\
            xlsb_array_constant_read.cpp\
            editorbin_source_file_type.cpp\
+           vsdx_without_windows_part.cpp\
            pivot_show_data_as.cpp\
            xlsb_range_list_count.cpp\
            xlsb_sort_conditions.cpp\
