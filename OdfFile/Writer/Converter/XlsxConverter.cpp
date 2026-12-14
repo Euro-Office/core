@@ -84,6 +84,7 @@
 #include "../../Common/utils.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cwctype>
 #include <iomanip>
 #include <sstream>
@@ -2291,6 +2292,11 @@ void XlsxConverter::convert(OOX::Spreadsheet::CCol *oox_column)
 	ods_context->add_column(start_column, repeated, level);
 
 	double width = oox_column->m_oWidth.IsInit() ? oox_column->m_oWidth->GetValue() : -1;
+	// A width that is not a number counts as not set; a column is at most 255 characters wide.
+	if (std::isnan(width))
+		width = -1;
+	else if (width > 255.)
+		width = 255.;
 
 	if (width < 0 || (oox_column->m_oBestFit.IsInit()  && oox_column->m_oBestFit->GetValue() == 1))
 	{
@@ -2312,7 +2318,8 @@ void XlsxConverter::convert(OOX::Spreadsheet::CCol *oox_column)
 	
 	ods_context->current_table()->set_column_width_sym(width);
 	
-	width = ods_context->convert_symbol_width(width);
+	// A hidden or zero-width column keeps the padding as its width: ODF column widths must be positive.
+	width = ods_context->convert_symbol_width(width, width == 0);
 	ods_context->current_table()->set_column_width(width);
 
 	std::wstring style_cell_name;
@@ -2850,12 +2857,14 @@ void XlsxConverter::convert(OOX::Spreadsheet::CSheetFormatPr *oox_sheet_format_p
 			if (column_properties)
 			{		
 				column_properties->attlist_.common_break_attlist_.fo_break_before_ = odf_types::fo_break(odf_types::fo_break::Auto);
-				if (oox_sheet_format_pr->m_oDefaultColWidth.IsInit())
+				if (oox_sheet_format_pr->m_oDefaultColWidth.IsInit() && *oox_sheet_format_pr->m_oDefaultColWidth > 0)
 				{			
 					defaut_column_width_sym_ = *oox_sheet_format_pr->m_oDefaultColWidth;
 				}
-				else if (oox_sheet_format_pr->m_oBaseColWidth.IsInit())
+				else if (oox_sheet_format_pr->m_oBaseColWidth.IsInit() && *oox_sheet_format_pr->m_oBaseColWidth > 0)
 				{
+					// baseColWidth counts characters without the cell padding (defaultColWidth includes it)
+					padding = true;
 					defaut_column_width_sym_ = *oox_sheet_format_pr->m_oBaseColWidth;
 				}
 				else
@@ -2863,6 +2872,9 @@ void XlsxConverter::convert(OOX::Spreadsheet::CSheetFormatPr *oox_sheet_format_p
 					padding = true;
 					defaut_column_width_sym_ = 8.6640;
 				}
+				// at most 255 characters, as every column
+				if (defaut_column_width_sym_ > 255.)
+					defaut_column_width_sym_ = 255.;
 				double width = ods_context->convert_symbol_width(defaut_column_width_sym_, padding);
 				
 				ods_context->current_table()->defaut_column_width_sym_ = defaut_column_width_sym_;
@@ -3176,7 +3188,9 @@ void XlsxConverter::convert(OOX::Spreadsheet::CAligment *alignment, odf_writer::
 	_CP_OPT(odf_types::length) indent;
 	if (alignment->m_oIndent.IsInit())
 	{
-		indent = odf_types::length(ods_context->convert_symbol_width(*alignment->m_oIndent, true), odf_types::length::pt);
+		// no wider than the widest column (255 characters)
+		const double indent_sym = *alignment->m_oIndent < 255 ? *alignment->m_oIndent : 255;
+		indent = odf_types::length(ods_context->convert_symbol_width(indent_sym, true), odf_types::length::pt);
 	}
 	if(alignment->m_oHorizontal.IsInit())
 	{
