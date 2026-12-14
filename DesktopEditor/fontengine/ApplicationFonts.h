@@ -188,22 +188,14 @@ public:
 		ar7.push_back(L"Bitstream Vera Sans");
 		m_listLikes.push_back(ar7);
 
-		// 8 [Tahoma]
-		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Tahoma", 8));
+		// 8 [Trebuchet MS]
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Trebuchet MS", 8));
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Trebuchet", 8));
 
 		std::vector<std::wstring> ar8;
-		ar8.push_back(L"Tahoma");
-		ar8.push_back(L"Liberation Sans");
+		ar8.push_back(L"Trebuchet MS");
+		ar8.push_back(L"DejaVu Sans Condensed");
 		m_listLikes.push_back(ar8);
-
-		// 9 [Trebuchet MS]
-		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Trebuchet MS", 9));
-		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Trebuchet", 9));
-
-		std::vector<std::wstring> ar9;
-		ar9.push_back(L"Trebuchet MS");
-		ar9.push_back(L"DejaVu Sans Condensed");
-		m_listLikes.push_back(ar9);
 	}
 
 	bool IsLikeFonts(const std::wstring& name, const std::wstring& req)
