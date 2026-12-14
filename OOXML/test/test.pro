@@ -64,6 +64,7 @@ SOURCES += main.cpp\
            parameter_type.cpp\
            xlsb_array_constant_read.cpp\
            editorbin_source_file_type.cpp\
+           editorbin_main_table_gap.cpp\
            pivot_show_data_as.cpp\
            xlsb_sort_conditions.cpp\
            xlsb_default_row_height.cpp\
