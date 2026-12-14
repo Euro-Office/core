@@ -212,7 +212,7 @@ void CSvmPlayer::RegisterObject(CSvmObjectBase* pObject)
 	// Every colour, font and gradient record adds an object, and a state saved by PUSH may still
 	// point to any earlier one, so an index is never given out twice. Past the limit the picture
 	// keeps the colours and fonts it has: a new object is dropped.
-	static const unsigned int c_unMaxObjects = 1 << 20;
+	static const unsigned int c_unMaxObjects = 1 << 16;
 	if (m_unIndex >= c_unMaxObjects)
 	{
 		delete pObject;

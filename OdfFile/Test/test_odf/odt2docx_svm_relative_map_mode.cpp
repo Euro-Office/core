@@ -110,7 +110,7 @@ TEST(OdtToDocxSvmMapMode, CraftedSizesStayInsideTheFile)
     EXPECT_TRUE(is(bottom_right, 0, 255, 0)) << "bottom right " << bottom_right.r << "," << bottom_right.g << "," << bottom_right.b;
 }
 
-// An SVM that sets the fill colour red, saves the state (PUSH), then has 1,049,576 fill colour
+// An SVM that sets the fill colour red, saves the state (PUSH), then has 66,536 fill colour
 // records (green), more than the reader keeps objects for, restores the state (POP) and draws a
 // rectangle in the bottom-right quarter. Each colour record adds an object; the saved state still
 // points to the red one, so no later object may take its place: the rectangle is red.
