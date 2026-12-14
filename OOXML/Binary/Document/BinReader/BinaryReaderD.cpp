@@ -8337,6 +8337,20 @@ int Binary_DocumentTableReader::ReadRun(BYTE type, long length, void*  /*poResul
 		res = c_oSerConstants::ReadUnknown;
 	return res;
 }
+int Binary_DocumentTableReader::ReadPTab(BYTE type, long length, void* poResult)
+{
+	std::wstring* aPTab = static_cast<std::wstring*>(poResult);
+	int res = c_oSerConstants::ReadOk;
+	if (c_oSerPTabType::Alignment == type)
+		aPTab[0] = m_oBufferedStream.GetString3(length);
+	else if (c_oSerPTabType::RelativeTo == type)
+		aPTab[1] = m_oBufferedStream.GetString3(length);
+	else if (c_oSerPTabType::Leader == type)
+		aPTab[2] = m_oBufferedStream.GetString3(length);
+	else
+		res = c_oSerConstants::ReadUnknown;
+	return res;
+}
 int Binary_DocumentTableReader::ReadRunContent(BYTE type, long length, void* poResult)
 {
 	int res = c_oSerConstants::ReadOk;
@@ -8360,6 +8374,27 @@ int Binary_DocumentTableReader::ReadRunContent(BYTE type, long length, void* poR
 	else if (c_oSerRunType::tab == type)
 	{
         GetCurrentStringWriter().WriteString(std::wstring(_T("<w:tab/>")));
+	}
+	else if (c_oSerRunType::ptab == type)
+	{
+		// [alignment, relativeTo, leader]
+		std::wstring aPTab[3];
+		READ1_DEF(length, res, this->ReadPTab, aPTab);
+		static const wchar_t* const aAlignments[] = {L"left", L"center", L"right", NULL};
+		static const wchar_t* const aRelativeTo[] = {L"margin", L"indent", NULL};
+		static const wchar_t* const aLeaders[] = {L"none", L"dot", L"hyphen", L"underscore", L"middleDot", NULL};
+		const wchar_t* const* aAllowed[3] = {aAlignments, aRelativeTo, aLeaders};
+		const wchar_t* aNames[3] = {L"alignment", L"relativeTo", L"leader"};
+		std::wstring sXml = L"<w:ptab";
+		for (int i = 0; i < 3; ++i)
+		{
+			// only known values are written, anything else falls back to the first (default) one
+			const wchar_t* sValue = aAllowed[i][0];
+			for (int j = 0; aAllowed[i][j]; ++j)
+				if (aPTab[i] == aAllowed[i][j]) sValue = aAllowed[i][j];
+			sXml += L" w:" + std::wstring(aNames[i]) + L"=\"" + sValue + L"\"";
+		}
+		GetCurrentStringWriter().WriteString(sXml + L"/>");
 	}
 	else if (c_oSerRunType::cr == type)
 	{
