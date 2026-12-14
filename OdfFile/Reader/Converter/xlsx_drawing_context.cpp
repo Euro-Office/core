@@ -59,6 +59,15 @@
 namespace cpdoccore {
 namespace oox {
 
+namespace
+{
+	// Whether the object is a line (draw:line), which LibreOffice places by its own coordinates
+	bool is_line(const drawing_object_description & obj)
+	{
+		return obj.type_ == typeShape && obj.shape_type_ == 5;
+	}
+}
+
 class xlsx_drawing_context_handle::Impl
 {
 public:
@@ -570,10 +579,9 @@ void xlsx_drawing_context::process_common_properties(drawing_object_description 
 		// LibreOffice reads a shape with an end cell as anchored "to cell (resize with cell)" unless its style protects
 		// the size (LibreOffice 6.0 and older wrote an end cell for every shape in a cell); a line (draw:line) stays
 		// "to cell (resize with cell)" also with a protected size. XLSX calls that twoCell
-		const bool is_line = obj.type_ == typeShape && obj.shape_type_ == 5; // draw:line
 		_CP_OPT(bool) protect_size;
 		GetProperty(obj.additional_, L"protect-size", protect_size);
-		drawing.resize_with_cell		= has_end_cell && (is_line || !protect_size.get_value_or(false));
+		drawing.resize_with_cell		= has_end_cell && (is_line(obj) || !protect_size.get_value_or(false));
 
 		drawing.from_.type				= xlsx_drawing_position::from;
 		drawing.from_.position.col		= from.col;
@@ -661,7 +669,7 @@ void xlsx_drawing_context::process_position_properties(drawing_object_descriptio
 			// coordinates, so LibreOffice re-anchors every line from its coordinates as well. The coordinates
 			// count hidden rows at their full height (LibreOffice: bHiddenAsZero = false). Any other shape spans
 			// from its start to its end cell
-			const bool is_line = obj.type_ == typeShape && obj.shape_type_ == 5; // draw:line
+			const bool line = is_line(obj);
 			xlsx_table_position line_from = {0, 0, 0, 0};
 			// Whether the holding cell and the cell the coordinates end in both have a size, hidden cells at their
 			// full size. Without one (rows of height 0, or a sheet without table:table-column elements) a
@@ -669,7 +677,7 @@ void xlsx_drawing_context::process_position_properties(drawing_object_descriptio
 			// the last described cell with the rest of the distance as the offset. There the line starts in its
 			// cell and ends in its end cell, as any other shape does
 			bool line_col_sized = false, line_row_sized = false;
-			if (is_line)
+			if (line)
 			{
 				double start_x = obj.start_anchor_x_, start_y = obj.start_anchor_y_;
 				table_metrics.update_pt_with_hidden(column_start, row_start, start_x, start_y);
