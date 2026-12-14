@@ -43,9 +43,10 @@ namespace
 	// 0.5 cm / 0.1 cm to 1.5 cm / 0.6 cm, ends in D4 at 1.5 cm / 0.1 cm (its coordinates end in row 3, its end cell in row 4)
 	// Sheet3 (columns 2 cm, rows 0.5 cm): A1 rectangle RectFarBelowCell at 0.5 cm / 9999999999 cm, 1 x 1 cm, no end
 	// cell (lies far below the last row an XLSX sheet can hold)
+	// Rows without a row height have the standard height of LibreOffice, 12.8 pt (0.4516 cm), on Sheet4 and Sheet6..8.
 	// Sheet4 (columns 2 cm, rows without a row height): B2 rectangle RectNoRowHeights at 0.5 cm / 0.3 cm, ends in C3
 	// at 0.5 cm / 0.1 cm; B2 line LineNoRowHeights from 0.5 cm / 0.3 cm to 2.5 cm / 1 cm, ends in D3 at 0.5 cm / 0.4 cm
-	// (its coordinates end in column C, its end cell in column D)
+	// (its coordinates end in C4, its end cell is D3)
 	// Sheet5 (columns 2 cm, rows 0.5 cm): each at 0.5 cm / 0.1 cm, 1 x 1 cm, ends in row 4 at 1.5 cm / 0.1 cm:
 	// B2 rectangle RectProtectSize (style:protect "size"), C2 rectangle RectProtectPosition (style:protect "position"),
 	// D2 text frame FrameProtectSize (style:protect "position size"), E2 line LineProtectSize (style:protect "size") from
@@ -53,11 +54,18 @@ namespace
 	// Sheet6 (columns 2 cm, rows 1..2 0.5 cm, rows 3..5 without a row height): B2 line LineIntoRowsWithoutHeight from
 	// 0.5 cm / 0.3 cm to 1.5 cm / 1 cm, ends in C3 at 1.5 cm / 0.1 cm (starts in a row with a height, its coordinates
 	// end below the rows that have one)
-	// Except for RectPlain, LineUpRight, LineInHidden, LineNoColumns, LineNoRowHeights and the Sheet5 shapes, no shape's
-	// start is its end minus its size, so a start derived that way fails these tests (RectClampTop only vertically).
-	// RectPlain and LineUpRight guard documents whose sizes match; the other three lines and LineIntoRowsWithoutHeight
-	// check where a line's start and end come from (its coordinates, or its cells where they have no size); the Sheet5
-	// shapes only check editAs.
+	// Sheet7 (columns 2 cm, rows 1..2 0.5 cm, rows 3..4 without a row height, rows 5..10 0.5 cm): B2 line
+	// LineAcrossRowsWithoutHeight from 0.5 cm / 0.1 cm to 1.5 cm / 2.5 cm, ends in B7 at 1.5 cm / 0.096 cm; C2 rectangle
+	// RectAcrossRowsWithoutHeight at 0.5 cm / 0.1 cm, 1 x 2.4 cm, ends in C7 at 1.5 cm / 0.096 cm
+	// Sheet8 (columns 2 cm, rows 1..3 without a row height, rows 4..10 0.5 cm): B2 rectangle RectBeforeSizedRows at
+	// 0.5 cm / 0.3 cm, ends in C3 at 0.5 cm / 0.1 cm; C2 line LineBeforeSizedRows from 0.5 cm / 0.3 cm to 2.5 cm /
+	// 0.55 cm, ends in D3 at 0.5 cm / 0.1 cm
+	// Except for RectPlain, LineUpRight, LineInHidden, LineNoColumns, LineNoRowHeights, the Sheet5 shapes and the
+	// Sheet7 and Sheet8 shapes other than RectBeforeSizedRows, no shape's start is its end minus its size, so a start
+	// derived that way fails these tests (RectClampTop only vertically). RectPlain and LineUpRight guard documents whose
+	// sizes match; the other three lines and LineIntoRowsWithoutHeight check where a line's start and end come from (its
+	// coordinates, or its cells where they have no size); the Sheet5 shapes only check editAs. The expected positions on
+	// Sheet4 and Sheet6..8 are those LibreOffice writes when it saves the fixture as XLSX.
 	std::wstring drawing_xml(const std::wstring& part = L"xl/drawings/drawing1.xml")
 	{
 		static const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/sheet_cell_anchored_shape_start.ods");
@@ -343,14 +351,12 @@ TEST(OdsToXlsxCellAnchoredShapeStart, ShapeOnRowsWithoutHeightStaysInTheSheet)
 	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
 	EXPECT_TRUE(is_well_formed(xml));
 
-	// rows without a row height have no size to measure in: the end stays in the end cell C3 of the document and no
-	// row lies outside the sheet
+	// rows without a row height have the standard height: the shape starts in its cell B2 and ends in its end cell C3,
+	// with both offsets, and no row lies outside the sheet
 	const std::wstring anchor = anchor_of(xml, L"RectNoRowHeights");
 	ASSERT_FALSE(anchor.empty());
-	// the start is the shape's own cell B2 and its offset in that cell, as for a shape in a hidden row
 	expect_position(anchor, L"from", 1, 0.5, 1, 0.3);
-	EXPECT_EQ(value(anchor, L"to", L"col"), 2);
-	EXPECT_EQ(value(anchor, L"to", L"row"), 2);
+	expect_position(anchor, L"to", 2, 0.5, 2, 0.1);
 }
 
 TEST(OdsToXlsxCellAnchoredShapeStart, LineInAHiddenRowStaysFlat)
@@ -366,22 +372,18 @@ TEST(OdsToXlsxCellAnchoredShapeStart, LineInAHiddenRowStaysFlat)
 	expect_position(anchor, L"to", 1, 1.5, 13, 0.2);
 }
 
-TEST(OdsToXlsxCellAnchoredShapeStart, LineOnRowsWithoutHeightEndsInItsEndCell)
+TEST(OdsToXlsxCellAnchoredShapeStart, LineOnRowsWithoutHeightEndsAtItsCoordinates)
 {
 	const std::wstring xml = drawing_xml(L"xl/drawings/drawing4.xml");
 	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
 
-	// Rows without a row height give the line's coordinates no size to measure in: vertically the line starts in its
-	// cell B2 and ends in its end cell D3, as the rectangle on this sheet does, and not after the last row of the
-	// sheet with its whole distance from the sheet's top as the offset. Its end offset of 0.4 cm has no row height to
-	// lie in and comes out as 0, as for the rectangle. Horizontally the columns have a size and the coordinates
-	// decide: C3 + 0.5 cm, not the end cell's column D
+	// Rows without a row height have the standard height, so the line's coordinates are measured in cells on both
+	// axes: from B2 + 0.3 cm, 0.7 cm down to 0.097 cm into row 4 (B2 starts at 0.452 cm, row 4 at 1.355 cm), and
+	// 2 cm right to C + 0.5 cm, not to its end cell D3
 	const std::wstring anchor = anchor_of(xml, L"LineNoRowHeights");
 	ASSERT_FALSE(anchor.empty());
 	expect_position(anchor, L"from", 1, 0.5, 1, 0.3);
-	EXPECT_EQ(value(anchor, L"to", L"col"), 2);
-	EXPECT_NEAR(value(anchor, L"to", L"colOff"), 0.5 * emu_per_cm, tolerance);
-	EXPECT_EQ(value(anchor, L"to", L"row"), 2);
+	expect_position(anchor, L"to", 2, 0.5, 3, 0.097);
 }
 
 TEST(OdsToXlsxCellAnchoredShapeStart, LineOnSheetWithoutColumnsEndsInItsEndCell)
@@ -400,21 +402,58 @@ TEST(OdsToXlsxCellAnchoredShapeStart, LineOnSheetWithoutColumnsEndsInItsEndCell)
 	EXPECT_NEAR(value(anchor, L"to", L"rowOff"), 0.1 * emu_per_cm, tolerance);
 }
 
-TEST(OdsToXlsxCellAnchoredShapeStart, LineIntoRowsWithoutHeightEndsInItsEndCell)
+TEST(OdsToXlsxCellAnchoredShapeStart, LineIntoRowsWithoutHeightEndsAtItsCoordinates)
 {
 	const std::wstring xml = drawing_xml(L"xl/drawings/drawing6.xml");
 	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
 
-	// The line starts in row 2, which has a height, but its coordinates end below row 2, where the rows have none:
-	// vertically they cannot be measured in cells, so the line starts in its cell B2 and ends in its end cell C3, and
-	// not after the last row of the sheet. Horizontally the columns have a size and the coordinates decide: B2 + 0.5 cm
-	// .. B3 + 1.5 cm, not the end cell's column C
+	// The line starts in row 2, which has a height, and its coordinates end below it in the rows without a row height,
+	// which have the standard height: 0.7 cm down from B2 + 0.3 cm (0.8 cm from the top) is 1.5 cm, 0.048 cm into
+	// row 4 (row 3 starts at 1 cm, row 4 at 1.452 cm), not in the end cell C3 and not after the last row of the sheet.
+	// Horizontally the coordinates decide as well: B + 1.5 cm, not the end cell's column C
 	const std::wstring anchor = anchor_of(xml, L"LineIntoRowsWithoutHeight");
 	ASSERT_FALSE(anchor.empty());
 	expect_position(anchor, L"from", 1, 0.5, 1, 0.3);
-	EXPECT_EQ(value(anchor, L"to", L"col"), 1);
-	EXPECT_NEAR(value(anchor, L"to", L"colOff"), 1.5 * emu_per_cm, tolerance);
-	EXPECT_EQ(value(anchor, L"to", L"row"), 2);
+	expect_position(anchor, L"to", 1, 1.5, 3, 0.049);
+}
+
+TEST(OdsToXlsxCellAnchoredShapeStart, LineAcrossRowsWithoutHeightEndsAtItsCoordinates)
+{
+	const std::wstring xml = drawing_xml(L"xl/drawings/drawing7.xml");
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+
+	// Rows 3..4 without a row height lie between rows with one and count with the standard height: 2.4 cm down from
+	// B2 + 0.1 cm (0.6 cm from the top) is 3 cm, 0.097 cm into row 7 (row 7 starts at 2.903 cm), not two rows lower
+	const std::wstring line = anchor_of(xml, L"LineAcrossRowsWithoutHeight");
+	ASSERT_FALSE(line.empty());
+	expect_position(line, L"from", 1, 0.5, 1, 0.1);
+	expect_position(line, L"to", 1, 1.5, 6, 0.099);
+
+	// the rectangle of the same size ends in its end cell C7
+	const std::wstring rect = anchor_of(xml, L"RectAcrossRowsWithoutHeight");
+	ASSERT_FALSE(rect.empty());
+	expect_position(rect, L"from", 2, 0.5, 1, 0.1);
+	expect_position(rect, L"to", 2, 1.5, 6, 0.096);
+}
+
+TEST(OdsToXlsxCellAnchoredShapeStart, ShapesInRowsWithoutHeightBeforeSizedRowsEndInTheirRow)
+{
+	const std::wstring xml = drawing_xml(L"xl/drawings/drawing8.xml");
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+
+	// Rows 1..3 have no row height and rows 4..10 have one. The rectangle ends in its end cell C3 + 0.1 cm, and not at
+	// the start of row 4, the first row with a height
+	const std::wstring rect = anchor_of(xml, L"RectBeforeSizedRows");
+	ASSERT_FALSE(rect.empty());
+	expect_position(rect, L"from", 1, 0.5, 1, 0.3);
+	expect_position(rect, L"to", 2, 0.5, 2, 0.1);
+
+	// The line's coordinates end 0.25 cm below C2 + 0.3 cm, 0.099 cm into row 3 (row 3 starts at 0.903 cm), and 2 cm
+	// right in D + 0.5 cm
+	const std::wstring line = anchor_of(xml, L"LineBeforeSizedRows");
+	ASSERT_FALSE(line.empty());
+	expect_position(line, L"from", 2, 0.5, 1, 0.3);
+	expect_position(line, L"to", 3, 0.5, 2, 0.099);
 }
 
 TEST(OdsToXlsxCellAnchoredShapeStart, ShapeWithAnEndCellResizesWithItsCells)

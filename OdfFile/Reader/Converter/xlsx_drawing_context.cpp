@@ -664,7 +664,7 @@ void xlsx_drawing_context::process_position_properties(drawing_object_descriptio
 			const bool is_line = obj.type_ == typeShape && obj.shape_type_ == 5; // draw:line
 			xlsx_table_position line_from = {0, 0, 0, 0};
 			// Whether the holding cell and the cell the coordinates end in both have a size, hidden cells at their
-			// full size. Without one (rows without a row height, or a sheet without table:table-column elements) a
+			// full size. Without one (rows of height 0, or a sheet without table:table-column elements) a
 			// line's coordinates cannot be measured in cells along that axis: the search would put the end after
 			// the last described cell with the rest of the distance as the offset. There the line starts in its
 			// cell and ends in its end cell, as any other shape does
