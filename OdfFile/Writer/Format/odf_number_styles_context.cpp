@@ -248,7 +248,7 @@ void odf_number_styles_context::set_odf_context(odf_conversion_context * Context
 {
 	odf_context_ = Context;
 }
-void odf_number_styles_context::create(int oox_num_fmt, std::wstring formatCode)
+void odf_number_styles_context::create(int oox_num_fmt, std::wstring formatCode, bool field_picture)
 {
 	if (oox_num_fmt < 164) return create_default(oox_num_fmt, formatCode);
 
@@ -258,6 +258,7 @@ void odf_number_styles_context::create(int oox_num_fmt, std::wstring formatCode)
 	state.style_name = std::wstring(L"NF1000") + boost::lexical_cast<std::wstring>( number_format_array_.size() + 1);
 	state.ods_type = office_value_type::Custom;
 	state.language_code = 0;
+	state.field_picture = field_picture;
 
 //////////////////////////////
 
@@ -364,6 +365,7 @@ void odf_number_styles_context::create_default(int oox_num_fmt, std::wstring for
 }
 number_format_state & odf_number_styles_context::add_or_find(int oox_num_fmt, std::wstring formatCode)
 {
+	const bool field_picture = oox_num_fmt < 0;
 	if (oox_num_fmt < 0)
 	{
 		//not spreadsheet TODO - search by formatCode
@@ -376,7 +378,7 @@ number_format_state & odf_number_styles_context::add_or_find(int oox_num_fmt, st
 	}
 	else
 	{
-		create(oox_num_fmt, formatCode);
+		create(oox_num_fmt, formatCode, field_picture);
 		return number_format_array_.back();
 	}
 }
@@ -734,23 +736,139 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 	}
 //---------------------------------------------------------------------------------
 	std::wstring s = state.format_code[0];
-	
+
+	// The locale in front ([$-409]mmmm) is read in detect_format. The regex below drops it when a separator follows the
+	// first part, but a format with one part would keep it in that part and get the wrong length (mmmm as "Jun").
+	size_t locale_end = 0;
+	while (s.compare(locale_end, 2, L"[$") == 0)
+	{
+		const size_t close = s.find(L']', locale_end + 2);
+		if (close == std::wstring::npos)
+			break;
+		locale_end = close + 1;
+	}
+	s.erase(0, locale_end);
+
 	boost::wregex re(L"([mMdDyYhHsS^(AM)^(PM)^(am)^(pm)]+)([^m^M^d^D^y^Y^h^H^s^S^(AM)^(PM)^(am)^(pm)]+)");
 	
 	std::list<std::wstring> result;
 	bool b = boost::regex_split(std::back_inserter(result),s, re);
 	result.push_back(s);
 
+	// m and mm are minutes when the next date or time part is seconds, or when hours come before them (or seconds that
+	// follow no minutes); otherwise, and always for mmm and longer, they are the month. The editor (sdkjs) reads format
+	// codes the same way: mm-dd-yy and mmm-yy start with the month, h:mm and mm:ss hold minutes.
+	// A Word field picture (DATE \@ "dd.MM.yyyy HH:mm") decides by case instead, as Word does: M is the month, m the
+	// minutes.
+	// The parts are runs of the same format letter, so hhmm holds hours and minutes. Quoted text ("Stand: ") and
+	// backslash-escaped characters (\h) are literal and have no part. The regex above drops the text before its first
+	// match; it is read here only to know whether the first token starts inside quotes.
+	const std::wstring & code = state.format_code[0];
+	size_t tokens_length = 0;
+	for (const std::wstring & token : result)
+		tokens_length += token.length();
+
+	bool quoted = false, escaped = false;
+	auto format_letters = [&quoted, &escaped](const std::wstring & text) -> std::wstring
+	{
+		std::wstring letters;
+		for (const wchar_t c : text)
+		{
+			if (escaped)			escaped = false;
+			else if (quoted)		quoted = (c != L'"');
+			else if (c == L'\\')	escaped = true;
+			else if (c == L'"')	quoted = true;
+			else					letters += c;
+		}
+		return letters;
+	};
+	if (tokens_length <= code.length())
+		format_letters(code.substr(0, code.length() - tokens_length));
+
+	auto lower = [](const wchar_t c) -> wchar_t { return (c >= L'A' && c <= L'Z') ? c - L'A' + L'a' : c; };
+	std::vector<wchar_t> runs;		// 'm' (month or minutes), 'h', 's', 'd' or 'y'; 'm' becomes 'M' (month) or 'n' (minutes)
+	std::vector<size_t> run_lengths;
+	std::vector<bool> run_upper;		// the run is of upper-case letters (M in a field picture is the month)
+	std::vector<size_t> token_month_run; // the first m run of each token, or npos
+	for (const std::wstring & token : result)
+	{
+		const std::wstring letters = format_letters(token);
+		size_t month_run = std::wstring::npos;
+		if (std::wstring::npos == letters.find(L"AM") && std::wstring::npos == letters.find(L"am") &&
+			std::wstring::npos == letters.find(L"PM") && std::wstring::npos == letters.find(L"pm"))
+		{
+			for (size_t i = 0, j = 0; i < letters.length(); i = j)
+			{
+				const wchar_t letter = lower(letters[i]);
+				for (j = i + 1; j < letters.length(); ++j)
+					if (state.field_picture ? letters[j] != letters[i] : lower(letters[j]) != letter) break;
+
+				if (letter != L'm' && letter != L'h' && letter != L's' && letter != L'd' && letter != L'y') continue;
+
+				if (letter == L'm' && month_run == std::wstring::npos) month_run = runs.size();
+				runs.push_back(letter);
+				run_lengths.push_back(j - i);
+				run_upper.push_back(letters[i] != letter);
+			}
+		}
+		token_month_run.push_back(month_run);
+	}
+
+	for (size_t n = 0; n < runs.size(); ++n)
+	{
+		if (runs[n] != L'm') continue;
+
+		if (state.field_picture)
+		{
+			runs[n] = run_upper[n] ? L'M' : L'n';
+			continue;
+		}
+
+		bool minutes = false;
+		if (run_lengths[n] <= 2)
+		{
+			if (n + 1 < runs.size())
+				minutes = runs[n + 1] == L's';
+
+			bool seconds_before = false;
+			for (size_t j = n; false == minutes && j-- > 0;)
+			{
+				if (runs[j] == L'h')
+				{
+					minutes = true;
+					break;
+				}
+				if (runs[j] == L's')
+				{
+					seconds_before = true;
+				}
+				else if (runs[j] == L'n' || runs[j] == L'M') // minutes or month resolved before
+				{
+					if (runs[j] == L'n') seconds_before = false;
+					break;
+				}
+				else if (seconds_before)
+				{
+					break;
+				}
+			}
+			minutes = minutes || seconds_before;
+		}
+		runs[n] = minutes ? L'n' : L'M';
+	}
+
 	size_t sz = 0;
 	
-	bool bDate = false;
 	bool bTime = false;
 	bool bAM = false;
 
+	size_t n = 0;
 	for (std::list<std::wstring>::iterator i = result.begin(); i != result.end(); ++i)
 	{
 		office_element_ptr elm;
 		s = *i;
+		const bool month = token_month_run[n] != std::wstring::npos && runs[token_month_run[n]] == L'M';
+		++n;
 		if (s.empty()) continue;
 
 		sz = s.length();
@@ -769,7 +887,7 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 		}
 		else if (std::wstring::npos != s.find(L"m") || std::wstring::npos != s.find(L"M"))
 		{
-			if (bDate)
+			if (month)
 			{
 				create_element(L"number", L"month", elm, odf_context_);
 				number_month* number_month_ = dynamic_cast<number_month*>(elm.get());
@@ -786,21 +904,18 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 		else if (std::wstring::npos != s.find(L"h") || std::wstring::npos != s.find(L"H"))
 		{
 			bTime = true;
-			bDate = false;
 
 			create_element(L"number", L"hours", elm, odf_context_);
 		}
 		else if (std::wstring::npos != s.find(L"s") || std::wstring::npos != s.find(L"S"))
 		{
 			bTime = true;
-			bDate = false;
 
 			create_element(L"number", L"seconds", elm, odf_context_);
 		}
 		else if (std::wstring::npos != s.find(L"d") || std::wstring::npos != s.find(L"D"))
 		{
 			bTime = false;
-			bDate = true;
 			
 			if (sz < 3)
 			{
@@ -815,7 +930,6 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 			else
 			{
 				bTime = false;
-				bDate = true;
 				
 				create_element(L"number", L"day-of-week", elm, odf_context_);
 				number_day_of_week* number_day_of_week_ = dynamic_cast<number_day_of_week*>(elm.get());
@@ -829,7 +943,6 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 		else if (std::wstring::npos != s.find(L"y") || std::wstring::npos != s.find(L"Y"))
 		{
 			bTime = false;
-			bDate = true;
 
 			create_element(L"number", L"year", elm, odf_context_);
 			number_year* number_year_ = dynamic_cast<number_year*>(elm.get());
@@ -859,26 +972,197 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 	}
 }
 
+namespace
+{
+	// h, hh, M, SS, AM, pm ...: a part of a time format code in any case, as opposed to literal text
+	bool is_time_code(const std::wstring& lower)
+	{
+		if (lower == L"am" || lower == L"pm")
+			return true;
+		if (lower.empty() || (lower[0] != L'h' && lower[0] != L'm' && lower[0] != L's'))
+			return false;
+		return lower.find_first_not_of(lower[0]) == std::wstring::npos;
+	}
+
+	// U+4E0A U+5348 / U+4E0B U+5348 outside "..." is Excel's Chinese AM/PM marker (the built-in formats 55 and 56 for
+	// zh-cn start with it). It becomes ""AM/PM"": the empty quotes keep AM and PM apart from letters next to them
+	// (PMh would be one run of letters) and show nothing. The character after '\\', '_' or '*' is copied as it is.
+	std::wstring cjk_am_pm_marker(const std::wstring& code)
+	{
+		static const std::wstring marker = L"\u4e0a\u5348/\u4e0b\u5348";
+		std::wstring out;
+		bool in_quotes = false;
+		for (size_t i = 0; i < code.size(); ++i)
+		{
+			const wchar_t c = code[i];
+			if (c == L'"')
+				in_quotes = !in_quotes;
+			else if (!in_quotes && (c == L'\\' || c == L'_' || c == L'*') && i + 1 < code.size())
+			{
+				out += c;
+				out += code[++i];
+				continue;
+			}
+			else if (!in_quotes && code.compare(i, marker.size(), marker) == 0)
+			{
+				out += L"\"\"AM/PM\"\"";
+				i += marker.size() - 1;
+				continue;
+			}
+			out += c;
+		}
+		return out;
+	}
+}
+
 void odf_number_styles_context::create_time_style(number_format_state & state, office_element_ptr & root_elm)
 {
 	create_element(L"number", L"time-style", root_elm, odf_context_);
 	
 	// state.language_code == L"F400")//System time format
-	std::wstring s = state.format_code[0];
-	XmlUtils::GetLower(s);
-	
-	boost::wregex re(L"([a-zA-Z]+)(\\W+)");//(L"(\\w+)");
-	std::list<std::wstring> result;
-	bool b = boost::regex_split(std::back_inserter(result),s, re);
-	if (b)result.push_back(s);//the last one ..is taken out - that's how boost.regex_split works
+	std::wstring s = cjk_am_pm_marker(state.format_code[0]);
+
+	// Tokens: each match of re gives a run of letters and the run of separators after it ('_' is a separator: Excel's
+	// padding, ss_)). The text between two matches (before the first one, or a letter run followed by a digit) is a
+	// gap: it is still read for quotes and backslashes, so "UTC+1 "hh:mm:ss or [$-F400]"x"hh:mm:ss close their quotes.
+	// Its quoted or escaped characters are shown, and so is its unquoted text outside [...] except ASCII letters, digits
+	// and '*' ("10" h:mm keeps its space, a leading - or other CJK text stays); a locale prefix like [$-407] stays out. The
+	// text after the last match is split into runs of letters and runs of other characters.
+	struct time_token
+	{
+		std::wstring text;
+		bool gap;
+	};
+	boost::wregex re(L"([a-zA-Z]+)([\\W_]+)");
+	std::list<time_token> result;
+	std::wstring::const_iterator last = s.begin();
+	for (boost::wsregex_iterator m(s.begin(), s.end(), re), end; m != end; ++m)
+	{
+		if ((*m)[0].first != last)
+			result.push_back({std::wstring(last, (*m)[0].first), true});
+		result.push_back({(*m)[1].str(), false});
+		result.push_back({(*m)[2].str(), false});
+		last = (*m)[0].second;
+	}
+	const bool b = !result.empty();	// no match at all: no time parts (as before)
+	for (std::wstring::const_iterator run = last; b && run != s.end(); )
+	{
+		const bool alpha = (*run >= L'a' && *run <= L'z') || (*run >= L'A' && *run <= L'Z');
+		std::wstring::const_iterator next = run;
+		while (next != s.end() && alpha == ((*next >= L'a' && *next <= L'z') || (*next >= L'A' && *next <= L'Z')))
+			++next;
+		result.push_back({std::wstring(run, next), false});
+		run = next;
+	}
 
 	size_t sz=0;
-	for (std::list<std::wstring>::iterator it = result.begin(); it != result.end(); ++it)
+	bool in_quotes = false;	// inside "..." of the format code
+	bool escaped = false;	// the previous separator ended with an unescaped backslash
+	bool pad = false;		// the previous separator ended with an unquoted '_': the next character is shown as one space
+	// The last number:text written, while its last character came from "..." or after a backslash: text that goes on
+	// with a quoted or escaped character is added to it, so one quoted or escaped run ("AM/PM", \A\/\P) is one
+	// number:text, as ODF readers expect for literal text. Unquoted text (A/P) is not joined: it stays the code it was.
+	number_text* literal_text = NULL;
+	for (std::list<time_token>::iterator it = result.begin(); it != result.end(); ++it)
 	{
 		office_element_ptr elm;
-		s = *it;
+		bool first_literal = false;	// the first and the last character shown come from "..." or after a backslash
+		bool last_literal = false;
+		std::wstring& tok = it->text;
+		const bool gap = it->gap;
+		// the tokens are runs of letters and runs of separators; letters inside "..." or one letter after "\" are literal text
+		bool letters = !gap && !tok.empty() && ((tok[0] >= L'a' && tok[0] <= L'z') || (tok[0] >= L'A' && tok[0] <= L'Z'));
+		// _x pads with the width of x (ss_)): a padded letter is no time part, it goes through the separator loop as one space
+		if (letters && pad && !in_quotes)
+		{
+			if (tok.length() > 1)
+			{
+				result.insert(std::next(it), time_token{tok.substr(1), false});
+				tok.erase(1);
+			}
+			letters = false;
+		}
+		// a backslash escapes one letter only (hh\hmm:ss): the rest of the run is read as usual in the next round
+		if (letters && escaped && !in_quotes && tok.length() > 1)
+		{
+			result.insert(std::next(it), time_token{tok.substr(1), false});
+			tok.erase(1);
+		}
+		const bool literal = gap || (letters && (in_quotes || (escaped && tok.length() == 1)));
+		std::wstring separator;	// a run of separators as shown: no quotes around a literal, no escaping backslash
+		if (!letters)
+		{
+			int brackets = 0;	// [...] of a gap ([$-407], a colour or a condition) stays out
+			for (wchar_t c : tok)
+			{
+				const size_t shown = separator.size();
+				const bool quoted_or_escaped = in_quotes || escaped;
+				if (in_quotes)
+				{
+					if (c == L'"')
+						in_quotes = false;
+					else
+						separator += c;
+				}
+				else if (escaped)	// the character after a backslash is text as it is, a quote or a backslash too
+				{
+					separator += c;
+					escaped = false;
+				}
+				else if (pad)
+				{
+					separator += L' ';
+					pad = false;
+				}
+				else if (c == L'\\')
+					escaped = true;
+				else if (c == L'"')
+					in_quotes = true;
+				else if (c == L'_')
+					pad = true;
+				else if (!gap)
+					separator += c;
+				else if (c == L'[')
+					++brackets;
+				else if (c == L']' && brackets > 0)
+					--brackets;
+				else if (brackets == 0 && c != L'*' && !((c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z') || (c >= L'0' && c <= L'9')))
+					separator += c;	// unquoted text of a gap outside [...]: no ASCII letter or digit (F400), no '*' fill
+				if (separator.size() > shown)
+				{
+					if (shown == 0)
+						first_literal = quoted_or_escaped;
+					last_literal = quoted_or_escaped;
+				}
+			}
+			if (separator.empty())
+				continue;	// only quotes, a backslash or a '_', or a gap with nothing shown
+		}
+		else
+		{
+			escaped = false;
+			first_literal = last_literal = literal;
+		}
+
+		// HH:MM:SS and AM/PM are time parts too (GetLower returns the lower-case copy); other letters stay as they are
+		const std::wstring lower = XmlUtils::GetLower(tok);
+		s = letters ? ((!literal && is_time_code(lower)) ? lower : tok) : separator;
 		sz = s.length();
-		if (std::wstring::npos != s.find(L"h"))
+		if (literal_text && first_literal)	// only text starts with a quoted or escaped character
+		{
+			literal_text->add_text(s);	// goes on with the quoted or escaped run before it
+			if (!last_literal)
+				literal_text = NULL;
+			continue;
+		}
+		if (literal)
+		{
+			create_element(L"number", L"text", elm, odf_context_);
+			number_text* number_text_ = dynamic_cast<number_text*>(elm.get());
+			if (number_text_)number_text_->add_text(s);
+			literal_text = last_literal ? number_text_ : NULL;
+		}
+		else if (std::wstring::npos != s.find(L"h"))
 		{
 			create_element(L"number", L"hours", elm, odf_context_);
 			number_hours* number_hours_ = dynamic_cast<number_hours*>(elm.get());		
@@ -891,6 +1175,15 @@ void odf_number_styles_context::create_time_style(number_format_state & state, o
 		else if (std::wstring::npos != s.find(L"am"))  //unnecessary..
 		{
 			create_element(L"number", L"am-pm", elm, odf_context_);
+
+			// am/pm is one marker: its "/" is no text of its own
+			std::list<time_token>::iterator slash = it;
+			if (++slash != result.end() && slash->text == L"/")
+			{
+				std::list<time_token>::iterator pm = slash;
+				if (++pm != result.end() && XmlUtils::GetLower(pm->text) == L"pm")
+					it = pm;
+			}
 		}
 		else if (std::wstring::npos != s.find(L"m") && std::wstring::npos == s.find(L"am") && std::wstring::npos == s.find(L"pm")) 
 		{
@@ -916,20 +1209,19 @@ void odf_number_styles_context::create_time_style(number_format_state & state, o
 		else if (std::wstring::npos == s.find(L"pm"))//that's how the format is divided .. and we don't need this text
 		{
 		//////////////////// divider ////////////////////
-			if(sz > 1) 
-			{
-				//Remove the "extra" slashes
-				XmlUtils::replace_all( s, L"\\", L"");
-			}
+			// escaping backslashes are already gone: a backslash left here is text
 			create_element(L"number", L"text", elm, odf_context_);
 			number_text* number_text_ = dynamic_cast<number_text*>(elm.get());
 			if (number_text_)number_text_->add_text(s); 
+			literal_text = last_literal ? number_text_ : NULL;
 		}
 		if (elm)
 		{
 			root_elm->add_child_element(elm);
 			styles_elments.push_back(elm);
 		}
+		if (!dynamic_cast<number_text*>(elm.get()))
+			literal_text = NULL;	// a time part (or nothing) in between: the next text starts a new number:text
 	}
 }
 
@@ -945,6 +1237,49 @@ void odf_number_styles_context::create_text_style(number_format_state & state, o
 static std::wstring replace_unwanted(boost::wsmatch const & what)
 {
 	return L"";
+}
+// mmmm, yyyy, dddd, m月: a date format with only one date part (a run of m, d or y). The rule in detect_format
+// needs two parts, so these formats got no data style and their cells showed the serial number. Only the first
+// section counts (mmmm;@). Any other format letter, a time part, elapsed time ([mm]) or a number placeholder means
+// it is no plain date.
+// create_date_style() cuts a leading locale ([$-409]), but it reads letters in other brackets ([Red]), in quoted
+// text and after a backslash as date or time parts, and it drops text in front of the first part. Formats like
+// [Blue]mmmm, "Month: "mmmm or \m yyyy would get a wrong style, so they keep none, as before: only leading locales,
+// the date part and text after it without Latin letters are accepted. Quotes are refused anywhere, also inside the
+// locale: the date writer copies quoted text with its quote marks (yyyy"年" would show 2022"年"), and a quote in the
+// locale ([$"-409]mmmm) makes it read the month as minutes.
+static bool single_date_part(const std::wstring & code)
+{
+	static const std::wstring rejected(L"0#?%@[]\\()^\"");
+	size_t parts = 0;
+	wchar_t part = 0;
+	for (size_t i = 0; i < code.size(); ++i)
+	{
+		const wchar_t c = code[i];
+		const wchar_t lower = (c >= L'A' && c <= L'Z') ? (wchar_t)(c - L'A' + L'a') : c;
+		const bool latin = lower >= L'a' && lower <= L'z';
+		if (c == L';')	break;
+
+		if (lower == L'm' || lower == L'd' || lower == L'y')
+		{
+			if (lower != part)
+				++parts;
+			part = lower;
+			continue;
+		}
+		part = 0;
+		if (parts == 0 && c == L'[' && i + 1 < code.size() && code[i + 1] == L'$')
+		{
+			const size_t close = code.find_first_of(L"]\"", i + 2);
+			if (close == std::wstring::npos || code[close] == L'"')
+				return false;
+			i = close;
+			continue;
+		}
+		if (parts == 0 || latin || std::wstring::npos != rejected.find(c))
+			return false;
+	}
+	return parts == 1;
 }
 void odf_number_styles_context::detect_format(number_format_state & state)
 {
@@ -1023,6 +1358,15 @@ void odf_number_styles_context::detect_format(number_format_state & state)
 			return;
 		}
 		if (b2 && result2.size() > 1)
+		{
+			state.ods_type = office_value_type::Date;
+			return;
+		}
+		// [$-F800] and [$-F400] stand for the system's long date and time format, which one date part does not show.
+		// A Word field picture (TIME \@ "mm") means minutes by a lower-case m, so there the one part must not be m:
+		// MMMM, yyyy and dddd are dates in Word too.
+		if ((!state.field_picture || std::wstring::npos == state.format_code[0].find(L'm')) &&
+			state.language_code != 0xF800 && state.language_code != 0xF400 && single_date_part(state.format_code[0]))
 		{
 			state.ods_type = office_value_type::Date;
 			return;

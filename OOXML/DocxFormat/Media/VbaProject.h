@@ -96,6 +96,7 @@ namespace OOX
 	public:
 		VbaProject( OOX::Document *pMain );
 		VbaProject(OOX::Document *pMain, const CPath& oRootPath, const CPath& filename);
+		using Media::read;
 		virtual void read(const CPath& oRootPath, const CPath& oPath);
 		virtual void write(const OOX::CPath& filename, const OOX::CPath& directory, CContentTypes& content) const ;
 

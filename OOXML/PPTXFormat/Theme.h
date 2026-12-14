@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "FileContainer.h"
@@ -61,6 +66,7 @@ namespace PPTX
 		Theme(OOX::Document *pMain, const OOX::CPath& filename, FileMap& map);
 		virtual ~Theme();
 
+		using WrapperFile::read;
 		void read(const std::string &contentTheme, FileMap& map);
 		virtual void read(const OOX::CPath& filename, FileMap& map);
 		void read(XmlUtils::CXmlNode &oNode, FileMap& map);

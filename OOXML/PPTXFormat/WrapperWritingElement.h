@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "../DocxFormat/WritingElement.h"
@@ -51,7 +56,7 @@
         fromXML(const_cast<XmlUtils::CXmlNode&> (node));			\
         return *this;												\
     }																\
-	Class(const Class& oSrc) { *this = oSrc; }						\
+	Class(const Class& oSrc) : Class() { *this = oSrc; }			\
 
 #define PPTX_LOGIC_BASE(Class)										\
 	Class()	{}														\
@@ -60,7 +65,7 @@
 #define PPTX_LOGIC_BASE2(Class)										\
 	Class()	{}														\
 	virtual ~Class() {}												\
-	Class(const Class& oSrc) { *this = oSrc; }						\
+	Class(const Class& oSrc) : Class() { *this = oSrc; }			\
 
 namespace PPTX
 {

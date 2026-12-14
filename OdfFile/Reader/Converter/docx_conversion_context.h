@@ -526,19 +526,22 @@ public:
 			ref_end_.push_back(pFind->second);		
 		}
 	}
-	void start_comment(const std::wstring & content, const std::wstring & author, const std::wstring & date, _CP_OPT(std::wstring) name)
+	// ranged: the annotation has an office:annotation-end (named). Otherwise it is a point comment and gets an
+	// empty range (start, end and reference together) so that its position survives in the editor.
+	void start_comment(const std::wstring & content, const std::wstring & author, const std::wstring & date, _CP_OPT(std::wstring) name, bool ranged = true)
 	{
 		int id = comments_.size() + 1;
 		_comment_desc new_comment(content, id, author, date);
 		
-		if ((name) && (false == name->empty()))
+		if (ranged && (name) && (false == name->empty()))
 		{
 			comments_map_.insert(std::make_pair(*name, id));
 			ref_start_.push_back(id);
 		}
 		else
 		{
-			ref_.push_back(id);
+			ref_start_.push_back(id);
+			ref_end_.push_back(id);
 		}
 		comments_.push_back(new_comment);
 	}
@@ -548,7 +551,6 @@ public:
 	std::vector<_comment_desc>	comments_;
 	std::vector<int>			ref_start_;
 	std::vector<int>			ref_end_;
-	std::vector<int>			ref_;
 
 private:
 	rels internal_rels_;//this is for hyperlinks or media in comments
@@ -950,6 +952,7 @@ public:
 	size_t get_list_style_level() { return list_style_stack_.size(); }
 	size_t get_list_style_occurances(const std::wstring& styleName) { return list_styles_occurances_[styleName]; }
 	const std::vector<std::wstring>& get_list_style_stack() const { return list_style_stack_; }
+	bool get_first_element_list_item() const { return first_element_list_item_; }
 
 	void serialize_list_properties(std::wostream & strm);
 	void serialize_paragraph_style(std::wostream & strm, const std::wstring & ParentId, bool in_styles = false);
@@ -1142,7 +1145,7 @@ private:
 	std::vector<std::wstring>	list_style_stack_;
 	std::vector<std::wstring>	fields_names_stack_;
     
-	bool first_element_list_item_;
+	bool first_element_list_item_ = false;
     
 	int page_break_after_; // 0 = false, 1 - column, 2 -page
     int page_break_before_;

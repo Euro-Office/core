@@ -178,14 +178,16 @@ namespace DocFileFormat
 						//}
 						_ftsWidth = _tcDef.ftsWidth;
 
-						if (_cellIndex < tdef.rgTc80.size())
+						if (_cellIndex >= 0 && static_cast<size_t>(_cellIndex) < tdef.rgTc80.size())
 						{
 							if (tdef.rgTc80[_cellIndex].horzMerge == 1)
 							{
 								for (size_t i = _cellIndex; i < tdef.rgTc80.size(); i++)
 								{
 									if (tdef.rgTc80[i].horzMerge < 1)
+									{
 										break;
+									}
 
 									nComputedCellWidth += tdef.rgdxaCenter[i + 1] - tdef.rgdxaCenter[i];
 									_gridSpan++;
@@ -360,18 +362,20 @@ namespace DocFileFormat
 		}
 		int nComputedCellWidthsGrid = 0;
 
-		for (size_t ccc = 0; ccc < _grid->size() && ccc <= _gridIndex; ccc++)
+		for (size_t ccc = 0; ccc < _grid->size() && ccc <= static_cast<size_t>(_gridIndex); ccc++)
 		{
 			nComputedCellWidthsGrid += _grid->at(ccc);
 		}//zadost.doc
 		if (_gridSpan <= 1 && nComputedCellWidth > _width/* && _width > 1*/ && nComputedCellWidths > nComputedCellWidthsGrid)
 		{
 			int width_current = 0;
-			for (int i = _gridIndex; i < _grid->size();  i++)
+			for (int i = _gridIndex; static_cast<size_t>(i) < _grid->size();  i++)
 			{
 				width_current += _grid->at(i);
 				if (width_current >= nComputedCellWidth)
+				{
 					break;
+				}
 				_gridSpan++;
 			}
 			_width = nComputedCellWidth;

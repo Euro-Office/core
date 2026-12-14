@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 #ifndef PPTX_PPTSLIDES_XMLID_INCLUDE_H_
 #define PPTX_PPTSLIDES_XMLID_INCLUDE_H_
@@ -47,6 +52,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(XmlId)
+			XmlId& operator=(const XmlId&) = default;
 
 			XmlId(std::wstring name);
 

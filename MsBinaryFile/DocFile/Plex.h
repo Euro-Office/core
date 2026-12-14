@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "ByteStructure.h"
@@ -54,13 +59,13 @@ namespace DocFileFormat
 		std::map<int, size_t>		mapCP;
 	public:
 		Plex(int structureLength, POLE::Stream* stream, unsigned int fc, unsigned int lcb, int nWordVersion) 
-			: m_bIsValid(false), CP_LENGTH(/*nWordVersion == 2 ? 2 :*/ 4)
+			: CP_LENGTH(/*nWordVersion == 2 ? 2 :*/ 4), m_bIsValid(false)
 		{
 			if ((lcb > 0) && (NULL != stream))
 			{
 				VirtualStreamReader reader(stream, (ULONG)fc, nWordVersion);
 
-				if (fc > reader.GetSize()) return;
+				if (fc > reader.GetSize()) { return; }
 
 				m_bIsValid = true;
 
@@ -124,8 +129,10 @@ namespace DocFileFormat
 		}
 		inline ByteStructure* GetStruct(size_t index)
 		{
-			if ((index >= 0) && (index < (int)Elements.size()))
+			if (index < Elements.size())
+			{
 				return this->Elements[index];
+			}
 
 			return NULL;
 		}

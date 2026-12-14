@@ -3,8 +3,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 import sys
-import os
-import shutil
 from pathlib import Path
 
 script_path = Path(sys.argv[0]).resolve()
@@ -24,12 +22,6 @@ nc.init_for_dep(
 )
 
 leptonica_src = nc.work_dir / "leptonica"
-
-def cmake_generator_args() -> list[str]:
-    return [ "-G", "NMake Makefiles" ] if nc.is_windows() else []
-
-def cmake_build_args( cpu_count : int ) -> list[str]:
-    return [] if nc.is_windows() else [ f"--parallel={cpu_count}" ]
 
 def cmake_android_args() -> list[str]:
     # Cross-compile with the NDK's toolchain file for the target ABI
@@ -62,8 +54,6 @@ def fetch_and_patch():
 def build_and_install():
     nc.create_install_dir()
 
-    cpu_count = os.cpu_count() or 1
-
     leptonica_build_dir = nc.work_dir / "leptonica-build"
 
     # Only the image processing for jbig2enc: like the Leptonica 1.67 that
@@ -71,7 +61,7 @@ def build_and_install():
     nc.run_command(
         [
             "cmake", "-S", str(leptonica_src), "-B", str(leptonica_build_dir),
-            *cmake_generator_args(),
+            "-GNinja",
             *cmake_android_args(),
             "-DCMAKE_BUILD_TYPE=Release",
             f"-DCMAKE_INSTALL_PREFIX={nc.install_dir}",
@@ -95,7 +85,7 @@ def build_and_install():
     )
 
     nc.run_command(
-        [ "cmake", "--build", str(leptonica_build_dir), *cmake_build_args( cpu_count ) ],
+        [ "cmake", "--build", str(leptonica_build_dir) ],
         "Build leptonica",
     )
 
@@ -114,11 +104,6 @@ def build_all():
         fetch_and_patch()
 
     if not nc.install_dir_looks_ok():
-        if nc.is_windows() and shutil.which("nmake") is None:
-            raise RuntimeError(
-                "MSVC environment is not set up: 'nmake' not found in PATH.\n"
-                "Run 'vcvars64.bat' (or vcvarsarm64.bat) or use a Native Tools Command Prompt."
-            )
         build_and_install()
 
 nc.ensure_dep( build_all )

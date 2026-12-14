@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "./../WrapperFile.h"
@@ -54,6 +59,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(HeadingVariant)
+			HeadingVariant& operator=(const HeadingVariant&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const;
@@ -71,6 +77,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(CVariantVStream)
+			CVariantVStream& operator=(const CVariantVStream&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const;
@@ -88,6 +95,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(CVariant)
+			CVariant& operator=(const CVariant&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const;
@@ -117,6 +125,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(CVariantVector)
+			CVariantVector& operator=(const CVariantVector&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const;
@@ -137,6 +146,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(CVariantArray)
+			CVariantArray& operator=(const CVariantArray&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const;
@@ -158,6 +168,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(CustomProperty)
+			CustomProperty& operator=(const CustomProperty&) = default;
 
 			virtual void fromXML(XmlUtils::CXmlNode& node);
 			virtual std::wstring toXML() const;

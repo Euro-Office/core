@@ -40,6 +40,8 @@
 
 #include "TablePropertiesMapping.h"
 
+#include <optional>
+
 namespace DocFileFormat
 {
 	TablePropertiesMapping::TablePropertiesMapping(XMLTools::CStringXmlWriter* pWriter, StyleSheet* styles, std::vector<short>* grid, bool isTableStyleNeeded) :
@@ -66,10 +68,10 @@ namespace DocFileFormat
 		XMLTools::XMLElement	tblpPr(L"w:tblpPr");
 		XMLTools::XMLAttribute	layoutType(L"w:type", L"fixed");
 
-		_CP_OPT(short) tblIndent;
-		_CP_OPT(short) gabHalf;
-		_CP_OPT(short) marginLeft;
-		_CP_OPT(short) marginRight;
+		std::optional<short> tblIndent;
+		std::optional<short> gabHalf;
+		std::optional<short> marginLeft;
+		std::optional<short> marginRight;
 
 		short cellSpacing = 0;
 

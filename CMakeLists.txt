@@ -50,7 +50,7 @@ else()
 
     if(EO_BUILD_TESTS)
         enable_testing()
-        find_package(GTest CONFIG REQUIRED)
+        eo_find_gtest()
 
         add_subdirectory( "${CORE_ROOT_DIR}/Common/cfcpp/test" cfcpp_test )
         add_subdirectory( "${CORE_ROOT_DIR}/DesktopEditor/graphics/tests/BooleanOperations_Unit-tests" booleanoperations_test )
