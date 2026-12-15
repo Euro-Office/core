@@ -1,10 +1,50 @@
+/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "DrawingFileEmbed.h"
 #include "../drawingfile.h"
 #include "../../raster/BgraFrame.h"
 
 JSSmart<CJSValue> WasmMemoryToJS(BYTE* pWasmData)
 {
-	if (NULL == pWasmData)
+	if (nullptr == pWasmData)
 		return CJSContext::createNull();
 
 	int nLen = 0;
@@ -17,7 +57,7 @@ JSSmart<CJSValue> WasmMemoryToJS(BYTE* pWasmData)
 
 CDrawingFileEmbed::CDrawingFileEmbed()
 {
-	m_pFile = NULL;
+	m_pFile = nullptr;
 }
 CDrawingFileEmbed::~CDrawingFileEmbed()
 {
@@ -27,7 +67,7 @@ CDrawingFileEmbed::~CDrawingFileEmbed()
 JSSmart<CJSValue> CDrawingFileEmbed::OpenFile(JSSmart<CJSValue> sFile, JSSmart<CJSValue> sPassword)
 {
 	std::wstring wsPassword = sPassword->isString() ? sPassword->toStringW() : L"";
-	bool bResult = m_pFile->OpenFile(sFile->toStringW(), sPassword->isString() ? wsPassword.c_str() : NULL);
+	bool bResult = m_pFile->OpenFile(sFile->toStringW(), sPassword->isString() ? wsPassword.c_str() : nullptr);
 	return CJSContext::createBool(bResult);
 }
 JSSmart<CJSValue> CDrawingFileEmbed::CloseFile()
@@ -56,7 +96,7 @@ JSSmart<CJSValue> CDrawingFileEmbed::GetPixmap(JSSmart<CJSValue> nPageIndex, JSS
 	int nH = nRasterH->toInt32();
 	BYTE* pData = m_pFile->GetPixmap(nPageIndex->toInt32(), nW, nH, nBackgroundColor->toInt32());
 
-	if (NULL == pData)
+	if (nullptr == pData)
 		return CJSContext::createNull();
 
 	return NSJSBase::CJSContext::createUint8Array(pData, 4 * nW * nH, true);
@@ -65,23 +105,23 @@ JSSmart<CJSValue> CDrawingFileEmbed::GetPixmap(JSSmart<CJSValue> nPageIndex, JSS
 JSSmart<CJSValue> CDrawingFileEmbed::DestroyPixmap(JSSmart<CJSValue> typedArray)
 {
 	if (!typedArray->isTypedArray())
-		return NULL;
+		return nullptr;
 
 	CBgraFrame oFrame;
 	oFrame.put_Data(typedArray->toTypedArray()->getData().Data);
 	// free on destructor
-	return NULL;
+	return nullptr;
 }
 
 JSSmart<CJSValue> CDrawingFileEmbed::GetFontBinary(JSSmart<CJSValue> Id)
 {
 	if (0 != m_pFile->GetType())
-		return NULL;
+		return nullptr;
 
 	std::wstring sName = Id->toStringW();
 	std::wstring sFile = m_pFile->GetFontBinaryNative(sName);
 	if (sFile.empty())
-		return NULL;
+		return nullptr;
 
 	return CJSContext::createUint8Array(sFile);
 }
@@ -168,12 +208,12 @@ JSSmart<CJSValue> CDrawingFileEmbed::GetImageBase64(JSSmart<CJSValue> rId)
 JSSmart<CJSValue> CDrawingFileEmbed::FreeWasmData(JSSmart<CJSValue> typedArray)
 {
 	if (!typedArray->isTypedArray())
-		return NULL;
+		return nullptr;
 	BYTE* data = typedArray->toTypedArray()->getData().Data;
 	typedArray->toTypedArray()->Detach();
 	data -= 4; // sizeof int (length in NSWasm::Data)
 	free(data);
-	return NULL;
+	return nullptr;
 }
 
 JSSmart<CJSValue> CDrawingFileEmbed::SplitPages(JSSmart<CJSValue> arrPageIndexes, JSSmart<CJSValue> data)
@@ -184,7 +224,7 @@ JSSmart<CJSValue> CDrawingFileEmbed::SplitPages(JSSmart<CJSValue> arrPageIndexes
 		changes = data->toTypedArray()->getData();
 
 	int nCountPages = arrPages->getCount();
-	int* pPages = NULL;
+	int* pPages = nullptr;
 	if (0 < nCountPages)
 		pPages = new int[nCountPages];
 
@@ -226,7 +266,7 @@ JSSmart<CJSValue> CDrawingFileEmbed::RedactPage(JSSmart<CJSValue> nPageIndex, JS
 
 		JSSmart<CJSArray> arrBox = arrRedactBox->toArray();
 		int nCountBox = arrBox->getCount();
-		double* pBox = NULL;
+		double* pBox = nullptr;
 		if (0 < nCountBox)
 			pBox = new double[nCountBox];
 
@@ -255,7 +295,7 @@ JSSmart<CJSValue> CDrawingFileEmbed::UndoRedact()
 JSSmart<CJSValue> CDrawingFileEmbed::CheckOwnerPassword(JSSmart<CJSValue> sPassword)
 {
 	std::wstring wsPassword = sPassword->isString() ? sPassword->toStringW() : L"";
-	bool bResult = m_pFile->CheckOwnerPassword(sPassword->isString() ? wsPassword.c_str() : NULL);
+	bool bResult = m_pFile->CheckOwnerPassword(sPassword->isString() ? wsPassword.c_str() : nullptr);
 	return CJSContext::createBool(bResult);
 }
 JSSmart<CJSValue> CDrawingFileEmbed::CheckPerm(JSSmart<CJSValue> nPerm)

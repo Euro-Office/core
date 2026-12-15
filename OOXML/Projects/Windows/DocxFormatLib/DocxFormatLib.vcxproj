@@ -396,6 +396,7 @@
     <ClInclude Include="..\..\..\XlsxFormat\Workbook\CustomsXml.h" />
     <ClInclude Include="..\..\..\XlsxFormat\Workbook\DefinedNames.h" />
     <ClInclude Include="..\..\..\XlsxFormat\Workbook\ExternalReferences.h" />
+    <ClInclude Include="..\..\..\XlsxFormat\Workbook\FeaturePropertyBag.h" />
     <ClInclude Include="..\..\..\XlsxFormat\Workbook\Metadata.h" />
     <ClInclude Include="..\..\..\XlsxFormat\Workbook\Sheets.h" />
     <ClInclude Include="..\..\..\XlsxFormat\Workbook\Workbook.h" />
@@ -406,6 +407,7 @@
     <ClInclude Include="..\..\..\XlsxFormat\Worksheets\Hyperlinks.h" />
     <ClInclude Include="..\..\..\XlsxFormat\Worksheets\MergeCells.h" />
     <ClInclude Include="..\..\..\XlsxFormat\Worksheets\SheetData.h" />
+    <ClInclude Include="..\..\..\XlsxFormat\Worksheets\SheetDataScanner.h" />
     <ClInclude Include="..\..\..\XlsxFormat\Worksheets\Sparkline.h" />
     <ClInclude Include="..\..\..\XlsxFormat\Worksheets\Worksheet.h" />
     <ClInclude Include="..\..\..\XlsxFormat\Worksheets\WorksheetChildOther.h" />
@@ -567,6 +569,7 @@
     <ClCompile Include="..\..\..\XlsxFormat\Workbook\CustomsXml.cpp" />
     <ClCompile Include="..\..\..\XlsxFormat\Workbook\DefinedNames.cpp" />
     <ClCompile Include="..\..\..\XlsxFormat\Workbook\ExternalReferences.cpp" />
+    <ClCompile Include="..\..\..\XlsxFormat\Workbook\FeaturePropertyBag.cpp" />
     <ClCompile Include="..\..\..\XlsxFormat\Workbook\Metadata.cpp" />
     <ClCompile Include="..\..\..\XlsxFormat\Workbook\Sheets.cpp" />
     <ClCompile Include="..\..\..\XlsxFormat\Workbook\Workbook.cpp" />
@@ -577,6 +580,7 @@
     <ClCompile Include="..\..\..\XlsxFormat\Worksheets\XlsxHyperlinks.cpp" />
     <ClCompile Include="..\..\..\XlsxFormat\Worksheets\MergeCells.cpp" />
     <ClCompile Include="..\..\..\XlsxFormat\Worksheets\SheetData.cpp" />
+    <ClCompile Include="..\..\..\XlsxFormat\Worksheets\SheetDataScanner.cpp" />
     <ClCompile Include="..\..\..\XlsxFormat\Worksheets\Sparkline.cpp" />
     <ClCompile Include="..\..\..\XlsxFormat\Worksheets\Worksheet.cpp" />
     <ClCompile Include="..\..\..\XlsxFormat\Worksheets\WorksheetChildOther.cpp" />

@@ -1,4 +1,46 @@
+/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "ImageManager.h"
+
+#include <cstddef>
 
 #include "../../../../DesktopEditor/common/Directory.h"
 #include "../../../../DesktopEditor/raster/BgraFrame.h"
@@ -83,12 +125,12 @@ namespace NSDocxRenderer
 				oBgraFrame.Resize(lW, lH, false);
 			}
 
-			BYTE* pEncodeBuffer = NULL;
+			BYTE* pEncodeBuffer = nullptr;
 			int nEncodeBufferSize = 0;
 			oBgraFrame.Encode(pEncodeBuffer, nEncodeBufferSize, (pInfo->m_eType == CImageInfo::itJPG) ? 3 : 4);
 
 			if (!bIsResized)
-				oBgraFrame.put_Data(NULL);
+				oBgraFrame.put_Data(nullptr);
 
 			int nBase64DataSize = NSBase64::Base64EncodeGetRequiredLength(nEncodeBufferSize);
 			int nHeaderSize = (pInfo->m_eType == CImageInfo::itPNG) ? 22 : 23;
@@ -113,7 +155,7 @@ namespace NSDocxRenderer
 		{
 			std::map<int, std::string>::iterator iter = m_mapImages.find(nRId - c_iStartingIdForImages);
 			if (iter == m_mapImages.end())
-				return NULL;
+				return nullptr;
 
 			return &iter->second;
 		}
@@ -136,7 +178,7 @@ namespace NSDocxRenderer
 		m_mapImageData.clear();
 	}
 
-	std::shared_ptr<CImageInfo> CImageManager::WriteImage(Aggplus::CImage* pImage, double& x, double& y, double& width, double& height)
+	std::shared_ptr<CImageInfo> CImageManager::WriteImage(Aggplus::CImage* pImage, double& /*x*/, double& y, double& /*width*/, double& height)
 	{
 		if (height < 0)
 		{
@@ -230,7 +272,7 @@ namespace NSDocxRenderer
 		BYTE* pBuffer = pFrame->GetData();
 
 		BYTE* pBufferMem = pBuffer + 3;
-		LONG lCountPix = w * h;
+		LONG lCountPix = static_cast<LONG>(w) * h;
 
 		for (LONG i = 0; i < lCountPix; ++i, pBufferMem += 4)
 		{
@@ -258,7 +300,7 @@ namespace NSDocxRenderer
 
 		BYTE* pBufferMem = new BYTE[stride];
 
-		BYTE* pBufferEnd = pBuffer + stride * (h - 1);
+		BYTE* pBufferEnd = pBuffer + static_cast<std::ptrdiff_t>(stride) * (h - 1);
 
 		LONG lCountV = h / 2;
 

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: Euro-Office contributors
+
 import sys
 import re
 import shutil
@@ -54,15 +57,25 @@ def init_for_dep(
     version : str = "", # Arbitrary version string. Integer numbers suggested.
                         # If a deps version/branch/tag/patch changes, bump this in the respective build script.
                         # This will force that dep to be rebuilt.
-    debugmode : bool = True
+    debugmode : bool = True,
+    deps : list | None = None,  # Names of other subfolders this dep requires to be built first.
 ):
     global dep_name, work_dir, install_dir, force_redo, debug_mode, dep_version, log_cleared
+
+    # Query mode: build_3rdparty.py calls us with "query-deps" to discover the
+    # dependency graph without running the actual build.
+    if len( sys.argv ) > 3 and sys.argv[ 3 ] == "query-deps":
+        for dep in ( deps or [] ):
+            print( dep )
+        sys.exit( 0 )
 
     dep_name = depname
     work_dir = workdir
     install_dir = installdir
     force_redo = forceredo
-    dep_version = version
+    # Every dep, so one that is added later gets it too and an old install
+    # (local marker or remote archive) built without the baseline flag misses.
+    dep_version = version + baseline_version_tag()
     debug_mode = debugmode
     log_cleared = False
     
@@ -121,6 +134,44 @@ def target_arch() -> str:
 
 def is_arm64() -> bool:
     return target_arch() == "arm64"
+
+def require_msvc_env():
+    """Abort unless an MSVC developer environment is active.
+
+    Only on a Windows host building for Windows (Android/wasm cross builds bring
+    their own toolchain). VSCMD_ARG_TGT_ARCH is only set by vcvars*.bat /
+    VsDevCmd.bat, and INCLUDE/LIB are what cl.exe and link.exe actually need;
+    probing PATH for a tool (nmake, cl) can be fooled by a stray install.
+    """
+    if not is_windows() or is_android() or is_wasm():
+        return
+    missing = [ v for v in ( "VSCMD_ARG_TGT_ARCH", "INCLUDE", "LIB" )
+                if not os.environ.get( v, "" ).strip() ]
+    if missing:
+        raise RuntimeError(
+            f"MSVC environment is not set up ({ ', '.join( missing ) } not set).\n"
+            "Run 'vcvars64.bat' (or 'vcvarsarm64.bat') or use a Native Tools Command Prompt."
+        )
+
+def baseline_arch_flags() -> list[ str ]:
+    """Compiler flags that pin the x86_64 Linux baseline (no x86-64-v2).
+
+    Some toolchains (GCC on Rocky 9) default to -march=x86-64-v2 and emit
+    SSE4.2/POPCNT, which crashes on baseline x86_64 hosts. Builds that pass
+    their own CFLAGS/CXXFLAGS (b2, ICU's configure) add these explicitly,
+    because they don't pick up the environment from common.cmake.
+    """
+    if is_linux() and not is_android() and not is_wasm() and target_arch() == "x64":
+        return [ "-march=x86-64" ]
+    return []
+
+def baseline_version_tag() -> str:
+    """Suffix init_for_dep() adds to every dep's version where
+    baseline_arch_flags() applies. Installs and archives built before the
+    flag existed (and so may need x86-64-v2) have the plain version, so they
+    miss on x86_64 Linux only; other platforms keep theirs.
+    """
+    return "-x86v1" if baseline_arch_flags() else ""
 
 def is_apple_silicon() -> bool:
     return sys.platform == "darwin" and platform.machine() == "arm64"
@@ -222,6 +273,31 @@ def create_install_dir():
 def ensure_directory_exists( dir : Path ):
     if not dir.exists():
         dir.mkdir( parents = True )
+
+def download_verified( url : str, dest : Path, sha256 : str, retries : int = 5 ):
+    """Download url to dest and abort unless the file's SHA-256 matches."""
+    import hashlib
+    import urllib.request
+
+    for attempt in range( 1, retries + 1 ):
+        try:
+            req = urllib.request.Request( url, headers = { "User-Agent": "eo-3rdparty-fetch" } )
+            with urllib.request.urlopen( req ) as resp, open( dest, "wb" ) as out:
+                shutil.copyfileobj( resp, out )
+            break
+        except Exception as e:
+            if attempt == retries:
+                abort_op( f"Download of {url} failed after {retries} attempts: {e}" )
+            print( f"Download failed (attempt {attempt}/{retries}): {e}. Retrying in 10 seconds..." )
+            time.sleep( 10 )
+
+    digest = hashlib.sha256()
+    with open( dest, "rb" ) as f:
+        for chunk in iter( lambda: f.read( 1 << 20 ), b"" ):
+            digest.update( chunk )
+    if digest.hexdigest() != sha256.lower():
+        dest.unlink()
+        abort_op( f"SHA-256 mismatch for {url}: expected {sha256}, got {digest.hexdigest()}" )
 
 def run_command(
         cmd : list[str],
@@ -545,6 +621,55 @@ def _remote_upload_needed():
     return not _backend().exists( _remote_file_path( LOCAL_GLIBC ) )
 
 
+def fix_cmake_and_pkgconfig_prefix():
+    """Replace a baked-in CI build prefix with the actual local install_dir.
+
+    Archives downloaded from the remote cache were built on a CI server whose
+    CMAKE_INSTALL_PREFIX differs from the local install_dir. CMake config files
+    and pkg-config .pc files embed that prefix as an absolute path. This
+    function detects the stale prefix from the first .pc file it finds and
+    rewrites every .cmake and .pc file under install_dir so that downstream
+    consumers using find_package() or pkg-config get the correct paths.
+
+    It is a no-op when the archive was built locally (prefix already matches)
+    or when no .pc file is present.
+    """
+    # Always use forward slashes: backslashes in cmake quoted strings are
+    # escape sequences (\a, \t, etc.) and would corrupt the patched file.
+    actual_prefix = install_dir.as_posix()
+
+    wrong_prefix = None
+    for pc_file in install_dir.rglob( "*.pc" ):
+        for line in pc_file.read_text().splitlines():
+            if line.startswith( "prefix=" ):
+                candidate = line[ len( "prefix=" ): ].strip()
+                if candidate != actual_prefix:
+                    wrong_prefix = candidate
+                break
+        if wrong_prefix:
+            break
+
+    if not wrong_prefix:
+        return
+
+    print( f"  [FIX] Patching install prefix in cmake/pkgconfig files" )
+    print( f"        {wrong_prefix}" )
+    print( f"     -> {actual_prefix}" )
+
+    def _patch( path: Path ):
+        try:
+            text = path.read_text()
+            if wrong_prefix in text:
+                path.write_text( text.replace( wrong_prefix, actual_prefix ) )
+        except ( UnicodeDecodeError, PermissionError ):
+            pass
+
+    for f in install_dir.rglob( "*.cmake" ):
+        _patch( f )
+    for f in install_dir.rglob( "*.pc" ):
+        _patch( f )
+
+
 def ensure_dep( build_fn, forceredo=None ):
     """
     Drop-in replacement for `if not install_dir_looks_ok(): build_fn()`.
@@ -574,8 +699,9 @@ def ensure_dep( build_fn, forceredo=None ):
         print( "  [WARN]  Remote copy missing/incomplete, building locally." )
 
     # 2. Build locally, then archive + upload for next time.
+    require_msvc_env()
     build_fn()
-    if not install_dir_looks_ok():
+    if not ( install_dir / "ok_marker" ).exists():
         print( f"  [WARN]  { name }: build finished but no ok-marker was created" )
         return
     if USE_REMOTE_CACHE and not REMOTE_CACHE_READ_ONLY:

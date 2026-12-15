@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "../include/xmlutils.h"
 #include "./xmllight_private.h"
@@ -38,7 +53,7 @@ namespace XmlUtils
 	const char* GetNameNoNS(const char* strNodeName)
 	{
 		const char* find = strchr(strNodeName, ':');
-		if (NULL != find)
+		if (nullptr != find)
 		{
 			return find + 1;
 		}
@@ -81,32 +96,32 @@ namespace XmlUtils
 
 	CXmlNodeBase::CXmlNodeBase()
 	{
-		m_pDocument = NULL;
+		m_pDocument = nullptr;
 		m_sText = "";
 		m_sName = L"";
 	}
 	CXmlNodeBase::~CXmlNodeBase()
 	{
-		if (NULL != m_pDocument)
+		if (nullptr != m_pDocument)
 			m_pDocument->Release();
 
 		int nCount = (int)m_nodes.size();
 		for (int i = 0; i < nCount; ++i)
 		{
 			CXmlNodeBase* pNode = m_nodes[i];
-			if (NULL != pNode)
+			if (nullptr != pNode)
 				pNode->Release();
 		}
 	}
 
 	void CXmlNodeBase::AddRefDoc()
 	{
-		if (NULL != m_pDocument)
+		if (nullptr != m_pDocument)
 			m_pDocument->AddRef();
 	}
 	void CXmlNodeBase::ReleaseDoc()
 	{
-		if (NULL != m_pDocument)
+		if (nullptr != m_pDocument)
 			m_pDocument->Release();
 	}
 
@@ -160,8 +175,8 @@ namespace XmlUtils
 	public:
 		CXmlDOMDocument() : IXmlDOMDocument()
 		{
-			m_pNode = NULL;
-			m_pCurrentNode = NULL;
+			m_pNode = nullptr;
+			m_pCurrentNode = nullptr;
 		}
 		virtual ~CXmlDOMDocument()
 		{
@@ -169,7 +184,7 @@ namespace XmlUtils
 
 		void WriteElement()
 		{
-			if (NULL == m_pCurrentNode)
+			if (nullptr == m_pCurrentNode)
 			{
 				m_pNode = new CXmlNodeBase();
 				m_pNode->m_pDocument = this;
@@ -246,12 +261,8 @@ namespace XmlUtils
 						break;
 					eNodeType = (XmlNodeType)nTempType;
 
-					nCurDepth = GetDepth();
-					if (eNodeType == XmlNodeType_Text || eNodeType == XmlNodeType_Whitespace || eNodeType == XmlNodeType_SIGNIFICANT_WHITESPACE)
-					{
-						m_pCurrentNode->m_sText += GetTextA();
-					}
-					else if (eNodeType == XmlNodeType_CDATA)
+					if (eNodeType == XmlNodeType_Text || eNodeType == XmlNodeType_Whitespace ||
+						eNodeType == XmlNodeType_SIGNIFICANT_WHITESPACE || eNodeType == XmlNodeType_CDATA)
 					{
 						m_pCurrentNode->m_sText += GetTextA();
 					}
@@ -291,11 +302,11 @@ namespace XmlUtils
 {
 	CXmlNode::CXmlNode()
 	{
-		m_pBase = NULL;
+		m_pBase = nullptr;
 	}
 	CXmlNode::CXmlNode(const CXmlNode& oSrc)
 	{
-		m_pBase = NULL;
+		m_pBase = nullptr;
 		SetBase(oSrc.m_pBase);
 	}
 	CXmlNode::~CXmlNode()
@@ -307,13 +318,13 @@ namespace XmlUtils
 	{
 		return FromXmlFile(std::wstring(sFile), bRemoveRootNode);
 	}
-	bool CXmlNode::FromXmlFile(const std::wstring& sFile, bool bRemoveRootNode)
+	bool CXmlNode::FromXmlFile(const std::wstring& sFile, bool  /*bRemoveRootNode*/)
 	{
 		// ignore bRemoveRootNode
 		CXmlDOMDocument* m_pDocument = new CXmlDOMDocument();
 		bool bRes = m_pDocument->FromFile(sFile);
 
-		if (false == bRes)
+		if (!bRes)
 		{
 			delete m_pDocument;
 			return false;
@@ -321,7 +332,7 @@ namespace XmlUtils
 
 		m_pDocument->Parse();
 
-		if (NULL == m_pDocument->m_pNode)
+		if (nullptr == m_pDocument->m_pNode)
 		{
 			delete m_pDocument;
 			return false;
@@ -339,7 +350,7 @@ namespace XmlUtils
 		CXmlDOMDocument* m_pDocument = new CXmlDOMDocument();
 		bool bRes = m_pDocument->FromStringA(sString);
 
-		if (false == bRes)
+		if (!bRes)
 		{
 			delete m_pDocument;
 			return false;
@@ -347,7 +358,7 @@ namespace XmlUtils
 
 		m_pDocument->Parse();
 
-		if (NULL == m_pDocument->m_pNode)
+		if (nullptr == m_pDocument->m_pNode)
 		{
 			delete m_pDocument;
 			return false;
@@ -369,11 +380,11 @@ namespace XmlUtils
 
 	bool CXmlNode::IsValid() const
 	{
-		return (NULL != m_pBase);
+		return (nullptr != m_pBase);
 	}
 	void CXmlNode::Clear()
 	{
-		this->SetBase(NULL);
+		this->SetBase(nullptr);
 	}
 	std::wstring CXmlNode::GetName()
 	{
@@ -470,7 +481,7 @@ namespace XmlUtils
 
 		return pFind->second;
 	}
-	std::string CXmlNode::GetAttributeA(const std::wstring& sName, const std::string& _default)
+	std::string CXmlNode::GetAttributeA(const std::wstring& sName, const std::string&  /*_default*/)
 	{
 		return GetAttributeA(NSFile::CUtf8Converter::GetUtf8StringFromUnicode2(sName.c_str(), (LONG)sName.length()));
 	}
@@ -656,7 +667,7 @@ namespace XmlUtils
 	{
 		return ReadValueString(strName);
 	}
-	std::wstring CXmlNode::ReadValueString(const std::wstring& sName, const std::wstring& nDef)
+	std::wstring CXmlNode::ReadValueString(const std::wstring& sName, const std::wstring&  /*nDef*/)
 	{
 		CXmlNode oTemp;
 		if (GetNode(sName, oTemp))
@@ -832,6 +843,9 @@ namespace XmlUtils
 
 	CXmlNode& CXmlNode::operator=(const CXmlNode& oSrc)
 	{
+		if (this == &oSrc)
+			return *this;
+
 		this->SetBase(oSrc.m_pBase);
 		return *this;
 	}
@@ -842,7 +856,7 @@ namespace XmlUtils
 	}
 	std::wstring CXmlNode::private_GetXml(const std::wstring& strDefaultValue)
 	{
-		if (NULL == m_pBase)
+		if (nullptr == m_pBase)
 			return strDefaultValue;
 		return m_pBase->GetXml();
 	}
@@ -852,7 +866,7 @@ namespace XmlUtils
 	}
 	std::wstring CXmlNode::private_GetXmlFast(const std::wstring& strDefaultValue)
 	{
-		if (NULL == m_pBase)
+		if (nullptr == m_pBase)
 			return strDefaultValue;
 		NSStringUtils::CStringBuilder oWriter;
 		m_pBase->GetXml(oWriter);
@@ -863,9 +877,9 @@ namespace XmlUtils
 	{
 		CXmlNodeBase* pBaseOld = m_pBase;
 		m_pBase = pBase;
-		if (NULL != m_pBase)
+		if (nullptr != m_pBase)
 			m_pBase->AddRef();
-		if (NULL != pBaseOld)
+		if (nullptr != pBaseOld)
 			pBaseOld->Release();
 	}
 	std::wstring CXmlNode::GetNamespace(const std::wstring& strNodeName)
@@ -900,13 +914,13 @@ namespace XmlUtils
 		}
 	};
 
-	static int buffer_xmlBufferIOWrite(CXmlBuffer* buf, const char* buffer, size_t len)
+	static int buffer_xmlBufferIOWrite(void* buf, const char* buffer, int len)
 	{
-		buf->builder.WriteString(buffer, len);
-		return (int)len;
+		static_cast<CXmlBuffer*>(buf)->builder.WriteString(buffer, static_cast<size_t>(len));
+		return len;
 	}
 
-	static int buffer_xmlBufferIOClose(CXmlBuffer* buf)
+	static int buffer_xmlBufferIOClose(void* buf)
 	{
 		XML_UNUSED(buf);
 		return 0;
@@ -933,12 +947,12 @@ namespace XmlUtils
 	std::string NSXmlCanonicalizator::Execute(const std::string& sXml, int mode, bool withComments)
 	{
 #ifdef LIBXML_C14N_ENABLED
-		xmlDocPtr xmlDoc = xmlReadMemory(sXml.c_str(), (int)sXml.length(), NULL, NULL, 0);
+		xmlDocPtr xmlDoc = xmlReadMemory(sXml.c_str(), (int)sXml.length(), nullptr, nullptr, 0);
 
 		CXmlBuffer bufferC14N;
-		xmlOutputBufferPtr _buffer = xmlOutputBufferCreateIO((xmlOutputWriteCallback)buffer_xmlBufferIOWrite, (xmlOutputCloseCallback)buffer_xmlBufferIOClose, &bufferC14N, NULL);
+		xmlOutputBufferPtr _buffer = xmlOutputBufferCreateIO(buffer_xmlBufferIOWrite, buffer_xmlBufferIOClose, &bufferC14N, nullptr);
 
-		xmlC14NExecute(xmlDoc, buffer_xmlC14NIsVisibleCallback, NULL, mode, NULL, withComments ? 1 : 0, _buffer);
+		xmlC14NExecute(xmlDoc, buffer_xmlC14NIsVisibleCallback, nullptr, mode, nullptr, withComments ? 1 : 0, _buffer);
 
 		xmlOutputBufferClose(_buffer);
 		xmlFreeDoc(xmlDoc);
@@ -967,7 +981,7 @@ std::string XmlUtils::GetUtf8FromFileContent(unsigned char* pData, unsigned int 
 	}
 
 	char markerUtf16 = 0;
-	if (pData[0] == 0xFF && pData[1] == 0xFE && !(pData[2] == 0x00 && pData[3] == 0x00))
+	if (pData[0] == 0xFF && pData[1] == 0xFE && (pData[2] != 0x00 || pData[3] != 0x00))
 		markerUtf16 = 1;
 	if (pData[0] == 0xFE && pData[1] == 0xFF)
 		markerUtf16 = 2;

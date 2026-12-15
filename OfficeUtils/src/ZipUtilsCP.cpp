@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "ZipUtilsCP.h"
 #include <mz.h>
@@ -184,8 +199,8 @@ namespace ZLibZipUtils
 #endif
 	}
 	static void change_file_date( const wchar_t *filename, uLong dosdate, tm_unz tmu_date );
-	static int do_extract_currentfile( unzFile uf, const wchar_t* unzip_dir, const int* popt_extract_without_path, int* popt_overwrite, const char* password, bool is_replace_slash = false );
-	static int do_extract( unzFile uf, const wchar_t* unzip_dir, int opt_extract_without_path, int opt_overwrite, const char* password, const OnProgressCallback* progress );
+	static int do_extract_currentfile( unzFile uf, const wchar_t* unzip_dir, const int* popt_extract_without_path, int* popt_overwrite, const char* password, bool is_replace_slash = false, bool check_escape_path = true );
+	static int do_extract( unzFile uf, const wchar_t* unzip_dir, int opt_extract_without_path, int opt_overwrite, const char* password, const OnProgressCallback* progress, bool check_escape_path = true );
 
 	static bool is_file_in_archive(unzFile uf, const wchar_t *filename);
 	static bool current_file_is_find(unzFile uf, const wchar_t *filename);
@@ -256,6 +271,49 @@ namespace ZLibZipUtils
 		return true;
 	}
 
+	// checks that a file name taken from the archive stays inside the output directory:
+	static bool is_path_inside_output_dir(const std::wstring& filename)
+	{
+		if (filename.empty())
+			return true;
+
+		// absolute path ("/etc/passwd") or UNC ("\\\\server\\share")
+		if (L'/' == filename[0] || L'\\' == filename[0])
+			return false;
+
+#if defined(_WIN32) || defined(_WIN32_WCE) || defined(_WIN64)
+		// a colon means either a drive ("C:\\evil", "C:evil" - both leave the directory)
+		// or an alternate data stream ("file.txt:evil")
+		if (std::wstring::npos != filename.find(L':'))
+			return false;
+#endif
+
+		int depth = 0;
+		std::wstring::size_type pos = 0;
+
+		while (pos <= filename.length())
+		{
+			std::wstring::size_type separator = filename.find_first_of(L"/\\", pos);
+			if (std::wstring::npos == separator)
+				separator = filename.length();
+
+			const std::wstring token = filename.substr(pos, separator - pos);
+
+			if (L".." == token)
+			{
+				// went above the output directory
+				if (--depth < 0)
+					return false;
+			}
+			else if (false == token.empty() && L"." != token)
+				++depth;
+
+			pos = separator + 1;
+		}
+
+		return true;
+	}
+
 	// A name that starts with a separator is read relative to the archive root,
 	// as unzip does: the separators are dropped before the name is checked, so
 	// "/word/document.xml" from a lenient producer still lands in the target,
@@ -266,7 +324,7 @@ namespace ZLibZipUtils
 		return (std::wstring::npos == nPos) ? std::wstring() : strName.substr(nPos);
 	}
 
-	static int do_extract_currentfile( unzFile uf, const wchar_t* unzip_dir, const int* popt_extract_without_path, int* /*popt_overwrite*/, const char* password, bool is_replcace_slash )
+	static int do_extract_currentfile( unzFile uf, const wchar_t* unzip_dir, const int* popt_extract_without_path, int* /*popt_overwrite*/, const char* password, bool is_replcace_slash, bool check_escape_path )
 	{
 		char filename_inzipA[4096];
 		int err = UNZ_OK;
@@ -303,6 +361,8 @@ namespace ZLibZipUtils
 			if (!is_entry_name_within_target(filenameW))
 				return UNZ_INTERNALERROR;
 		}
+		if (check_escape_path && 0 == (*popt_extract_without_path) && false == is_path_inside_output_dir(filenameW))
+			return UNZ_ESCAPEPATHERROR;
 
 		std::wstring filenameW_withoutpath = L"";
 		std::wstring::size_type posSeparator = filenameW.find_last_of(FILE_SEPARATOR_STR);
@@ -313,6 +373,14 @@ namespace ZLibZipUtils
 
 		std::wstring output             = std::wstring(unzip_dir) + FILE_SEPARATOR_STR + filenameW;
 		std::wstring output_withoutpath = std::wstring(unzip_dir) + FILE_SEPARATOR_STR + filenameW_withoutpath;
+
+		if (NULL != unzip_dir)
+		{
+			const std::wstring& wsWriteFilePath = (0 == (*popt_extract_without_path)) ? output : output_withoutpath;
+
+			if (!NSSystemPath::IsPathInDirectory(unzip_dir, wsWriteFilePath))
+				return UNZ_INTERNALERROR;
+		}
 
 		if (filenameW_withoutpath.empty())
 		{
@@ -333,7 +401,6 @@ namespace ZLibZipUtils
 
 			err = unzOpenCurrentFilePassword(uf, password);
 
-			//-------------------------------------------------------------------------------------------------
 			NSFile::CFileBinary oFile;
 			FILE *fout = nullptr;
 
@@ -414,7 +481,7 @@ namespace ZLibZipUtils
 
 	/*========================================================================================================*/
 
-	static int do_extract( unzFile uf, const wchar_t* unzip_dir, int opt_extract_without_path, int opt_overwrite, const char* password, const OnProgressCallback* progress )
+	static int do_extract( unzFile uf, const wchar_t* unzip_dir, int opt_extract_without_path, int opt_overwrite, const char* password, const OnProgressCallback* progress, bool check_escape_path )
 	{
 		uLong i, number_extract = 0;
 		unz_global_info gi;
@@ -432,9 +499,11 @@ namespace ZLibZipUtils
 
 		for (i = 0; i < gi.number_entry; i++)
 		{
+			// an entry pointing outside of unzip_dir fails with UNZ_ESCAPEPATHERROR and is just
+			// skipped - the rest of the archive is extracted as usual
 			if (do_extract_currentfile(uf, unzip_dir, &opt_extract_without_path,
 									   &opt_overwrite,
-									   password, is_office) == UNZ_OK)
+									   password, is_office, check_escape_path) == UNZ_OK)
 			{
 				number_extract++;
 			}
@@ -515,7 +584,8 @@ namespace ZLibZipUtils
 
 		std::wstring filenameW = codepage_issue_fixFromOEM(filename_inzip);
 
-		//TODO is there a need to reduce everything to the bottom???
+		// TODO: on Windows, ZIP filenames are conventionally treated case-insensitively;
+		// consider using _wcsicmp under #ifdef _WIN32 if case-insensitive matching is needed.
 		return wcscmp(filename, filenameW.c_str()) == 0;
 	}
 
@@ -538,9 +608,12 @@ namespace ZLibZipUtils
 		if(UNZ_OK == unzOpenCurrentFile(unzip_file_handle))
 		{
 			int data_read_size = unzReadCurrentFile(unzip_file_handle, arr, array_size);
+            unzCloseCurrentFile(unzip_file_handle);
 
-			unzCloseCurrentFile(unzip_file_handle);
-			return data_read_size == array_size;
+            if(data_read_size < 0)
+            { return false; }
+
+			return static_cast<uInt>(data_read_size) == array_size;
 		}
 		return false;
 	}
@@ -829,11 +902,11 @@ namespace ZLibZipUtils
 
 	/*========================================================================================================*/
 
-	int UnzipToDir( const WCHAR* zipFile, const WCHAR* unzipDir, const OnProgressCallback* progress, const WCHAR* password, bool opt_extract_without_path, bool clearOutputDirectory )
+	int UnzipToDir( const WCHAR* zipFile, const WCHAR* unzipDir, const OnProgressCallback* progress, const WCHAR* password, bool opt_extract_without_path, bool clearOutputDirectory, bool checkEscapePath )
 	{
 		CunzFileWrapped ufw;
 		ufw.Open(zipFile);
-		int err = UnzipToDir(ufw.Get(), unzipDir, progress, password, opt_extract_without_path, clearOutputDirectory);
+		int err = UnzipToDir(ufw.Get(), unzipDir, progress, password, opt_extract_without_path, clearOutputDirectory, checkEscapePath);
 
 		// call Close() instead ~...() because of error code
 		if(err == UNZ_OK)
@@ -843,11 +916,11 @@ namespace ZLibZipUtils
 
 	/*========================================================================================================*/
 
-	int UnzipToDir(BYTE* data, size_t len, const WCHAR* unzipDir, const OnProgressCallback* progress, const WCHAR* password, bool opt_extract_without_path, bool clearOutputDirectory )
+	int UnzipToDir(BYTE* data, size_t len, const WCHAR* unzipDir, const OnProgressCallback* progress, const WCHAR* password, bool opt_extract_without_path, bool clearOutputDirectory, bool checkEscapePath )
 	{
 		CunzFileWrapped ufw;
 		ufw.Open(data, len);
-		int err = UnzipToDir(ufw.Get(), unzipDir, progress, password, opt_extract_without_path, clearOutputDirectory);
+		int err = UnzipToDir(ufw.Get(), unzipDir, progress, password, opt_extract_without_path, clearOutputDirectory, checkEscapePath);
 
 		// call Close() instead ~...() because of error code
 		if(err == UNZ_OK)
@@ -857,7 +930,7 @@ namespace ZLibZipUtils
 
 	/*========================================================================================================*/
 
-	int UnzipToDir(unzFile uf, const WCHAR* unzipDir, const OnProgressCallback* progress, const WCHAR* password, bool opt_extract_without_path, bool clearOutputDirectory )
+	int UnzipToDir(unzFile uf, const WCHAR* unzipDir, const OnProgressCallback* progress, const WCHAR* password, bool opt_extract_without_path, bool clearOutputDirectory, bool checkEscapePath )
 	{
 		int err = -1;
 
@@ -876,10 +949,10 @@ namespace ZLibZipUtils
 				if(nullptr != password)
 				{
 					std::string passwordA = codepage_issue_fixToOEM(password);
-					err = do_extract( uf, unzipDir, opt_extract_without_path, 1, passwordA.c_str(), progress );
+					err = do_extract( uf, unzipDir, opt_extract_without_path, 1, passwordA.c_str(), progress, checkEscapePath );
 				}
 				else
-					err = do_extract( uf, unzipDir, opt_extract_without_path, 1, nullptr, progress );
+					err = do_extract( uf, unzipDir, opt_extract_without_path, 1, nullptr, progress, checkEscapePath );
 			}
 		}
 		return err;

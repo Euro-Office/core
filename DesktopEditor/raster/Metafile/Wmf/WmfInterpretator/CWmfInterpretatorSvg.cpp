@@ -1,3 +1,43 @@
+/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "CWmfInterpretatorSvg.h"
 
 #include "../../../../graphics/Image.h"
@@ -22,7 +62,7 @@ namespace MetaFile
 		return InterpretatorType::Svg;
 	}
 
-	void CWmfInterpretatorSvg::HANDLE_META_HEADER(const TWmfPlaceable& oPlaceable, const TWmfHeader& oHeader)
+	void CWmfInterpretatorSvg::HANDLE_META_HEADER(const TWmfPlaceable&  /*oPlaceable*/, const TWmfHeader&  /*oHeader*/)
 	{
 		m_pXmlWriter->WriteNodeBegin(L"svg", true);
 		m_pXmlWriter->WriteAttribute(L"xmlns", L"http://www.w3.org/2000/svg");
@@ -144,18 +184,18 @@ namespace MetaFile
 		WriteNode(L"ellipse", arAttributes);
 	}
 
-	void CWmfInterpretatorSvg::HANDLE_META_EXTTEXTOUT(short shY, short shX, short shStringLength, unsigned short ushFwOptions, const TRectL &oRectangle, unsigned char *pString, short *pDx)
+	void CWmfInterpretatorSvg::HANDLE_META_EXTTEXTOUT(short shY, short shX, short shStringLength, unsigned short  /*ushFwOptions*/, const TRectL &oRectangle, unsigned char *pString, short *pDx)
 	{
-		const IFont* pFont = NULL;
+		const IFont* pFont = nullptr;
 
-		if (NULL != m_pParser)
+		if (nullptr != m_pParser)
 			pFont = m_pParser->GetFont();
 
-		const std::wstring wsText{ConvertToUnicode(pString, (long)shStringLength, (NULL != pFont) ? pFont->GetCharSet() : DEFAULT_CHARSET)};
+		const std::wstring wsText{ConvertToUnicode(pString, (long)shStringLength, (nullptr != pFont) ? pFont->GetCharSet() : DEFAULT_CHARSET)};
 
 		TPointD oScale(1, 1);
 
-		if (NULL != m_pParser)
+		if (nullptr != m_pParser)
 		{
 			oScale.X = m_pParser->IsWindowFlippedX() ? -1 : 1;
 			oScale.Y = m_pParser->IsWindowFlippedY() ? -1 : 1;
@@ -163,22 +203,22 @@ namespace MetaFile
 
 		std::vector<double> arDx(0);
 
-		if (NULL != pDx && shStringLength == wsText.length())
-			arDx = std::vector<double>(pDx, pDx + wsText.length());
+		if (NULL != pDx && static_cast<size_t>(shStringLength) == wsText.length())
+        { arDx = std::vector<double>(pDx, pDx + wsText.length()); }
 
 		WriteText(wsText, TPointD(shX, shY), oRectangle, oScale, arDx);
 	}
 
-	void CWmfInterpretatorSvg::HANDLE_META_FILLREGION(unsigned short ushRegionIndex, unsigned short ushBrushIndex)
+	void CWmfInterpretatorSvg::HANDLE_META_FILLREGION(unsigned short  /*ushRegionIndex*/, unsigned short  /*ushBrushIndex*/)
 	{
 		const CWmfRegion *pRegion = dynamic_cast<const CWmfRegion*>(m_pParser->GetRegion());
 
-		if (NULL == pRegion)
+		if (nullptr == pRegion)
 			return;
 
 		std::wstring wsValue;
 
-		for (unsigned int unScanIndex = 0; unScanIndex < pRegion->shScanCount; ++unScanIndex)
+		for (unsigned int unScanIndex = 0; unScanIndex < static_cast<unsigned int>(pRegion->shScanCount); ++unScanIndex)
 		{
 			TWmfScanObject *pScanObject = &pRegion->pScans[unScanIndex];
 
@@ -236,7 +276,7 @@ namespace MetaFile
 		//TODO::implement
 	}
 
-	void CWmfInterpretatorSvg::HANDLE_META_PATBLT(unsigned int unRasterOperation, short shH, short shW, short shY, short shX)
+	void CWmfInterpretatorSvg::HANDLE_META_PATBLT(unsigned int  /*unRasterOperation*/, short shH, short shW, short shY, short shX)
 	{
 		TRectD oNewRect;
 
@@ -395,9 +435,9 @@ namespace MetaFile
 
 	void CWmfInterpretatorSvg::HANDLE_META_TEXTOUT(short shStringLength, unsigned char *pString, short shX, short shY)
 	{
-		const IFont* pFont = NULL;
+		const IFont* pFont = nullptr;
 
-		if (NULL != m_pParser)
+		if (nullptr != m_pParser)
 			pFont = m_pParser->GetFont();
 
 		NSStringExt::CConverter::ESingleByteEncoding eCharSet = NSStringExt::CConverter::ESingleByteEncoding::SINGLE_BYTE_ENCODING_DEFAULT;;
@@ -430,7 +470,6 @@ namespace MetaFile
 			switch (pFont->GetCharSet())
 			{
 			default:
-			case DEFAULT_CHARSET:       eCharSet = NSStringExt::CConverter::ESingleByteEncoding::SINGLE_BYTE_ENCODING_DEFAULT; break;
 			case SYMBOL_CHARSET:        eCharSet = NSStringExt::CConverter::ESingleByteEncoding::SINGLE_BYTE_ENCODING_DEFAULT; break;
 			case ANSI_CHARSET:          eCharSet = NSStringExt::CConverter::ESingleByteEncoding::SINGLE_BYTE_ENCODING_CP1252; break;
 			case RUSSIAN_CHARSET:       eCharSet = NSStringExt::CConverter::ESingleByteEncoding::SINGLE_BYTE_ENCODING_CP1251; break;
@@ -455,12 +494,12 @@ namespace MetaFile
 		WriteText(wsText, TPointD(shX, shY));
 	}
 
-	void CWmfInterpretatorSvg::HANDLE_META_EXCLUDECLIPRECT(short shLeft, short shTop, short shRight, short shBottom)
+	void CWmfInterpretatorSvg::HANDLE_META_EXCLUDECLIPRECT(short  /*shLeft*/, short  /*shTop*/, short  /*shRight*/, short  /*shBottom*/)
 	{
 		m_bUpdatedClip = false;
 	}
 
-	void CWmfInterpretatorSvg::HANDLE_META_INTERSECTCLIPRECT(short shLeft, short shTop, short shRight, short shBottom)
+	void CWmfInterpretatorSvg::HANDLE_META_INTERSECTCLIPRECT(short  /*shLeft*/, short  /*shTop*/, short  /*shRight*/, short  /*shBottom*/)
 	{
 		m_bUpdatedClip = false;
 	}

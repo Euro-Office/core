@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "Comments.h"
 
@@ -68,7 +83,7 @@ namespace OOX
 		while( oReader.ReadNextSiblingNode( nParentDepth ) )
 		{
 			std::wstring sName = oReader.GetNameNoNS();
-			WritingElement *pItem = NULL;
+			WritingElement *pItem = nullptr;
 
 			if ( L"altChunk" ==sName )
 				AssignPtrXmlContent(pItem, Logic::CAltChunk, oReader)
@@ -163,7 +178,7 @@ namespace OOX
 		for ( size_t i = 0; i < arrItems.size(); ++i)
 		{
 			WritingElement* item = arrItems[i];
-			if (item == NULL) continue;
+			if (item == nullptr) continue;
 
 			switch(item->getType())
 			{
@@ -298,14 +313,14 @@ namespace OOX
 			if (docx->m_bGlossaryRead)	docx->m_oGlossary.comments = this;
 			else						docx->m_oMain.comments = this;
 		}
-		read( oPath );
+		CComments::read( oPath );
 	}
 	CComments::~CComments()
 	{
 		for(size_t i = 0, length = m_arrComments.size(); i < length; ++i)
 		{
 			if (m_arrComments[i]) delete m_arrComments[i];
-			m_arrComments[i] = NULL;
+			m_arrComments[i] = nullptr;
 		}
 		m_arrComments.clear();
 	}
@@ -364,13 +379,13 @@ namespace OOX
 		}
 	}
 
-	CDocumentComments::CDocumentComments(OOX::Document *pMain) : CComments(NULL)
+	CDocumentComments::CDocumentComments(OOX::Document *pMain) : CComments(nullptr)
 	{
 		File::m_pMainDocument = pMain;
 		CDocx* docx = dynamic_cast<CDocx*>(File::m_pMainDocument);
 		if (docx) docx->m_pDocumentComments = this;
 	}
-	CDocumentComments::CDocumentComments(OOX::Document *pMain, const CPath& oPath) : CComments(NULL, oPath)
+	CDocumentComments::CDocumentComments(OOX::Document *pMain, const CPath& oPath) : CComments(nullptr, oPath)
 	{
 		File::m_pMainDocument = pMain;
 		CDocx* docx = dynamic_cast<CDocx*>(File::m_pMainDocument);
@@ -432,14 +447,14 @@ namespace OOX
 		CDocx* docx = dynamic_cast<CDocx*>(File::m_pMainDocument);
 		if (docx) docx->m_pCommentsExt = this;
 
-		read( oPath );
+		CCommentsExt::read( oPath );
 	}
 	CCommentsExt::~CCommentsExt()
 	{
 		for(size_t i = 0, length = m_arrComments.size(); i < length; ++i)
 		{
 			if (m_arrComments[i]) delete m_arrComments[i];
-			m_arrComments[i] = NULL;
+			m_arrComments[i] = nullptr;
 		}
 		m_arrComments.clear();
 	}
@@ -464,7 +479,7 @@ namespace OOX
 	{
 		return type().DefaultFileName();
 	}
-	void CCommentsExt::read(const CPath& oRootPath, const CPath& oFilePath)
+	void CCommentsExt::read(const CPath& /*oRootPath*/, const CPath& oFilePath)
 	{
 		//IFileContainer::Read( oRootPath, oFilePath );
 
@@ -493,18 +508,22 @@ namespace OOX
 						m_mapComments.insert( std::make_pair( pCommentExt->m_oParaId->GetValue(), m_arrComments.size()));
 						m_arrComments.push_back( pCommentExt );
 					}
+					else
+					{
+						delete pCommentExt;
+					}
 				}
 			}
 		}
 	}
 
-	CDocumentCommentsExt::CDocumentCommentsExt(OOX::Document *pMain) : CCommentsExt(NULL)
+	CDocumentCommentsExt::CDocumentCommentsExt(OOX::Document *pMain) : CCommentsExt(nullptr)
 	{
 		File::m_pMainDocument = pMain;
 		CDocx* docx = dynamic_cast<CDocx*>(File::m_pMainDocument);
 		if (docx) docx->m_pDocumentCommentsExt = this;
 	}
-	CDocumentCommentsExt::CDocumentCommentsExt(OOX::Document *pMain, const CPath& oPath) : CCommentsExt(NULL, oPath)
+	CDocumentCommentsExt::CDocumentCommentsExt(OOX::Document *pMain, const CPath& oPath) : CCommentsExt(nullptr, oPath)
 	{
 		File::m_pMainDocument = pMain;
 		CDocx* docx = dynamic_cast<CDocx*>(File::m_pMainDocument);
@@ -566,18 +585,18 @@ namespace OOX
 		CDocx* docx = dynamic_cast<CDocx*>(File::m_pMainDocument);
 		if (docx) docx->m_pCommentsExtensible = this;
 
-		read( oPath );
+		CCommentsExtensible::read( oPath );
 	}
 	CCommentsExtensible::~CCommentsExtensible()
 	{
 		for(size_t i = 0, length = m_arrComments.size(); i < length; ++i)
 		{
 			if (m_arrComments[i]) delete m_arrComments[i];
-			m_arrComments[i] = NULL;
+			m_arrComments[i] = nullptr;
 		}
 		m_arrComments.clear();
 	}
-	void CCommentsExtensible::read(const CPath& oRootPath, const CPath& oFilePath)
+	void CCommentsExtensible::read(const CPath& /*oRootPath*/, const CPath& oFilePath)
 	{
 		//IFileContainer::Read( oRootPath, oFilePath );
 
@@ -627,13 +646,13 @@ namespace OOX
 		return type().DefaultFileName();
 	}
 
-	CDocumentCommentsExtensible::CDocumentCommentsExtensible(OOX::Document *pMain) : CCommentsExtensible(NULL)
+	CDocumentCommentsExtensible::CDocumentCommentsExtensible(OOX::Document *pMain) : CCommentsExtensible(nullptr)
 	{
 		File::m_pMainDocument = pMain;
 		CDocx* docx = dynamic_cast<CDocx*>(File::m_pMainDocument);
 		if (docx) docx->m_pDocumentCommentsExtensible = this;
 	}
-	CDocumentCommentsExtensible::CDocumentCommentsExtensible(OOX::Document *pMain, const CPath& oPath) : CCommentsExtensible(NULL, oPath)
+	CDocumentCommentsExtensible::CDocumentCommentsExtensible(OOX::Document *pMain, const CPath& oPath) : CCommentsExtensible(nullptr, oPath)
 	{
 		File::m_pMainDocument = pMain;
 		CDocx* docx = dynamic_cast<CDocx*>(File::m_pMainDocument);
@@ -644,13 +663,13 @@ namespace OOX
 		return FileTypes::DocumentCommentsExtensible;
 	}
 
-	CCommentsUserData::CCommentsUserData(OOX::Document *pMain) : CCommentsExtensible(NULL)
+	CCommentsUserData::CCommentsUserData(OOX::Document *pMain) : CCommentsExtensible(nullptr)
 	{
 		File::m_pMainDocument = pMain;
 		CDocx* docx = dynamic_cast<CDocx*>(File::m_pMainDocument);
 		if (docx) docx->m_pCommentsUserData = this;
 	}
-	CCommentsUserData::CCommentsUserData(OOX::Document *pMain, const CPath& oPath) : CCommentsExtensible(NULL, oPath)
+	CCommentsUserData::CCommentsUserData(OOX::Document *pMain, const CPath& oPath) : CCommentsExtensible(nullptr, oPath)
 	{
 		File::m_pMainDocument = pMain;
 		CDocx* docx = dynamic_cast<CDocx*>(File::m_pMainDocument);
@@ -703,14 +722,14 @@ namespace OOX
 		CDocx* docx = dynamic_cast<CDocx*>(File::m_pMainDocument);
 		if (docx) docx->m_pCommentsIds = this;
 
-		read( oPath );
+		CCommentsIds::read( oPath );
 	}
 	CCommentsIds::~CCommentsIds()
 	{
 		for(size_t i = 0, length = m_arrComments.size(); i < length; ++i)
 		{
 			if (m_arrComments[i]) delete m_arrComments[i];
-			m_arrComments[i] = NULL;
+			m_arrComments[i] = nullptr;
 		}
 		m_arrComments.clear();
 	}
@@ -740,6 +759,10 @@ namespace OOX
 					{
 						m_arrComments.push_back( pCommentExt );
 					}
+					else
+					{
+						delete pCommentExt;
+					}
 				}
 			}
 		}
@@ -760,13 +783,13 @@ namespace OOX
 		return type().DefaultFileName();
 	}
 
-	CDocumentCommentsIds::CDocumentCommentsIds(OOX::Document *pMain) : CCommentsIds(NULL)
+	CDocumentCommentsIds::CDocumentCommentsIds(OOX::Document *pMain) : CCommentsIds(nullptr)
 	{
 		File::m_pMainDocument = pMain;
 		CDocx* docx = dynamic_cast<CDocx*>(File::m_pMainDocument);
 		if (docx) docx->m_pDocumentCommentsIds = this;
 	}
-	CDocumentCommentsIds::CDocumentCommentsIds(OOX::Document *pMain, const CPath& oPath) : CCommentsIds(NULL, oPath)
+	CDocumentCommentsIds::CDocumentCommentsIds(OOX::Document *pMain, const CPath& oPath) : CCommentsIds(nullptr, oPath)
 	{
 		File::m_pMainDocument = pMain;
 		CDocx* docx = dynamic_cast<CDocx*>(File::m_pMainDocument);
@@ -858,7 +881,7 @@ namespace OOX
 		CDocx* docx = dynamic_cast<CDocx*>(File::m_pMainDocument);
 		if (docx) docx->m_pPeople = this;
 
-		read( oPath );
+		CPeople::read( oPath );
 	}
 	CPeople::~CPeople()
 	{
@@ -908,13 +931,13 @@ namespace OOX
 		return type().DefaultFileName();
 	}
 
-	CDocumentPeople::CDocumentPeople(OOX::Document *pMain) : CPeople(NULL)
+	CDocumentPeople::CDocumentPeople(OOX::Document *pMain) : CPeople(nullptr)
 	{
 		File::m_pMainDocument = pMain;
 		CDocx* docx = dynamic_cast<CDocx*>(File::m_pMainDocument);
 		if (docx) docx->m_pDocumentPeople = this;
 	}
-	CDocumentPeople::CDocumentPeople(OOX::Document *pMain, const CPath& oPath) : CPeople(NULL, oPath)
+	CDocumentPeople::CDocumentPeople(OOX::Document *pMain, const CPath& oPath) : CPeople(nullptr, oPath)
 {
 	File::m_pMainDocument = pMain;
 	CDocx* docx = dynamic_cast<CDocx*>(File::m_pMainDocument);

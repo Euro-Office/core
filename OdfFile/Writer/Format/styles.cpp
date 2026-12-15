@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 
@@ -300,7 +315,7 @@ void draw_fill_image::serialize(std::wostream & strm)
 		CP_XML_NODE_SIMPLE()
         {
 			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:name",	draw_name_);
-			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:display_name", draw_display_name_);
+			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:display-name", draw_display_name_);
 			
 			xlink_attlist_.serialize(CP_GET_XML_NODE());
 		}
@@ -321,7 +336,7 @@ void draw_marker::serialize(std::wostream & strm)
 		CP_XML_NODE_SIMPLE()
         {
 			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:name",	draw_name_);
-			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:display_name", draw_display_name_);
+			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:display-name", draw_display_name_);
 			
 			CP_XML_ATTR_OPT(L"svg:d",	svg_d_);
 			CP_XML_ATTR_OPT(L"svg:viewBox",	svg_viewBox_);
@@ -360,7 +375,7 @@ void draw_gradient::serialize(std::wostream & strm)
 			CP_XML_ATTR_OPT(L"draw:style", draw_style_);
 
 			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:name",	draw_name_);
-			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:display_name", draw_display_name_);
+			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:display-name", draw_display_name_);
 			
 			for (size_t i = 0; i < content_.size(); i++)
 			{
@@ -390,7 +405,7 @@ void draw_hatch::serialize(std::wostream & strm)
 			CP_XML_ATTR_OPT(L"draw:style",		draw_style_);
 
 			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:name",		draw_name_);
-			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:display_name", draw_display_name_);
+			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:display-name", draw_display_name_);
 		}
 	}
 }
@@ -423,7 +438,7 @@ void draw_opacity::serialize(std::wostream & strm)
 			CP_XML_ATTR_OPT(L"draw:style", draw_style_);
 
 			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:name",			draw_name_);
-			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:display_name",	draw_display_name_);
+			CP_XML_ATTR_OPT_ENCODE_STRING(L"draw:display-name",	draw_display_name_);
 			
 			for (size_t i = 0; i < content_.size(); i++)
 			{
@@ -1331,12 +1346,11 @@ void style_master_page::serialize(std::wostream & strm)
         {
 			attlist_.serialize( CP_GET_XML_NODE());
 			
-			if (style_footer_)			style_footer_->serialize(CP_XML_STREAM());
 			if (style_header_)			style_header_->serialize(CP_XML_STREAM());
-			
 			if (style_header_left_)		style_header_left_->serialize(CP_XML_STREAM());
 			if (style_header_first_)	style_header_first_->serialize(CP_XML_STREAM());
 			
+			if (style_footer_)			style_footer_->serialize(CP_XML_STREAM());
 			if (style_footer_left_)		style_footer_left_->serialize(CP_XML_STREAM());
 			if (style_footer_first_)	style_footer_first_->serialize(CP_XML_STREAM());
 			
@@ -1394,6 +1408,25 @@ void text_notes_configuration::create_child_element(const std::wstring & Ns, con
         CP_CREATE_ELEMENT(text_note_continuation_notice_backward_);
     else
         CP_NOT_APPLICABLE_ELM();    
+}
+void text_notes_configuration::serialize(std::wostream & strm)
+{
+	CP_XML_WRITER(strm)
+	{
+		CP_XML_NODE_SIMPLE()
+		{
+			CP_XML_ATTR(L"text:note-class", noteclass_);
+			CP_XML_ATTR_OPT(L"text:citation-style-name", text_citation_style_name_);
+			CP_XML_ATTR_OPT(L"text:citation-body-style-name", text_citation_body_style_name_);
+			CP_XML_ATTR_OPT(L"text:default-style-name", text_default_style_name_);
+			CP_XML_ATTR_OPT(L"text:master-page-name", text_master_page_name_);
+			CP_XML_ATTR_OPT(L"text:start-value", text_start_value_);
+			common_num_format_prefix_suffix_attlist_.serialize(CP_GET_XML_NODE());
+			common_num_format_attlist_.serialize(CP_GET_XML_NODE());
+			CP_XML_ATTR_OPT(L"text:start-numbering-at", text_start_numbering_at_);
+			CP_XML_ATTR_OPT(L"text:footnotes-position", text_footnotes_position_);
+		}
+	}
 }
 // text:linenumbering-configuration
 //-------------------------------------------------------------------------------------------------------

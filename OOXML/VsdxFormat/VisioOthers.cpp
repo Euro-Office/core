@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "VisioOthers.h"
 #include "Shapes.h"
@@ -37,11 +52,11 @@ namespace Draw
 	}
 	CSolutionFile::CSolutionFile(OOX::Document* pMain, const CPath& uri) : OOX::File(pMain)
 	{
-		read(uri.GetDirectory(), uri);
+		CSolutionFile::read(uri.GetDirectory(), uri);
 	}
 	CSolutionFile::CSolutionFile(OOX::Document* pMain, const CPath& oRootPath, const CPath& oPath) : OOX::File(pMain)
 	{
-		read(oRootPath, oPath);
+		CSolutionFile::read(oRootPath, oPath);
 	}
 	CSolutionFile::~CSolutionFile()
 	{
@@ -51,16 +66,16 @@ namespace Draw
 		CPath oRootPath;
 		read(oRootPath, oFilePath);
 	}
-	void CSolutionFile::read(const CPath& oRootPath, const CPath& oFilePath)
+	void CSolutionFile::read(const CPath&  /*oRootPath*/, const CPath& oFilePath)
 	{
 		NSFile::CFileBinary::ReadAllTextUtf8A(oFilePath.GetPath(), m_sXmlA);
 	}
 	void CSolutionFile::write(const CPath& oFilePath, const CPath& oDirectory, CContentTypes& oContent) const
 	{
 		NSFile::CFileBinary oFile;
-		if (true == oFile.CreateFileW(oFilePath.GetPath()))
+		if (oFile.CreateFileW(oFilePath.GetPath()))
 		{
-			if (false == m_sXmlA.empty())
+			if (!m_sXmlA.empty())
 				oFile.WriteFile((BYTE*)m_sXmlA.c_str(), m_sXmlA.length());
 			oFile.CloseFile();
 		}
@@ -115,13 +130,13 @@ namespace Draw
 	CSolutionsFile::CSolutionsFile(OOX::Document* pMain, const CPath& uri) : OOX::IFileContainer(pMain), OOX::File(pMain)
 	{
 		m_bVisioPages = true;
-		read(uri.GetDirectory(), uri);
+		CSolutionsFile::read(uri.GetDirectory(), uri);
 	}
 	CSolutionsFile::CSolutionsFile(OOX::Document* pMain, const CPath& oRootPath, const CPath& oPath) : OOX::IFileContainer(pMain), OOX::File(pMain)
 	{
 		m_bVisioPages = true;
 
-		read(oRootPath, oPath);
+		CSolutionsFile::read(oRootPath, oPath);
 	}
 	CSolutionsFile::~CSolutionsFile()
 	{
@@ -274,6 +289,7 @@ namespace Draw
 			{
 				Name = pReader->GetString2();
 			}break;
+			default: break;
 			}
 		}
 		while (pReader->GetPos() < _end_rec)
@@ -283,7 +299,7 @@ namespace Draw
 			{
 			case 0:
 			{
-				CSolutionFile* pSolution = new CSolutionFile(NULL);
+				CSolutionFile* pSolution = new CSolutionFile(nullptr);
 				pSolution->fromPPTY(pReader);
 				smart_ptr<OOX::File> oFile(pSolution);
 
@@ -384,11 +400,11 @@ namespace Draw
 	}
 	CValidationFile::CValidationFile(OOX::Document* pMain, const CPath& uri) : OOX::File(pMain)
 	{
-		read(uri.GetDirectory(), uri);
+		CValidationFile::read(uri.GetDirectory(), uri);
 	}
 	CValidationFile::CValidationFile(OOX::Document* pMain, const CPath& oRootPath, const CPath& oPath) : OOX::File(pMain)
 	{
-		read(oRootPath, oPath);
+		CValidationFile::read(oRootPath, oPath);
 	}
 	CValidationFile::~CValidationFile()
 	{
@@ -398,7 +414,7 @@ namespace Draw
 		CPath oRootPath;
 		read(oRootPath, oFilePath);
 	}
-	void CValidationFile::read(const CPath& oRootPath, const CPath& oFilePath)
+	void CValidationFile::read(const CPath&  /*oRootPath*/, const CPath& oFilePath)
 	{
 		XmlUtils::CXmlLiteReader oReader;
 
@@ -579,6 +595,7 @@ namespace Draw
 			{
 				Ignored = pReader->GetBool();
 			}break;
+			default: break;
 			}
 		}
 		while (pReader->GetPos() < _end_rec)
@@ -765,6 +782,7 @@ namespace Draw
 			{
 				RuleTarget = pReader->GetLong();
 			}break;
+			default: break;
 			}
 		}
 		while (pReader->GetPos() < _end_rec)
@@ -901,6 +919,7 @@ namespace Draw
 			{
 				Enabled = pReader->GetBool();
 			}break;
+			default: break;
 			}
 		}
 		while (pReader->GetPos() < _end_rec)
@@ -1046,6 +1065,7 @@ namespace Draw
 			{
 				LastValidated = pReader->GetString2();
 			}break;
+			default: break;
 			}
 		}
 		pReader->Seek(_end_rec);
@@ -1103,6 +1123,7 @@ namespace Draw
 				ShapeID = pReader->GetULong();
 			}break;
 
+			default: break;
 			}
 		}
 		pReader->Seek(_end_rec);
@@ -1160,6 +1181,7 @@ namespace Draw
 				RuleSetID = pReader->GetULong();
 			}break;
 
+			default: break;
 			}
 		}
 		pReader->Seek(_end_rec);
@@ -1210,6 +1232,7 @@ namespace Draw
 			{
 				Formula = pReader->GetString2();
 			}break;
+			default: break;
 			}
 		}
 		pReader->Seek(_end_rec);
@@ -1260,6 +1283,7 @@ namespace Draw
 			{
 				Hidden = pReader->GetBool();
 			}break;
+			default: break;
 			}
 		}
 		pReader->Seek(_end_rec);
@@ -1278,11 +1302,11 @@ namespace Draw
 	}
 	CCommentsFile::CCommentsFile(OOX::Document* pMain, const CPath& uri) : OOX::File(pMain)
 	{
-		read(uri.GetDirectory(), uri);
+		CCommentsFile::read(uri.GetDirectory(), uri);
 	}
 	CCommentsFile::CCommentsFile(OOX::Document* pMain, const CPath& oRootPath, const CPath& oPath) : OOX::File(pMain)
 	{
-		read(oRootPath, oPath);
+		CCommentsFile::read(oRootPath, oPath);
 	}
 	CCommentsFile::~CCommentsFile()
 	{
@@ -1292,7 +1316,7 @@ namespace Draw
 		CPath oRootPath;
 		read(oRootPath, oFilePath);
 	}
-	void CCommentsFile::read(const CPath& oRootPath, const CPath& oFilePath)
+	void CCommentsFile::read(const CPath&  /*oRootPath*/, const CPath& oFilePath)
 	{
 		XmlUtils::CXmlLiteReader oReader;
 
@@ -1424,6 +1448,7 @@ namespace Draw
 			{
 				ShowCommentTags = pReader->GetBool();
 			}break;
+			default: break;
 			}
 		}
 		while (pReader->GetPos() < _end_rec)
@@ -1668,6 +1693,7 @@ namespace Draw
 			{
 				content = pReader->GetString2();
 			}break;
+			default: break;
 			}
 		}
 		pReader->Seek(_end_rec);
@@ -1743,6 +1769,7 @@ namespace Draw
 			{
 				ResolutionID = pReader->GetString2();
 			}break;
+			default: break;
 			}
 		}
 		pReader->Seek(_end_rec);

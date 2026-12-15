@@ -1,3 +1,43 @@
+/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "StyleConverter.h"
 #include "../Common/WriterContext.h"
 #include "Transform.h"
@@ -43,19 +83,19 @@ CStyleConverter::CStyleConverter()
 	m_mUsedStyleNames.insert(std::make_pair(DEFAULT_STYLE_NAME, 0));
 }
 
-std::wstring CStyleConverter::CreateStyle(short shParaShapeId, short shParaStyleId, CWriterContext& oContext, TConversionState& oState)
+std::wstring CStyleConverter::CreateStyle(short /*shParaShapeId*/, short shParaStyleId, CWriterContext& oContext, TConversionState& /*oState*/)
 {
 	std::map<unsigned short, std::wstring>::const_iterator itFound = m_mUsedStyles.find(shParaStyleId);
 
 	if (m_mUsedStyles.cend() != itFound)
 		return itFound->second;
 
-	const CHWPRecordStyle *pParaStyle = dynamic_cast<const CHWPRecordStyle*>(oContext.GetParaStyle(shParaStyleId));
+	const CHWPRecordStyle *pParaStyle = oContext.GetParaStyle(shParaStyleId);
 
 	if (nullptr == pParaStyle)
 		return std::wstring();
 
-	const CHWPRecordParaShape* pParaShapeRecord = dynamic_cast<const CHWPRecordParaShape*>(oContext.GetParaShape(pParaStyle->GetParaShapeId()));
+	const CHWPRecordParaShape* pParaShapeRecord = oContext.GetParaShape(pParaStyle->GetParaShapeId());
 
 	if (nullptr == pParaShapeRecord)
 		return  std::wstring();
@@ -78,7 +118,7 @@ std::wstring CStyleConverter::CreateStyle(short shParaShapeId, short shParaStyle
 	WriteParagraphProperties(GenerateParagraphStyle(*pParaShapeRecord), m_oStylesXml);
 	m_oStylesXml.WriteString(L"</w:pPr>");
 
-	const CHWPRecordCharShape *pCharShapeRecord = dynamic_cast<const CHWPRecordCharShape*>(oContext.GetCharShape(pParaStyle->GetCharShapeId()));
+	const CHWPRecordCharShape *pCharShapeRecord = oContext.GetCharShape(pParaStyle->GetCharShapeId());
 
 	if (nullptr != pCharShapeRecord)
 	{
@@ -99,12 +139,12 @@ std::wstring CStyleConverter::CreateStyle(short shParaShapeId, short shParaStyle
 
 bool CStyleConverter::WriteDifferenceParagraphStyles(short shFirtsParaShapeId, short shSecondParaShapeId, CWriterContext& oContext, NSStringUtils::CStringBuilder& oBuilder)
 {
-	const CHWPRecordParaShape* pFirstParaShape = dynamic_cast<const CHWPRecordParaShape*>(oContext.GetParaShape(shFirtsParaShapeId));
+	const CHWPRecordParaShape* pFirstParaShape = oContext.GetParaShape(shFirtsParaShapeId);
 
 	if (nullptr == pFirstParaShape)
 		return false;
 
-	const CHWPRecordParaShape* pSecondParaShape = dynamic_cast<const CHWPRecordParaShape*>(oContext.GetParaShape(shSecondParaShapeId));
+	const CHWPRecordParaShape* pSecondParaShape = oContext.GetParaShape(shSecondParaShapeId);
 
 	if (nullptr == pSecondParaShape)
 		return false;
@@ -121,12 +161,12 @@ bool CStyleConverter::WriteDifferenceParagraphStyles(short shFirtsParaShapeId, s
 
 bool CStyleConverter::WriteDifferenceRunnerStyles(short shFirtsCharShapeId, short shSecondCharShapeId, CWriterContext& oContext, NSStringUtils::CStringBuilder& oBuilder)
 {
-	const CHWPRecordCharShape* pFirstCharShape = dynamic_cast<const CHWPRecordCharShape*>(oContext.GetCharShape(shFirtsCharShapeId));
+	const CHWPRecordCharShape* pFirstCharShape = oContext.GetCharShape(shFirtsCharShapeId);
 
 	if (nullptr == pFirstCharShape)
 		return false;
 
-	const CHWPRecordCharShape* pSecondCharShape = dynamic_cast<const CHWPRecordCharShape*>(oContext.GetCharShape(shSecondCharShapeId));
+	const CHWPRecordCharShape* pSecondCharShape = oContext.GetCharShape(shSecondCharShapeId);
 
 	if (nullptr == pSecondCharShape)
 		return false;
@@ -615,11 +655,11 @@ bool CParagraphsStyle::Empty() const
 #define CREATE_BODY_METHODS_FOR_PROPERTY(class_name, type, name, variable_name)\
 	void class_name::Set##name(type oValue)\
 	{\
-		variable_name = oValue;\
+		(variable_name) = oValue;\
 	}\
 	bool class_name::name##IsSet() const\
 	{\
-		return variable_name.IsSet();\
+		return (variable_name).IsSet();\
 	}\
 	type class_name::Get##name() const\
 	{\
@@ -629,11 +669,11 @@ bool CParagraphsStyle::Empty() const
 #define CREATE_BODY_METHODS_FOR_PROPERTY_BOOL(class_name, name, variable_name)\
 	void class_name::Set##name(bool oValue)\
 	{\
-		variable_name = oValue;\
+		(variable_name) = oValue;\
 	}\
 	bool class_name::name##IsSet() const\
 	{\
-		return variable_name.IsSet();\
+		return (variable_name).IsSet();\
 	}\
 	bool class_name::name() const\
 	{\
@@ -653,7 +693,7 @@ CREATE_BODY_METHODS_FOR_PROPERTY(CParagraphsStyle, int, SpacingAfter, m_oSpacing
 
 template<class T>
 CProperty<T>::CProperty()
-	: m_bIsSet(false)
+	: m_bIsSet(false), m_oValue()
 {}
 
 template<class T>

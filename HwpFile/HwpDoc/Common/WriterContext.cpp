@@ -1,3 +1,43 @@
+/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "WriterContext.h"
 #include "../HWPFile.h"
 #include "../HWPXFile.h"
@@ -96,7 +136,7 @@ EHanType CWriterContext::DetectHancom(const HWP_STRING& sPathToFile)
 
 	#define DETECT(hwp_class)\
 	{\
-		hwp_class* pTemp = new hwp_class(sPathToFile);\
+		auto* pTemp = new hwp_class(sPathToFile);\
 		if (nullptr != pTemp)\
 		{\
 			if (pTemp->Detect())\
@@ -148,10 +188,10 @@ bool CWriterContext::Open(const HWP_STRING& sPathToFile, EHanType eHanType)
 	m_eType = eHanType;
 
 	#define OPEN(variable_name, class_name)\
-	variable_name = new class_name(sPathToFile);\
-	if (nullptr == variable_name)\
+	(variable_name) = new class_name(sPathToFile);\
+	if (nullptr == (variable_name))\
 		return false;\
-	return variable_name->Open()
+	return (variable_name)->Open()
 	
 	switch (m_eType)
 	{
@@ -177,8 +217,8 @@ bool CWriterContext::Open(const HWP_STRING& sPathToFile, EHanType eHanType)
 void CWriterContext::Close()
 {
 	#define CLOSE(variable_name)\
-	if (nullptr != variable_name)\
-		variable_name->Close();\
+	if (nullptr != (variable_name))\
+		(variable_name)->Close();\
 	break
 	
 	switch (m_eType)
@@ -369,7 +409,7 @@ bool CWriterContext::GetBinBytes(const HWP_STRING& sId, CHWPStream& oBuffer, HWP
 	return false;
 }
 
-HWP_STRING CWriterContext::GetBinFormat(const HWP_STRING& sId)
+HWP_STRING CWriterContext::GetBinFormat(const HWP_STRING& /*sId*/)
 {
 	//TODO::implement
 	return HWP_STRING();

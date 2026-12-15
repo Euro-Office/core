@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "../../../../../common/File.h"
 #include "../../../../../../Common/3dParty/openssl/common/common_openssl.h"
 

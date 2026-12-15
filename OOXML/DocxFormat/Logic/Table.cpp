@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "../Math/oMathPara.h"
 #include "../Math/OMath.h"
@@ -281,7 +296,7 @@ namespace OOX
 
 		CTbl::CTbl(OOX::Document *pMain) : WritingElementWithChilds<>(pMain)
 		{
-			m_oTableProperties = NULL;
+			m_oTableProperties = nullptr;
 			m_nCountRow = 0;
 		}		
 		CTbl::~CTbl()
@@ -302,7 +317,7 @@ namespace OOX
 		void CTbl::ClearItems()
 		{
 			m_oTblGrid.reset();
-			m_oTableProperties = NULL;
+			m_oTableProperties = nullptr;
 			m_nCountRow = 0;
 
 			WritingElementWithChilds::ClearItems();
@@ -318,7 +333,7 @@ namespace OOX
 					if (oItem.IsValid())
 					{
 						std::wstring sName = oItem.GetName();
-						WritingElement *pItem = NULL;
+						WritingElement *pItem = nullptr;
 
 						if ( _T("w:bookmarkEnd") == sName )
 							AssignPtrXmlContent(pItem, CBookmarkEnd, oItem)
@@ -398,8 +413,6 @@ namespace OOX
 			if ( oReader.IsEmptyNode() )
 				return;
 
-			OOX::Document* document = WritingElement::m_pMainDocument;
-			
 			int nParentDepth = oReader.GetDepth();
 			CreateElements(oReader, nParentDepth);
 		}
@@ -410,7 +423,7 @@ namespace OOX
 			while (oReader.ReadNextSiblingNode(Depth))
 			{
 				std::wstring sName = oReader.GetName();
-				WritingElement *pItem = NULL;
+				WritingElement *pItem = nullptr;
 
 				if (_T("w:bookmarkEnd") == sName)
 					pItem = new CBookmarkEnd(document);
@@ -468,7 +481,7 @@ namespace OOX
 					pItem = new CSdt(document);
 				else if (_T("w:tblGrid") == sName)
 				{
-					if (false == m_oTblGrid.IsInit())
+					if (!m_oTblGrid.IsInit())
 					{
 						m_oTblGrid = new CTblGrid(document);
 					}
@@ -539,7 +552,7 @@ namespace OOX
 		CTr::CTr(OOX::Document *pMain) : WritingElementWithChilds<>(pMain)
 		{
 			m_nCountCell = 0;
-			m_pTableRowProperties = NULL;
+			m_pTableRowProperties = nullptr;
 		}		
 		CTr::~CTr()
 		{
@@ -558,7 +571,7 @@ namespace OOX
 		}
 		void CTr::ClearItems()
 		{
-			m_pTableRowProperties = NULL;
+			m_pTableRowProperties = nullptr;
 			m_oRsidDel.reset();
 			m_oRsidR.reset();
 			m_oRsidRPr.reset();
@@ -584,7 +597,7 @@ namespace OOX
 					if (oItem.IsValid())
 					{
 						std::wstring sName = oItem.GetName();
-						WritingElement *pItem = NULL;
+						WritingElement *pItem = nullptr;
 
 						if ( _T("w:bookmarkEnd") == sName )
 							AssignPtrXmlContent(pItem, CBookmarkEnd, oItem)
@@ -696,7 +709,7 @@ namespace OOX
 			while( oReader.ReadNextSiblingNode(nDepth) )
 			{
 				std::wstring sName = oReader.GetName();
-				WritingElement *pItem = NULL;
+				WritingElement *pItem = nullptr;
 
 				if ( _T("w:bookmarkEnd") == sName )
 					pItem = new CBookmarkEnd( document );
@@ -855,7 +868,7 @@ namespace OOX
 		CTc::CTc(OOX::Document *pMain) : WritingElementWithChilds<>(pMain)
 		{
 			m_nNumCol = 0;
-			m_pTableCellProperties = NULL;
+			m_pTableCellProperties = nullptr;
 		}		
 		CTc::~CTc()
 		{
@@ -876,7 +889,7 @@ namespace OOX
 		}
 		void CTc::ClearItems()
 		{
-			m_pTableCellProperties = NULL;
+			m_pTableCellProperties = nullptr;
 			m_nNumCol = 0;
 			m_sId.reset();
 
@@ -895,7 +908,7 @@ namespace OOX
 					if (oItem.IsValid())
 					{
 						std::wstring sName = oItem.GetName();
-						WritingElement *pItem = NULL;
+						WritingElement *pItem = nullptr;
 
 						if ( _T("w:altChunk") == sName )
 							AssignPtrXmlContent(pItem, CAltChunk, oItem)
@@ -987,7 +1000,7 @@ namespace OOX
 			while( oReader.ReadNextSiblingNode(nDepth) )
 			{
 				std::wstring sName = oReader.GetName();
-				WritingElement *pItem = NULL;
+				WritingElement *pItem = nullptr;
 
 				if ( _T("w:altChunk") == sName )
 					pItem = new CAltChunk( document );

@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "Autofilter.h"
@@ -83,7 +98,7 @@ namespace OOX
 			{
 				toXMLWithNS(writer, L"", L"sortCondition", L"");
 			}
-			void CSortCondition::toXMLWithNS(NSStringUtils::CStringBuilder& writer, const std::wstring &node_ns, const std::wstring &node_name, const std::wstring &child_ns) const
+			void CSortCondition::toXMLWithNS(NSStringUtils::CStringBuilder& writer, const std::wstring &node_ns, const std::wstring &node_name, const std::wstring & /*child_ns*/) const
 			{
 				if(m_oDescending.IsInit() || m_oRef.IsInit() || m_oSortBy.IsInit() || m_oDxfId.IsInit())
 				{
@@ -122,19 +137,17 @@ namespace OOX
                     ptr->rfx = m_oRef->GetValue();
                 if(m_oSortBy.IsInit())
                 {
-                    if(m_oSortBy == SimpleTypes::Spreadsheet::ESortBy::sortbyValue)
-                    {
-                        ptr->sortOn = 0;
-                    }
-                    else if(m_oSortBy ==  SimpleTypes::Spreadsheet::ESortBy::sortbyCellColor)
+                    if(m_oSortBy ==  SimpleTypes::Spreadsheet::ESortBy::sortbyCellColor)
                     {
                         ptr->sortOn = 1;
-                        ptr->condDataValue.condDataValue = m_oDxfId->GetValue();
+                        if(m_oDxfId.IsInit())
+                            ptr->condDataValue.condDataValue = m_oDxfId->GetValue();
                     }
                     else if(m_oSortBy == SimpleTypes::Spreadsheet::ESortBy::sortbyFontColor)
                     {
                         ptr->sortOn = 2;
-                        ptr->condDataValue.condDataValue = m_oDxfId->GetValue();
+                        if(m_oDxfId.IsInit())
+                            ptr->condDataValue.condDataValue = m_oDxfId->GetValue();
                     }
                     else if(m_oSortBy == SimpleTypes::Spreadsheet::ESortBy::sortbyIcon)
                     {
@@ -164,12 +177,14 @@ namespace OOX
                             else if(m_oSortBy ==  SimpleTypes::Spreadsheet::ESortBy::sortbyCellColor)
                             {
                                 SETBITS(flags, 1, 4, 1)
-                                condDataValue.condDataValue = m_oDxfId->GetValue();
+                                if(m_oDxfId.IsInit())
+                                    condDataValue.condDataValue = m_oDxfId->GetValue();
                             }
                             else if(m_oSortBy == SimpleTypes::Spreadsheet::ESortBy::sortbyFontColor)
                             {
                                 SETBITS(flags, 1, 4, 2)
-                                condDataValue.condDataValue = m_oDxfId->GetValue();
+                                if(m_oDxfId.IsInit())
+                                    condDataValue.condDataValue = m_oDxfId->GetValue();
                             }
                             else if(m_oSortBy == SimpleTypes::Spreadsheet::ESortBy::sortbyIcon)
                             {
@@ -261,6 +276,7 @@ namespace OOX
 								m_oSortBy = SimpleTypes::Spreadsheet::ESortBy::sortbyIcon;
 								//m_oDxfId  = ptr->cfflag;
 								break;
+							default: break;
 						}
 
 					}
@@ -289,6 +305,7 @@ namespace OOX
 								m_oSortBy = SimpleTypes::Spreadsheet::ESortBy::sortbyIcon;
 								//m_oDxfId  = ptr->cfflag;
 								break;
+							default: break;
 						}
 					}
 				}
@@ -385,10 +402,7 @@ namespace OOX
 					beginSortState->fCol = m_oColumnSort->GetValue();
                 else
                     beginSortState->fCol = false;
-				if(m_oSortMethod == SimpleTypes::Spreadsheet::ESortMethod::sortmethodStroke)
-					beginSortState->fAltMethod = true;
-				else
-					beginSortState->fAltMethod = false;
+				beginSortState->fAltMethod = m_oSortMethod == SimpleTypes::Spreadsheet::ESortMethod::sortmethodStroke;
 
 				auto sortConds(new XLSB::SORTCONDS);
 				ptr->m_source = XLS::BaseObjectPtr{sortConds};
@@ -495,14 +509,14 @@ namespace OOX
 			{
 				toXMLWithNS(writer, L"", L"colorFilter", L"");
 			}
-			void CColorFilter::toXMLWithNS(NSStringUtils::CStringBuilder& writer, const std::wstring &node_ns, const std::wstring &node_name, const std::wstring &child_ns) const
+			void CColorFilter::toXMLWithNS(NSStringUtils::CStringBuilder& writer, const std::wstring &node_ns, const std::wstring &node_name, const std::wstring & /*child_ns*/) const
 			{
 				if(m_oDxfId.IsInit())
 				{
 					writer.StartNodeWithNS(node_ns, node_name);
 					writer.StartAttributes();
 					WritingStringAttrInt(L"dxfId", m_oDxfId->GetValue());
-					if(m_oCellColor.IsInit() && false == m_oCellColor->ToBool())
+					if(m_oCellColor.IsInit() && !m_oCellColor->ToBool())
 						writer.WriteString(L" cellColor=\"0\"");
 					writer.EndAttributesAndNode();
 				}
@@ -573,7 +587,7 @@ namespace OOX
 			{
 				toXMLWithNS(writer, L"", L"dynamicFilter", L"");
 			}
-			void CDynamicFilter::toXMLWithNS(NSStringUtils::CStringBuilder& writer, const std::wstring &node_ns, const std::wstring &node_name, const std::wstring &child_ns) const
+			void CDynamicFilter::toXMLWithNS(NSStringUtils::CStringBuilder& writer, const std::wstring &node_ns, const std::wstring &node_name, const std::wstring & /*child_ns*/) const
 			{
 				if(m_oType.IsInit())
 				{
@@ -782,6 +796,7 @@ namespace OOX
 						   m_oType = SimpleTypes::Spreadsheet::EDynamicFilterType::dynamicfiltertypeM11; break;
 					   case 0x00000027:
 						   m_oType = SimpleTypes::Spreadsheet::EDynamicFilterType::dynamicfiltertypeM12; break;
+					   default: break;
 				   }
 
 				   m_oVal    = ptr->xNumValue.data.value;
@@ -807,7 +822,7 @@ namespace OOX
 			{
 				toXMLWithNS(writer, L"", L"customFilter", L"");
 			}
-			void CCustomFilter::toXMLWithNS(NSStringUtils::CStringBuilder& writer, const std::wstring &node_ns, const std::wstring &node_name, const std::wstring &child_ns) const
+			void CCustomFilter::toXMLWithNS(NSStringUtils::CStringBuilder& writer, const std::wstring &node_ns, const std::wstring &node_name, const std::wstring & /*child_ns*/) const
 			{
 				if(m_oOperator.IsInit() && m_oVal.IsInit())
 				{
@@ -933,6 +948,7 @@ namespace OOX
 							m_oOperator = SimpleTypes::Spreadsheet::ECustomFilter::customfilterNotEqual; break;
 						case 0x06:
 							m_oOperator = SimpleTypes::Spreadsheet::ECustomFilter::customfilterGreaterThanOrEqual; break;
+						default: break;
 					}
 
 					if(ptr->vts == 0x00000004)
@@ -969,7 +985,7 @@ namespace OOX
 
 				writer.StartNodeWithNS(node_ns, node_name);
 				writer.StartAttributes();
-				if (m_oAnd.IsInit() && true == m_oAnd->ToBool())
+				if (m_oAnd.IsInit() && m_oAnd->ToBool())
 					writer.WriteString(L" and=\"1\"");
 				writer.EndAttributes();
 
@@ -1070,7 +1086,7 @@ namespace OOX
 			{
 				toXMLWithNS(writer, L"", L"filter", L"");
 			}
-			void CFilter::toXMLWithNS(NSStringUtils::CStringBuilder& writer, const std::wstring &node_ns, const std::wstring &node_name, const std::wstring &child_ns) const
+			void CFilter::toXMLWithNS(NSStringUtils::CStringBuilder& writer, const std::wstring &node_ns, const std::wstring &node_name, const std::wstring & /*child_ns*/) const
 			{
 				if(m_oVal.IsInit())
 				{
@@ -1151,7 +1167,7 @@ namespace OOX
 			{
 				toXMLWithNS(writer, L"", L"dateGroupItem", L"");
 			}
-			void CDateGroupItem::toXMLWithNS(NSStringUtils::CStringBuilder& writer, const std::wstring &node_ns, const std::wstring &node_name, const std::wstring &child_ns) const
+			void CDateGroupItem::toXMLWithNS(NSStringUtils::CStringBuilder& writer, const std::wstring &node_ns, const std::wstring &node_name, const std::wstring & /*child_ns*/) const
 			{
 				if(m_oDateTimeGrouping.IsInit())
 				{
@@ -1183,11 +1199,7 @@ namespace OOX
 				auto ptr(new XLSB::AFilterDateGroupItem);
 				XLS::BaseObjectPtr objectPtr(ptr);
 
-				if (m_oDateTimeGrouping == SimpleTypes::Spreadsheet::EDateTimeGroup::datetimegroupYear)
-				{
-					ptr->dntChecked = 0x00000000;
-				}
-				else if (m_oDateTimeGrouping == SimpleTypes::Spreadsheet::EDateTimeGroup::datetimegroupMonth)
+				if (m_oDateTimeGrouping == SimpleTypes::Spreadsheet::EDateTimeGroup::datetimegroupMonth)
 				{
 					ptr->dntChecked = 0x00000001;
 				}
@@ -1273,6 +1285,7 @@ namespace OOX
 							m_oDateTimeGrouping = SimpleTypes::Spreadsheet::EDateTimeGroup::datetimegroupMinute; break;
 						case 0x00000005:
 							m_oDateTimeGrouping = SimpleTypes::Spreadsheet::EDateTimeGroup::datetimegroupSecond; break;
+						default: break;
 					}
 					m_oDay      = ptr->dom;
 					m_oHour     = ptr->hour;
@@ -1377,11 +1390,6 @@ namespace OOX
 			{
 				auto ptr(new XLSB::FILTERS);
 				XLS::BaseObjectPtr objectPtr(ptr);
-				if(m_oBlank.IsInit())
-				{
-					auto beginFilters(new XLSB::BeginFilters);
-					beginFilters->fBlank = m_oBlank->GetValue();
-				}
 				for(auto i: m_arrItems)
 				{
 					if (CFilter* cfilter = dynamic_cast<CFilter*>(i)) {
@@ -1433,15 +1441,15 @@ namespace OOX
 			{
 				toXMLWithNS(writer, L"", L"top10", L"");
 			}
-			void CTop10::toXMLWithNS(NSStringUtils::CStringBuilder& writer, const std::wstring &node_ns, const std::wstring &node_name, const std::wstring &child_ns) const
+			void CTop10::toXMLWithNS(NSStringUtils::CStringBuilder& writer, const std::wstring &node_ns, const std::wstring &node_name, const std::wstring & /*child_ns*/) const
 			{
 				if(m_oVal.IsInit())
 				{
 					writer.StartNodeWithNS(node_ns, node_name);
 					writer.StartAttributes();
-					if(m_oTop.IsInit() && false == m_oTop->ToBool())
+					if(m_oTop.IsInit() && !m_oTop->ToBool())
 						writer.WriteString(L" top=\"0\"");
-					if(m_oPercent.IsInit() && true == m_oPercent->ToBool())
+					if(m_oPercent.IsInit() && m_oPercent->ToBool())
 						writer.WriteString(L" percent=\"1\"");
 					WritingStringNullableAttrDouble(L"val", m_oVal, m_oVal->GetValue());
 					WritingStringNullableAttrDouble(L"filterVal", m_oFilterVal, m_oFilterVal->GetValue());
@@ -1535,7 +1543,7 @@ namespace OOX
 					writer.StartNodeWithNS(node_ns, node_name);
 					writer.StartAttributes();
 					WritingStringNullableAttrInt(L"colId", m_oColId, m_oColId->GetValue());
-					if(m_oShowButton.IsInit() && false == m_oShowButton->ToBool())
+					if(m_oShowButton.IsInit() && !m_oShowButton->ToBool())
 						writer.WriteString(L" showButton=\"0\"");
 					WritingStringNullableAttrBool(L"hiddenButton", m_oHiddenButton);
 					writer.EndAttributes();

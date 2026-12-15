@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #pragma once
 
@@ -123,21 +138,21 @@ namespace OOX
 	CDiagramLayout::CDiagramLayout(OOX::Document* pMain, bool bDocument) : OOX::IFileContainer(pMain), OOX::FileGlobalEnumerated(pMain)
 	{
 		m_bDocument = bDocument;
-		m_bSpreadsheets = (NULL != dynamic_cast<OOX::Spreadsheet::CXlsx*>(pMain));
+		m_bSpreadsheets = (nullptr != dynamic_cast<OOX::Spreadsheet::CXlsx*>(pMain));
 	}
 	CDiagramLayout::CDiagramLayout(OOX::Document* pMain, const CPath& uri) : OOX::IFileContainer(pMain), OOX::FileGlobalEnumerated(pMain)
 	{
-		m_bDocument = (NULL != dynamic_cast<OOX::CDocument*>(pMain));
-		m_bSpreadsheets = (NULL != dynamic_cast<OOX::Spreadsheet::CXlsx*>(pMain));
+		m_bDocument = (nullptr != dynamic_cast<OOX::CDocument*>(pMain));
+		m_bSpreadsheets = (nullptr != dynamic_cast<OOX::Spreadsheet::CXlsx*>(pMain));
 
-		read(uri.GetDirectory(), uri);
+		CDiagramLayout::read(uri.GetDirectory(), uri);
 	}
 	CDiagramLayout::CDiagramLayout(OOX::Document* pMain, const CPath& oRootPath, const CPath& oPath) : OOX::IFileContainer(pMain), OOX::FileGlobalEnumerated(pMain)
 	{
-		m_bDocument = (NULL != dynamic_cast<OOX::CDocument*>(pMain));
-		m_bSpreadsheets = (NULL != dynamic_cast<OOX::Spreadsheet::CXlsx*>(pMain));
+		m_bDocument = (nullptr != dynamic_cast<OOX::CDocument*>(pMain));
+		m_bSpreadsheets = (nullptr != dynamic_cast<OOX::Spreadsheet::CXlsx*>(pMain));
 
-		read(oRootPath, oPath);
+		CDiagramLayout::read(oRootPath, oPath);
 	}
 	CDiagramLayout::~CDiagramLayout()
 	{
@@ -614,37 +629,37 @@ namespace OOX
 	{
 		pWriter->StartNode(L"dgm:forEach");
 			pWriter->WriteAttribute(L"name", m_sName);
-			if (false == m_arAxis.empty())
+			if (!m_arAxis.empty())
 			{
 				std::wstring sAxis;
 				for (size_t i = 0; i < m_arAxis.size(); ++i) sAxis += L" " + m_arAxis[i].ToString();
 				pWriter->WriteAttribute(L"axis", sAxis.substr(1));
 			}
-			if (false == m_arPtType.empty())
+			if (!m_arPtType.empty())
 			{
 				std::wstring sPtType;
 				for (size_t i = 0; i < m_arPtType.size(); ++i) sPtType += L" " + m_arPtType[i].ToString();
 				pWriter->WriteAttribute(L"ptType", sPtType.substr(1));
 			}
-			if (false == m_arSt.empty())
+			if (!m_arSt.empty())
 			{
 				std::wstring sRes;
 				for (size_t i = 0; i < m_arSt.size(); ++i) sRes += L" " + std::to_wstring(m_arSt[i]);
 				pWriter->WriteAttribute(L"st", sRes.substr(1));
 			}
-			if (false == m_arCnt.empty())
+			if (!m_arCnt.empty())
 			{
 				std::wstring sRes;
 				for (size_t i = 0; i < m_arCnt.size(); ++i) sRes += L" " + std::to_wstring(m_arCnt[i]);
 				pWriter->WriteAttribute(L"cnt", sRes.substr(1));
 			}
-			if (false == m_arStep.empty())
+			if (!m_arStep.empty())
 			{
 				std::wstring sRes;
 				for (size_t i = 0; i < m_arStep.size(); ++i) sRes += L" " + std::to_wstring(m_arStep[i]);
 				pWriter->WriteAttribute(L"step", sRes.substr(1));
 			}
-			if (false == m_arHideLastTrans.empty())
+			if (!m_arHideLastTrans.empty())
 			{
 				std::wstring sRes;
 				for (size_t i = 0; i < m_arHideLastTrans.size(); ++i) sRes += (m_arHideLastTrans[i] ? L" 1" : L" 0");
@@ -815,25 +830,25 @@ namespace OOX
 	{
 		pWriter->StartNode(L"dgm:if");
 			pWriter->WriteAttribute(L"name", m_sName);
-			if (false == m_arAxis.empty())
+			if (!m_arAxis.empty())
 			{
 				std::wstring sAxis;
 				for (size_t i = 0; i < m_arAxis.size(); ++i) sAxis += L" " + m_arAxis[i].ToString();
 				pWriter->WriteAttribute(L"axis", sAxis.substr(1));
 			}
-			if (false == m_arPtType.empty())
+			if (!m_arPtType.empty())
 			{
 				std::wstring sPtType;
 				for (size_t i = 0; i < m_arPtType.size(); ++i) sPtType += L" " + m_arPtType[i].ToString();
 				pWriter->WriteAttribute(L"ptType", sPtType.substr(1));
 			}
-			if (false == m_arSt.empty())
+			if (!m_arSt.empty())
 			{
 				std::wstring sRes;
 				for (size_t i = 0; i < m_arSt.size(); ++i) sRes += L" " + std::to_wstring(m_arSt[i]);
 				pWriter->WriteAttribute(L"st", sRes.substr(1));
 			}
-			if (false == m_arCnt.empty())
+			if (!m_arCnt.empty())
 			{
 				std::wstring sRes;
 				for (size_t i = 0; i < m_arCnt.size(); ++i) sRes += L" " + std::to_wstring(m_arCnt[i]);
@@ -841,13 +856,13 @@ namespace OOX
 			}
 			if (m_oFunc.IsInit()) pWriter->WriteAttribute(L"func", m_oFunc->ToString());
 			pWriter->WriteAttribute(L"arg", m_sArg);
-			if (false == m_arStep.empty())
+			if (!m_arStep.empty())
 			{
 				std::wstring sRes;
 				for (size_t i = 0; i < m_arStep.size(); ++i) sRes += L" " + std::to_wstring(m_arStep[i]);
 				pWriter->WriteAttribute(L"step", sRes.substr(1));
 			}
-			if (false == m_arHideLastTrans.empty())
+			if (!m_arHideLastTrans.empty())
 			{
 				std::wstring sRes;
 				for (size_t i = 0; i < m_arHideLastTrans.size(); ++i) sRes += (m_arHideLastTrans[i] ? L" 1" : L" 0");
@@ -1853,37 +1868,37 @@ namespace OOX
 	void Diagram::CPresOf::toXmlWriter(NSBinPptxRW::CXmlWriter* pWriter) const
 	{
 		pWriter->StartNode(L"dgm:presOf");
-			if (false == m_arAxis.empty())
+			if (!m_arAxis.empty())
 			{
 				std::wstring sAxis;
 				for (size_t i = 0; i < m_arAxis.size(); ++i) sAxis += L" " + m_arAxis[i].ToString();
 				pWriter->WriteAttribute(L"axis", sAxis.substr(1));
 			}
-			if (false == m_arPtType.empty())
+			if (!m_arPtType.empty())
 			{
 				std::wstring sPtType;
 				for (size_t i = 0; i < m_arPtType.size(); ++i) sPtType += L" " + m_arPtType[i].ToString();
 				pWriter->WriteAttribute(L"ptType", sPtType.substr(1));
 			}
-			if (false == m_arSt.empty())
+			if (!m_arSt.empty())
 			{
 				std::wstring sRes;
 				for (size_t i = 0; i < m_arSt.size(); ++i) sRes += L" " + std::to_wstring(m_arSt[i]);
 				pWriter->WriteAttribute(L"st", sRes.substr(1));
 			}
-			if (false == m_arHideLastTrans.empty())
+			if (!m_arHideLastTrans.empty())
 			{
 				std::wstring sRes;
 				for (size_t i = 0; i < m_arHideLastTrans.size(); ++i) sRes += (m_arHideLastTrans[i] ? L" 1" : L" 0");
 				pWriter->WriteAttribute(L"hideLastTrans", sRes.substr(1));
 			}
-			if (false == m_arCnt.empty())
+			if (!m_arCnt.empty())
 			{
 				std::wstring sRes;
 				for (size_t i = 0; i < m_arCnt.size(); ++i) sRes += L" " + std::to_wstring(m_arCnt[i]);
 				pWriter->WriteAttribute(L"cnt", sRes.substr(1));
 			}
-			if (false == m_arStep.empty())
+			if (!m_arStep.empty())
 			{
 				std::wstring sRes;
 				for (size_t i = 0; i < m_arStep.size(); ++i) sRes += L" " + std::to_wstring(m_arStep[i]);

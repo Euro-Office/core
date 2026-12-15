@@ -1,3 +1,43 @@
+/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "HWPRecordCharShape.h"
 #include "../HWPElements/HWPRecordFaceName.h"
 
@@ -130,7 +170,7 @@ void CHWPRecordCharShape::ReadContainerData(CXMLReader& oReader, short arValues[
 	END_READ_ATTRIBUTES(oReader)
 }
 
-CHWPRecordCharShape::CHWPRecordCharShape(CHWPDocInfo& oDocInfo, int nTagNum, int nLevel, int nSize, CHWPStream& oBuffer, int nOff, int nVersion)
+CHWPRecordCharShape::CHWPRecordCharShape(CHWPDocInfo& oDocInfo, int nTagNum, int nLevel, int nSize, CHWPStream& oBuffer, int /*nOff*/, int nVersion)
 	: CHWPRecord(nTagNum, nLevel, nSize), m_pParent(&oDocInfo)
 {
 	oBuffer.SavePosition();
@@ -155,7 +195,8 @@ CHWPRecordCharShape::CHWPRecordCharShape(CHWPDocInfo& oDocInfo, int nTagNum, int
 
 	for (int nIndex = 0; nIndex < MAX_ELEMENTS; ++nIndex)
 	{
-		m_arSpacings[nIndex] = READ_ELEMENT(HWP_BYTE);
+		const unsigned char chSpacing = (unsigned char)READ_ELEMENT(HWP_BYTE);
+		m_arSpacings[nIndex] = (short)(0x80 <= chSpacing ? chSpacing - 0x100 : chSpacing);
 	}
 
 	for (int nIndex = 0; nIndex < MAX_ELEMENTS; ++nIndex)
@@ -165,7 +206,8 @@ CHWPRecordCharShape::CHWPRecordCharShape(CHWPDocInfo& oDocInfo, int nTagNum, int
 
 	for (int nIndex = 0; nIndex < MAX_ELEMENTS; ++nIndex)
 	{
-		m_arCharOffset[nIndex] = READ_ELEMENT(HWP_BYTE);
+		const unsigned char chOffset = (unsigned char)READ_ELEMENT(HWP_BYTE);
+		m_arCharOffset[nIndex] = (short)(0x80 <= chOffset ? chOffset - 0x100 : chOffset);
 	}
 
 	oBuffer.ReadInt(m_nHeight);
@@ -244,7 +286,7 @@ CHWPRecordCharShape::CHWPRecordCharShape(CHWPDocInfo& oDocInfo, CXMLReader& oRea
 			{\
 				pFaceName = dynamic_cast<const CHWPRecordFaceName*>(m_pParent->GetFaceName(oReader.GetInt()));\
 				if (nullptr != pFaceName)\
-					m_arFontNames[(int)elang_type] = pFaceName->GetFaceName();\
+					m_arFontNames[(int)(elang_type)] = pFaceName->GetFaceName();\
 			}
 
 			START_READ_ATTRIBUTES(oReader)
@@ -299,9 +341,9 @@ CHWPRecordCharShape::CHWPRecordCharShape(CHWPDocInfo& oDocInfo, CXMLReader& oRea
 				{
 					const std::string sType{oReader.GetTextA()};
 
-					if (GetValueName(EValue::Drop, eType))
+					if (GetValueName(EValue::Drop, eType) == sType)
 						m_eShadow = EShadow::DISCRETE;
-					else if (GetValueName(EValue::Continuous, eType))
+					else if (GetValueName(EValue::Continuous, eType) == sType)
 						m_eShadow = EShadow::CONTINUOUS;
 					else
 						m_eShadow = EShadow::NONE;

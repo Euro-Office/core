@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "odf_document.h"
@@ -119,6 +134,40 @@ std::wstring docx_process_margin(const _CP_OPT(length_or_percent) & margin, doub
     return L"";
 }
 
+double twips(const _CP_OPT(length) & value)
+{
+    return value ? 20.0 * value->get_value_unit(length::pt) : 0.0;
+}
+
+double twips(const _CP_OPT(length_or_percent) & value)
+{
+    return value && value->get_type() == length_or_percent::Length ? 20.0 * value->get_length().get_value_unit(length::pt) : 0.0;
+}
+
+const style_list_level_properties* label_width_and_position_list_level(oox::docx_conversion_context & Context)
+{
+    const oox::_rels_type_place place = Context.get_type_place();
+    if (Context.get_list_style_level() == 0 ||
+        Context.get_drawing_context().get_current_shape() || Context.get_drawing_context().get_current_frame() ||
+        place == oox::footnote_place || place == oox::endnote_place || place == oox::comment_place)
+        return NULL;
+
+    const text_list_style* listStyle = Context.root()->odf_context().listStyleContainer().list_style_by_name(Context.get_list_style_stack().back());
+    if (!listStyle)
+        return NULL;
+
+    for (const office_element_ptr& element : listStyle->content_)
+    {
+        const text_list_level_style* levelStyle = dynamic_cast<const text_list_level_style*>(element.get());
+        if (!levelStyle || levelStyle->attr_.get_text_level() != Context.get_list_style_level())
+            continue;
+
+        const style_list_level_properties* properties = dynamic_cast<const style_list_level_properties*>(levelStyle->list_level_properties_.get());
+        return properties && !properties->style_list_level_label_alignment_ ? properties : NULL;
+    }
+    return NULL;
+}
+
 }
 
 void paragraph_format_properties::docx_convert(oox::docx_conversion_context & Context)
@@ -180,9 +229,10 @@ void paragraph_format_properties::docx_convert(oox::docx_conversion_context & Co
 			if (outline_style)
 			{
 				bool bListEnabled = true;
-				if (level < outline_style->content_.size())
+				// ODF counts outline levels from 1, content_ holds level 1 at index 0
+				if (level >= 1 && level <= (int)outline_style->content_.size())
 				{
-					office_element_ptr elm = outline_style->content_[level];
+					office_element_ptr elm = outline_style->content_[level - 1];
 					text_outline_level_style* outline_level = dynamic_cast<text_outline_level_style*>(elm.get());
 					if (outline_level)
 					{
@@ -198,7 +248,7 @@ void paragraph_format_properties::docx_convert(oox::docx_conversion_context & Co
 				_pPr << L"<w:numPr>";
 				    auto temp_name = Context.get_temp_style_name();
 					Context.status_para[temp_name] = true;
-					if (bListEnabled && level < 9 && bOutlineList)
+					if (bListEnabled && level <= 9 && bOutlineList)
 					{
 						_pPr << L"<w:ilvl w:val=\"" << level - 1 << L"\"/>";
 						_pPr << L"<w:numId w:val=\"" << list_styles.id_outline() << L"\"/>";
@@ -356,14 +406,25 @@ void paragraph_format_properties::docx_convert(oox::docx_conversion_context & Co
 					CP_XML_STREAM() << L"<w:bottom " << w_bottom << L" />";
 			}
 		}
+		// distance between a header/footer and the page body, for the header/footer paragraph next to the body
+		const bool edge_spacing = !Context.get_header_footer_context().edge_attr().empty();
+
 		if ((style_line_height_at_least_ || fo_line_height_ || style_line_spacing_ ||
-			fo_margin_top_ || fo_margin_bottom_ || fo_margin_) && Context.get_drop_cap_context().state() != 2)
+			fo_margin_top_ || fo_margin_bottom_ || fo_margin_ || edge_spacing) &&
+			Context.get_drop_cap_context().state() != 2)
 		{
 			std::wstring w_after, w_before;
 			std::wstring w_line, w_lineRule;
 
             w_after = docx_process_margin(fo_margin_bottom_, 20.0);
             w_before = docx_process_margin(fo_margin_top_, 20.0);
+
+			if (edge_spacing)
+			{
+				oox::header_footer_context & edge = Context.get_header_footer_context();
+				(edge.edge_attr_name() == L"w:after" ? w_after : w_before) = std::to_wstring(edge.edge_attr_twips());
+				edge.reset_edge_attr();
+			}
 
 			// TODO: is 240 taken from the root style here? shouldn't use a constant but take it from there
 			//          in xsl transformations it is also written
@@ -408,36 +469,24 @@ void paragraph_format_properties::docx_convert(oox::docx_conversion_context & Co
 
 			}
 		}
-		_CP_OPT(odf_types::length_or_percent) curr_margin_left_ = fo_margin_left_;
-		if (curr_margin_left_ || //? + drop cap
+		if (fo_margin_left_ || //? + drop cap
 			fo_margin_right_ || 
 			(fo_text_indent_ && Context.get_drop_cap_context().state() != 1))
 		{
 			// TODO auto indent
 
-#if 0
-			if (Context.get_list_style_level() > 0)
-			{
-				int lvl = Context.get_list_style_stack().size() - 1;
-				odf_reader::list_style_container& lists = Context.root()->odf_context().listStyleContainer();
-				odf_reader::text_list_style* curStyleList = lists.list_style_by_name(Context.get_list_style_stack().back());
-
-				if (lvl < curStyleList->content_.size())
-				{
-					odf_reader::text_list_level_style* curStyleListLvl = dynamic_cast<odf_reader::text_list_level_style*>(curStyleList->content_[lvl].get());
-					odf_reader::style_list_level_properties* curStyleListLvlProps = curStyleListLvl ? dynamic_cast<odf_reader::style_list_level_properties*>(curStyleListLvl->list_level_properties_.get()) : NULL;
-					if (curStyleListLvlProps)
-					{
-						curr_margin_left_ = curStyleListLvlProps->text_space_before_;
-					}
-				}
-			}
-#endif
 			std::wstring w_left, w_right, w_hanging;
 
 			w_left = docx_process_margin(fo_margin_left_, 20.0);
 			w_right = docx_process_margin(fo_margin_right_, 20.0);
 			w_hanging = docx_process_margin(fo_text_indent_, -20.0);
+
+			if (const style_list_level_properties* listLevel = label_width_and_position_list_level(Context))
+			{
+				const double labelWidth = twips(listLevel->text_min_label_width_);
+				w_left = std::to_wstring((int)(0.5 + twips(fo_margin_left_) + twips(listLevel->text_space_before_) + labelWidth));
+				w_hanging = Context.get_first_element_list_item() ? std::to_wstring((int)(0.5 + labelWidth - twips(fo_text_indent_))) : L"0";
+			}
 
 			if (w_left.empty()) w_left = L"0";
 			if (w_right.empty()) w_right = L"0";
@@ -455,6 +504,17 @@ void paragraph_format_properties::docx_convert(oox::docx_conversion_context & Co
 						CP_XML_ATTR(L"w:hanging", w_hanging);
 				}
 		    }
+		}
+		if (style_contextual_spacing_)
+		{
+			if (*style_contextual_spacing_)
+			{
+				CP_XML_NODE(L"w:contextualSpacing");
+			}
+			else
+			{
+				CP_XML_NODE(L"w:contextualSpacing"){CP_XML_ATTR(L"w:val", L"0");}
+			}
 		}
 
 		if (style_vertical_align_ && Context.get_drop_cap_context().state() != 2)

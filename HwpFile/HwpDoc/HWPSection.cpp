@@ -1,3 +1,43 @@
+/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "HWPSection.h"
 
 #include "Common/NodeNames.h"
@@ -40,7 +80,7 @@
 #define PRINT_HWPTAG(prefix, tag, postfix) \
 	do \
 	{ \
-	std::cout << prefix; \
+	std::cout << (prefix); \
 	switch (eTag) \
 	{ \
 		case HWPTAG_DOCUMENT_PROPERTIES: std::cout << "HWPTAG_DOCUMENT_PROPERTIES"; break; \
@@ -94,7 +134,7 @@
 		case HWPTAG_SHAPE_COMPONENT_UNKNOWN:  std::cout << "HWPTAG_SHAPE_COMPONENT_UNKNOWN"; break; \
 		default: std::cout << "UNKNOWN"; break; \
 	} \
-	std::cout << postfix << std::endl; \
+	std::cout << (postfix) << std::endl; \
 	} \
 	while (false)
 #else
@@ -154,7 +194,7 @@ bool CHWPSection::Parse(CHWPStream& oBuffer, int nVersion)
 
 		EHWPTag eTag = GetTagFromNum(nTagNum);
 
-		PRINT_HWPTAG("Main parse: ", eTag, " : size=" << std::to_string(nSize) << " level=" << std::to_string(nLevel));
+		PRINT_HWPTAG("Main parse: ", eTag, " : size=" + std::to_string(nSize) + " level=" + std::to_string(nLevel));
 
  		if (0 == nLevel && HWPTAG_PARA_HEADER == eTag)
 		{
@@ -182,7 +222,7 @@ T* FindLastElement(ECtrlObjectType eCtrlType, const VECTOR<CCtrl*>& arCtrls)
 	return nullptr;
 }
 
-int CHWPSection::ParseRecurse(CHWPPargraph* pCurrPara, int nRunLevel, CHWPStream& oBuffer, int nOff, int nVersion)
+int CHWPSection::ParseRecurse(CHWPPargraph* pCurrPara, int nRunLevel, CHWPStream& oBuffer, int /*nOff*/, int nVersion)
 {
 	oBuffer.SavePosition();
 
@@ -214,7 +254,7 @@ int CHWPSection::ParseRecurse(CHWPPargraph* pCurrPara, int nRunLevel, CHWPStream
 
 		EHWPTag eTag = GetTagFromNum(nTagNum);
 
-		PRINT_HWPTAG("Recurse parse: ", eTag, " : size=" << std::to_string(nSize) << " level=" << std::to_string(nLevel));
+		PRINT_HWPTAG("Recurse parse: ", eTag, " : size=" + std::to_string(nSize) + " level=" + std::to_string(nLevel));
 
 		if (nLevel > nRunLevel)
 		{
@@ -432,7 +472,7 @@ int CHWPSection::ParseRecurse(CHWPPargraph* pCurrPara, int nRunLevel, CHWPStream
 	return oBuffer.GetDistanceToLastPos(true);
 }
 
-int CHWPSection::ParseCtrlRecurse(CCtrl* pCurrCtrl, int nRunLevel, CHWPStream& oBuffer, int nOff, int nVersion)
+int CHWPSection::ParseCtrlRecurse(CCtrl* pCurrCtrl, int nRunLevel, CHWPStream& oBuffer, int /*nOff*/, int nVersion)
 {
 	CCtrl* pCtrl = pCurrCtrl;
 
@@ -466,7 +506,7 @@ int CHWPSection::ParseCtrlRecurse(CCtrl* pCurrCtrl, int nRunLevel, CHWPStream& o
 
 		EHWPTag eTag = GetTagFromNum(nTagNum);
 
-		PRINT_HWPTAG("Recurse ctrl parse: ", eTag, " : size=" << std::to_string(nSize) << " level=" << std::to_string(nLevel));
+		PRINT_HWPTAG("Recurse ctrl parse: ", eTag, " : size=" + std::to_string(nSize) + " level=" + std::to_string(nLevel));
 
 		if (nLevel > nRunLevel)
 		{
@@ -509,7 +549,7 @@ int CHWPSection::ParseCtrlRecurse(CCtrl* pCurrCtrl, int nRunLevel, CHWPStream& o
 				{
 					oBuffer.Skip(nHeaderSize);
 
-					int nSubParaCount = CHWPRecordListHeader::GetCount(nTagNum, nLevel, nSize, oBuffer, 0, nVersion);
+					CHWPRecordListHeader::GetCount(nTagNum, nLevel, nSize, oBuffer, 0, nVersion);
 
 					if (ECtrlObjectType::Table == pCtrl->GetCtrlType())
 					{
@@ -698,7 +738,7 @@ int CHWPSection::ParseCtrlRecurse(CCtrl* pCurrCtrl, int nRunLevel, CHWPStream& o
 				}
 				case HWPTAG_TABLE:
 				{
-					int nLen = CCtrlTable::ParseCtrl(*(CCtrlTable*)pCtrl, nSize, oBuffer, 0, nVersion);
+					CCtrlTable::ParseCtrl(*(CCtrlTable*)pCtrl, nSize, oBuffer, 0, nVersion);
 					break;
 				}
 				case HWPTAG_LIST_HEADER:
@@ -744,7 +784,7 @@ int CHWPSection::ParseCtrlRecurse(CCtrl* pCurrCtrl, int nRunLevel, CHWPStream& o
 				}
 
 				#define PROCESS_SHAPE_COMPONENT(type_component, class_component) \
-				if (ECtrlObjectType::Shape != pCtrl->GetCtrlType() && type_component != ((CCtrlGeneralShape*)pCtrl)->GetShapeType()) \
+				if (ECtrlObjectType::Shape != pCtrl->GetCtrlType() && (type_component) != ((CCtrlGeneralShape*)pCtrl)->GetShapeType()) \
 				{ \
 					oBuffer.Skip(nSize); \
 					break; \
@@ -861,10 +901,10 @@ void CheckAndParseShape(EShapeType eShapeType, CCtrlContainer* pContainer, CHWPS
 			pContainer->AddShape(pCtrl);
 	}
 
-	T::ParseElement((T&)(*pCtrl), nSize, oBuffer, 0, nVersion);
+	T::ParseElement(*pCtrl, nSize, oBuffer, 0, nVersion);
 }
 
-int CHWPSection::ParseContainerRecurse(CCtrlContainer* pContainer, int nRunLevel, CHWPStream& oBuffer, int nOff, int nVersion)
+int CHWPSection::ParseContainerRecurse(CCtrlContainer* pContainer, int nRunLevel, CHWPStream& oBuffer, int /*nOff*/, int nVersion)
 {
 	oBuffer.SavePosition();
 
@@ -896,7 +936,7 @@ int CHWPSection::ParseContainerRecurse(CCtrlContainer* pContainer, int nRunLevel
 
 		EHWPTag eTag = GetTagFromNum(nTagNum);
 
-		PRINT_HWPTAG("Container parse: ", eTag, " : size=" << std::to_string(nSize) << " level=" << std::to_string(nLevel));
+		PRINT_HWPTAG("Container parse: ", eTag, " : size=" + std::to_string(nSize) + " level=" + std::to_string(nLevel));
 
 		if (nLevel > nRunLevel)
 		{
@@ -957,7 +997,7 @@ int CHWPSection::ParseContainerRecurse(CCtrlContainer* pContainer, int nRunLevel
 				case HWPTAG_LIST_HEADER:
 				{
 					CCtrlGeneralShape* pCtrl = pContainer->GetLastShape();
-					int nSubParaCount = CHWPRecordListHeader::GetCount(nTagNum, nLevel, nSize, oBuffer, 0, nVersion);
+					CHWPRecordListHeader::GetCount(nTagNum, nLevel, nSize, oBuffer, 0, nVersion);
 
 					if (EShapeType::Rect == pCtrl->GetShapeType() || EShapeType::Polygon == pCtrl->GetShapeType())
 					{
@@ -1082,7 +1122,7 @@ VECTOR<const CHWPPargraph*> CHWPSection::GetParagraphs() const
 	return arParagraphs;
 }
 
-int CHWPSection::ParseListAppend(CCtrlCommon& oObj, int nSize, CHWPStream& oBuffer, int nOff, int nVersion)
+int CHWPSection::ParseListAppend(CCtrlCommon& oObj, int nSize, CHWPStream& oBuffer, int /*nOff*/, int nVersion)
 {
 	oBuffer.SavePosition();
 
@@ -1104,7 +1144,7 @@ int CHWPSection::ParseListAppend(CCtrlCommon& oObj, int nSize, CHWPStream& oBuff
 	return oBuffer.GetDistanceToLastPos(true);
 }
 
-int CHWPSection::ParseListAppend(CCtrl& oObj, int nSize, CHWPStream& oBuffer, int nOff, int nVersion)
+int CHWPSection::ParseListAppend(CCtrl& oObj, int nSize, CHWPStream& oBuffer, int /*nOff*/, int nVersion)
 {
 	if (L"dces" == oObj.GetID())
 		oBuffer.Skip(nSize - 6);

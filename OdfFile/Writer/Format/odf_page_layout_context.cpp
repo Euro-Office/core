@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "logging.h"
@@ -248,23 +263,32 @@ void odf_page_layout_context::set_page_gutter(_CP_OPT(length) length_)
 	//	props->attlist_.common_horizontal_margin_attlist_.fo_margin_left_= length(length_->get_value_unit(length::cm),length::cm);
 
 }
-void odf_page_layout_context::set_footer_size(_CP_OPT(length) length_, _CP_OPT(odf_types::length) length_min)
+void odf_page_layout_context::set_footer_size(_CP_OPT(length) length_, _CP_OPT(odf_types::length) length_min,
+	_CP_OPT(odf_types::length) page_margin)
 //here it's not the footer itself, but the size after the footer
 {
 	if (layout_state_list_.size() < 1) return;
 
 	//layout_state_list_.back().footer_size_ = length_;
 	layout_state_list_.back().footer_min_size_ = length_min;
+	layout_state_list_.back().footer_margin_ = page_margin;
 	//Actually build it into the layout later - based on the presence of at least one header and footer
+	//(at once if the page layout already has a footer, e.g. for a continuous section)
+	if (page_margin && layout_state_list_.back().get_footer_properties())
+		apply_footer_size();
 	return;
 }
-void odf_page_layout_context::set_header_size(_CP_OPT(length) length_, _CP_OPT(odf_types::length) length_min)
+void odf_page_layout_context::set_header_size(_CP_OPT(length) length_, _CP_OPT(odf_types::length) length_min,
+	_CP_OPT(odf_types::length) page_margin)
 {
 	if (layout_state_list_.size() < 1) return;
 
 	layout_state_list_.back().header_size_ = length_;
 	layout_state_list_.back().header_min_size_ = length_min;
+	layout_state_list_.back().header_margin_ = page_margin;
 
+	if (page_margin && layout_state_list_.back().get_header_properties())
+		apply_header_size();
 	return;
 }
 
@@ -318,26 +342,38 @@ bool odf_page_layout_context::add_footer(int type)
 
 /////////////////////////////////////////////////////////////////////
 //needs to be configured once
-	if (!layout_state_list_.back().footer_size_ && !layout_state_list_.back().footer_min_size_) return true;
+	apply_footer_size();
+	return true;
+}
+void odf_page_layout_context::apply_footer_size()
+{
+	odf_layout_state & state = layout_state_list_.back();
+	if (!state.footer_size_ && !state.footer_min_size_ && !state.footer_margin_) return;
 
 	style_header_footer_properties *footer_props = get_footer_properties();
-	if (!footer_props) return true;
+	if (!footer_props) return;
 	style_page_layout_properties *props = get_properties();
-	if (!props) return true;
+	if (!props) return;
 
-	if (layout_state_list_.back().footer_size_)
+	if (state.footer_size_)
 	{
-		length length_ = length(layout_state_list_.back().footer_size_->get_value_unit(length::cm), length::cm);
+		length length_ = length(state.footer_size_->get_value_unit(length::cm), length::cm);
 		footer_props->style_header_footer_properties_attlist_.svg_height_ = length_;
-		layout_state_list_.back().footer_size_ = boost::none;
+		state.footer_size_ = boost::none;
 	}
-	if (layout_state_list_.back().footer_min_size_)
+	if (state.footer_min_size_)
 	{
-		length length_min = length(layout_state_list_.back().footer_min_size_->get_value_unit(length::cm), length::cm);
+		length length_min = length(state.footer_min_size_->get_value_unit(length::cm), length::cm);
 		footer_props->style_header_footer_properties_attlist_.fo_min_height_ = length_min;
-		layout_state_list_.back().footer_min_size_ = boost::none;
+		state.footer_min_size_ = boost::none;
 	}
-	return true;
+	if (state.footer_margin_)
+	{
+		props->attlist_.common_vertical_margin_attlist_.fo_margin_bottom_ =
+			length(state.footer_margin_->get_value_unit(length::cm), length::cm);
+		footer_props->style_header_footer_properties_attlist_.style_dynamic_spacing_ = Bool(true);
+		state.footer_margin_ = boost::none;
+	}
 }
 bool odf_page_layout_context::add_header(int type)
 {
@@ -365,28 +401,39 @@ bool odf_page_layout_context::add_header(int type)
 	master_state_list_.back().add_header(root_header_footer_);
 ////////////////////////////////////////////////////////////////////////
 //needs to be configured once
-	if (!layout_state_list_.back().header_size_ && !layout_state_list_.back().header_min_size_) return true;
-	
-	style_header_footer_properties *header_props = get_header_properties();
-	if (!header_props)return true;
-	
-	style_page_layout_properties *props = get_properties();
-	if (!props)return true;
-
-	if (layout_state_list_.back().header_size_)
-	{
-		length length_ = length(layout_state_list_.back().header_size_->get_value_unit(length::cm), length::cm);
-		header_props->style_header_footer_properties_attlist_.svg_height_ = length_;
-		layout_state_list_.back().header_size_ = boost::none;
-	}
-	if (layout_state_list_.back().header_min_size_)
-	{
-		length length_min = length(layout_state_list_.back().header_min_size_->get_value_unit(length::cm), length::cm);
-		header_props->style_header_footer_properties_attlist_.fo_min_height_ = length_min;
-		layout_state_list_.back().header_min_size_ = boost::none;
-	}
-
+	apply_header_size();
 	return true;
+}
+void odf_page_layout_context::apply_header_size()
+{
+	odf_layout_state & state = layout_state_list_.back();
+	if (!state.header_size_ && !state.header_min_size_ && !state.header_margin_) return;
+
+	style_header_footer_properties *header_props = get_header_properties();
+	if (!header_props)return;
+
+	style_page_layout_properties *props = get_properties();
+	if (!props)return;
+
+	if (state.header_size_)
+	{
+		length length_ = length(state.header_size_->get_value_unit(length::cm), length::cm);
+		header_props->style_header_footer_properties_attlist_.svg_height_ = length_;
+		state.header_size_ = boost::none;
+	}
+	if (state.header_min_size_)
+	{
+		length length_min = length(state.header_min_size_->get_value_unit(length::cm), length::cm);
+		header_props->style_header_footer_properties_attlist_.fo_min_height_ = length_min;
+		state.header_min_size_ = boost::none;
+	}
+	if (state.header_margin_)
+	{
+		props->attlist_.common_vertical_margin_attlist_.fo_margin_top_ =
+			length(state.header_margin_->get_value_unit(length::cm), length::cm);
+		header_props->style_header_footer_properties_attlist_.style_dynamic_spacing_ = Bool(true);
+		state.header_margin_ = boost::none;
+	}
 }
 
 void odf_page_layout_context::set_header_footer_image(office_element_ptr image)
@@ -657,6 +704,17 @@ void odf_page_layout_context::set_page_first_page(int val)
 	if (!props)return;
 
 	props->attlist_.common_page_number_attlist_.style_first_page_number_ = val;
+	props->attlist_.common_page_number_attlist_.style_first_page_number_continue_ = false;
+}
+// The page numbers go on from the page before, unless the page layout has a first page number of its own.
+void odf_page_layout_context::set_page_first_page_continue()
+{
+	style_page_layout_properties * props = get_properties();
+	if (!props)return;
+
+	if (props->attlist_.common_page_number_attlist_.style_first_page_number_)return;
+
+	props->attlist_.common_page_number_attlist_.style_first_page_number_continue_ = true;
 }
 void odf_page_layout_context::set_page_centered(bool bHorizontal, bool bVertical)
 {

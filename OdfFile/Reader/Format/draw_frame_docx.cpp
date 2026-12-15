@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "office_forms.h"
@@ -1704,14 +1719,9 @@ void draw_object::docx_convert(oox::docx_conversion_context & Context)
 		{
 			if (href[0] == L'#') href = href.substr(1);
 
-			if (Context.get_mediaitems()->is_internal_path(href, odfPath))
-			{
-				std::wstring objectPath = odfPath + FILE_SEPARATOR_STR + href;
-				// normalize path ???? TODO
-
-				XmlUtils::replace_all(objectPath, FILE_SEPARATOR_STR + std::wstring(L"./"), FILE_SEPARATOR_STR);
+			const std::wstring objectPath = object_document_path(href, odfPath);
+			if (!objectPath.empty() && Context.get_mediaitems()->is_internal_path(href, odfPath))
 				odf_document_ = odf_document_ptr(new odf_document(objectPath, tempPath, L""));
-			}
 		}
 		//---------------------------------------------------------------------------------------------------------------------
 		office_element* contentSubDoc = odf_document_ ? odf_document_->get_impl()->get_content() : NULL;
@@ -1793,9 +1803,25 @@ void draw_object::docx_convert(oox::docx_conversion_context & Context)
 			bool isMediaInternal = true;
 			drawing->objectId = Context.get_mediaitems()->add_or_find(href, drawing->type, isMediaInternal, href, Context.get_type_place());
 		}
-		else if (objectBuild.object_type_ == 2) //embedded text
+		else if (objectBuild.object_type_ == 2 || objectBuild.object_type_ == 4) //embedded text or sheet
 		{
-			//text in text not support
+			// Shown as its replacement image and embedded as a Word document or an Excel sheet.
+			const bool isText = objectBuild.object_type_ == 2;
+
+			bool & use_image_replace = Context.get_drawing_context().get_use_image_replace();
+			use_image_replace = true;
+
+			std::wstring href_new = office_convert(odf_document_, isText ? 1 : 2);
+
+			if (!href_new.empty())
+			{
+				drawing->type = oox::typeMsObject;
+				bool isMediaInternal = true;
+
+				href += FILE_SEPARATOR_STR + href_new;
+				drawing->objectId		= Context.get_mediaitems()->add_or_find(href, drawing->type, isMediaInternal, href, Context.get_type_place());
+				drawing->objectProgId	= isText ? L"Word.Document.12" : L"Excel.Sheet.12";
+			}
 		}
 		else if (objectBuild.object_type_ == 3) //math formula
 		{
@@ -1830,23 +1856,6 @@ void draw_object::docx_convert(oox::docx_conversion_context & Context)
 				if (runState) Context.add_new_run(_T(""));
 			}
 			Context.get_drawing_context().clear_stream_frame();						
-		}
-		else if (objectBuild.object_type_ == 4) //embedded sheet
-		{	
-			bool & use_image_replace = Context.get_drawing_context().get_use_image_replace();
-			use_image_replace = true;
-
-			std::wstring href_new = office_convert(odf_document_, 2);
-
-			if (!href_new.empty())
-			{
-				drawing->type = oox::typeMsObject;
-				bool isMediaInternal = true;        
-				
-				href += FILE_SEPARATOR_STR + href_new;
-				drawing->objectId		= Context.get_mediaitems()->add_or_find(href, drawing->type, isMediaInternal, href, Context.get_type_place());
-				drawing->objectProgId	= L"Excel.Sheet.12";
-			}
 		}
 		else
 		{

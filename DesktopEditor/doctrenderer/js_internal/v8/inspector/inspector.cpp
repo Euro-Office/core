@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "inspector.h"
 
 #include "../v8_base.h"
@@ -40,7 +45,7 @@ namespace NSJSBase
 #ifdef V8_VERSION_89_PLUS
 
 #else
-			// In older version of V8 there is an eror "Either url or urlRegex must be specified." on trying to set a breakpoint in CDT.
+			// In older version of V8 there is an error "Either url or urlRegex must be specified." on trying to set a breakpoint in CDT.
 			// So we have to specify it explicitly before "lineNumber" param
 			else if (sMethod == "Debugger.setBreakpointByUrl" && sMessage.find("\"url") == sMessage.npos)
 			{

@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "StyleProperties.h"
 
 #include "StaticFunctions.h"
@@ -171,6 +176,7 @@ namespace NSCSS
 			case Rem:        return m_oValue.value() * dPrevValue;
 			case None:       return m_oValue.value();
 		}
+		return 0.0;
 	}
 
 	template<typename Operation>

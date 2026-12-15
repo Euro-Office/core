@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "xlsx_tablecontext.h"
@@ -337,8 +352,9 @@ namespace oox {
 	}
 	void xlsx_table_context::set_print_area(const std::wstring& range)
 	{
+		// ODF separates the ranges of a print area with spaces; OOXML joins them with ',' (a space is the intersection)
 		formulasconvert::odf2oox_converter convert;
-		std::wstring oox_ref = convert.convert_named_ref(range, true, L" ", true);
+		std::wstring oox_ref = convert.convert_named_ref(range, true, L",", true);
 	
 		xlsx_conversion_context_->get_xlsx_defined_names().add(L"_xlnm.Print_Area", oox_ref, false, xlsx_table_states_.size() - 1);
 	}
@@ -452,6 +468,31 @@ namespace oox {
 			if (xlsx_data_ranges_[it->second]->bTablePart) continue;
 
 			xlsx_data_ranges_[it->second]->serialize_sort(_Wostream);
+		}
+	}
+	// A range to the last row or column of the sheet (LibreOffice's __Anonymous_Sheet_DB__
+	// often covers the whole sheet) ends at the last used cell, or a table or filter
+	// spans a million rows and the sheet prints them all.
+	void xlsx_table_context::trim_database_ranges()
+	{
+		const int last_row = 1048575, last_column = 1023; // AMJ, the last column before LibreOffice's 16384
+
+		std::pair<std::multimap<std::wstring, int>::iterator, std::multimap<std::wstring, int>::iterator> range;
+		range = xlsx_data_ranges_map_.equal_range(state()->get_table_name());
+
+		for (std::multimap<std::wstring, int>::iterator it = range.first; it != range.second; ++it)
+		{
+			xlsx_data_range& data_range = *xlsx_data_ranges_[it->second];
+			const std::pair<int, int> cell_end = data_range.cell_end;
+
+			if (cell_end.second >= last_row) // a header row and at least one more
+				data_range.cell_end.second = (std::min)(cell_end.second, (std::max)(data_range.cell_start.second + 1, state()->last_used_row_));
+			if (cell_end.first >= last_column)
+				data_range.cell_end.first = (std::min)(cell_end.first, (std::max)(data_range.cell_start.first, state()->last_used_column_));
+
+			if (data_range.cell_end != cell_end)
+				data_range.ref = getCellAddress(data_range.cell_start.first, data_range.cell_start.second) + L":" +
+					getCellAddress(data_range.cell_end.first, data_range.cell_end.second);
 		}
 	}
 	void xlsx_table_context::serialize_tableParts(std::wostream& _Wostream, rels& Rels)

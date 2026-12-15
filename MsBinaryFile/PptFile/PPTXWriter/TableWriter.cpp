@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "TableWriter.h"
 #include "TxBodyConverter.h"
@@ -28,7 +43,7 @@
 #include <algorithm>
 
 #define VECSUM(cont) \
-    std::accumulate(cont.begin(), cont.end(), decltype(cont)::value_type(0))
+    std::accumulate((cont).begin(), (cont).end(), decltype(cont)::value_type(0))
 
 using namespace PPT;
 
@@ -40,17 +55,14 @@ void TableWriter::Convert(PPTX::Logic::GraphicFrame &oGraphicFrame)
     if (!m_pTableElement)
         return;
 
-    if (/*m_pTableElement->m_xmlRawData.empty() || */true)
-    {
-        oGraphicFrame.nvGraphicFramePr = new PPTX::Logic::NvGraphicFramePr;
-        FillNvGraphicFramePr(oGraphicFrame.nvGraphicFramePr.get2());
+    oGraphicFrame.nvGraphicFramePr = new PPTX::Logic::NvGraphicFramePr;
+    FillNvGraphicFramePr(oGraphicFrame.nvGraphicFramePr.get2());
 
-        oGraphicFrame.xfrm = new PPTX::Logic::Xfrm;
-        FillXfrm(oGraphicFrame.xfrm.get2());
+    oGraphicFrame.xfrm = new PPTX::Logic::Xfrm;
+    FillXfrm(oGraphicFrame.xfrm.get2());
 
-        oGraphicFrame.table = new PPTX::Logic::Table;
-        FillTable(oGraphicFrame.table.get2());
-    }
+    oGraphicFrame.table = new PPTX::Logic::Table;
+    FillTable(oGraphicFrame.table.get2());
 }
 
 void TableWriter::FillNvGraphicFramePr(PPTX::Logic::NvGraphicFramePr& oNvGFPr)
@@ -109,7 +121,7 @@ std::vector<int> ProtoTable::getWidth(const std::vector<CElementPtr>& arrCells, 
         double left = pCell->m_rcChildAnchor.left;
         double width = pCell->m_rcChildAnchor.right - left;
 
-        // Here we search uniq left to answer: is it new colum?
+        // Here we search uniq left to answer: is it new column?
         auto iter = mapLeftWidth.find(left);
         if (iter == mapLeftWidth.end())
         {
@@ -236,7 +248,7 @@ bool ProtoTable::fillCells(std::vector<CElementPtr> &arrCells)
             if (top == m_arrTop[posRow]) break;
         for (; posCol < countCol; posCol++)
             if (left == m_arrLeft[posCol]) break;
-        TCell* pParent = NULL;
+        TCell* pParent = nullptr;
         
         if (posRow < m_table.size())
         {
@@ -291,10 +303,8 @@ void ProtoTable::fillBorders(std::vector<CElementPtr> &arrSpliters)
 
         findCellPos(top, left, posFirstTop, posFirstLeft);
         findCellPos(bottom, right, posLastTop, posLastLeft);
-        if (!isDefaultBoard(pBorder) || true) // It doesn't need any more bug 54124 reopen #3
-        {
-            setBorders(posFirstTop, posFirstLeft, posLastTop, posLastLeft, ptrBorder);
-        }
+        // It doesn't need any more bug 54124 reopen #3
+        setBorders(posFirstTop, posFirstLeft, posLastTop, posLastLeft, ptrBorder);
     }
 }
 
@@ -308,7 +318,7 @@ bool ProtoTable::findCellPos(const int top, const int left, UINT &posRow, UINT &
     for (posCol = 0; posCol < countCol; posCol++)
         if (left == m_arrLeft[posCol]) break;
 
-    return !(posRow == countRow || posCol == countCol);
+    return posRow != countRow && posCol != countCol;
 }
 
 void ProtoTable::setBorders(const UINT posFRow, const UINT posFCol, const UINT posLRow, const UINT posLCol, CElementPtr ptrBorder)
@@ -423,6 +433,8 @@ void TableWriter::prepareShapes(std::vector<CElementPtr> &arrCells, std::vector<
             break;
         case 20:
             arrSpliters.push_back(ptrShape);
+            break;
+        default:
             break;
         }
     }
@@ -549,7 +561,7 @@ void TCell::setParentDirection()
         else if (m_pParent->m_col != m_col && m_pParent->m_row == m_row)
             m_parentDirection = horz;
         else
-            m_parentDirection = hove;
+            m_parentDirection = both;
     }
 }
 
@@ -560,9 +572,7 @@ void TCell::setGridSpan(int gridSpan)
 
 bool TCell::isRealCell() const
 {
-    if ((m_rowSpan == 2 || m_gridSpan == 2) && m_parentDirection != TCell::none)
-        return false;
-    return true;
+    return (m_rowSpan != 2 && m_gridSpan != 2) || m_parentDirection == TCell::none;
 }
 
 void TCell::FillTxBody(PPTX::Logic::TxBody& oTxBody, CTextCFRun* pLastCF)
@@ -598,7 +608,6 @@ void TCell::FillTcPr(PPTX::Logic::TableCellProperties &oTcPr)
     oTcPr.MarL = PPT::round(pShape->m_dTextMarginX);
     oTcPr.MarR = PPT::round(pShape->m_dTextMarginRight);
 
-    if (true)
     {
         oTcPr.HorzOverflow = new PPTX::Limit::HorzOverflow;
         oTcPr.HorzOverflow->set(L"overflow");
@@ -661,7 +670,7 @@ void TCell::SetTcPrInvisibleBorder(PPTX::Logic::TableCellProperties &oTcPr, TCel
 
 bool TCell::isInvisibleBorder(const CElementPtr ptrBorder)
 {
-    const bool isInv = ptrBorder && ptrBorder->m_bLine == false;
+    const bool isInv = ptrBorder && !ptrBorder->m_bLine;
     return isInv;
 }
 
@@ -674,7 +683,7 @@ bool TCell::isInvisibleBorders() const
     for (auto IterBorder : m_mapBorders)
     {
         if ((IterBorder.first != TCell::lnBlToTr && IterBorder.first != TCell::lnTlToBr)
-                && isInvisibleBorder(IterBorder.second) == false)
+                && !isInvisibleBorder(IterBorder.second))
         {
             isInvisibele = false;
         }

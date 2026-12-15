@@ -1,3 +1,43 @@
+/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "HWPRecordBorderFill.h"
 
 #include "../Common/NodeNames.h"
@@ -78,7 +118,7 @@ CFill::CFill()
 	: m_nFillType(0), m_eHatchStyle(EColorFillPattern::NONE), m_eMode(EImageFillType::NONE), m_chAlpha(0xff)
 {}
 
-CFill::CFill(CHWPStream& oBuffer, int nOff, int nSize)
+CFill::CFill(CHWPStream& oBuffer, int /*nOff*/, int /*nSize*/)
 	: m_nFillType(0), m_eHatchStyle(EColorFillPattern::NONE), m_eMode(EImageFillType::NONE), m_chAlpha(0xff)
 {
 	oBuffer.SavePosition();
@@ -252,11 +292,11 @@ void CFill::ReadImgBrush(CXMLReader& oReader, EHanType eType)
 			{
 				const std::string sEffect{oReader.GetTextA()};
 
-				if (GetValueName(EValue::RealPic, eType))
+				if (GetValueName(EValue::RealPic, eType) == sEffect)
 					m_chEffect = 0;
-				else if (GetValueName(EValue::GrayScale, eType))
+				else if (GetValueName(EValue::GrayScale, eType) == sEffect)
 					m_chEffect = 1;
-				else if (GetValueName(EValue::BlackWhite, eType))
+				else if (GetValueName(EValue::BlackWhite, eType) == sEffect)
 					m_chEffect = 2;
 			}
 			else if (GetAttributeName(EAttribute::BinItem, eType))
@@ -343,7 +383,7 @@ CHWPRecordBorderFill::CHWPRecordBorderFill(int nTagNum, int nLevel, int nSize)
 	: CHWPRecord(nTagNum, nLevel, nSize), m_pFill(nullptr)
 {}
 
-CHWPRecordBorderFill::CHWPRecordBorderFill(CHWPDocInfo& oDocInfo, int nTagNum, int nLevel, int nSize, CHWPStream& oBuffer, int nOff, int nVersion)
+CHWPRecordBorderFill::CHWPRecordBorderFill(CHWPDocInfo& /*oDocInfo*/, int nTagNum, int nLevel, int nSize, CHWPStream& oBuffer, int /*nOff*/, int /*nVersion*/)
 	: CHWPRecord(nTagNum, nLevel, nSize), m_pFill(nullptr)
 {
 	short shTypeBits;
@@ -362,9 +402,9 @@ CHWPRecordBorderFill::CHWPRecordBorderFill(CHWPDocInfo& oDocInfo, int nTagNum, i
 
 	#define READ_SIDE(side) \
 	oBuffer.ReadByte(chLineStyleNum); \
-	side.m_eStyle = GetLineStyle2(chLineStyleNum); \
-	oBuffer.ReadByte(side.m_chWidth);\
-	oBuffer.ReadColor(side.m_nColor)
+	(side).m_eStyle = GetLineStyle2(chLineStyleNum); \
+	oBuffer.ReadByte((side).m_chWidth);\
+	oBuffer.ReadColor((side).m_nColor)
 
 	HWP_BYTE chLineStyleNum;
 
@@ -377,7 +417,7 @@ CHWPRecordBorderFill::CHWPRecordBorderFill(CHWPDocInfo& oDocInfo, int nTagNum, i
 	m_pFill = new CFill(oBuffer, 0, 0); // TODO:: move away from using off and size
 }
 
-CHWPRecordBorderFill::CHWPRecordBorderFill(CHWPDocInfo& oDocInfo, CXMLReader& oReader, EHanType eType)
+CHWPRecordBorderFill::CHWPRecordBorderFill(CHWPDocInfo& /*oDocInfo*/, CXMLReader& oReader, EHanType eType)
 	: CHWPRecord(EHWPTag::HWPTAG_BORDER_FILL, 0, 0), m_pFill(nullptr)
 {
 	START_READ_ATTRIBUTES(oReader)

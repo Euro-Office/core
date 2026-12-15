@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #ifndef DOC_BUILDER_PRIVATE
 #define DOC_BUILDER_PRIVATE
@@ -55,8 +70,10 @@
 #include "../../OfficeUtils/src/OfficeUtils.h"
 
 #include "../common/ProcessEnv.h"
+#include "../xml/include/xmlutils.h"
 
 #include "docbuilder_addon.h"
+#include "x2t_params.h"
 
 #ifdef CreateFile
 #undef CreateFile
@@ -428,7 +445,7 @@ public:
 
 public:
 
-	static void _LOGGING_ERROR_(const std::wstring& strType, const std::wstring& strError);
+	static void LoggingError(const std::wstring& strType, const std::wstring& strError);
 
 	bool ExecuteCommand(const std::wstring& command, NSDoctRenderer::CDocBuilderValue* retValue = NULL, const bool& isEnterContext = true);
 
@@ -731,32 +748,15 @@ namespace NSDoctRenderer
 
 		int ConvertToInternalFormat(const std::wstring& sFolder, const std::wstring& sFile, const std::wstring& sParams)
 		{
-			NSStringUtils::CStringBuilder oBuilder;
-			oBuilder.WriteString(L"<?xml version=\"1.0\" encoding=\"utf-8\"?><TaskQueueDataConvert><m_sFileFrom>");
-			oBuilder.WriteEncodeXmlString(sFile);
-			oBuilder.WriteString(L"</m_sFileFrom><m_sFileTo>");
-			oBuilder.WriteEncodeXmlString(sFolder);
-			oBuilder.WriteString(L"/Editor.bin</m_sFileTo><m_nFormatTo>8192</m_nFormatTo>");
-
-			oBuilder.WriteString(L"<m_sFontDir>");
-			oBuilder.WriteEncodeXmlString(NSFile::GetDirectoryName(m_strAllFonts));
-			oBuilder.WriteString(L"</m_sFontDir>");
-
-			oBuilder.WriteString(L"<m_sAllFontsPath>");
-			oBuilder.WriteEncodeXmlString(m_strAllFonts);
-			oBuilder.WriteString(L"</m_sAllFontsPath>");
-
-			oBuilder.WriteString(L"<m_bIsNoBase64>true</m_bIsNoBase64>");
-			oBuilder.WriteString(L"<m_sThemeDir>./sdkjs/slide/themes</m_sThemeDir><m_bDontSaveAdditional>true</m_bDontSaveAdditional>");
-			oBuilder.WriteString(sParams);
-
 			std::string sOptions = NSProcessEnv::Save();
-			if (!sOptions.empty())
-				oBuilder.WriteString(UTF8_TO_U(sOptions));
 
-			oBuilder.WriteString(L"</TaskQueueDataConvert>");
-
-			std::wstring sXmlConvert = oBuilder.GetData();
+			std::wstring sXmlConvert;
+			std::wstring sTaskError;
+			if (!NSX2tParams::MakeConvertTask(sFile, sFolder, m_strAllFonts, RemoveUnsafeX2tParams(sParams), UTF8_TO_U(sOptions), sXmlConvert, sTaskError))
+			{
+				CV8RealTimeWorker::LoggingError(L"error (convert)", L"convert parameters rejected: " + sTaskError);
+				return 1;
+			}
 
 			std::wstring sConverterExe = m_sX2tPath + L"/x2t";
 
@@ -917,6 +917,39 @@ namespace NSDoctRenderer
 			return sExtCopy;
 		}
 
+		static bool IsUnsafeX2tParam(const std::wstring& sName)
+		{
+			static const wchar_t* c_arUnsafeParams[] = {
+				L"m_sFileFrom",
+				L"m_sFileTo",
+				L"m_sTempDir"
+			};
+
+			for (const wchar_t* sUnsafe : c_arUnsafeParams)
+			{
+				if (sName == sUnsafe)
+					return true;
+			}
+			return false;
+		}
+
+		static std::wstring RemoveUnsafeX2tParams(const std::wstring& sParams)
+		{
+			XmlUtils::CXmlNode oRoot;
+			if (sParams.empty() || !oRoot.FromXmlString(L"<TaskQueueDataConvert>" + sParams + L"</TaskQueueDataConvert>"))
+				return L"";
+
+			std::wstring sResult;
+			std::vector<XmlUtils::CXmlNode> arNodes;
+			oRoot.GetChilds(arNodes);
+			for (XmlUtils::CXmlNode& oNode : arNodes)
+			{
+				if (!IsUnsafeX2tParam(oNode.GetName()))
+					sResult += oNode.GetXml();
+			}
+			return sResult;
+		}
+
 		int OpenFile(const std::wstring& path, const std::wstring& params)
 		{
 			Init();
@@ -962,7 +995,7 @@ namespace NSDoctRenderer
 			m_nFileType = -1;
 
 			std::wstring sErrorLog = L"open file error (" + std::to_wstring(nReturnCode) + L")";
-			CV8RealTimeWorker::_LOGGING_ERROR_(L"error: ", sErrorLog);
+			CV8RealTimeWorker::LoggingError(L"error: ", sErrorLog);
 			return nReturnCode;
 		}
 
@@ -1014,7 +1047,7 @@ namespace NSDoctRenderer
 
 			if (-1 == m_nFileType)
 			{
-				CV8RealTimeWorker::_LOGGING_ERROR_(L"error (save)", L"file not opened!");
+				CV8RealTimeWorker::LoggingError(L"error (save)", L"file not opened!");
 				return 1;
 			}
 
@@ -1025,6 +1058,7 @@ namespace NSDoctRenderer
 			{
 				sConvertionParams = std::wstring(params);
 				NSStringUtils::string_replace(sConvertionParams, L"\'", L"&quot;");
+				sConvertionParams = RemoveUnsafeX2tParams(sConvertionParams);
 			}
 
 			std::wstring sFileBin = L"/Editor.bin";
@@ -1054,52 +1088,32 @@ namespace NSDoctRenderer
 				sFileBin = L"/Editor2.bin";
 			}
 
-			NSStringUtils::CStringBuilder oBuilder;
-
 			std::wstring _path = GetSaveFilePath(path);
-
-			oBuilder.WriteString(L"<?xml version=\"1.0\" encoding=\"utf-8\"?><TaskQueueDataConvert><m_sFileFrom>");
-			oBuilder.WriteEncodeXmlString(m_sFileDir);
-			oBuilder.WriteString(sFileBin + L"</m_sFileFrom><m_sFileTo>");
-			oBuilder.WriteEncodeXmlString(_path);
-			oBuilder.WriteString(L"</m_sFileTo><m_nFormatTo>");
-			oBuilder.WriteString(std::to_wstring(type));
-			oBuilder.WriteString(L"</m_nFormatTo><m_sThemeDir>");
-			oBuilder.WriteEncodeXmlString(L"./sdkjs/slide/themes");
-			if (!m_oParams.m_bSaveWithDoctrendererMode)
-				oBuilder.WriteString(L"</m_sThemeDir><m_bDontSaveAdditional>true</m_bDontSaveAdditional>");
-			else
-				oBuilder.WriteString(L"</m_sThemeDir><m_bFromChanges>true</m_bFromChanges><m_bDontSaveAdditional>true</m_bDontSaveAdditional>");
-			oBuilder.WriteString(L"<m_nCsvTxtEncoding>46</m_nCsvTxtEncoding><m_nCsvDelimiter>4</m_nCsvDelimiter>");
-
-			oBuilder.WriteString(L"<m_sFontDir>");
-			oBuilder.WriteEncodeXmlString(NSFile::GetDirectoryName(m_strAllFonts));
-			oBuilder.WriteString(L"</m_sFontDir>");
-
-			oBuilder.WriteString(L"<m_sAllFontsPath>");
-			oBuilder.WriteEncodeXmlString(m_strAllFonts);
-			oBuilder.WriteString(L"</m_sAllFontsPath>");
-
-			if (!sConvertionParams.empty())
-			{
-				oBuilder.WriteString(sConvertionParams);
-			}
-
 			std::wstring sDstTmpDir = NSDirectory::CreateDirectoryWithUniqueName(m_sFileDir);
 
-			oBuilder.WriteString(L"<m_sTempDir>");
-			oBuilder.WriteEncodeXmlString(sDstTmpDir);
-			oBuilder.WriteString(L"</m_sTempDir>");
-
 			std::string sOptions = NSProcessEnv::Save();
-			if (!sOptions.empty())
-				oBuilder.WriteString(UTF8_TO_U(sOptions));
 
-			oBuilder.WriteString(oSaveAddon.GetX2tSaveAddon(m_pParent, m_nFileType));
+			std::wstring sXmlConvert;
+			std::wstring sTaskError;
+			NSX2tParams::CSaveTask oSave;
+			oSave.m_sFileFrom = m_sFileDir + sFileBin;
+			oSave.m_sFileTo = _path;
+			oSave.m_nFormatTo = type;
+			oSave.m_bFromChanges = m_oParams.m_bSaveWithDoctrendererMode;
+			oSave.m_sAllFonts = m_strAllFonts;
+			oSave.m_sParams = sConvertionParams;
+			oSave.m_sTempDir = sDstTmpDir;
+			oSave.m_sOptions = UTF8_TO_U(sOptions);
+			oSave.m_sAddon = oSaveAddon.GetX2tSaveAddon(m_pParent, m_nFileType);
+			oSave.m_bServerMode = m_bIsServerSafeVersion;
+			oSave.m_sOutputFolder = m_sFolderForSaveOnlyUseNames;
 
-			oBuilder.WriteString(L"</TaskQueueDataConvert>");
-
-			std::wstring sXmlConvert = oBuilder.GetData();
+			if (!NSX2tParams::MakeSaveTask(oSave, sXmlConvert, sTaskError))
+			{
+				NSDirectory::DeleteDirectory(sDstTmpDir);
+				CV8RealTimeWorker::LoggingError(L"error (save)", L"convert parameters rejected: " + sTaskError);
+				return 1;
+			}
 
 			std::wstring sConverterExe = m_sX2tPath + L"/x2t";
 
@@ -1249,7 +1263,7 @@ namespace NSDoctRenderer
 				return 0;
 
 			std::wstring sErrorLog = L"save file error (" + std::to_wstring(nReturnCode) + L")";
-			CV8RealTimeWorker::_LOGGING_ERROR_(L"error: ", sErrorLog);
+			CV8RealTimeWorker::LoggingError(L"error: ", sErrorLog);
 			return nReturnCode;
 		}
 

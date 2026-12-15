@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "logging.h"
@@ -53,9 +68,6 @@ namespace odf_writer {
 
 	_INT32 ods_table_state::current_table_column_ = 0;
 	_INT32 ods_table_state::current_table_row_ = 0;
-
-	_INT32 ods_table_state::tmp_column_ =0;
-	_INT32 ods_table_state::tmp_row_ =0;
 
 namespace utils////////////////////////////////////////// GENERAL helpers .. pull something out in utils ???
 
@@ -232,6 +244,142 @@ namespace utils////////////////////////////////////////// GENERAL helpers .. pul
 		}
 		return std::wstring(L"PT") + convert_time(dTime, true);
 	}
+
+	// A character of a name, a function or a table: the character before the '[' of a structured reference.
+	static bool is_name_char(wchar_t c)
+	{
+		return (c >= L'A' && c <= L'Z') || (c >= L'a' && c <= L'z') || (c >= L'0' && c <= L'9') ||
+			   c == L'_' || c == L'.' || c == L'\\' || c >= 0x80;
+	}
+
+	// Moves the relative cell addresses of an ODF formula ("of:=[.A2]+[$Sheet2.B$3:.C4]") by nColumns and nRows, the
+	// way a shared formula is copied from its first cell to another cell of its range. Only an address inside [...]
+	// is a reference: names, sheet names, functions and text are copied as they are. A column or row with a '$' does
+	// not move. An address that would leave the sheet is left as it is. A table's structured reference
+	// (Table1[Column], written right after the table name) is not an ODF reference and is copied as it is.
+	static std::wstring shift_odf_formula(const std::wstring& formula, _INT32 nColumns, _INT32 nRows)
+	{
+		static const long long nMaxColumn = 16384;
+		static const long long nMaxRow = 1048576;
+
+		std::wstring result;
+		result.reserve(formula.size() + 8);
+		const size_t n = formula.size();
+		int nDepth = 0;
+		size_t i = 0;
+		while (i < n)
+		{
+			const wchar_t c = formula[i];
+			if (c == L'"' || c == L'\'')
+			{
+				// Text, or a quoted sheet or file name; the quote is doubled inside.
+				size_t j = i + 1;
+				while (j < n)
+				{
+					if (formula[j] == c)
+					{
+						if (j + 1 < n && formula[j + 1] == c)
+						{
+							j += 2;
+							continue;
+						}
+						++j;
+						break;
+					}
+					++j;
+				}
+				result.append(formula, i, j - i);
+				i = j;
+				continue;
+			}
+			if (c == L'[' && nDepth == 0 && i > 0 &&
+				(is_name_char(formula[i - 1]) || formula[i - 1] == L']'))
+			{
+				// A structured reference, with nested [...] and ' escaping the next character.
+				size_t j = i;
+				int nNested = 0;
+				for (; j < n; ++j)
+				{
+					if (formula[j] == L'\'')
+						++j;
+					else if (formula[j] == L'[')
+						++nNested;
+					else if (formula[j] == L']' && --nNested == 0)
+						break;
+				}
+				j = j < n ? j + 1 : n;
+				result.append(formula, i, j - i);
+				i = j;
+				continue;
+			}
+			if (c == L'[')
+				++nDepth;
+			else if (c == L']' && nDepth > 0)
+				--nDepth;
+			result.push_back(c);
+			++i;
+			if (c != L'.' || nDepth == 0)
+				continue;
+
+			// After the '.' of a reference: [$]column[$]row, a column alone or a row alone, then ':' or ']'.
+			size_t j = i;
+			bool bFirstDollar = false;
+			if (j < n && formula[j] == L'$')
+			{
+				bFirstDollar = true;
+				++j;
+			}
+			const size_t nColumnStart = j;
+			while (j < n && ((formula[j] >= L'A' && formula[j] <= L'Z') || (formula[j] >= L'a' && formula[j] <= L'z')))
+				++j;
+			const size_t nColumnLetters = j - nColumnStart;
+			bool bRowDollar = false;
+			if (nColumnLetters > 0 && j < n && formula[j] == L'$')
+			{
+				bRowDollar = true;
+				++j;
+			}
+			const size_t nRowStart = j;
+			while (j < n && formula[j] >= L'0' && formula[j] <= L'9')
+				++j;
+			const size_t nRowDigits = j - nRowStart;
+
+			if ((nColumnLetters == 0 && nRowDigits == 0) || nColumnLetters > 3 || nRowDigits > 7 ||
+				(nRowDigits == 0 && bRowDollar) || (j < n && formula[j] != L':' && formula[j] != L']'))
+				continue;
+
+			long long nColumn = 0;
+			if (nColumnLetters > 0)
+			{
+				for (size_t k = nColumnStart; k < nColumnStart + nColumnLetters; ++k)
+					nColumn = nColumn * 26 + ((formula[k] | 0x20) - L'a' + 1);
+				if (!bFirstDollar)
+					nColumn += nColumns;
+			}
+			long long nRow = 0;
+			if (nRowDigits > 0)
+			{
+				for (size_t k = nRowStart; k < j; ++k)
+					nRow = nRow * 10 + (formula[k] - L'0');
+				if (nColumnLetters > 0 ? !bRowDollar : !bFirstDollar)
+					nRow += nRows;
+			}
+			if ((nColumnLetters > 0 && (nColumn < 1 || nColumn > nMaxColumn)) ||
+				(nRowDigits > 0 && (nRow < 1 || nRow > nMaxRow)))
+				continue;
+
+			if (bFirstDollar)
+				result.push_back(L'$');
+			if (nColumnLetters > 0)
+				result += getColAddress((size_t)(nColumn - 1));
+			if (bRowDollar)
+				result.push_back(L'$');
+			if (nRowDigits > 0)
+				result += std::to_wstring(nRow);
+			i = j;
+		}
+		return result;
+	}
 };
 
 ///////////////////////////////////////////////////////////////
@@ -245,6 +393,7 @@ ods_table_state::ods_table_state(odf_conversion_context * Context, office_elemen
 
 	current_table_row_ = 0;
 	current_table_column_ = 0;
+	current_covered_cols_ = 0;
 
 	current_level_.push_back(office_table_);
 
@@ -524,10 +673,11 @@ void ods_table_state::add_row(office_element_ptr & elm, _UINT32 repeated, office
     current_table_row_		+= repeated;
 	current_covered_cols_	= 0;
 
+	// the element may stand for several rows (a gap of default rows): count all of them
 	for (size_t i = 0; i < current_covered_rows_.size(); ++i)
 	{
-		current_covered_rows_[i].count_rows--;
-		if (current_covered_rows_[i].count_rows <= 0)
+		current_covered_rows_[i].count_rows -= (_INT32)(std::min)(repeated, (_UINT32)0x7FFFFFFF);
+		if (current_covered_rows_[i].count_rows < 0) // 0: this is the last row of the merged range
 		{
 			current_covered_rows_.erase(current_covered_rows_.begin() + i);
 			i--;
@@ -564,7 +714,7 @@ void ods_table_state::add_row_repeated()
 	for (size_t i = 0; i < current_covered_rows_.size(); ++i)
 	{
 		current_covered_rows_[i].count_rows--;
-		if (current_covered_rows_[i].count_rows <= 0)
+		if (current_covered_rows_[i].count_rows < 0) // 0: this is the last row of the merged range
 		{
 			current_covered_rows_.erase(current_covered_rows_.begin() + i);
 			i--;
@@ -654,6 +804,46 @@ _INT32 ods_table_state::is_row_validation(_INT32 row, _INT32 & repeate_row)
 		}
 	}
 	return -1;
+}
+// Rows [row, row + count) without a comment, data validation, hyperlink, merged cell or row break, and not
+// reached by a cell merged across rows above them: one row element repeated writes them all.
+bool ods_table_state::is_rows_plain(_INT32 row, _INT32 count)
+{
+	if (count < 1 || row < 0 || row > 0x7FFFFFFF - count) return false;
+
+	if (is_row_comment(row, count) >= 0) return false;
+
+	_INT32 repeated = count;
+	if (is_row_validation(row, repeated) >= 0) return false;
+
+	for (size_t i = 0; i < hyperlinks_.size(); i++)
+	{
+		if (hyperlinks_[i].row >= row && hyperlinks_[i].row < row + count) return false;
+	}
+	for (size_t i = 0; i < row_breaks_.size(); i++)
+	{
+		if (row_breaks_[i] >= row && row_breaks_[i] < row + count) return false;
+	}
+	std::map<_INT32, std::map<_INT32, _spanned_info>>::iterator pFindRow = map_merged_cells.lower_bound(row);
+	if (pFindRow != map_merged_cells.end() && pFindRow->first < row + count) return false;
+
+	// count_rows = rows still covered below the current row; add_row of the first row drops the entries at 0
+	for (size_t i = 0; i < current_covered_rows_.size(); i++)
+	{
+		if (current_covered_rows_[i].count_rows > 0) return false;
+	}
+	return true;
+}
+// The number of rows below the current row that a range merged across rows still covers (the nearest end), 0 if none.
+_INT32 ods_table_state::get_covered_rows_ahead()
+{
+	_INT32 result = 0;
+	for (size_t i = 0; i < current_covered_rows_.size(); i++)
+	{
+		if (current_covered_rows_[i].count_rows > 0 && (result == 0 || current_covered_rows_[i].count_rows < result))
+			result = current_covered_rows_[i].count_rows;
+	}
+	return result;
 }
 _INT32 ods_table_state::is_cell_comment(_INT32 col, _INT32 row, _UINT32 repeate_col)
 {
@@ -1031,11 +1221,13 @@ bool ods_table_state::isCoveredCell(_INT32 col, _INT32 repeated_cols)
 {
 	if (current_covered_cols_ > 0) return true;
 
+	// col is 1-based (from the cell reference), start_col is 0-based (the column before the merged cell)
+	const _INT32 col0 = col - 1;
 	for (size_t i = 0; i < current_covered_rows_.size(); i++)
 	{
-		if (current_covered_rows_[i].start_col <= col && col < current_covered_rows_[i].start_col + current_covered_rows_[i].count_cols)
+		if (current_covered_rows_[i].start_col <= col0 && col0 < current_covered_rows_[i].start_col + current_covered_rows_[i].count_cols)
 		{
-			current_covered_cols_ = current_covered_rows_[i].count_cols - (col - current_covered_rows_[i].start_col);
+			current_covered_cols_ = current_covered_rows_[i].count_cols - (col0 - current_covered_rows_[i].start_col);
 			return true;
 		}
 	}
@@ -1129,46 +1321,6 @@ void ods_table_state::set_cell_formula(std::wstring & formula)
 	cells_.back().empty = false;
 }
 
-std::wstring ods_table_state::replace_cell_row(boost::wsmatch const & what)
-{
-    if (what[1].matched)
-	{
-		std::wstring ref_formula = what[1].str();
-		_INT32 col_formula = 0, row_formula = 0;
-		utils::parsing_ref(ref_formula, col_formula, row_formula);col_formula--;//Otherwise count from 1
-	
-		ref_formula = utils::getColAddress(col_formula) + std::to_wstring(row_formula + current_table_row_ - tmp_row_);
-
-
-		return ref_formula;
-	}
-    else if (what[2].matched)
-        return what[2].str();    
-    else if (what[3].matched)
-        return what[3].str();
-	else
-		return L"";
-}
-std::wstring ods_table_state::replace_cell_column(boost::wsmatch const & what)
-{
-    if (what[1].matched)
-	{
-		std::wstring ref_formula = what[1].str();
-		_INT32 col_formula = 0, row_formula  =0;
-		utils::parsing_ref(ref_formula, col_formula, row_formula);col_formula--;
-	
-		ref_formula = utils::getColAddress(col_formula+current_table_column_ - tmp_column_)+boost::lexical_cast<std::wstring>(row_formula);
-
-		return ref_formula;
-	}
-    else if (what[2].matched)
-        return what[2].str();    
-    else if (what[3].matched)
-        return what[3].str();
-	else
-		return L"";
-}
-
 void ods_table_state::add_or_find_cell_shared_formula(std::wstring & formula, std::wstring ref, _INT32 ind)
 {
 	if (ind < 0)return;
@@ -1182,20 +1334,7 @@ void ods_table_state::add_or_find_cell_shared_formula(std::wstring & formula, st
 	{
 		odf_formula = formulas_converter_table.convert_formula(formula);
 
-		int moving_type = 0;
-		
-		std::vector<std::wstring> distance;
-		boost::algorithm::split(distance, ref, boost::algorithm::is_any_of(L":"), boost::algorithm::token_compress_on);
-		if (distance.size() > 1)
-		{
-			_INT32 col1, row1, col2, row2;
-			utils::parsing_ref(distance[0], col1, row1);
-			utils::parsing_ref(distance[1], col2, row2);
-
-			if (row2 - row1 > 0) moving_type = 2;
-			if (col2 - col1 > 0) moving_type = 1;
-		}
-		ods_shared_formula_state state = {(_UINT32)ind, odf_formula,ref, current_table_column_,current_table_row_, moving_type};
+		ods_shared_formula_state state = {(_UINT32)ind, odf_formula,ref, current_table_column_,current_table_row_};
 		shared_formulas_.insert(std::make_pair((_UINT32)ind, state));
 		
 		cell->attlist_.table_formula_ = odf_formula;
@@ -1207,33 +1346,9 @@ void ods_table_state::add_or_find_cell_shared_formula(std::wstring & formula, st
 		
 		if (pFind != shared_formulas_.end())
 		{
-			odf_formula = pFind->second.formula;
-
-			//change the ref formula!!!
-			if (pFind->second.moving_type == 1)
-			{
-				tmp_column_ = pFind->second.base_column;
-				tmp_row_	= pFind->second.base_row;
-				
-				const std::wstring res = boost::regex_replace(
-					odf_formula,
-					boost::wregex(L"([a-zA-Z]{1,3}[0-9]{1,3})|(?='.*?')|(?=\".*?\")"),
-					&ods_table_state::replace_cell_column,
-					boost::match_default | boost::format_all);
-				odf_formula = res;
-			}
-			else if (pFind->second.moving_type == 2)
-			{
-				tmp_column_ = pFind->second.base_column;
-				tmp_row_	= pFind->second.base_row;
-				
-				const std::wstring res = boost::regex_replace(
-					odf_formula,
-					boost::wregex(L"([a-zA-Z]{1,3}[0-9]{1,3})|(?='.*?')|(?=\".*?\")"),
-					&ods_table_state::replace_cell_row,
-					boost::match_default | boost::format_all);
-				odf_formula = res;
-			}
+			// Every other cell of the range holds the first cell's formula, moved by its distance to that cell.
+			odf_formula = utils::shift_odf_formula(pFind->second.formula,
+				current_table_column_ - pFind->second.base_column, current_table_row_ - pFind->second.base_row);
 			cell->attlist_.table_formula_ = odf_formula;				
 			cells_.back().empty = false;
 		}
@@ -1568,7 +1683,7 @@ void ods_table_state::end_cell()
 	}
 }
 
-void ods_table_state::add_default_cell(_INT32 repeated)
+void ods_table_state::add_default_cell(_INT32 repeated, const std::wstring & style_name)
 {
 	if (repeated < 1) return;
 
@@ -1578,9 +1693,9 @@ void ods_table_state::add_default_cell(_INT32 repeated)
 		//divide by 3 - before, with a comment, after;
 		_INT32 c = current_table_column_;
 
-		add_default_cell(comments_[comment_idx].col - c - 1);
-		add_default_cell(1);
-		add_default_cell(repeated + c - comments_[comment_idx].col);
+		add_default_cell(comments_[comment_idx].col - c - 1, style_name);
+		add_default_cell(1, style_name);
+		add_default_cell(repeated + c - comments_[comment_idx].col, style_name);
 
 		return;
 	}
@@ -1599,9 +1714,9 @@ void ods_table_state::add_default_cell(_INT32 repeated)
 					//divide by 3 - before, with spanned, after;
 					_INT32 c = current_table_column_;
 
-					add_default_cell(it->first - c - 1);
-					add_default_cell(1);
-					add_default_cell(repeated + c - current_table_column_);
+					add_default_cell(it->first - c - 1, style_name);
+					add_default_cell(1, style_name);
+					add_default_cell(repeated + c - current_table_column_, style_name);
 
 					return;
 				}
@@ -1624,15 +1739,26 @@ void ods_table_state::add_default_cell(_INT32 repeated)
 		//divide by 3 - before, with validation, after;
 		_INT32 c = current_table_column_;
 
-		add_default_cell(ref.col_start - c - 1);
-		add_default_cell(repeated_validation);
-		add_default_cell(repeated + c - current_table_column_);
+		add_default_cell(ref.col_start - c - 1, style_name);
+		add_default_cell(repeated_validation, style_name);
+		add_default_cell(repeated + c - current_table_column_, style_name);
 
 		return;
 	}
 //-----------------------------------------------------------------------------------------
-	bool bCovered = false;
-	if (!bSpanned)
+	// Columns still covered by a cell merged across columns of this row (isSpannedCell sets the count):
+	// these cells are covered, and the next cell after them is not.
+	if (!bSpanned && current_covered_cols_ > 0 && repeated > current_covered_cols_)
+	{
+		_INT32 covered = current_covered_cols_;
+
+		add_default_cell(covered, style_name);
+		add_default_cell(repeated - covered, style_name);
+
+		return;
+	}
+	bool bCovered = !bSpanned && current_covered_cols_ > 0;
+	if (!bSpanned && !bCovered)
 	{
 		for (size_t i = 0; i < current_covered_rows_.size(); i++)
 		{
@@ -1651,14 +1777,18 @@ void ods_table_state::add_default_cell(_INT32 repeated)
 
 				if (split != current_table_column_ && split != current_table_column_ + repeated)
 				{
-					add_default_cell(split - c);
-					add_default_cell(repeated + c - split);
+					add_default_cell(split - c, style_name);
+					add_default_cell(repeated + c - split, style_name);
 					return;
 				}
 			}
 		}		
 	}
 //-----------------------------------------------------------------------------------------
+	// A given style (empty cells of one style folded together by the XLSX reader) is written as it is,
+	// even where it equals the column default: the run may span columns with other defaults.
+	const std::wstring & cell_style_name = style_name.empty() ? row_default_cell_style_name_ : style_name;
+
 	office_element_ptr default_cell_elm;
 	if (bCovered)
 	{
@@ -1704,15 +1834,15 @@ void ods_table_state::add_default_cell(_INT32 repeated)
 	{
 		cell->attlist_.table_number_columns_repeated_ = repeated;
 
-		if (!row_default_cell_style_name_.empty())
-			cell->attlist_.table_style_name_ = row_default_cell_style_name_;
+		if (!cell_style_name.empty())
+			cell->attlist_.table_style_name_ = cell_style_name;
 	}
 	if (covered_cell)
 	{
 		covered_cell->attlist_.table_number_columns_repeated_ = repeated;
 
-		if (!row_default_cell_style_name_.empty())
-			covered_cell->attlist_.table_style_name_ = row_default_cell_style_name_;
+		if (!cell_style_name.empty())
+			covered_cell->attlist_.table_style_name_ = cell_style_name;
 
 		current_covered_cols_ -= repeated;
 	}
@@ -2030,16 +2160,16 @@ void ods_table_state::start_conditional_rule(int rule_type, _CP_OPT(unsigned int
 			if ((condition_fmt) && (condition_fmt->calcext_target_range_address_))
 			{
 				std::wstring cell, table,test = *condition_fmt->calcext_target_range_address_;
-				std::vector< std::wstring > splitted;
+				std::vector< std::wstring > split;
 			
-				boost::algorithm::split(splitted, test, boost::algorithm::is_any_of(L"!"), boost::algorithm::token_compress_on);
-    			if (splitted.size()>1)
+				boost::algorithm::split(split, test, boost::algorithm::is_any_of(L"!"), boost::algorithm::token_compress_on);
+    			if (split.size()>1)
 				{
-					table = splitted[0];
-					test = splitted[1];
+					table = split[0];
+					test = split[1];
 				}else table = office_table_name_;
-				boost::algorithm::split(splitted, test, boost::algorithm::is_any_of(L":"), boost::algorithm::token_compress_on);
-				cell = splitted[0];
+				boost::algorithm::split(split, test, boost::algorithm::is_any_of(L":"), boost::algorithm::token_compress_on);
+				cell = split[0];
 
 				std::wstring col, row;
 

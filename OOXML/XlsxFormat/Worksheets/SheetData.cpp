@@ -1,29 +1,53 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <deque>
+#include <memory>
+#include <vector>
+
 #include "../Workbook/Workbook.h"
+#include "SharedFormula.h"
+#include "SheetDataScanner.h"
 
 #include "../Common.h"
 #include "../../XlsbFormat/Biff12_records/CommonRecords.h"
@@ -154,7 +178,6 @@ namespace OOX
 		{//from 1
 			col--;
 			static const size_t r = ('Z' - 'A' + 1);
-			std::string res;
 			size_t r0 = col / r;
 
 			if (r0 > 0)
@@ -176,7 +199,6 @@ namespace OOX
 		{//from 1
 			col--;
 			static const size_t r = ('Z' - 'A' + 1);
-			std::string res;
 			size_t r0 = col / r;
 
 			if (r0 > 0)
@@ -216,7 +238,7 @@ namespace OOX
 				{
 					Value = 0;
 
-					int Hours = 0, Minutes = 0, Sec = 0, FSec = 0;
+					int Hours = 0, Minutes = 0, Sec = 0;
 					int Year, Month, Day;
 
 					Year = boost::lexical_cast<int>(res[1].str());
@@ -233,7 +255,7 @@ namespace OOX
 						Sec = boost::lexical_cast<int>(res[6].str());
 
 					if (res[7].matched)
-						FSec = boost::lexical_cast<int>(res[7].str());
+						(void)boost::lexical_cast<int>(res[7].str()); // validation only, the fraction is not used
 
 					if (Year < 1400 || Year >10000)
 						return -1;
@@ -273,6 +295,8 @@ namespace OOX
 			}
 			catch (...)
 			{
+				// malformed date-time string
+				(void)0;
 			}
 			return false;
 		}
@@ -291,9 +315,6 @@ namespace OOX
 			{
 				const size_t sz = what.size();
 
-				std::wstring result = what[0].str();
-
-				std::wstring sCell = sz > 1 ? what[1].str() : L"";
 				std::wstring sRow = sz > 2 ? what[2].str() : L"";
 				std::wstring sCol = sz > 3 ? what[3].str() : L"";
 
@@ -306,13 +327,8 @@ namespace OOX
 			{
 				const size_t sz = what.size();
 
-				std::wstring result = what[0].str();
-
-				std::wstring s1 = sz > 1 ? what[1].str() : L"";
 				std::wstring s2 = sz > 2 ? what[2].str() : L"";
-				std::wstring s3 = sz > 3 ? what[3].str() : L"";
 				std::wstring s4 = sz > 4 ? what[4].str() : L"";
-				std::wstring s5 = sz > 5 ? what[5].str() : L"";
 
 				//size_t row = sRow.empty() ? 0 : boost::lexical_cast<size_t>(sRow);
 				//size_t col = sCol.empty() ? 0 : boost::lexical_cast<size_t>(sCol);
@@ -389,14 +405,17 @@ namespace OOX
 			m_oT.SetValue(SimpleTypes::Spreadsheet::cellformulatypeNormal);
 			m_nSi = -1;
 
-			m_oAca.FromBool(false);
-			m_oBx.FromBool(false);
-			m_oCa.FromBool(false);
-			m_oDel1.FromBool(false);
-			m_oDel2.FromBool(false);
-			m_oDt2D.FromBool(false);
-			m_oDtr.FromBool(false);
+			// SetValue is inline; FromBool(false) sets the same value through a call (this runs for every cell).
+			m_oAca.SetValue(SimpleTypes::onoffFalse);
+			m_oBx.SetValue(SimpleTypes::onoffFalse);
+			m_oCa.SetValue(SimpleTypes::onoffFalse);
+			m_oDel1.SetValue(SimpleTypes::onoffFalse);
+			m_oDel2.SetValue(SimpleTypes::onoffFalse);
+			m_oDt2D.SetValue(SimpleTypes::onoffFalse);
+			m_oDtr.SetValue(SimpleTypes::onoffFalse);
 		}
+		// The sheetData scanner reads <f> in SheetDataScan::CReader::ReadFormula (SheetDataScanner.cpp) instead; keep both
+		// in step (OOXML/test/sheetdata_scanner.cpp compares them).
 		void CFormulaXLSB::fromXML(XmlUtils::CXmlLiteReader& oReader)
 		{
 			m_bIsInit = true;
@@ -411,56 +430,60 @@ namespace OOX
 		{
 			WritingElement_ReadAttributes_StartChar( oReader )
 
-			if ( strcmp("t", wsName) == 0 )
-			{
-				m_oT.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("si", wsName) == 0 )
-			{
-				m_nSi = atoi(oReader.GetTextChar());
-			}
-			else if ( strcmp("ref", wsName) == 0 )
-			{
-				m_oRef.fromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("ca", wsName) == 0 )
-			{
-				m_oCa.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("aca", wsName) == 0 )
-			{
-				m_oAca.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("bx", wsName) == 0 )
-			{
-				m_oBx.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("del1", wsName) == 0 )
-			{
-				m_oDel1.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("del2", wsName) == 0 )
-			{
-				m_oDel2.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("dt2D", wsName) == 0 )
-			{
-				m_oDt2D.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("dtr", wsName) == 0 )
-			{
-				m_oDtr.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("r1", wsName) == 0 )
-			{
-				m_oR1.fromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("r2", wsName) == 0 )
-			{
-				m_oR2.fromStringA(oReader.GetTextChar());
-			}
+			ReadAttribute(wsName, oReader.GetTextChar());
 
 			WritingElement_ReadAttributes_EndChar( oReader )
+		}
+		void CFormulaXLSB::ReadAttribute(const char* sName, const char* sValue)
+		{
+			if ( strcmp("t", sName) == 0 )
+			{
+				m_oT.FromStringA(sValue);
+			}
+			else if ( strcmp("si", sName) == 0 )
+			{
+				m_nSi = atoi(sValue);
+			}
+			else if ( strcmp("ref", sName) == 0 )
+			{
+				m_oRef.fromStringA(sValue);
+			}
+			else if ( strcmp("ca", sName) == 0 )
+			{
+				m_oCa.FromStringA(sValue);
+			}
+			else if ( strcmp("aca", sName) == 0 )
+			{
+				m_oAca.FromStringA(sValue);
+			}
+			else if ( strcmp("bx", sName) == 0 )
+			{
+				m_oBx.FromStringA(sValue);
+			}
+			else if ( strcmp("del1", sName) == 0 )
+			{
+				m_oDel1.FromStringA(sValue);
+			}
+			else if ( strcmp("del2", sName) == 0 )
+			{
+				m_oDel2.FromStringA(sValue);
+			}
+			else if ( strcmp("dt2D", sName) == 0 )
+			{
+				m_oDt2D.FromStringA(sValue);
+			}
+			else if ( strcmp("dtr", sName) == 0 )
+			{
+				m_oDtr.FromStringA(sValue);
+			}
+			else if ( strcmp("r1", sName) == 0 )
+			{
+				m_oR1.fromStringA(sValue);
+			}
+			else if ( strcmp("r2", sName) == 0 )
+			{
+				m_oR2.fromStringA(sValue);
+			}
 		}
 		_UINT32 CFormulaXLSB::getXLSBSize()
 		{
@@ -579,14 +602,17 @@ namespace OOX
 			m_nCol = 0;
 			m_nStyle = 0;
 			m_oType.SetValue(SimpleTypes::Spreadsheet::celltypeNumber);
-			m_oShowPhonetic.FromBool(false);
+			m_oShowPhonetic.SetValue(SimpleTypes::onoffFalse);
 
 			m_oValueMetadata.reset();
 			m_oCellMetadata.reset();
 			m_oValue.Clean();
 			m_oFormula.Clean();
-			m_oRichText.reset(NULL);
+			m_oRichText.reset(nullptr);
 		}
+		// The sheetData scanner reads cells in SheetDataScan::CReader::ReadCell (SheetDataScanner.cpp) instead. A child of
+		// <c> handled here has to be handled (or declined in SheetDataScan::Check) there too; OOXML/test/sheetdata_scanner.cpp
+		// compares both paths.
 		void CCellXLSB::fromXML(XmlUtils::CXmlLiteReader& oReader)
 		{
 			ReadAttributes(oReader);
@@ -613,29 +639,44 @@ namespace OOX
 		{
 			WritingElement_ReadAttributes_StartChar( oReader )
 
-				if (strcmp("r", wsName) == 0)
-				{
-					if(CCell::parseRefColA(oReader.GetTextChar(), m_nCol))
-					{
-						m_nCol--;
-					}
-				}
-				else if (strcmp("s", wsName) == 0)
-				{
-					m_nStyle = atol(oReader.GetTextChar());
-				}
-				else if (strcmp("t", wsName) == 0)
-				{
-					m_oType.FromStringA(oReader.GetTextChar());
-				}
-				else if (strcmp("ph", wsName) == 0)
-				{
-					m_oShowPhonetic.FromStringA(oReader.GetTextChar());
-				}
-				WritingElement_ReadAttributes_Read_else_ifChar(oReader, "cm", m_oCellMetadata)
-				WritingElement_ReadAttributes_Read_else_ifChar(oReader, "vm", m_oValueMetadata)
+				ReadAttribute(wsName, oReader.GetTextChar());
 
 				WritingElement_ReadAttributes_EndChar( oReader )
+		}
+		void CCellXLSB::ReadAttribute(const char* sName, const char* sValue)
+		{
+			if (strcmp("r", sName) == 0)
+			{
+				if(CCell::parseRefColA(sValue, m_nCol))
+				{
+					m_nCol--;
+				}
+			}
+			else if (strcmp("s", sName) == 0)
+			{
+				long nStyle;
+				if (ParseSmallDecimal(sValue, nStyle))
+					m_nStyle = nStyle;
+				else
+					m_nStyle = atol(sValue);
+			}
+			else if (strcmp("t", sName) == 0)
+			{
+				m_oType.FromStringA(sValue);
+			}
+			else if (strcmp("ph", sName) == 0)
+			{
+				m_oShowPhonetic.FromStringA(sValue);
+			}
+			// what CXmlLiteReader::GetText() returns for the value
+			else if (strcmp("cm", sName) == 0)
+			{
+				m_oCellMetadata = NSFile::CUtf8Converter::GetUnicodeStringFromUTF8((BYTE*)sValue, (LONG)strlen(sValue));
+			}
+			else if (strcmp("vm", sName) == 0)
+			{
+				m_oValueMetadata = NSFile::CUtf8Converter::GetUnicodeStringFromUTF8((BYTE*)sValue, (LONG)strlen(sValue));
+			}
 		}
 		void CCellXLSB::toXLSB(NSBinPptxRW::CXlsbBinaryWriter& oStream)
 		{
@@ -674,6 +715,7 @@ namespace OOX
                 case XLSB::rt_CellSt: nLen += 4 + m_oValue.m_oValue.getUTF16Size();break;
                 case XLSB::rt_CellError:
                 case XLSB::rt_CellBool: nLen += 1; break;
+                default: break;
 			}
 			if(m_oFormula.m_bIsInit)
 			{
@@ -682,7 +724,7 @@ namespace OOX
 				{
                     nType = XLSB::rt_FmlaNum;
 				}
-                else if(XLSB::rt_CellSt == nType)
+                else if(XLSB::rt_CellSt == nType || XLSB::rt_CellBlank == nType)
 				{
                     nType = XLSB::rt_FmlaString;
 				}
@@ -694,10 +736,6 @@ namespace OOX
 				{
                     nType = XLSB::rt_FmlaError;
 				}
-				else if(XLSB::rt_CellBlank == nType)
-				{
-                    nType = XLSB::rt_FmlaString;
-				}
 			}
 			if(m_oRichText.IsInit())
 			{
@@ -705,7 +743,7 @@ namespace OOX
 			}
 
 			_UINT32 nFlags2 = m_nStyle;
-			if (m_oShowPhonetic.ToBool())
+			if (SimpleTypes::onoffTrue == m_oShowPhonetic.GetValue())
 			{
 				nFlags2 |= 0x1000000;
 			}
@@ -745,6 +783,7 @@ namespace OOX
                 case XLSB::rt_FmlaBool:
 					oStream.WriteBYTE(m_oValue.m_nValue);
 				break;
+                default: break;
 			}
 
 			_UINT16 nFlags = 0;
@@ -871,63 +910,470 @@ namespace OOX
 			bool hasHt = false;
 			WritingElement_ReadAttributes_StartChar( oReader )
 
-			if ( strcmp("r", wsName) == 0 )\
-			{
-				m_nR = atoi(oReader.GetTextChar()) - 1;
-			}
-			else if ( strcmp("s", wsName) == 0 )\
-			{
-				m_nS = atoi(oReader.GetTextChar());
-			}
-			else if ( strcmp("customFormat", wsName) == 0 )\
-			{
-				m_oCustomFormat.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("ht", wsName) == 0 )\
-			{
-				hasHt = true;
-				m_dHt = atof(oReader.GetTextChar());
-			}
-			else if ( strcmp("hidden", wsName) == 0 )\
-			{
-				m_oHidden.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("customHeight", wsName) == 0 )\
-			{
-				m_oCustomHeight.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("outlineLevel", wsName) == 0 )\
-			{
-				m_nOutlineLevel = atoi(oReader.GetTextChar());
-			}
-			else if ( strcmp("collapsed", wsName) == 0 )\
-			{
-				m_oCollapsed.FromStringA(oReader.GetTextChar());
-			}
-//			else if ( strcmp("x14ac:dyDescent", wsName) == 0 )\
-//			{
-//				m_dDyDescent = atof(oReader.GetTextChar());
-//			}
-			else if ( strcmp("thickBot", wsName) == 0 )\
-			{
-				m_oThickBot.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("thickTop", wsName) == 0 )\
-			{
-				m_oThickTop.FromStringA(oReader.GetTextChar());
-			}
-			else if ( strcmp("ph", wsName) == 0 )\
-			{
-				m_oPh.FromStringA(oReader.GetTextChar());
-			}
+			ReadAttribute(wsName, oReader.GetTextChar(), hasHt);
+
 			WritingElement_ReadAttributes_EndChar( oReader )
 
+			EndAttributes(hasHt);
+		}
+		void CRowXLSB::ReadAttribute(const char* sName, const char* sValue, bool& hasHt)
+		{
+			if ( strcmp("r", sName) == 0 )
+			{
+				m_nR = atoi(sValue) - 1;
+			}
+			else if ( strcmp("s", sName) == 0 )
+			{
+				m_nS = atoi(sValue);
+			}
+			else if ( strcmp("customFormat", sName) == 0 )
+			{
+				m_oCustomFormat.FromStringA(sValue);
+			}
+			else if ( strcmp("ht", sName) == 0 )
+			{
+				hasHt = true;
+				m_dHt = atof(sValue);
+			}
+			else if ( strcmp("hidden", sName) == 0 )
+			{
+				m_oHidden.FromStringA(sValue);
+			}
+			else if ( strcmp("customHeight", sName) == 0 )
+			{
+				m_oCustomHeight.FromStringA(sValue);
+			}
+			else if ( strcmp("outlineLevel", sName) == 0 )
+			{
+				m_nOutlineLevel = atoi(sValue);
+			}
+			else if ( strcmp("collapsed", sName) == 0 )
+			{
+				m_oCollapsed.FromStringA(sValue);
+			}
+//			else if ( strcmp("x14ac:dyDescent", sName) == 0 )
+//			{
+//				m_dDyDescent = atof(sValue);
+//			}
+			else if ( strcmp("thickBot", sName) == 0 )
+			{
+				m_oThickBot.FromStringA(sValue);
+			}
+			else if ( strcmp("thickTop", sName) == 0 )
+			{
+				m_oThickTop.FromStringA(sValue);
+			}
+			else if ( strcmp("ph", sName) == 0 )
+			{
+				m_oPh.FromStringA(sValue);
+			}
+		}
+		void CRowXLSB::EndAttributes(bool hasHt)
+		{
 			//invalid combination for xlsb, in this case in xlsx ht is calculated by content
 			if (m_oCustomHeight.ToBool() && !hasHt)
 			{
 				m_oCustomHeight.FromBool(false);
 			}
 		}
+		void CRowXLSB::fromXMLAttributes(XmlUtils::CXmlLiteReader& oReader)
+		{
+			ReadAttributes(oReader);
+		}
+
+		// The xlsx -> Editor.bin fast path: writes the rows of a sheet and turns vertical runs of "the same formula
+		// shifted by one row" into shared formulas.
+		//
+		// Generators such as Google Sheets write every formula as text. Left like that, Editor.bin carries the same
+		// formula millions of times, and sdkjs has to decode each copy and compare it with the cell above to find the
+		// sharing again. Here the runs are found while the sheet is streamed, so the copies are never written.
+		//
+		// A master carries its range, and its range has to be exact: sdkjs keeps the range it reads and writes it back
+		// when the workbook is saved, and x2t copies it as it is when it turns Editor.bin into xlsx. A range that is
+		// too long would overlap the next run in the same column; one that is too short would leave the cells below it
+		// outside, which other readers may refuse. So a row is written only when every run that starts in it has
+		// ended. Rows wait in a queue until then: at most one block of rows, and at most c_nMaxBufferedCells cells.
+		// When the queue holds more cells than that (very wide sheets), the open runs end where they are and the
+		// queue is written; the formulas stay the same, only the runs are shorter.
+		//
+		// Excel and sdkjs write shared formulas in blocks of 64 rows; this does the same.
+		//
+		// sdkjs reads such a formula through the branch for native shared formulas (the master carries the text, the
+		// range and the id; the followers carry the id only).
+		class CSharedFormulaRows
+		{
+			struct Row;
+
+		public:
+			// The rows (and their cells) not in use. A cell costs more to build than to read (CCellXLSB keeps its own text
+			// buffers), so one pool serves all the sheets of a workbook (CXlsx::m_pSheetDataRowPool, a CSheetDataRowPool),
+			// one sheet at a time.
+			class Pool
+			{
+				friend class CSharedFormulaRows;
+				std::vector<std::unique_ptr<Row>> m_arPool;
+				std::vector<Row*> m_arFree;
+				size_t m_nAllocatedSlots = 0;
+			};
+
+			CSharedFormulaRows(NSBinPptxRW::CXlsbBinaryWriter& oStream, Pool& oPool) :
+				m_oStream(oStream), m_oPool(oPool), m_nBufferedCells(0), m_bDisabled(false),
+				m_nNextSi(SharedFormula::c_nFirstSi)
+			{
+			}
+			~CSharedFormulaRows()
+			{
+				// Finish() empties the queue; after an exception the rows go back to the pool unwritten.
+				for (Row* pRow : m_arQueue)
+					Release(*pRow);
+			}
+			CSharedFormulaRows(const CSharedFormulaRows&) = delete;
+			CSharedFormulaRows& operator=(const CSharedFormulaRows&) = delete;
+
+			// Reads the <row> the reader is on. nDefaultRow is the 0-based row used when the element has no r attribute.
+			// Returns the 0-based row.
+			_UINT32 ReadRow(XmlUtils::CXmlLiteReader& oReader, _UINT32 nDefaultRow)
+			{
+				Row& oRow = Acquire();
+				oRow.m_oRow.Clean();
+				oRow.m_oRow.m_nR = nDefaultRow;
+				oRow.m_oRow.fromXMLAttributes(oReader);
+				const bool bRowInRange = oRow.m_oRow.m_nR < SharedFormula::c_nMaxRow;
+				const _UINT32 nRow = oRow.m_oRow.m_nR;
+
+				if (!oReader.IsEmptyNode())
+				{
+					int nLastCol = -1;
+					int nCurDepth = oReader.GetDepth();
+					while (oReader.ReadNextSiblingNode(nCurDepth))
+					{
+						const char* sName = XmlUtils::GetNameNoNS(oReader.GetNameChar());
+						if (strcmp("c", sName) != 0)
+							continue;
+
+						Slot& oSlot = NextSlot(oRow, nLastCol);
+						oSlot.m_oCell.fromXML(oReader);
+						AddCell(oRow, oSlot, nLastCol, bRowInRange, nRow);
+					}
+				}
+				CompleteRow(oRow);
+				return nRow;
+			}
+			// The same for the <row> the sheetData scanner is on (SheetDataScanner.h).
+			_UINT32 ReadRow(SheetDataScan::CReader& oScan, _UINT32 nDefaultRow)
+			{
+				Row& oRow = Acquire();
+				oRow.m_oRow.Clean();
+				oRow.m_oRow.m_nR = nDefaultRow;
+				oScan.ReadRow(oRow.m_oRow);
+				const bool bRowInRange = oRow.m_oRow.m_nR < SharedFormula::c_nMaxRow;
+				const _UINT32 nRow = oRow.m_oRow.m_nR;
+
+				if (!oScan.IsRowEmpty())
+				{
+					int nLastCol = -1;
+					while (oScan.NextCell())
+					{
+						Slot& oSlot = NextSlot(oRow, nLastCol);
+						oScan.ReadCell(oSlot.m_oCell);
+						AddCell(oRow, oSlot, nLastCol, bRowInRange, nRow);
+					}
+				}
+				CompleteRow(oRow);
+				return nRow;
+			}
+			// Writes what is still waiting.
+			void Finish()
+			{
+				FlushAll();
+			}
+
+		private:
+			enum Role
+			{
+				roleNone,
+				roleMaster,
+				roleFollower
+			};
+			struct Slot
+			{
+				CCellXLSB m_oCell;
+				SharedFormula::Key m_sKey;
+				bool m_bCandidate = false;
+				Role m_eRole = roleNone;
+				_INT32 m_nSi = -1;
+				_UINT32 m_nBlockPos = 0;    // 0 for the master, 1 for the cell below it, ...
+				Slot* m_pMaster = nullptr;  // master and followers: the master of the run
+				// master only:
+				Row* m_pRow = nullptr;      // the row it is in
+				_UINT32 m_nLastRow = 0;     // last row of the run so far, 1-based
+				bool m_bOpen = false;       // the run can still grow
+				void Reset()
+				{
+					m_bCandidate = false;
+					m_eRole = roleNone;
+					m_nSi = -1;
+					m_nBlockPos = 0;
+					m_pMaster = nullptr;
+					m_pRow = nullptr;
+					m_nLastRow = 0;
+					m_bOpen = false;
+				}
+			};
+			struct Row
+			{
+				CRowXLSB m_oRow;
+				std::vector<std::unique_ptr<Slot>> m_arSlots;
+				size_t m_nCount = 0;
+				size_t m_nOpenMasters = 0;
+				bool m_bCandidates = false;
+				bool m_bUnordered = false;
+
+				void Reset()
+				{
+					m_nCount = 0;
+					m_nOpenMasters = 0;
+					m_bCandidates = false;
+					m_bUnordered = false;
+				}
+				Slot& Next(size_t& nAllocated)
+				{
+					if (m_nCount == m_arSlots.size())
+					{
+						m_arSlots.emplace_back(new Slot());
+						++nAllocated;
+					}
+					Slot& oSlot = *m_arSlots[m_nCount++];
+					oSlot.Reset();
+					return oSlot;
+				}
+			};
+
+			// A waiting cell costs a few kilobytes (CCellXLSB keeps its own text buffers).
+			static const size_t c_nMaxBufferedCells = 8192;
+			// Slots are kept for reuse. When more than this are allocated, a released row gives back all but
+			// c_nKeptSlots of its slots, so a sheet with some very wide rows does not hold on to all of them.
+			static const size_t c_nMaxAllocatedSlots = 2 * c_nMaxBufferedCells;
+			static const size_t c_nKeptSlots = 256;
+
+			// A slot for the next <c> of oRow, ready to be read.
+			Slot& NextSlot(Row& oRow, int nLastCol)
+			{
+				Slot& oSlot = oRow.Next(m_oPool.m_nAllocatedSlots);
+				oSlot.m_oCell.Clean();
+				oSlot.m_oCell.m_nCol = nLastCol + 1;
+				return oSlot;
+			}
+			// Takes the cell just read into oSlot: column order, and whether it can be part of a run.
+			void AddCell(Row& oRow, Slot& oSlot, int& nLastCol, bool bRowInRange, _UINT32 nRow)
+			{
+				if (oRow.m_nCount > 1 && (int)oSlot.m_oCell.m_nCol <= nLastCol)
+					oRow.m_bUnordered = true;
+				nLastCol = (int)oSlot.m_oCell.m_nCol;
+
+				if (bRowInRange && !m_bDisabled && IsCandidate(oSlot.m_oCell) &&
+					m_oKeyBuilder.Build(oSlot.m_oCell.m_oFormula.m_oFormula.m_sBuffer, oSlot.m_oCell.m_oFormula.m_oFormula.m_nLen,
+										nRow + 1, oSlot.m_sKey))
+				{
+					oSlot.m_bCandidate = true;
+					oRow.m_bCandidates = true;
+				}
+			}
+
+			static bool IsCandidate(CCellXLSB& oCell)
+			{
+				CFormulaXLSB& oFormula = oCell.m_oFormula;
+				return oFormula.m_bIsInit && oFormula.m_oFormula.m_nLen > 0 && oCell.m_nCol < SharedFormula::c_nMaxCol &&
+					   SimpleTypes::Spreadsheet::cellformulatypeNormal == oFormula.m_oT.GetValue() && oFormula.m_nSi < 0 &&
+					   0 == oFormula.m_oRef.m_nLen && 0 == oFormula.m_oR1.m_nLen && 0 == oFormula.m_oR2.m_nLen &&
+					   !oFormula.m_oAca.ToBool() && !oFormula.m_oBx.ToBool() && !oFormula.m_oDel1.ToBool() &&
+					   !oFormula.m_oDel2.ToBool() && !oFormula.m_oDt2D.ToBool() && !oFormula.m_oDtr.ToBool() &&
+					   !oCell.m_oCellMetadata.IsInit() && !oCell.m_oValueMetadata.IsInit() && !oCell.m_oRichText.IsInit();
+			}
+
+			Row& Acquire()
+			{
+				Row* pRow;
+				if (m_oPool.m_arFree.empty())
+				{
+					m_oPool.m_arPool.emplace_back(new Row());
+					pRow = m_oPool.m_arPool.back().get();
+				}
+				else
+				{
+					pRow = m_oPool.m_arFree.back();
+					m_oPool.m_arFree.pop_back();
+				}
+				pRow->Reset();
+				return *pRow;
+			}
+			void Release(Row& oRow)
+			{
+				oRow.Reset();
+				if (m_oPool.m_nAllocatedSlots > c_nMaxAllocatedSlots && oRow.m_arSlots.size() > c_nKeptSlots)
+				{
+					m_oPool.m_nAllocatedSlots -= oRow.m_arSlots.size() - c_nKeptSlots;
+					oRow.m_arSlots.resize(c_nKeptSlots);
+				}
+				m_oPool.m_arFree.push_back(&oRow);
+			}
+
+			void CompleteRow(Row& oCur)
+			{
+				const bool bUsable = oCur.m_bCandidates && !oCur.m_bUnordered;
+				Row* pTail = m_arQueue.empty() ? nullptr : m_arQueue.back();
+				if (bUsable && pTail && pTail->m_oRow.m_nR + 1 == oCur.m_oRow.m_nR)
+				{
+					Group(*pTail, oCur);
+				}
+				else
+				{
+					// Nothing can continue a run across this row.
+					FlushAll();
+				}
+				if (!bUsable)
+				{
+					Flush(oCur);
+					Release(oCur);
+					return;
+				}
+				m_arQueue.push_back(&oCur);
+				m_nBufferedCells += oCur.m_nCount;
+				if (m_nBufferedCells > c_nMaxBufferedCells)
+				{
+					FlushAll();
+					return;
+				}
+				// Write the rows whose runs have all ended. The last row stays: the next row may continue it.
+				while (m_arQueue.size() > 1 && 0 == m_arQueue.front()->m_nOpenMasters)
+					FlushFront();
+			}
+
+			// Marks the cells of oCur that continue a run of oPrev, and the cells of oPrev that start one, then ends
+			// the runs of oPrev that oCur does not continue.
+			void Group(Row& oPrev, Row& oCur)
+			{
+				const _UINT32 nCurRow = oCur.m_oRow.m_nR + 1;
+				size_t nPrev = 0;
+				for (size_t i = 0; i < oCur.m_nCount; ++i)
+				{
+					Slot& oSlot = *oCur.m_arSlots[i];
+					if (!oSlot.m_bCandidate)
+						continue;
+					while (nPrev < oPrev.m_nCount && oPrev.m_arSlots[nPrev]->m_oCell.m_nCol < oSlot.m_oCell.m_nCol)
+						++nPrev;
+					if (nPrev == oPrev.m_nCount)
+						break;
+					Slot& oAbove = *oPrev.m_arSlots[nPrev];
+					if (!oAbove.m_bCandidate || oAbove.m_oCell.m_nCol != oSlot.m_oCell.m_nCol)
+						continue;
+					if (oAbove.m_oCell.m_oFormula.m_oCa.ToBool() != oSlot.m_oCell.m_oFormula.m_oCa.ToBool() ||
+						oAbove.m_sKey != oSlot.m_sKey)
+						continue;
+
+					if (roleNone == oAbove.m_eRole)
+					{
+						if (m_nNextSi == INT32_MAX)
+						{
+							m_bDisabled = true;
+							continue;
+						}
+						oAbove.m_eRole = roleMaster;
+						oAbove.m_nSi = m_nNextSi++;
+						oAbove.m_nBlockPos = 0;
+						oAbove.m_pMaster = &oAbove;
+						oAbove.m_pRow = &oPrev;
+						oAbove.m_bOpen = true;
+						++oPrev.m_nOpenMasters;
+					}
+					else if (!oAbove.m_pMaster->m_bOpen || oAbove.m_nBlockPos + 1 >= SharedFormula::c_nBlockRows)
+					{
+						// The run has ended or its block is full: this cell can only start the next one.
+						continue;
+					}
+					oSlot.m_eRole = roleFollower;
+					oSlot.m_nSi = oAbove.m_nSi;
+					oSlot.m_nBlockPos = oAbove.m_nBlockPos + 1;
+					oSlot.m_pMaster = oAbove.m_pMaster;
+					oSlot.m_pMaster->m_nLastRow = nCurRow;
+				}
+				for (size_t i = 0; i < oPrev.m_nCount; ++i)
+				{
+					Slot& oSlot = *oPrev.m_arSlots[i];
+					if (roleNone != oSlot.m_eRole && oSlot.m_pMaster->m_bOpen && oSlot.m_pMaster->m_nLastRow != nCurRow)
+						Close(*oSlot.m_pMaster);
+				}
+			}
+
+			static void Close(Slot& oMaster)
+			{
+				oMaster.m_bOpen = false;
+				--oMaster.m_pRow->m_nOpenMasters;
+			}
+
+			// Ends every open run and writes every waiting row.
+			void FlushAll()
+			{
+				for (Row* pRow : m_arQueue)
+				{
+					for (size_t i = 0; i < pRow->m_nCount; ++i)
+					{
+						Slot& oSlot = *pRow->m_arSlots[i];
+						if (roleMaster == oSlot.m_eRole && oSlot.m_bOpen)
+							Close(oSlot);
+					}
+				}
+				while (!m_arQueue.empty())
+					FlushFront();
+			}
+			void FlushFront()
+			{
+				Row& oFront = *m_arQueue.front();
+				m_arQueue.pop_front();
+				m_nBufferedCells -= oFront.m_nCount;
+				Flush(oFront);
+				Release(oFront);
+			}
+
+			void Flush(Row& oRow)
+			{
+				oRow.m_oRow.toXLSB(m_oStream);
+				for (size_t i = 0; i < oRow.m_nCount; ++i)
+				{
+					Slot& oSlot = *oRow.m_arSlots[i];
+					if (roleNone != oSlot.m_eRole)
+					{
+						CFormulaXLSB& oFormula = oSlot.m_oCell.m_oFormula;
+						oFormula.m_oT.SetValue(SimpleTypes::Spreadsheet::cellformulatypeShared);
+						oFormula.m_nSi = oSlot.m_nSi;
+						if (roleMaster == oSlot.m_eRole)
+						{
+							// Every master has at least one follower, so its range spans at least two rows.
+							oFormula.m_oRef.m_nLen = SharedFormula::WriteColumnRange(
+								oSlot.m_oCell.m_nCol, oRow.m_oRow.m_nR + 1, oSlot.m_nLastRow, oFormula.m_oRef.m_sBuffer);
+						}
+						else
+						{
+							oFormula.m_oFormula.Clean();
+						}
+					}
+					oSlot.m_oCell.toXLSB(m_oStream);
+				}
+			}
+
+			NSBinPptxRW::CXlsbBinaryWriter& m_oStream;
+			Pool& m_oPool;
+			SharedFormula::CKeyBuilder m_oKeyBuilder;
+			std::deque<Row*> m_arQueue;
+			size_t m_nBufferedCells;
+			bool m_bDisabled;
+			_INT32 m_nNextSi;
+		};
+
+		// The pool under a name Xlsx.h can declare (a nested class cannot be declared on its own).
+		class CSheetDataRowPool : public CSharedFormulaRows::Pool
+		{
+		};
 
 		CFormula::CFormula()
 		{
@@ -1152,8 +1598,8 @@ namespace OOX
                     m_oAca = true;
             }
 
+            reader->getNextRecordType();
             auto recordType = reader->getNextRecordType();
-            recordType = reader->getNextRecordType();
             if(recordType == XLSB::rt_ShrFmla)
             {
                 _INT32 rowRef = 0;
@@ -1658,7 +2104,6 @@ namespace OOX
 		void CCell::toXML(NSStringUtils::CStringBuilder& writer) const
 		{
 			CXlsxFlat *pXlsxFlat = dynamic_cast<CXlsxFlat*>(this->m_pMainDocument);
-			CXlsb *pXlsb = dynamic_cast<CXlsb*>(this->m_pMainDocument);
 
 			int nBaseRow = (pXlsxFlat)? 0 : 1; // xml/xlsb->xlsx
 
@@ -1803,7 +2248,7 @@ namespace OOX
 			std::map<int, std::map<int, unsigned int>>::iterator pFindRow = sheet->m_oSheetData->m_mapStyleMerges2003.find(xlsx_flat->m_nLastReadRow);
 			std::map<int, unsigned int>::iterator pFind;
 
-			if (false == iColIndex.IsInit())
+			if (!iColIndex.IsInit())
 			{
 				xlsx_flat->m_nLastReadCol = (xlsx_flat->m_nLastReadCol < 0 ? 1 : xlsx_flat->m_nLastReadCol + 1);
 			}
@@ -1835,7 +2280,7 @@ namespace OOX
 						}
 					}
 					sheet->m_oSheetData->m_arrItems.back()->m_arrItems.push_back(pCurrentCell);
-					pCurrentCell = NULL;
+					pCurrentCell = nullptr;
 				}
 				xlsx_flat->m_nLastReadCol = newCol;
 			}
@@ -1886,7 +2331,7 @@ namespace OOX
 			if (m_oType.IsInit() && (m_oType->GetValue() == SimpleTypes::Spreadsheet::celltypeDate || m_oType->GetValue() == SimpleTypes::Spreadsheet::celltypeDateTime))
 			{
 				bool bTime = (m_oType->GetValue() == SimpleTypes::Spreadsheet::celltypeDateTime);
-				if (false == m_oStyle.IsInit())
+				if (!m_oStyle.IsInit())
 				{
 					std::wstring tempCommonName = bTime ? L"UnsetDateTime" : L"UnsetDate";
 					std::map<std::wstring, size_t>::iterator pFind = xlsx_flat->m_pStyles->m_mapStyles2003.find(tempCommonName);
@@ -1916,7 +2361,7 @@ namespace OOX
 			}
 			if (sHyperlink.IsInit())
 			{
-				if (false == sheet->m_oHyperlinks.IsInit())
+				if (!sheet->m_oHyperlinks.IsInit())
 				{
 					sheet->m_oHyperlinks.Init();
 				}
@@ -1946,7 +2391,7 @@ namespace OOX
 				std::string Ref = m_oRef.get2() + ":" + getCellAddressA(xlsx_flat->m_nLastReadRow + iDown.get_value_or(0),
 					xlsx_flat->m_nLastReadCol + iAcross.get_value_or(0));
 
-				if (false == sheet->m_oMergeCells.IsInit())
+				if (!sheet->m_oMergeCells.IsInit())
 				{
 					sheet->m_oMergeCells.Init();
 				}
@@ -2011,14 +2456,14 @@ namespace OOX
 		}
 		void CCell::AfterRead()
 		{
-			CSharedStrings *pSharedStrings = NULL;
+			CSharedStrings *pSharedStrings = nullptr;
 
 			CXlsx* xlsx = dynamic_cast<CXlsx*>(m_pMainDocument);
 			CXlsxFlat* xlsx_flat = dynamic_cast<CXlsxFlat*>(m_pMainDocument);
 
 			if (xlsx)
 			{
-				if (false == xlsx->m_arWorksheets.back()->m_bPrepareForBinaryWriter) return;
+				if (!xlsx->m_arWorksheets.back()->m_bPrepareForBinaryWriter) return;
 
 				if (!xlsx->m_pSharedStrings)
 				{	// haven't read rels yet
@@ -2030,7 +2475,7 @@ namespace OOX
 			}
 			else if (xlsx_flat)
 			{
-				if (false == xlsx_flat->m_pSharedStrings.IsInit())
+				if (!xlsx_flat->m_pSharedStrings.IsInit())
 				{
 					xlsx_flat->m_pSharedStrings = new CSharedStrings(m_pMainDocument);
 				}
@@ -2044,7 +2489,7 @@ namespace OOX
 				if (m_oRichText.IsInit()/*SimpleTypes::Spreadsheet::celltypeInlineStr == m_oType->GetValue()*/)
 				{
 					OOX::Spreadsheet::CSi* pSi = m_oRichText.GetPointerEmptyNullable();
-					if (NULL != pSi)
+					if (nullptr != pSi)
 					{
 						int nIndex = pSharedStrings->AddSi(pSi);
 						//change the cell value
@@ -2146,6 +2591,7 @@ namespace OOX
                     case 0x24: m_oValue->m_sText = L"#NUM!"; break;
                     case 0x2A: m_oValue->m_sText = L"#N/A"; break;
                     case 0x2B: m_oValue->m_sText = L"#GETTING_DATA"; break;
+                    default: break;
 				}
 			}
             else if (XLSB::rt_CellBool == nType || XLSB::rt_FmlaBool == nType)
@@ -2192,8 +2638,8 @@ namespace OOX
 				m_oFormula->fromXLSBExt(oStream, nFlags);
 				if(0 != (nFlags & 0x4000))
 				{
-					m_oType.reset(NULL);
-					m_oValue.reset(NULL);
+					m_oType.reset(nullptr);
+					m_oValue.reset(nullptr);
 				}
 			}
 			if(0 != (nFlags & 0x2000))
@@ -2574,14 +3020,14 @@ namespace OOX
 						if(m_oFormula.IsInit())
 						{
 							auto cellBool(new XLSB::FmlaBool);
-							cellBool->value = m_oValue->m_sText == L"1" ? true : false;
+							cellBool->value = m_oValue->m_sText == L"1";
 							oCell = &cellBool->cell;
 							pSource = cellBool;
 						}
 						else
 						{
 							auto cellBool(new XLSB::CellBool);
-							cellBool->value = m_oValue->m_sText == L"1" ? true : false;
+							cellBool->value = m_oValue->m_sText == L"1";
 							oCell = &cellBool->cell;
 							pSource = cellBool;
 						}
@@ -2912,7 +3358,7 @@ namespace OOX
 								BoolErrCell->cell.ixfe = m_oStyle.get();
 						BYTE cellval = 0;
 						if(m_oValue.IsInit())
-							cellval = m_oValue->m_sText == L"1" ? true : false;
+							cellval = m_oValue->m_sText == L"1";
 						BoolErrCell->bes.bBoolErr = cellval;
 						castedPtr->cellContent = XLS::BaseObjectPtr(BoolErrCell);
 						break;
@@ -3005,7 +3451,7 @@ namespace OOX
 					FmlaCell->val.data.Byte1 = 0x01;
 					BYTE cellval = 0;
 						if(m_oValue.IsInit())
-							cellval = m_oValue->m_sText == L"1" ? true : false;
+							cellval = m_oValue->m_sText == L"1";
 					FmlaCell->val.data.Byte3 = cellval;
 				}
 				else if(cellType == SimpleTypes::Spreadsheet::celltypeError)
@@ -3041,7 +3487,7 @@ namespace OOX
         void CCell::toBin(XLS::StreamCacheWriterPtr& writer)
         {
             XLS::CellRef CellReference;
-            XLS::CellRef* SharedFmlaRef = NULL;
+            XLS::CellRef* SharedFmlaRef = nullptr;
             if((!m_oRow.IsInit() || !m_oCol.IsInit()))
             {
                 if(m_oRef.IsInit())
@@ -3149,7 +3595,7 @@ namespace OOX
                     WriteCellInfo(CellRecord);
                     BYTE cellval = 0;
                     if(m_oValue.IsInit())
-                        cellval = m_oValue->m_sText == L"1" ? true : false;
+                        cellval = m_oValue->m_sText == L"1";
                     *CellRecord << cellval;
                     break;
                 }
@@ -3370,7 +3816,7 @@ namespace OOX
             if(recordType == XLSB::rt_FRTBegin)
             {
                 reader->SkipRecord(false);
-                recordType = reader->getNextRecordType();
+                reader->getNextRecordType();
                 reader->SkipRecord(false);
             }
             return true;
@@ -3404,7 +3850,7 @@ namespace OOX
 
 			WritingElement_ReadAttributes_EndChar( oReader )
 
-			if (false == sFormula.empty())
+			if (!sFormula.empty())
 			{
 				m_oFormula.Init();
 				m_oFormula->m_sText = sFormula;
@@ -3553,6 +3999,7 @@ namespace OOX
                                         case 0x24: m_oValue->m_sText = L"#NUM!"; break;
                                         case 0x2A: m_oValue->m_sText = L"#N/A"; break;
                                         case 0x2B: m_oValue->m_sText = L"#GETTING_DATA"; break;
+                                        default: break;
                                     }
                                 }
                                 break;
@@ -3602,6 +4049,7 @@ namespace OOX
                                     m_oValue->m_sText = pSt;
                                 }
                                break;
+                            default: break;
                         }
                     }
                 }
@@ -3752,6 +4200,7 @@ namespace OOX
                         case 0x24: m_oValue->m_sText = L"#NUM!"; break;
                         case 0x2A: m_oValue->m_sText = L"#N/A"; break;
                         case 0x2B: m_oValue->m_sText = L"#GETTING_DATA"; break;
+                        default: break;
                     }
                     break;
                 }
@@ -3923,7 +4372,7 @@ namespace OOX
 		{
 			if (text.empty()) return;
 
-			if (false == m_oRichText.IsInit())
+			if (!m_oRichText.IsInit())
 				m_oRichText.Init();
 
 			CText *pText = new CText();
@@ -4186,9 +4635,9 @@ namespace OOX
             if(type == XLSB::rt_ACBegin)
             {
                 reader->SkipRecord(false);
-                type = reader->getNextRecordType();
+                reader->getNextRecordType();
                 reader->SkipRecord(false);
-                type = reader->getNextRecordType();
+                reader->getNextRecordType();
                 reader->SkipRecord(false);
                 type = reader->getNextRecordType();
             }
@@ -4406,7 +4855,7 @@ namespace OOX
             }
             writer->storeNextRecord(record);
         }
-		void CRow::fromXLSB (NSBinPptxRW::CBinaryFileReader& oStream, _UINT16 nType)
+		void CRow::fromXLSB (NSBinPptxRW::CBinaryFileReader& oStream, _UINT16  /*nType*/)
 		{
 			LONG nEnd = oStream.XlsbReadRecordLength() + oStream.GetPos();
 
@@ -4503,7 +4952,7 @@ namespace OOX
 				{
 					unsigned int newRow = m_oR->GetValue();
 
-					if (false == sheet->m_oSheetData->m_mapStyleMerges2003.empty())
+					if (!sheet->m_oSheetData->m_mapStyleMerges2003.empty())
 					{
 						CRow *pCurrentRow = sheet->m_oSheetData->m_arrItems.back(); // == this
 						sheet->m_oSheetData->m_arrItems.pop_back();
@@ -4526,7 +4975,7 @@ namespace OOX
 							}
 						}
 						sheet->m_oSheetData->m_arrItems.push_back(pCurrentRow);
-						pCurrentRow = NULL;
+						pCurrentRow = nullptr;
 					}
 					xlsx_flat->m_nLastReadRow = newRow;
 				}
@@ -4695,7 +5144,7 @@ namespace OOX
         }
         bool CRow::compressCell(CCell* pCell)
         {
-            if(!pCell->m_oValue.IsInit() && !pCell->m_oFormula.IsInit() && !m_arrItems.empty())
+            if(!pCell->m_oValue.IsInit() && !pCell->m_oRichText.IsInit() && !pCell->m_oFormula.IsInit() && !m_arrItems.empty())
             {
                 auto prevCell = m_arrItems.back();
                 if(!prevCell->m_oRepeated.IsInit())
@@ -4703,7 +5152,7 @@ namespace OOX
                     prevCell->m_oRepeated = 1;
                 }
 
-                if(!prevCell->m_oValue.IsInit())
+                if(!prevCell->m_oValue.IsInit() && !prevCell->m_oRichText.IsInit() && !prevCell->m_oFormula.IsInit())
                 {
                     if((!prevCell->m_oCol.IsInit()&& !pCell->m_oCol.IsInit())
                         ||(prevCell->m_oCol.IsInit()&& pCell->m_oCol.IsInit() && (prevCell->m_oCol.get() + prevCell->m_oRepeated.get()) == pCell->m_oCol.get()))
@@ -4801,6 +5250,11 @@ namespace OOX
 		}
 		void CSheetData::fromXML(XmlUtils::CXmlLiteReader& oReader)
 		{
+			// The document belongs to CWorksheet::read and ends with it: take it now and keep no pointer to it, whatever
+			// path this function takes.
+			SheetDataScan::CDocument* const pScan = m_pScan;
+			m_pScan = nullptr;
+
 			ReadAttributes( oReader );
 
 			if ( oReader.IsEmptyNode() )
@@ -4819,29 +5273,39 @@ namespace OOX
 			if (xlsx && xlsx->m_pXlsbWriter)
 			{
 				int nLastRow = -1;
-				CRowXLSB oRow;
-				oRow.m_nR = nLastRow;
-				CCellXLSB oCell;
 				NSBinPptxRW::CXlsbBinaryWriter& oStream = *xlsx->m_pXlsbWriter;
+				if (!xlsx->m_pSheetDataRowPool)
+					xlsx->m_pSheetDataRowPool = std::make_shared<CSheetDataRowPool>();
+				CSharedFormulaRows oRows(oStream, *xlsx->m_pSheetDataRowPool);
 				m_oXlsbPos.Init();
 				m_oXlsbPos->SetValue(oStream.GetPositionAbsolute());
 
                 oStream.XlsbStartRecord(XLSB::rt_BeginSheetData, 0);
 				oStream.XlsbEndRecord();
 
-				int nCurDepth = oReader.GetDepth();
-				while( oReader.ReadNextSiblingNode( nCurDepth ) )
+				if (pScan)
 				{
-					const char* sName = XmlUtils::GetNameNoNS(oReader.GetNameChar());
-
-					if ( strcmp("row", sName) == 0 )
+					// The worksheet was read with this element's content cut out; the scanner reads it from the file.
+					SheetDataScan::CReader oScan(pScan->GetContentBegin(), pScan->GetContentEnd());
+					while( oScan.NextRow() )
 					{
-						nLastRow = oRow.m_nR;
-						oRow.Clean();
-						oRow.m_nR = nLastRow + 1;
-						oRow.fromXMLToXLSB(oReader, *xlsx->m_pXlsbWriter, oCell);
+						nLastRow = (int)oRows.ReadRow(oScan, nLastRow + 1);
 					}
 				}
+				else
+				{
+					int nCurDepth = oReader.GetDepth();
+					while( oReader.ReadNextSiblingNode( nCurDepth ) )
+					{
+						const char* sName = XmlUtils::GetNameNoNS(oReader.GetNameChar());
+
+						if ( strcmp("row", sName) == 0 )
+						{
+							nLastRow = (int)oRows.ReadRow(oReader, nLastRow + 1);
+						}
+					}
+				}
+				oRows.Finish();
 
                 oStream.XlsbStartRecord(XLSB::rt_EndSheetData, 0);
 				oStream.XlsbEndRecord();
@@ -4874,7 +5338,7 @@ namespace OOX
 
 							CWorksheet* pWorksheet = xlsx_flat->m_arWorksheets.back();
 
-							if (false == pWorksheet->m_oCols.IsInit())
+							if (!pWorksheet->m_oCols.IsInit())
 							{
 								pWorksheet->m_oCols.Init();
 							}
@@ -4886,6 +5350,10 @@ namespace OOX
 
 							pColumn->m_oMax.Init();
 							pColumn->m_oMax->SetValue(pWorksheet->m_oCols->m_arrItems.size());
+						}
+						else
+						{
+							delete pColumn;
 						}
 					}
 				}
@@ -4904,13 +5372,13 @@ namespace OOX
 				double pixDpi = *m_dDefaultColumnWidth / 72.0 * 96.; if (pixDpi < 5) pixDpi = 7; // ~
 				double maxDigitSize = xlsx_flat->getMaxDigitSize().first;
 
-				m_dDefaultColumnWidth = ((int)((pixDpi + 5) / maxDigitSize * 100. + 0.5)) / 100.;
+				m_dDefaultColumnWidth = std::lround((pixDpi + 5) / maxDigitSize * 100.) / 100.;
 			}
 
 			pWorksheet->m_oSheetFormatPr->m_oDefaultColWidth = m_dDefaultColumnWidth;
 			pWorksheet->m_oSheetFormatPr->m_oDefaultRowHeight = m_dDefaultRowHeight;
 
-			if (false == pWorksheet->m_oCols.IsInit() && m_dDefaultColumnWidth.IsInit())
+			if (!pWorksheet->m_oCols.IsInit() && m_dDefaultColumnWidth.IsInit())
 			{
 				pWorksheet->m_oCols.Init();
 
@@ -4947,7 +5415,7 @@ namespace OOX
 		{
             oStream.XlsbSkipRecord();//XLSB::rt_BeginSheetData
 
-			CRow* pRow = NULL;
+			CRow* pRow = nullptr;
 			LONG nOldPos = -1;
 			while (nOldPos != oStream.GetPos())
 			{
@@ -4956,7 +5424,7 @@ namespace OOX
                 if (XLSB::rt_CellBlank <= nType && nType <= XLSB::rt_FmlaError)
 				{
 					CCell oCell(m_pMainDocument);
-					oCell.fromXLSB(oStream, nType, pRow->m_oR->GetValue() - 1);
+					oCell.fromXLSB(oStream, nType, pRow->m_oR->GetValue() - 1); // NOLINT(clang-analyzer-core.CallAndMessage): pRow is set by the preceding rt_RowHdr record; a cell before any row header needs a malformed stream, and a guard would change the row index used for it
 					fromXLSBToXmlCell(oCell, pCSVWriter, oStreamWriter);
 				}
                 else if (XLSB::rt_RowHdr == nType)
@@ -4985,7 +5453,7 @@ namespace OOX
 		}
 		void CSheetData::fromXLSBToXmlCell (CCell& oCell, CSVWriter* pCSVWriter, NSFile::CStreamWriter& oStreamWriter)
 		{
-			if (NULL == pCSVWriter)
+			if (nullptr == pCSVWriter)
 			{
 				oCell.toXML(oStreamWriter);
 			}
@@ -4996,7 +5464,7 @@ namespace OOX
 		}
 		void CSheetData::fromXLSBToXmlRowStart (CRow* pRow, CSVWriter* pCSVWriter, NSFile::CStreamWriter& oStreamWriter)
 		{
-			if (NULL == pCSVWriter)
+			if (nullptr == pCSVWriter)
 			{
 				pRow->toXMLStart(oStreamWriter);
 			}
@@ -5009,7 +5477,7 @@ namespace OOX
 		{
 			if(pRow)
 			{
-				if (NULL == pCSVWriter)
+				if (nullptr == pCSVWriter)
 				{
 					pRow->toXMLEnd(oStreamWriter);
 				}
@@ -5264,7 +5732,7 @@ namespace OOX
 
 			if (!xlsx_flat) return;
 
-			if (false == m_oSheetViews.IsInit())
+			if (!m_oSheetViews.IsInit())
 			{
 				m_oSheetViews.Init();
 				m_oSheetViews->m_arrItems.push_back(new CSheetView());
@@ -5289,7 +5757,7 @@ namespace OOX
 
 				if (L"PageSetup" == sName)
 				{
-					if (false == m_oPageSetup.IsInit()) m_oPageSetup.Init();
+					if (!m_oPageSetup.IsInit()) m_oPageSetup.Init();
 
 					int nDocumentDepth1 = oReader.GetDepth();
 					while (oReader.ReadNextSiblingNode(nDocumentDepth1))
@@ -5298,7 +5766,7 @@ namespace OOX
 
 						if (L"Header" == sName1)
 						{
-							if (false == m_oPageMargins.IsInit()) m_oPageMargins.Init();
+							if (!m_oPageMargins.IsInit()) m_oPageMargins.Init();
 
 							WritingElement_ReadAttributes_Start_No_NS(oReader)
 								WritingElement_ReadAttributes_Read_if(oReader, L"Margin", m_oPageMargins->m_oHeader)
@@ -5307,7 +5775,7 @@ namespace OOX
 						}
 						else if (L"Footer" == sName1)
 						{
-							if (false == m_oPageMargins.IsInit()) m_oPageMargins.Init();
+							if (!m_oPageMargins.IsInit()) m_oPageMargins.Init();
 
 							WritingElement_ReadAttributes_Start_No_NS(oReader)
 								WritingElement_ReadAttributes_Read_if(oReader, L"Margin", m_oPageMargins->m_oFooter)
@@ -5322,7 +5790,7 @@ namespace OOX
 						}
 						else if (L"PageMargins" == sName1)
 						{
-							if (false == m_oPageMargins.IsInit()) m_oPageMargins.Init();
+							if (!m_oPageMargins.IsInit()) m_oPageMargins.Init();
 
 							WritingElement_ReadAttributes_Start_No_NS(oReader)
 								WritingElement_ReadAttributes_Read_if(oReader, L"Top", m_oPageMargins->m_oTop)
@@ -5386,7 +5854,7 @@ namespace OOX
 
 								m_oSheetViews->m_arrItems.back()->m_arrItems.back()->m_oActiveCell = getCellAddress(row.IsInit() ? *row + 1 : 1, col.IsInit() ? *col + 1 : 1);
 
-								if (false == m_oSheetViews->m_arrItems.back()->m_arrItems.back()->m_oSqref.IsInit())
+								if (!m_oSheetViews->m_arrItems.back()->m_arrItems.back()->m_oSqref.IsInit())
 								{
 									m_oSheetViews->m_arrItems.back()->m_arrItems.back()->m_oSqref = m_oSheetViews->m_arrItems.back()->m_arrItems.back()->m_oActiveCell;
 								}
@@ -5443,8 +5911,8 @@ namespace OOX
 				}
 				else if (L"Print" == sName)
 				{
-					if (false == m_oPageSetup.IsInit()) m_oPageSetup.Init();
-					if (false == m_oPrintOptions.IsInit()) m_oPrintOptions.Init();
+					if (!m_oPageSetup.IsInit()) m_oPageSetup.Init();
+					if (!m_oPrintOptions.IsInit()) m_oPrintOptions.Init();
 
 					int nDocumentDepth1 = oReader.GetDepth();
 					while (oReader.ReadNextSiblingNode(nDocumentDepth1))
@@ -5489,17 +5957,12 @@ namespace OOX
 					m_oSheetPr->m_oPageSetUpPr->m_oFitToPage.Init();
 					m_oSheetPr->m_oPageSetUpPr->m_oFitToPage->FromBool(true);
 				}
-				else if (L"ProtectObjects" == sName)
+				else if ( L"ProtectObjects" == sName || L"ProtectScenarios" == sName || L"ProtectContents" == sName
+				         || L"DoNotDisplayColHeaders" == sName || L"ViewableRange" == sName || L"GridlineColor" == sName
+				         || L"Unsynced" == sName || L"DisplayPageBreak" == sName || L"DefaultRowHeight" == sName
+				         || L"DefaultColumnWidth" == sName || L"DisplayRightToLeft" == sName || L"ActiveRow" == sName
+				         || L"ActiveColumn" == sName ) // recognized but ignored nodes
 				{
-
-				}
-				else if (L"ProtectScenarios" == sName)
-				{
-
-				}
-				else if (L"ProtectContents" == sName)
-				{
-
 				}
 				else if (L"LeftColumnVisible" == sName)
 				{
@@ -5509,37 +5972,9 @@ namespace OOX
 				{
 					page_break_zoom = oReader.GetText2();
 				}
-				else if (L"DoNotDisplayColHeaders" == sName)
-				{
-
-				}
-				else if (L"ViewableRange" == sName)
-				{
-
-				}
-				else if (L"GridlineColor" == sName)
-				{
-
-				}
-				else if (L"Unsynced" == sName)
-				{
-
-				}
-				else if (L"DisplayPageBreak" == sName)
-				{
-
-				}
 				else if (L"ShowPageBreakZoom" == sName)
 				{
 					m_oSheetViews->m_arrItems.back()->m_oView = SimpleTypes::Spreadsheet::sheetviewPageBreakPreview;
-				}
-				else if (L"DefaultRowHeight" == sName)
-				{
-
-				}
-				else if (L"DefaultColumnWidth" == sName)
-				{
-
 				}
 				else if (L"Visible" == sName)
 				{
@@ -5550,25 +5985,13 @@ namespace OOX
 						pSheet->m_oState->SetValue(SimpleTypes::Spreadsheet::EVisibleType::visibleHidden);
 					}
 				}
-				else if (L"DisplayRightToLeft" == sName)
-				{
-
-				}
 				else if (L"DisplayFormulas" == sName)
 				{
 					m_oSheetViews->m_arrItems.back()->m_oShowFormulas = true;
 				}
-				else if (L"ActiveRow" == sName)
-				{
-
-				}
-				else if (L"ActiveColumn" == sName)
-				{
-
-				}
 				else if (L"TabColorIndex" == sName)
 				{
-					if (false == m_oSheetPr.IsInit()) m_oSheetPr.Init();
+					if (!m_oSheetPr.IsInit()) m_oSheetPr.Init();
 					m_oSheetPr->m_oTabColor.Init();  m_oSheetPr->m_oTabColor->m_oIndexed = oReader.GetText2();
 				}
 			}
@@ -5609,7 +6032,7 @@ namespace OOX
 					m_oSheetViews->m_arrItems.back()->m_oPane->m_oTopLeftCell = getCellAddress(	topRowBottom_pane.IsInit() ? *topRowBottom_pane + 1 : 1,
 																								leftColumnRight_pane.IsInit() ? *leftColumnRight_pane + 1 : 1);
 
-					if (false == m_oSheetViews->m_arrItems.back()->m_arrItems.empty())
+					if (!m_oSheetViews->m_arrItems.back()->m_arrItems.empty())
 					{
 						m_oSheetViews->m_arrItems.back()->m_arrItems.back()->m_oPane.Init();
 						m_oSheetViews->m_arrItems.back()->m_arrItems.back()->m_oPane->SetValue(SimpleTypes::Spreadsheet::activepaneBottomLeft);
@@ -5705,11 +6128,7 @@ namespace OOX
 						if (oReader.IsEmptyNode())
 							continue;
 
-						if (sName1 == L"mc:Choice")
-						{
-							CreateElements(oReader, oReader.GetDepth());
-						}
-						else if (sName1 == L"mc:Fallback")
+						if (sName1 == L"mc:Choice" || sName1 == L"mc:Fallback")
 						{
 							CreateElements(oReader, oReader.GetDepth());
 						}
@@ -5742,15 +6161,15 @@ namespace OOX
                 WritingElement_ReadAttributes_Read_else_if( oReader, L"help",			m_oHelp )
                 WritingElement_ReadAttributes_Read_else_if( oReader, L"hidden",			m_oHidden )
                 WritingElement_ReadAttributes_Read_else_if( oReader, L"localSheetId",	m_oLocalSheetId )
-                WritingElement_ReadAttributes_Read_else_if( oReader, L"name",			m_oName )
+				else if ( L"name" == wsName || L"ss:Name" == wsName )
+					m_oName = oReader.GetText();
                 WritingElement_ReadAttributes_Read_else_if( oReader, L"publishToServer",m_oPublishToServer )
-                WritingElement_ReadAttributes_Read_else_if( oReader, L"shortcutKey ",	m_oShortcutKey  )
+                WritingElement_ReadAttributes_Read_else_if( oReader, L"shortcutKey",	m_oShortcutKey  )
                 WritingElement_ReadAttributes_Read_else_if( oReader, L"statusBar",		m_oStatusBar  )
                 WritingElement_ReadAttributes_Read_else_if( oReader, L"vbProcedure",	m_oVbProcedure  )
                 WritingElement_ReadAttributes_Read_else_if( oReader, L"workbookParameter",	m_oWorkbookParameter  )
                 WritingElement_ReadAttributes_Read_else_if( oReader, L"xlm",			m_oXlm  )
 
-                WritingElement_ReadAttributes_Read_else_if( oReader, L"ss:Name",		m_oName )
                 WritingElement_ReadAttributes_Read_else_if( oReader, L"ss:RefersTo",	oRefersTo )
             WritingElement_ReadAttributes_End( oReader )
 
@@ -5766,8 +6185,8 @@ namespace OOX
         }
 		void CWorksheet::PrepareComments(OOX::Spreadsheet::CComments* pComments, OOX::Spreadsheet::CThreadedComments* pThreadedComments, OOX::Spreadsheet::CLegacyDrawingWorksheet* pLegacyDrawing)
 		{
-			OOX::CVmlDrawing* pVmlDrawing = NULL;
-			if (NULL != pLegacyDrawing && pLegacyDrawing->m_oId.IsInit())
+			OOX::CVmlDrawing* pVmlDrawing = nullptr;
+			if (nullptr != pLegacyDrawing && pLegacyDrawing->m_oId.IsInit())
 			{
 				OOX::RId oRId(pLegacyDrawing->m_oId->GetValue());
 
@@ -5796,7 +6215,7 @@ namespace OOX
 					if (!pComment) continue;
 
 					bool bThreadedCommentCopy = false;
-					OOX::Spreadsheet::CThreadedComment* pThreadedComment = NULL;
+					OOX::Spreadsheet::CThreadedComment* pThreadedComment = nullptr;
 					if (pThreadedComments)
 					{
 						std::unordered_map<std::wstring, CThreadedComment*>::iterator pFind = pThreadedComments->m_mapTopLevelThreadedComments.end();
@@ -5866,7 +6285,7 @@ namespace OOX
 								pCommentItem->m_sAuthor = arAuthors[nAuthorId];
 							}
 							OOX::Spreadsheet::CSi* pSi = pComment->m_oText.GetPointerEmptyNullable();
-							if (NULL != pSi)
+							if (nullptr != pSi)
 								pCommentItem->m_oText.reset(pSi);
 
 							pCommentItem->m_pThreadedComment = pThreadedComment;
@@ -5883,7 +6302,7 @@ namespace OOX
 			{
 				OOX::Vml::CShape* pShape = dynamic_cast<OOX::Vml::CShape*>(pVmlDrawing->m_arrItems[i]);
 
-				if (pShape == NULL) continue;
+				if (pShape == nullptr) continue;
 
 				if (pShape->m_sId.IsInit())
 				{//mark shape as used
@@ -5946,7 +6365,7 @@ namespace OOX
 
 								for (size_t k = 0; k < pShape->m_oStyle->m_arrProperties.size(); ++k)
 								{
-									if (pShape->m_oStyle->m_arrProperties[k] == NULL) continue;
+									if (pShape->m_oStyle->m_arrProperties[k] == nullptr) continue;
 
 									SimpleTypes::Vml::CCssProperty *oProperty = pShape->m_oStyle->m_arrProperties[k].get();
 									if (SimpleTypes::Vml::cssptMarginLeft == oProperty->get_Type())

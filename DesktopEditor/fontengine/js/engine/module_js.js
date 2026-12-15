@@ -12,15 +12,27 @@
  * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
  * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
  *
+ * You can contact Ascensio System SIA at 20A-6 Ernesta Birznieka-Upish
+ * street, Riga, Latvia, EU, LV-1050.
+ *
  * The  interactive user interfaces in modified source and object code versions
  * of the Program must display Appropriate Legal Notices, as required under
  * Section 5 of the GNU AGPL version 3.
+ *
+ * Pursuant to Section 7(b) of the License you must retain the original Product
+ * logo when distributing the program. Pursuant to Section 7(e) we decline to
+ * grant you any rights under trademark law for use of our trademarks.
  *
  * All the Product's GUI elements, including illustrations and icon sets, as
  * well as technical writing content are licensed under the terms of the
  * Creative Commons Attribution-ShareAlike 4.0 International. See the License
  * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
  *
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 (function(window, undefined) {
@@ -162,6 +174,19 @@ AscFonts.FT_Get_Glyph_Render_Buffer = function(face, size)
 {
 	var pointer = Module["_ASC_FT_Get_Glyph_Render_Buffer"](face);
 	return new Uint8Array(Module["HEAP8"].buffer, pointer, size);
+};
+AscFonts.FT_Get_Glyph_Color_Render = function(face, gid, foreground)
+{
+	let pointer = Module["_ASC_FT_Get_Glyph_Color_Render"](face, gid, foreground >>> 0);
+	if (!pointer)
+		return null;
+
+	let header = new Int32Array(Module["HEAP8"].buffer, pointer, 4);
+	let info = { left : header[0], top : header[1], width : header[2], rows : header[3], data : null };
+	let start = pointer + 16;
+	info.data = new Uint8ClampedArray(Module["HEAPU8"].slice(start, start + 4 * info.width * info.rows));
+	Module["_ASC_FT_Free"](pointer);
+	return info;
 };
 
 let hb_cache_languages = {};

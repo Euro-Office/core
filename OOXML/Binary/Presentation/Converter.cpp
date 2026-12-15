@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "Converter.h"
@@ -30,7 +45,7 @@
 
 namespace PPTX2EditorAdvanced
 {
-	DWORD Convert(NSBinPptxRW::CBinaryFileWriter& oBinaryWriter, PPTX::Document& oFolder, const std::wstring& strSourceDirectory, const std::wstring& strDstFile, bool bIsNoBase64)
+	DWORD Convert(NSBinPptxRW::CBinaryFileWriter& oBinaryWriter, PPTX::Document& oFolder, const std::wstring&  /*strSourceDirectory*/, const std::wstring& strDstFile, bool bIsNoBase64)
 	{
 		NSBinPptxRW::CCommonWriter* pCommon = oBinaryWriter.m_pCommon;
 
@@ -44,17 +59,12 @@ namespace PPTX2EditorAdvanced
 
 		smart_ptr<PPTX::Presentation> presentation = oFolder.Get(OOX::Presentation::FileTypes::Presentation).smart_dynamic_cast<PPTX::Presentation>();
 
-#ifndef __ANDROID__
-		int cx = presentation->sldSz->cx;
-		int cy = presentation->sldSz->cy;
-#endif
-
 		size_t nCountMasters = presentation->sldMasterIdLst.size();
 		for (size_t nMaster = 0; nMaster < nCountMasters; ++nMaster)
 		{
 			smart_ptr<PPTX::SlideMaster> slideMaster = ((*presentation)[presentation->sldMasterIdLst[nMaster].rid.get()]).smart_dynamic_cast<PPTX::SlideMaster>();
 
-			if (slideMaster.IsInit() == false)
+			if (!slideMaster.IsInit())
 			{
 				//Вебкасты.pptx - rId assigned incorrectly
 				continue;
@@ -125,7 +135,7 @@ namespace PPTX2EditorAdvanced
 		for (size_t nNote = 0; nNote < nCountNoteMasters; ++nNote)
 		{
 			smart_ptr<PPTX::NotesMaster> noteMaster = ((*presentation)[presentation->notesMasterIdLst[nNote].rid.get()]).smart_dynamic_cast<PPTX::NotesMaster>();
-			if (false == noteMaster.IsInit())
+			if (!noteMaster.IsInit())
 			{
 				// this shouldn't happen
 				continue;
@@ -165,7 +175,7 @@ namespace PPTX2EditorAdvanced
 		for (size_t nHandout = 0; nHandout < nCountHandoutMasters; ++nHandout)
 		{
 			smart_ptr<PPTX::HandoutMaster> handoutMaster = ((*presentation)[presentation->handoutMasterIdLst[nHandout].rid.get()]).smart_dynamic_cast<PPTX::HandoutMaster>();
-			if (false == handoutMaster.IsInit())
+			if (!handoutMaster.IsInit())
 			{
 				// this shouldn't happen
 				continue;
@@ -207,7 +217,7 @@ namespace PPTX2EditorAdvanced
 			std::wstring rId = presentation->sldIdLst[i].rid.get();
 			smart_ptr<PPTX::Slide> slide = ((*presentation)[rId]).smart_dynamic_cast<PPTX::Slide>();
 
-			if (slide.IsInit() == false)
+			if (!slide.IsInit())
 			{
 				continue;// strange... slide 38 in FY10_September_Partner_Call.pptx
 			}
@@ -280,7 +290,7 @@ namespace PPTX2EditorAdvanced
 		// need to write everything in maintables. And besides the main tables there is nothing. Everything else is contained within them
 		// per table - 5 bytes (type and shift)
 		// the number of tables is known in advance (we'll make 30. If later it's not enough, a new version of the format)
-		oBinaryWriter.WriteReserved(5 * 30);
+		oBinaryWriter.WriteReserved((size_t)5 * 30);
 
 // Main
 		oBinaryWriter.StartMainRecord(NSBinPptxRW::NSMainTables::Main);
@@ -346,7 +356,7 @@ namespace PPTX2EditorAdvanced
 				customs.push_back(pCustomXml);
 			}
 		}
-		if (false == customs.empty())
+		if (!customs.empty())
 		{
 			oBinaryWriter.StartMainRecord(NSBinPptxRW::NSMainTables::Customs);
 			oBinaryWriter.WriteULONG(customs.size());
@@ -373,7 +383,7 @@ namespace PPTX2EditorAdvanced
 
 		for (size_t  i = 0; i < _themes.size(); ++i)
 		{
-			if (_themes[i].IsInit() == false) continue;
+			if (!_themes[i].IsInit()) continue;
 			_themes[i]->toPPTY(&oBinaryWriter);
 		}
 // slidemasters
@@ -388,7 +398,7 @@ namespace PPTX2EditorAdvanced
 
 		for (size_t i = 0; i < _slideMasters.size(); ++i)
 		{
-			if (_slideMasters[i].IsInit() == false) continue;
+			if (!_slideMasters[i].IsInit()) continue;
 
 			_slideMasters[i]->toPPTY(&oBinaryWriter);
 		}
@@ -404,7 +414,7 @@ namespace PPTX2EditorAdvanced
 
 		for (size_t i = 0; i < _layouts.size(); ++i)
 		{
-			if (_layouts[i].IsInit() == false)	continue;	//confusion with template 42 in FY10_September_Partner_Call.pptx
+			if (!_layouts[i].IsInit())	continue;	//confusion with template 42 in FY10_September_Partner_Call.pptx
 
 			_layouts[i]->toPPTY(&oBinaryWriter);
 		}
@@ -420,7 +430,7 @@ namespace PPTX2EditorAdvanced
 
 		for (size_t i = 0; i < _slides.size(); ++i)
 		{
-			if (_slides[i].IsInit() == false )	continue;
+			if (!_slides[i].IsInit() )	continue;
 
 			_slides[i]->toPPTY(&oBinaryWriter);
 		}
@@ -604,7 +614,7 @@ namespace PPTX2EditorAdvanced
 			int nBase64BufferLen = Base64::Base64EncodeGetRequiredLength(nBinBufferLen, Base64::B64_BASE64_FLAG_NOCRLF);
 			BYTE* pbBase64Buffer = new BYTE[nBase64BufferLen+64];
 	//		if (true == Base64::Base64Encode(pbBinBuffer, nBinBufferLen, (LPSTR)pbBase64Buffer, &nBase64BufferLen, Base64::B64_BASE64_FLAG_NOCRLF))
-			if (true == Base64_1::Base64Encode(pbBinBuffer, nBinBufferLen, pbBase64Buffer, &nBase64BufferLen))
+			if (Base64_1::Base64Encode(pbBinBuffer, nBinBufferLen, pbBase64Buffer, &nBase64BufferLen))
 			{
 				NSFile::CFileBinary oFile;
 				oFile.CreateFileW(strDstFile);

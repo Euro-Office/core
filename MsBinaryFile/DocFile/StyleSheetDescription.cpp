@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "StyleSheetDescription.h"
@@ -28,7 +43,8 @@
 namespace DocFileFormat
 {
 	/// Creates an empty STD object
-	StyleSheetDescription::StyleSheetDescription():	papx(NULL), chpx(NULL), tapx(NULL), sti(User),
+	StyleSheetDescription::StyleSheetDescription():	sti(User),
+													stk(paragraph_style), istdBase(0xffffff), cupx (0), istdNext(0xffffff), bchUpe(0),
 													fAutoRedef(false),
 													fHidden(false),
 													f97LidsSet(false),
@@ -39,9 +55,9 @@ namespace DocFileFormat
 													fNoHtmlExport(false),
 													fSemiHidden(false),
 													fLocked(false),
-													fInternalUse(false), fUnhideWhenUsed(false),
-													stk(paragraph_style), uiPriority(0), fQFormat(false),
-													istdBase(0xffffff), cupx (0), istdNext(0xffffff), bchUpe(0)
+													fInternalUse(false),
+													papx(nullptr), chpx(nullptr), tapx(nullptr),
+													fQFormat(false), fUnhideWhenUsed(false), uiPriority(0)
 	{
 
 	}
@@ -55,7 +71,8 @@ namespace DocFileFormat
 
 	/// Parses the bytes to retrieve a StyleSheetDescription
 	StyleSheetDescription::StyleSheetDescription (unsigned char* bytes, int size, int cbStdBase, POLE::Stream* dataStream, int nWordVersion) :
-													papx(NULL), chpx(NULL), tapx(NULL), sti(User),
+													sti(User),
+													stk(paragraph_style), istdBase(0xffffff), cupx (0), istdNext(0xffffff), bchUpe(0),
 													fAutoRedef(false),
 													fHidden(false),
 													f97LidsSet(false),
@@ -67,8 +84,8 @@ namespace DocFileFormat
 													fSemiHidden(false),
 													fLocked(false),
 													fInternalUse(false),
-													stk(paragraph_style), uiPriority(0), fQFormat(false),
-													istdBase(0xffffff), cupx (0), istdNext(0xffffff), bchUpe(0)
+													papx(nullptr), chpx(nullptr), tapx(nullptr),
+													fQFormat(false), fUnhideWhenUsed(false), uiPriority(0)
 	{
 //parsing the base (fix part)
 
@@ -117,13 +134,14 @@ namespace DocFileFormat
 			istdLink =	FormatUtils::GetUIntFromBytesBits( bytes, size, 80, 12 );
 			fHasOriginalStyle =	FormatUtils::GetBitFromBytes( bytes, size, 92 );
 			short fSpare = FormatUtils::GetUIntFromBytesBits(bytes, size, 93, 3); //ignored
+			(void)fSpare;
 			rsid =	FormatUtils::GetUIntFromBytesBits( bytes, size, 96, 32 );
 			iftcHtml = FormatUtils::GetUIntFromBytesBits(bytes, size, 128, 3);
 			uiPriority = FormatUtils::GetUIntFromBytesBits(bytes, size, 132, 12);
 		}
 
 //parsing the variable part
-		unsigned char	*name = NULL;
+		unsigned char	*name = nullptr;
 		unsigned char	characterCount = bytes[cbStdBase];
 		int				upxOffset = 0;
 
@@ -136,8 +154,8 @@ namespace DocFileFormat
 		}
 		else
 		{
-			name = new unsigned char[characterCount * 2];//characters are zero-terminated, so 1 char has 2 bytes:
-			memcpy( name, ( bytes + cbStdBase + 2 ), ( characterCount * 2 ) );
+			name = new unsigned char[static_cast<size_t>(characterCount) * 2];//characters are zero-terminated, so 1 char has 2 bytes:
+			memcpy( name, ( bytes + cbStdBase + 2 ), ( static_cast<size_t>(characterCount) * 2 ) );
 			xstzName = NSFile::CUtf8Converter::GetWStringFromUTF16((unsigned short*)(name), characterCount);
 
 			//parse the UPX structs
@@ -182,6 +200,7 @@ namespace DocFileFormat
 							RELEASEOBJECT(chpx);
 							chpx = new CharacterPropertyExceptions(upxBytes, cbUPX, nWordVersion);
 						}break;
+						default: break;
 					}
 				}
 				else if ( stk == paragraph_style )
@@ -202,6 +221,7 @@ namespace DocFileFormat
 							chpx = new CharacterPropertyExceptions( upxBytes, cbUPX, nWordVersion); 
 						}
 						break;
+					default: break;
 					}
 				}
 				else if ( stk == numbering_style )
@@ -215,6 +235,7 @@ namespace DocFileFormat
 							papx = new ParagraphPropertyExceptions( upxBytes, cbUPX, dataStream, nWordVersion );
 						}
 						break;
+					default: break;
 					}
 				}
 				else if ( stk == character_style )
@@ -228,6 +249,7 @@ namespace DocFileFormat
 							chpx = new CharacterPropertyExceptions( upxBytes, cbUPX, nWordVersion); 
 						}
 						break;
+					default: break;
 					}
 				}
 

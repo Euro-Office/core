@@ -1,3 +1,43 @@
+/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "CEmfxParser.h"
 
 #include <iostream>
@@ -12,7 +52,7 @@ namespace MetaFile
 		delete m_pOutput;
 	}
 
-	bool CEmfxParser::ReadFromBuffer(BYTE* pBuffer, unsigned int unSize, const bool& bIsExternal)
+	bool CEmfxParser::ReadFromBuffer(BYTE*  /*pBuffer*/, unsigned int  /*unSize*/, const bool&  /*bIsExternal*/)
 	{
 		return false;
 	}
@@ -25,7 +65,7 @@ namespace MetaFile
 	{
 		bool bEOF = false;
 
-		if (NULL != m_pInterpretator)
+		if (nullptr != m_pInterpretator)
 			m_pInterpretator->Begin();
 
 		m_pOutput->ReadNextRecord();
@@ -48,6 +88,10 @@ namespace MetaFile
 				case L'L': Read_EMR_ALPHABLEND();  break;
 				case L'P': Read_EMR_ABORTPATH();   break;
 				case L'R': Read_EMR_ARCTO();       break;
+					default:
+					{
+						break;
+					}
 				}
 				break;
 			}
@@ -74,6 +118,10 @@ namespace MetaFile
 						Read_EMR_CREATEMONOBRUSH();
 					break;
 				}
+					default:
+					{
+						break;
+					}
 				}
 				break;
 			}
@@ -91,6 +139,10 @@ namespace MetaFile
 				case L'T': Read_EMR_EXCLUDECLIPRECT();      break;
 				case L'W': ((*(wsRecordName.end() - 3)) == L'U') ? Read_EMR_EXTTEXTOUTW()
 																 : Read_EMR_EXTCREATEFONTINDIRECTW(); break;
+					default:
+					{
+						break;
+					}
 				}
 				break;
 			}
@@ -126,6 +178,10 @@ namespace MetaFile
 						case '6': ((*(wsRecordName.end() - 3)) == L'R')
 									? Read_EMR_POLYBEZIER16()
 									: Read_EMR_POLYBEZIERTO16(); break;
+							default:
+							{
+								break;
+							}
 						}
 						break;
 					}
@@ -150,6 +206,10 @@ namespace MetaFile
 						case '6': ((*(wsRecordName.end() - 3)) == L'E')
 									? Read_EMR_POLYLINE16()
 									: Read_EMR_POLYLINETO16();break;
+							default:
+							{
+								break;
+							}
 						}
 						break;
 					}
@@ -162,6 +222,10 @@ namespace MetaFile
 						case '6': ((*(wsRecordName.end() - 3)) == L'E')
 									? Read_EMR_POLYPOLYLINE16()
 									: Read_EMR_POLYPOLYGON16(); break;
+							default:
+							{
+								break;
+							}
 						}
 						break;
 					}
@@ -171,6 +235,10 @@ namespace MetaFile
 													  : Read_EMR_POLYTEXTOUTA();
 						break;
 					}
+						default:
+						{
+							break;
+						}
 					}
 				}
 				break;
@@ -183,6 +251,10 @@ namespace MetaFile
 				case 'C': Read_EMR_RECTANGLE();         break;
 				case 'S': Read_EMR_RESTOREDC();         break;
 				case 'U': Read_EMR_ROUNDRECT();         break;
+					default:
+					{
+						break;
+					}
 				}
 				break;
 			}
@@ -200,6 +272,10 @@ namespace MetaFile
 						case 'E': Read_EMR_SETBKMODE();     break;
 						case 'R': Read_EMR_SETBKCOLOR();    break;
 						case 'X': Read_EMR_SETBRUSHORGEX(); break;
+							default:
+							{
+								break;
+							}
 						}
 						break;
 					}
@@ -213,6 +289,10 @@ namespace MetaFile
 						case 'E': Read_EMR_SETMAPMODE();    break;
 						case 'N': Read_EMR_SETMETARGN();    break;
 						case 'T': Read_EMR_SETMITERLIMIT(); break;
+							default:
+							{
+								break;
+							}
 						}
 						break;
 					}
@@ -243,10 +323,18 @@ namespace MetaFile
 						case 'O': Read_EMR_SETWORLDTRANSFORM(); break;
 						case 'G': Read_EMR_SETWINDOWORGEX();    break;
 						case 'T': Read_EMR_SETWINDOWEXTEX();    break;
+							default:
+							{
+								break;
+							}
 						}
 						break;
 					}
 
+						default:
+						{
+							break;
+						}
 					}
 				}
 				else
@@ -264,17 +352,29 @@ namespace MetaFile
 						case 'E': Read_EMR_STROKEPATH();        break;
 						case 'L': Read_EMR_STROKEANDFILLPATH(); break;
 						case 'P': Read_EMR_SELECTCLIPPATH();    break;
+							default:
+							{
+								break;
+							}
 						}
 						break;
 					}
 					case 'T': Read_EMR_SMALLTEXTOUT();  break;
 					case 'V': Read_EMR_SAVEDC();        break;
+						default:
+						{
+							break;
+						}
 					}
 				}
 				break;
 			}
 			case 'U': Read_EMR_UNKNOWN(); break;
 			case 'W': Read_EMR_WIDENPATH(); break;
+				default:
+				{
+					break;
+				}
 			}
 		}while (!CheckError() && !bEOF && m_pOutput->ReadNextRecord());
 
@@ -506,7 +606,7 @@ namespace MetaFile
 	{
 		//TODO: redo reading due to missing m_ulRecordSize
 		unsigned int unSize = m_ulRecordSize - 4;
-		bool bFixedLength = unSize <= 0x0140 ? true : false;
+		bool bFixedLength = unSize <= 0x0140;
 
 		unsigned int ulIndex;
 		CEmfLogFont* pFont = new CEmfLogFont(bFixedLength);
@@ -563,8 +663,6 @@ namespace MetaFile
 
 		*m_pOutput >> ulPenIndex;
 
-		unsigned int current_size = m_ulRecordSize - 20;
-
 		CEmfLogPen* pPen = new CEmfLogPen();
 		if (!pPen)
 			return SetError();
@@ -581,10 +679,8 @@ namespace MetaFile
 
 		*m_pOutput >> pPen->unNumStyleEntries;
 
-		current_size -= 24;
 		if (pPen->unNumStyleEntries > 0)
 		{
-			current_size -= pPen->unNumStyleEntries * 4;
 			pPen->pStyleEntry = new unsigned int[pPen->unNumStyleEntries];
 			if (!pPen->pStyleEntry)
 			{
@@ -597,7 +693,7 @@ namespace MetaFile
 		}
 		else
 		{
-			pPen->pStyleEntry = NULL;
+			pPen->pStyleEntry = nullptr;
 		}
 
 		HANDLE_EMR_EXTCREATEPEN(ulPenIndex, pPen, arUnused);
@@ -1252,7 +1348,7 @@ namespace MetaFile
 		*m_pOutput >> oPoint;
 		*m_pOutput >> oColor;
 
-		if (NULL != m_pInterpretator)
+		if (nullptr != m_pInterpretator)
 			m_pInterpretator->HANDLE_EMR_SETPIXELV(oPoint, oColor);
 
 		// Making the brush color

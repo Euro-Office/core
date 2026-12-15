@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: Euro-Office contributors
+
 
 import sys
 import shutil
@@ -18,7 +21,7 @@ nc.init_for_dep(
     workdir = Path( sys.argv[1] ).resolve(),
     installdir = Path( sys.argv[2] ).resolve(),
     forceredo = len(sys.argv) > 3 and sys.argv[3] == "force-redo",
-    version = "1"
+    version = "2"
 )
 
 def fetch_and_patch():
@@ -99,9 +102,15 @@ def build_and_install():
                 "enable-md2",
                 "no-shared",
                 "no-asm",
+                # On the command line, so it adds to Configure's default
+                # CFLAGS (-Wall -O3)
+                *nc.baseline_arch_flags(),
             ],
             "Configure",
-            nc.work_dir
+            nc.work_dir,
+            # Configure replaces its default CFLAGS with these from the
+            # environment (common.cmake sets them), which drops -O3
+            env = { "CFLAGS": "", "CXXFLAGS": "" }
         )
 
         nc.run_command(
@@ -180,11 +189,6 @@ def build_all():
         fetch_and_patch()
 
     if not nc.install_dir_looks_ok():
-        if nc.is_windows() and shutil.which("nmake") is None:
-            raise RuntimeError(
-                "MSVC environment is not set up: 'nmake' not found in PATH.\n"
-                "Run 'vcvarsx86_amd64.bat' or use 'x64 Native Tools Command Prompt'."
-            )
         build_and_install()
     
 nc.ensure_dep( build_all )

@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "TableProperty.h"
 
@@ -200,9 +215,8 @@ namespace ComplexTypes
 		void CHeight::ReadAttributes(XmlUtils::CXmlLiteReader& oReader)
 		{
 			WritingElement_ReadAttributes_Start( oReader )
-			WritingElement_ReadAttributes_Read_if ( oReader, L"w:hRule", m_oHRule )
+			if ( L"w:hRule" == wsName || L"w:h-rule" == wsName ) m_oHRule = oReader.GetText();
 			WritingElement_ReadAttributes_Read_else_if( oReader, L"w:val", m_oVal )
-			WritingElement_ReadAttributes_Read_else_if(oReader, L"w:h-rule", m_oHRule)
 			WritingElement_ReadAttributes_End( oReader )
 		}
 
@@ -544,19 +558,19 @@ namespace ComplexTypes
 		}
 		void CTblPPr::PrepareAfterRead()
 		{
-			if(false == m_oHorzAnchor.IsInit())
+			if(!m_oHorzAnchor.IsInit())
 			{
 				m_oHorzAnchor.Init();
 				m_oHorzAnchor->SetValue(SimpleTypes::hanchorText);
 			}
-			if(false == m_oVertAnchor.IsInit())
+			if(!m_oVertAnchor.IsInit())
 			{
 				m_oVertAnchor.Init();
 				m_oVertAnchor->SetValue(SimpleTypes::vanchorMargin);
 			}
-			if(false == m_oTblpXSpec.IsInit())
+			if(!m_oTblpXSpec.IsInit())
 			{
-				if(false == m_oTblpX.IsInit())
+				if(!m_oTblpX.IsInit())
 				{
 					m_oTblpX.Init();
 					m_oTblpX->FromTwips(0);
@@ -567,35 +581,36 @@ namespace ComplexTypes
 				switch(m_oTblpX->ToTwips())
 				{
 					case 0:
-						m_oTblpX.reset(NULL);
+						m_oTblpX.reset(nullptr);
 						m_oTblpXSpec.Init();
 						m_oTblpXSpec->SetValue(SimpleTypes::xalignLeft);
 					break;
 					case -4:
-						m_oTblpX.reset(NULL);
+						m_oTblpX.reset(nullptr);
 						m_oTblpXSpec.Init();
 						m_oTblpXSpec->SetValue(SimpleTypes::xalignCenter);
 					break;
 					case -8:
-						m_oTblpX.reset(NULL);
+						m_oTblpX.reset(nullptr);
 						m_oTblpXSpec.Init();
 						m_oTblpXSpec->SetValue(SimpleTypes::xalignRight);
 					break;
 					case -12:
-						m_oTblpX.reset(NULL);
+						m_oTblpX.reset(nullptr);
 						m_oTblpXSpec.Init();
 						m_oTblpXSpec->SetValue(SimpleTypes::xalignInside);
 					break;
 					case -16:
-						m_oTblpX.reset(NULL);
+						m_oTblpX.reset(nullptr);
 						m_oTblpXSpec.Init();
 						m_oTblpXSpec->SetValue(SimpleTypes::xalignOutside);
 					break;
+					default: break;
 				}
 			}
-			if(false == m_oTblpYSpec.IsInit())
+			if(!m_oTblpYSpec.IsInit())
 			{
-				if(false == m_oTblpY.IsInit())
+				if(!m_oTblpY.IsInit())
 				{
 					m_oTblpY.Init();
 					m_oTblpY->FromTwips(0);
@@ -610,30 +625,31 @@ namespace ComplexTypes
 						m_oVertAnchor->SetValue(SimpleTypes::vanchorText);
 					break;
 					case -4:
-						m_oTblpY.reset(NULL);
+						m_oTblpY.reset(nullptr);
 						m_oTblpYSpec.Init();
 						m_oTblpYSpec->SetValue(SimpleTypes::yalignTop);
 					break;
 					case -8:
-						m_oTblpY.reset(NULL);
+						m_oTblpY.reset(nullptr);
 						m_oTblpYSpec.Init();
 						m_oTblpYSpec->SetValue(SimpleTypes::yalignCenter);
 					break;
 					case -12:
-						m_oTblpY.reset(NULL);
+						m_oTblpY.reset(nullptr);
 						m_oTblpYSpec.Init();
 						m_oTblpYSpec->SetValue(SimpleTypes::yalignBottom);
 					break;
 					case -16:
-						m_oTblpY.reset(NULL);
+						m_oTblpY.reset(nullptr);
 						m_oTblpYSpec.Init();
 						m_oTblpYSpec->SetValue(SimpleTypes::yalignInside);
 					break;
 					case -20:
-						m_oTblpY.reset(NULL);
+						m_oTblpY.reset(nullptr);
 						m_oTblpYSpec.Init();
 						m_oTblpYSpec->SetValue(SimpleTypes::yalignOutside);
 					break;
+					default: break;
 				}
 			}
 		}
@@ -751,20 +767,16 @@ namespace OOX
 				std::wstring sName = oReader.GetName();
 				if ( L"w:bottom" == sName )
 					m_oBottom = oReader;
-				else if ( L"w:end" == sName )
+				else if ( L"w:end" == sName || L"w:right" == sName )
 					m_oEnd = oReader;
 				else if ( L"w:insideH" == sName )
 					m_oInsideH = oReader;
 				else if ( L"w:insideV" == sName )
 					m_oInsideV = oReader;
-				else if ( L"w:start" == sName )
+				else if ( L"w:start" == sName || L"w:left" == sName )
 					m_oStart = oReader;
 				else if ( L"w:top" == sName )
 					m_oTop = oReader;
-				else if ( L"w:right" == sName )
-					m_oEnd = oReader;
-				else if ( L"w:left" == sName )
-					m_oStart = oReader;
 			}
 		}
 		std::wstring CTblBorders::toXML() const
@@ -875,16 +887,12 @@ namespace OOX
 				std::wstring sName = oReader.GetName();
 				if ( L"w:bottom" == sName )
 					m_oBottom = oReader;
-				else if ( L"w:end" == sName )
+				else if ( L"w:end" == sName || L"w:right" == sName )
 					m_oEnd = oReader;
-				else if ( L"w:start" == sName )
+				else if ( L"w:start" == sName || L"w:left" == sName )
 					m_oStart = oReader;
 				else if ( L"w:top" == sName )
 					m_oTop = oReader;
-				else if ( L"w:right" == sName )
-					m_oEnd = oReader;
-				else if ( L"w:left" == sName )
-					m_oStart = oReader;
 			}
 		}
 		std::wstring CTblCellMar::toXML() const
@@ -1049,7 +1057,7 @@ namespace OOX
 		// TableProperty
 		//--------------------------------------------------------------------------------
 
-		CTableProperty::CTableProperty(OOX::Document *pMain)
+		CTableProperty::CTableProperty(OOX::Document * /*pMain*/)
 		{
 			m_bTblPrChange = false;
 		}		
@@ -1445,7 +1453,7 @@ namespace OOX
 			for ( unsigned int nIndex = 0; nIndex < m_arrHeaders.size(); nIndex++ )
 			{
 				if ( m_arrHeaders[nIndex] ) delete m_arrHeaders[nIndex];
-				m_arrHeaders[nIndex] = NULL;
+				m_arrHeaders[nIndex] = nullptr;
 			}
 			m_arrHeaders.clear();
 		}
@@ -1554,15 +1562,13 @@ namespace OOX
 				std::wstring sName = oReader.GetName();
 
 				if      ( L"w:bottom"  == sName ) m_oBottom = oReader;
-				else if ( L"w:end"     == sName ) m_oEnd = oReader;
+				else if ( L"w:end"     == sName || (!m_oEnd.IsInit()   && L"w:right" == sName) ) m_oEnd = oReader;
 				else if ( L"w:insideH" == sName ) m_oInsideH = oReader;
 				else if ( L"w:insideV" == sName ) m_oInsideV = oReader;
-				else if ( L"w:start"   == sName ) m_oStart = oReader;
+				else if ( L"w:start"   == sName || (!m_oStart.IsInit() && L"w:left"  == sName) ) m_oStart = oReader;
 				else if ( L"w:tl2br"   == sName ) m_oTL2BR = oReader;
 				else if ( L"w:top"     == sName ) m_oTop = oReader;
 				else if ( L"w:tr2bl"   == sName ) m_oTR2BL = oReader;
-				else if ( !m_oEnd.IsInit()   && L"w:right" == sName ) m_oEnd = oReader;
-				else if ( !m_oStart.IsInit() && L"w:left"  == sName ) m_oStart = oReader;
 			}
 		}
 		std::wstring CTcBorders::toXML() const
@@ -1642,11 +1648,9 @@ namespace OOX
 				std::wstring sName = oReader.GetName();
 
 				if      ( L"w:bottom"  == sName ) m_oBottom = oReader;
-				else if ( L"w:end"     == sName ) m_oEnd = oReader;
-				else if ( L"w:start"   == sName ) m_oStart = oReader;
+				else if ( L"w:end"     == sName || (!m_oEnd.IsInit()   && L"w:right" == sName) ) m_oEnd = oReader;
+				else if ( L"w:start"   == sName || (!m_oStart.IsInit() && L"w:left"  == sName) ) m_oStart = oReader;
 				else if ( L"w:top"     == sName ) m_oTop = oReader;
-				else if ( !m_oEnd.IsInit()   && L"w:right" == sName ) m_oEnd = oReader;
-				else if ( !m_oStart.IsInit() && L"w:left"  == sName ) m_oStart = oReader;
 			}
 		}
 		std::wstring CTcMar::toXML() const

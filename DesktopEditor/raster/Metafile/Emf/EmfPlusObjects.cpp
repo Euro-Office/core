@@ -1,4 +1,44 @@
-﻿#include "EmfPlusObjects.h"
+﻿/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+#include "EmfPlusObjects.h"
 
 namespace MetaFile
 {
@@ -101,8 +141,8 @@ namespace MetaFile
 
 	CEmfPlusPen::CEmfPlusPen()
 		: unStyle(PS_SOLID | PS_GEOMETRIC | PS_STARTCAP_FLAT | PS_ENDCAP_FLAT | PS_JOIN_MITER), dWidth(1), oColor(0, 0, 0),
-		  pBrush(NULL), dMiterLimit(0), dDashOffset(0),
-		  pDataDash(NULL), unSizeDash(0), pLineStartCapData(NULL), pLineEndCapData(NULL) 
+		  pBrush(nullptr), dMiterLimit(0), dDashOffset(0),
+		  pDataDash(nullptr), unSizeDash(0), pLineStartCapData(nullptr), pLineEndCapData(nullptr) 
 	{}
 
 	CEmfPlusPen::~CEmfPlusPen()
@@ -125,7 +165,7 @@ namespace MetaFile
 
 	int CEmfPlusPen::GetColor() const
 	{
-		if (NULL != pBrush)
+		if (nullptr != pBrush)
 			return pBrush->GetColor();
 
 		return METAFILE_RGBA(oColor.chRed, oColor.chGreen, oColor.chBlue, 0);
@@ -146,7 +186,7 @@ namespace MetaFile
 
 	unsigned int CEmfPlusPen::GetAlpha() const
 	{
-		if (NULL != pBrush)
+		if (nullptr != pBrush)
 			return pBrush->oColor.chAlpha;
 
 		return 0xff;
@@ -243,7 +283,7 @@ namespace MetaFile
 	}
 
 	CEmfPlusBuffer::CEmfPlusBuffer()
-		: m_pBuffer(NULL), m_ulPosition(0), m_ulFullSize(0)
+		: m_pBuffer(nullptr), m_ulPosition(0), m_ulFullSize(0)
 	{}
 
 	CEmfPlusBuffer::~CEmfPlusBuffer()
@@ -271,9 +311,12 @@ namespace MetaFile
 
 	void CEmfPlusBuffer::AddData(BYTE *pData, unsigned int unSize)
 	{
-		if (NULL == m_pBuffer && 0 == m_ulFullSize && 0 < unSize)
+		if (nullptr == m_pBuffer && 0 == m_ulFullSize && 0 < unSize)
 			SetSize(unSize);
 		else if (0 == m_ulFullSize)
+			return;
+
+		if (nullptr == m_pBuffer)
 			return;
 
 		if (unSize + m_ulPosition > m_ulFullSize)
@@ -433,7 +476,7 @@ namespace MetaFile
 		return EmfPLusRegionNodeTypeEmpty;
 	}
 
-	CEmfPlusRegionNodePath::CEmfPlusRegionNodePath() : pPath(NULL)
+	CEmfPlusRegionNodePath::CEmfPlusRegionNodePath() : pPath(nullptr)
 	{}
 
 	CEmfPlusRegionNodePath::~CEmfPlusRegionNodePath()
@@ -448,7 +491,7 @@ namespace MetaFile
 
 	bool CEmfPlusRegionNodePath::Empty() const
 	{
-		return (NULL == pPath);
+		return (nullptr == pPath);
 	}
 
 	CEmfPlusPath *CEmfPlusRegionNodePath::GetPath() const
@@ -456,7 +499,7 @@ namespace MetaFile
 		return pPath;
 	}
 
-	CEmfPlusRegionNodeRectF::CEmfPlusRegionNodeRectF() : pRect(NULL)
+	CEmfPlusRegionNodeRectF::CEmfPlusRegionNodeRectF() : pRect(nullptr)
 	{}
 
 	CEmfPlusRegionNodeRectF::~CEmfPlusRegionNodeRectF()
@@ -471,7 +514,7 @@ namespace MetaFile
 
 	bool CEmfPlusRegionNodeRectF::Empty() const
 	{
-		return NULL == pRect;
+		return nullptr == pRect;
 	}
 
 	TEmfPlusRectF *CEmfPlusRegionNodeRectF::GetRect() const
@@ -479,7 +522,7 @@ namespace MetaFile
 		return pRect;
 	}
 
-	CEmfPlusRegionNodeChild::CEmfPlusRegionNodeChild() : pLeft(NULL), pRigth(NULL)
+	CEmfPlusRegionNodeChild::CEmfPlusRegionNodeChild() : pLeft(nullptr), pRigth(nullptr)
 	{}
 
 	CEmfPlusRegionNodeChild::~CEmfPlusRegionNodeChild()
@@ -525,7 +568,7 @@ namespace MetaFile
 			{
 				case EmfPLusRegionNodeTypeEmpty:
 				{
-					if (NULL != pOutRect)
+					if (nullptr != pOutRect)
 					{
 						CPath oPath;
 
@@ -544,6 +587,7 @@ namespace MetaFile
 					CEmfPlusRegionNodePath *pRegionNodePath = (CEmfPlusRegionNodePath*)pNode;
 
 					oClip.SetPath(*pRegionNodePath->GetPath(), unType, oTransform);
+					break;
 				}
 				case EmfPLusRegionNodeTypeRectF:
 				{

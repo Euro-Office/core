@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #pragma once
 #include "../DocxFlat.h"
@@ -132,7 +147,7 @@ namespace OOX
 			XmlMacroReadAttributeBase( oNode, L"w:name",    m_sName );
 			XmlMacroReadAttributeBase( oNode, L"w:shapeid", m_sShapeId );
 
-			if (false == m_rId.IsInit())
+			if (!m_rId.IsInit())
 			{
 				XmlMacroReadAttributeBase( oNode, L"relationships:id", m_rId );
 			}
@@ -163,8 +178,7 @@ namespace OOX
 		void CControl::ReadAttributes(XmlUtils::CXmlLiteReader& oReader)
 		{
 			WritingElement_ReadAttributes_Start( oReader )
-				WritingElement_ReadAttributes_Read_if     ( oReader, L"r:id",				m_rId )
-				WritingElement_ReadAttributes_Read_else_if( oReader, L"relationships:id",	m_rId )
+				if ( L"r:id" == wsName || L"relationships:id" == wsName ) m_rId = oReader.GetText();
 				WritingElement_ReadAttributes_Read_else_if( oReader, L"w:name",				m_sName )
 				WritingElement_ReadAttributes_Read_else_if( oReader, L"w:shapeid",			m_sShapeId )
 			WritingElement_ReadAttributes_End( oReader )
@@ -176,7 +190,7 @@ namespace OOX
 		}
 		void CPicture::fromXML(XmlUtils::CXmlNode &oNode)
 		{
-			if (oNode.IsValid() == false)
+			if (!oNode.IsValid())
 				return;
 
 			m_sXml.Init();
@@ -207,14 +221,12 @@ namespace OOX
 			oSubReader.ReadNextNode();//root
 			oSubReader.ReadNextNode();//pict
 
-			OOX::Vml::CImageData *pImageData = NULL;
-
 			int nCurDepth = oSubReader.GetDepth();
 			while (oSubReader.ReadNextSiblingNode(nCurDepth))
 			{
 				std::wstring sName = oSubReader.GetName();
 
-				WritingElement* pItem = NULL;
+				WritingElement* pItem = nullptr;
 
 				wchar_t wChar0 = sName[0];
 				switch (wChar0)
@@ -306,6 +318,7 @@ namespace OOX
 							pItem = new OOX::VmlOffice::CStrokeChild(m_pMainDocument);
 
 						break;
+					default: break;
 					}
 
 					break;
@@ -364,7 +377,7 @@ namespace OOX
 						}
 						else if (L"v:imagedata" == sName)
 						{
-							pItem = pImageData = new OOX::Vml::CImageData(m_pMainDocument);
+							pItem = new OOX::Vml::CImageData(m_pMainDocument);
 						}
 						break;
 
@@ -433,6 +446,7 @@ namespace OOX
 							pItem = new OOX::Vml::CTextPath(m_pMainDocument);
 
 						break;
+					default: break;
 					}
 					break;
 				}
@@ -460,7 +474,7 @@ namespace OOX
 
 								if (ext.empty())
 								{
-									COfficeUtils oCOfficeUtils(NULL);
+									COfficeUtils oCOfficeUtils(nullptr);
 									if (oCOfficeUtils.IsArchive(pImageFile->m_Data.data(), pImageFile->m_Data.size()))
 									{//gzip
 										ULONG nBytesUncompress = pImageFile->m_Data.size() * 10;
@@ -469,7 +483,7 @@ namespace OOX
 										{
 											ext = fileChecker.DetectFormatByData(pDataUncompress, nBytesUncompress);
 
-											if (false == ext.empty())
+											if (!ext.empty())
 											{
 												pImageFile->m_Data.resize(nBytesUncompress);
 												memcpy(pImageFile->m_Data.data(), pDataUncompress, nBytesUncompress);
@@ -478,7 +492,7 @@ namespace OOX
 										}
 									}
 								}
-								if (false == ext.empty())
+								if (!ext.empty())
 								{
 									OOX::CPath filename(L"image." + ext);
 									pImageFile->set_filename(filename, false, true);
@@ -495,6 +509,7 @@ namespace OOX
 						}
 					}
 					break;
+				default: break;
 				}
 
 				if (pItem)
@@ -586,7 +601,7 @@ xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\">
 			{
 				std::wstring sName = oSubReader.GetName();
 
-				WritingElement* pItem = NULL;
+				WritingElement* pItem = nullptr;
 
 				wchar_t wChar0 = sName[0];
 				switch (wChar0)
@@ -672,6 +687,7 @@ xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\">
 						if (L"o:top" == sName)
 							AssignPtrXmlContent(pItem, OOX::VmlOffice::CStrokeChild, oSubReader)
 						break;
+					default: break;
 					}
 
 					break;
@@ -730,6 +746,7 @@ xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\">
 						else if (L"v:textpath" == sName)
 							AssignPtrXmlContent(pItem, OOX::Vml::CTextPath, oSubReader)
 						break;
+					default: break;
 					}
 					break;
 				}
@@ -742,6 +759,7 @@ xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\">
 						m_oDrawing = oSubReader;
 
 					break;
+				default: break;
 				}
 
 				if (pItem)

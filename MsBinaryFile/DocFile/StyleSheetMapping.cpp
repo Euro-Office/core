@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 
@@ -69,7 +84,7 @@ namespace DocFileFormat
         m_pXmlWriter->WriteNodeEnd( L"w:docDefaults" );
 
 		//write the default styles
-		if ( (sheet->Styles->size() < 12) || (sheet->Styles->at( 11 ) == NULL ))
+		if ( (sheet->Styles->size() < 12) || (sheet->Styles->at( 11 ) == nullptr ))
 		{
 			//NormalTable
 			writeNormalTableStyle();
@@ -116,7 +131,7 @@ namespace DocFileFormat
 			}
 			m_pXmlWriter->WriteNodeEnd(L"", true);
 
-			if (false == sAliases.empty())
+			if (!sAliases.empty())
 			{
 				m_pXmlWriter->WriteNodeBegin(L"w:aliases", true);
 				m_pXmlWriter->WriteAttribute(L"w:val", sAliases);
@@ -193,16 +208,16 @@ namespace DocFileFormat
 				m_pXmlWriter->WriteNodeEnd(L"", true);
 			}
 			//write paragraph properties
-			if (style->papx != NULL)
+			if (style->papx != nullptr)
 			{
 				bool isBidi = false;
-				ParagraphPropertiesMapping* ppMappingnew = new ParagraphPropertiesMapping(m_pXmlWriter, _ctx, m_document, NULL, isBidi, false);
+				ParagraphPropertiesMapping* ppMappingnew = new ParagraphPropertiesMapping(m_pXmlWriter, _ctx, m_document, nullptr, isBidi, false);
 				style->papx->Convert(ppMappingnew);
 				RELEASEOBJECT(ppMappingnew);
 			}
 
 			//write character properties
-			if (style->chpx != NULL)
+			if (style->chpx != nullptr)
 			{
 				RevisionData rev;
 				rev.Type = NoRevision;
@@ -211,7 +226,7 @@ namespace DocFileFormat
 				RELEASEOBJECT(cpMapping);
 			}
 			//write table properties
-			if (style->tapx != NULL)
+			if (style->tapx != nullptr)
 			{
 				std::vector<short> tableGrid;
 				TablePropertiesMapping* tpMapping = new TablePropertiesMapping(m_pXmlWriter, sheet, &tableGrid, false);
@@ -233,7 +248,7 @@ namespace DocFileFormat
 	{
 		std::wstring ret;
 
-		if ( std != NULL )
+		if ( std != nullptr )
 		{
 			if ( ( std->sti != User ) && ( std->sti != Null ) )
 			{
@@ -257,7 +272,7 @@ namespace DocFileFormat
 				}
 				else
 				{
-					//genarate new
+					//generate new
 					m_mapStyleIdLock.Enter();
 					int nIndex = m_mapStyleId.size();
                     ret = L"UserStyle_" + FormatUtils::IntToWideString( nIndex );
@@ -318,6 +333,7 @@ namespace DocFileFormat
 
 	void StyleSheetMapping::writeParagraphDefaults( StyleSheet* sheet )
 	{
+		(void)sheet;
 		//if there is no pPrDefault, Word will not used the default paragraph settings.
 		//writing an empty pPrDefault will cause Word to load the default paragraph settings.
         m_pXmlWriter->WriteNodeBegin( L"w:pPrDefault" );
@@ -334,7 +350,7 @@ namespace DocFileFormat
 		std::wstring id;
 		std::wstring name;
 
-		if ( std != NULL )
+		if ( std != nullptr )
 		{
 			name =  std->xstzName;
 
@@ -363,7 +379,7 @@ namespace DocFileFormat
 				}
 				else
 				{
-					//genarate new
+					//generate new
 					m_mapStyleIdLock.Enter();
 					int nIndex = m_mapStyleId.size();
                     id = L"UserStyle_" + FormatUtils::IntToWideString( nIndex );

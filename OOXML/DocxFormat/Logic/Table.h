@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #pragma once
 
@@ -67,7 +82,7 @@ namespace OOX
 		class CTblGridChange : public WritingElement
 		{
 		public:
-			CTblGridChange(OOX::Document *pMain = NULL);			
+			CTblGridChange(OOX::Document *pMain = nullptr);			
 			virtual ~CTblGridChange();
 
 			const CTblGridChange& operator = (const XmlUtils::CXmlNode &oNode);
@@ -93,17 +108,17 @@ namespace OOX
 		class CTblGrid : public WritingElement
 		{
 		public:
-			CTblGrid(OOX::Document *pMain = NULL) : WritingElement(pMain)
+			CTblGrid(OOX::Document *pMain = nullptr) : WritingElement(pMain)
 			{
 				m_bTblGridChange = false;
 			}
-			CTblGrid(XmlUtils::CXmlNode &oNode) : WritingElement(NULL)
+			CTblGrid(XmlUtils::CXmlNode &oNode) : WritingElement(nullptr)
 			{
 				m_bTblGridChange = false;
 
 				fromXML( oNode );
 			}
-			CTblGrid(XmlUtils::CXmlLiteReader& oReader) : WritingElement(NULL)
+			CTblGrid(XmlUtils::CXmlLiteReader& oReader) : WritingElement(nullptr)
 			{
 				m_bTblGridChange = false;
 
@@ -114,7 +129,7 @@ namespace OOX
 				for ( unsigned int nIndex = 0; nIndex < m_arrGridCol.size(); nIndex++ )
 				{
 					if ( m_arrGridCol[nIndex] ) delete m_arrGridCol[nIndex];
-					m_arrGridCol[nIndex] = NULL;
+					m_arrGridCol[nIndex] = nullptr;
 				}
 				m_arrGridCol.clear();
 			}
@@ -208,7 +223,7 @@ namespace OOX
 		class CTblPrExChange : public WritingElement
 		{
 		public:
-			CTblPrExChange(OOX::Document *pMain = NULL);			
+			CTblPrExChange(OOX::Document *pMain = nullptr);			
 			virtual ~CTblPrExChange();
 
 			const CTblPrExChange& operator = (const XmlUtils::CXmlNode &oNode);
@@ -237,17 +252,17 @@ namespace OOX
 		class CTblPrEx : public WritingElement
 		{
 		public:
-			CTblPrEx(OOX::Document *pMain = NULL) : WritingElement(pMain)
+			CTblPrEx(OOX::Document *pMain = nullptr) : WritingElement(pMain)
 			{
 				m_bTblPrExChange = false;
 			}
-			CTblPrEx(XmlUtils::CXmlNode &oNode) : WritingElement(NULL)
+			CTblPrEx(XmlUtils::CXmlNode &oNode) : WritingElement(nullptr)
 			{
 				m_bTblPrExChange = false;
 
 				fromXML( oNode );
 			}
-			CTblPrEx(XmlUtils::CXmlLiteReader& oReader) : WritingElement(NULL)
+			CTblPrEx(XmlUtils::CXmlLiteReader& oReader) : WritingElement(nullptr)
 			{
 				m_bTblPrExChange = false;
 
@@ -353,7 +368,7 @@ namespace OOX
 		class CTbl : public WritingElementWithChilds<>
 		{
 		public:
-			CTbl(OOX::Document *pMain = NULL);			
+			CTbl(OOX::Document *pMain = nullptr);			
 			virtual ~CTbl();
 
 			const CTbl &operator =(const XmlUtils::CXmlNode& oNode);
@@ -380,7 +395,7 @@ namespace OOX
 		class CTr : public WritingElementWithChilds<>
 		{
 		public:
-			CTr(OOX::Document *pMain = NULL);
+			CTr(OOX::Document *pMain = nullptr);
 			virtual ~CTr();
 
 			const CTr &operator =(const XmlUtils::CXmlNode& oNode);
@@ -414,7 +429,7 @@ namespace OOX
 		class CTc : public WritingElementWithChilds<>
 		{
 		public:
-			CTc(OOX::Document *pMain = NULL);			
+			CTc(OOX::Document *pMain = nullptr);			
 			virtual ~CTc();
 
 			const CTc &operator =(const XmlUtils::CXmlNode& oNode);

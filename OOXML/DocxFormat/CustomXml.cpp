@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "CustomXml.h"
@@ -37,7 +52,7 @@ namespace OOX
 	}
 	CCustomXMLProps::CShemaRef::CShemaRef(const XmlUtils::CXmlNode& oNode)
 	{
-		fromXML( (XmlUtils::CXmlNode&)oNode );
+		CShemaRef::fromXML( (XmlUtils::CXmlNode&)oNode );
 	}
 	CCustomXMLProps::CShemaRef::~CShemaRef()
 	{
@@ -70,7 +85,7 @@ namespace OOX
 	}
 	void CCustomXMLProps::CShemaRef::fromPPTY(NSBinPptxRW::CBinaryFileReader* pReader)
 			{
-				BYTE type = pReader->GetUChar();
+				pReader->GetUChar();
 
 				LONG _rec_start = pReader->GetPos();
 				LONG _end_rec = _rec_start + pReader->GetRecordSize() + 4;
@@ -99,7 +114,7 @@ namespace OOX
 	}
 	CCustomXMLProps::CShemaRefs::CShemaRefs(const XmlUtils::CXmlNode& oNode)
 	{
-		fromXML( (XmlUtils::CXmlNode&)oNode );
+		CShemaRefs::fromXML( (XmlUtils::CXmlNode&)oNode );
 	}
 	CCustomXMLProps::CShemaRefs::~CShemaRefs()
 	{
@@ -150,7 +165,7 @@ namespace OOX
 	}
 	CCustomXMLProps::CCustomXMLProps(OOX::Document *pMain, const OOX::CPath& oFilePath) : OOX::FileGlobalEnumerated(pMain)
 	{
-		read( oFilePath );
+		CCustomXMLProps::read( oFilePath );
 	}
 	CCustomXMLProps::~CCustomXMLProps()
 	{
@@ -162,16 +177,15 @@ namespace OOX
 	}
 	void CCustomXMLProps::fromXML(XmlUtils::CXmlNode& oNode)
 	{
-		if (L"datastoreItem" == XmlUtils::GetNameNoNS(oNode.GetName()));
 		{
 			std::wstring id = oNode.ReadAttribute(L"ds:itemID");
-			if (false == id.empty())
+			if (!id.empty())
 			{
 				if (id[0] != L'{' && id.size() == 36)
 				{
 					id = L"{" + id + L"}";
 				}
-				if (false == m_oItemID.FromString(id))
+				if (!m_oItemID.FromString(id))
 				{
 					_CP_LOG << L"[error] guid (" << id << L")" << std::endl;
 				}
@@ -184,7 +198,6 @@ namespace OOX
 	}
 	std::wstring CCustomXMLProps::toXML() const
 	{
-		std::wstring guid = m_oItemID.ToString();
 		std::wstring sXml = L"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><ds:datastoreItem ds:itemID=\"";
 		sXml += m_oItemID.ToString(false);
 		sXml += L"\" xmlns:ds=\"http://schemas.openxmlformats.org/officeDocument/2006/customXml\">";
@@ -205,7 +218,7 @@ namespace OOX
 
 		fromXML(oCustomXml);
 	}
-	void CCustomXMLProps::write(const CPath& oFilePath, const CPath& oDirectory, CContentTypes& oContent) const
+	void CCustomXMLProps::write(const CPath& oFilePath, const CPath& /*oDirectory*/, CContentTypes& oContent) const
 	{
 		NSFile::CFileBinary::SaveToFile(oFilePath.GetPath(), toXML());
 
@@ -234,8 +247,8 @@ namespace OOX
 	}
 	CCustomXML::CCustomXML(OOX::Document *pMain, const CPath& oRootPath, const CPath& oPath) : OOX::FileGlobalEnumerated(pMain), OOX::IFileContainer(pMain)
 	{
-		m_bDocument = (NULL != dynamic_cast<OOX::CDocument*>(pMain));
-		read( oRootPath, oPath );
+		m_bDocument = (nullptr != dynamic_cast<OOX::CDocument*>(pMain));
+		CCustomXML::read( oRootPath, oPath );
 	}
 	CCustomXML::~CCustomXML()
 	{
@@ -254,9 +267,9 @@ namespace OOX
 	void CCustomXML::write(const CPath& oFilePath, const CPath& oDirectory, CContentTypes& oContent) const
 	{
 		NSFile::CFileBinary oFile;
-		if (true == oFile.CreateFileW(oFilePath.GetPath()))
+		if (oFile.CreateFileW(oFilePath.GetPath()))
 		{
-			if (false == m_sXmlA.empty())
+			if (!m_sXmlA.empty())
 				oFile.WriteFile((BYTE*)m_sXmlA.c_str(), m_sXmlA.length());
 			oFile.CloseFile();
 		}
@@ -327,12 +340,12 @@ namespace OOX
 	}
 	void CCustomXML::fromPPTY(NSBinPptxRW::CBinaryFileReader* pReader)
 		{
-			BYTE type = pReader->GetUChar();
+			pReader->GetUChar();
 
 			LONG _rec_start = pReader->GetPos();
 			LONG _end_rec = _rec_start + pReader->GetRecordSize() + 4;
 
-			smart_ptr<OOX::CCustomXMLProps> pCustomXmlProps = new OOX::CCustomXMLProps(NULL);
+			smart_ptr<OOX::CCustomXMLProps> pCustomXmlProps = new OOX::CCustomXMLProps(nullptr);
 			smart_ptr<OOX::File> pCustomXmlPropsFile = pCustomXmlProps.smart_dynamic_cast<OOX::File>();
 			Add(pCustomXmlPropsFile);
 
@@ -367,6 +380,7 @@ namespace OOX
 						pReader->Skip(4); // len
 						m_sXmlA = pReader->GetString2A();
 					}break;
+					default: break;
 				}
 			}
 

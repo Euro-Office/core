@@ -1,3 +1,43 @@
+/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "graphics.h"
 #include "../common/Base64.h"
 #include "../raster/Metafile/MetaFileCommon.h"
@@ -21,7 +61,7 @@ namespace NSGraphics
 		if (!m_pAppImage)
 			return;
 
-		if (NULL == m_pAppImage->GetFonts())
+		if (nullptr == m_pAppImage->GetFonts())
 		{
 			NSFonts::IApplicationFonts* pFonts = NSFonts::NSApplication::Create();
 			std::wstring sFontsDir = m_pAppImage->GetFontsDirectory();
@@ -55,8 +95,8 @@ namespace NSGraphics
 		if (nMax > nLimit)
 		{
 			double dKoef = (double)nLimit / nMax;
-			nRasterW = (int)(0.5 + dKoef * nRasterW);
-			nRasterH = (int)(0.5 + dKoef * nRasterH);
+			nRasterW = static_cast<int>(std::lround(dKoef * nRasterW));
+			nRasterH = static_cast<int>(std::lround(dKoef * nRasterH));
 
 			if (nRasterW < 1) nRasterW = 0;
 			if (nRasterH < 1) nRasterH = 0;
@@ -65,7 +105,7 @@ namespace NSGraphics
 		int nExistW = 0;
 		int nExistH = 0;
 		BYTE* pData =  m_pAppImage->GetBits(nExistW, nExistH);
-		if (pData != NULL)
+		if (pData != nullptr)
 		{
 			nRasterW = nExistW;
 			nRasterH = nExistH;
@@ -77,7 +117,7 @@ namespace NSGraphics
 
 		unsigned int back = 0xffffff;
 		unsigned int* pData32 = (unsigned int*)pData;
-		unsigned int* pData32End = pData32 + nRasterW * nRasterH;
+		unsigned int* pData32End = pData32 + static_cast<ptrdiff_t>(nRasterW) * nRasterH;
 		while (pData32 < pData32End)
 			*pData32++ = back;
 
@@ -1173,7 +1213,7 @@ namespace NSGraphics
 #endif
 		std::wstring sFormat = (type.length() > 6) ? type.substr(6) : type;
 
-		BYTE* pDataImage = NULL;
+		BYTE* pDataImage = nullptr;
 		int nDataImageSize = 0;
 		int nImageFormat = _CXIMAGE_FORMAT_PNG;
 		if ((L"jpg" == sFormat) ||(L"jpeg" == sFormat))
@@ -1182,7 +1222,7 @@ namespace NSGraphics
 		std::string sRes = "";
 		if (m_oFrame.Encode(pDataImage, nDataImageSize, nImageFormat))
 		{
-			char* cData64 = NULL;
+			char* cData64 = nullptr;
 			int nData64Dst = 0;
 			if (NSFile::CBase64Converter::Encode(pDataImage, nDataImageSize, cData64, nData64Dst, NSBase64::B64_BASE64_FLAG_NOCRLF))
 			{
@@ -1309,6 +1349,9 @@ namespace NSGraphics
 	}
 	void CGraphics::put_BrushGradient(LONG* pColors, double* pPositions, size_t nCount, double x0, double y0, double x1, double y1, double r0, double r1)
 	{
+#ifndef ENABLE_GR_LOGS
+		(void)r1;
+#endif
 #ifdef ENABLE_GR_LOGS
 		std::cout << "put_BrushGradient " << nCount << "  " << x0 << "  " << y0 << "  " << x1 << "  " << y1 << "  " << r0 << "  " << r1 << std::endl;
 		for (size_t i = 0; i < nCount; i++)

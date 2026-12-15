@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: Euro-Office contributors
+
 cmake_minimum_required(VERSION 3.10)
 
 project(DocxFormatLib)
@@ -164,7 +167,9 @@ add_library(DocxFormatLib STATIC
     ${OOXML_ROOT_DIR}/XlsxFormat/Workbook/CustomsXml.cpp
     ${OOXML_ROOT_DIR}/XlsxFormat/Workbook/DefinedNames.cpp
     ${OOXML_ROOT_DIR}/XlsxFormat/Workbook/ExternalReferences.cpp
+    ${OOXML_ROOT_DIR}/XlsxFormat/Workbook/FeaturePropertyBag.cpp
     ${OOXML_ROOT_DIR}/XlsxFormat/Workbook/Metadata.cpp
+    ${OOXML_ROOT_DIR}/XlsxFormat/Workbook/PreservedSheets.cpp
     ${OOXML_ROOT_DIR}/XlsxFormat/Workbook/Sheets.cpp
     ${OOXML_ROOT_DIR}/XlsxFormat/Workbook/Workbook.cpp
     ${OOXML_ROOT_DIR}/XlsxFormat/Workbook/WorkbookPr.cpp
@@ -173,6 +178,7 @@ add_library(DocxFormatLib STATIC
     ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/DataValidation.cpp
     ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/MergeCells.cpp
     ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/SheetData.cpp
+    ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/SheetDataScanner.cpp
     ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/Sparkline.cpp
     ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/Worksheet.cpp
     ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/WorksheetChildOther.cpp
@@ -355,7 +361,9 @@ add_library(DocxFormatLib STATIC
     ${OOXML_ROOT_DIR}/XlsxFormat/Workbook/CustomsXml.h
     ${OOXML_ROOT_DIR}/XlsxFormat/Workbook/DefinedNames.h
     ${OOXML_ROOT_DIR}/XlsxFormat/Workbook/ExternalReferences.h
+    ${OOXML_ROOT_DIR}/XlsxFormat/Workbook/FeaturePropertyBag.h
     ${OOXML_ROOT_DIR}/XlsxFormat/Workbook/Metadata.h
+    ${OOXML_ROOT_DIR}/XlsxFormat/Workbook/PreservedSheets.h
     ${OOXML_ROOT_DIR}/XlsxFormat/Workbook/Sheets.h
     ${OOXML_ROOT_DIR}/XlsxFormat/Workbook/Workbook.h
     ${OOXML_ROOT_DIR}/XlsxFormat/Workbook/WorkbookPr.h
@@ -365,6 +373,7 @@ add_library(DocxFormatLib STATIC
     ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/Hyperlinks.h
     ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/MergeCells.h
     ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/SheetData.h
+    ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/SheetDataScanner.h
     ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/Sparkline.h
     ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/Worksheet.h
     ${OOXML_ROOT_DIR}/XlsxFormat/Worksheets/WorksheetChildOther.h

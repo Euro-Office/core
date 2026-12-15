@@ -1,31 +1,50 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include <fstream>
 #include <time.h>
 #include "errno.h"
+
+#if defined(__SSE2__)
+#include <emmintrin.h>
+#endif
 
 #if defined(_WIN32) || defined(_WIN32_WCE) || defined(_WIN64)
 #include <wchar.h>
@@ -175,7 +194,7 @@ namespace NSFile
 				int val = 0;
 				if ((lIndex + 1) < lCount)
 				{
-					val = (int)(((byteMain & 0x1F) << 6) |
+					val = (((byteMain & 0x1F) << 6) |
 								(pBuffer[lIndex + 1] & 0x3F));
 				}
 
@@ -188,7 +207,7 @@ namespace NSFile
 				int val = 0;
 				if ((lIndex + 2) < lCount)
 				{
-					val = (int)(((byteMain & 0x0F) << 12) |
+					val = (((byteMain & 0x0F) << 12) |
 								((pBuffer[lIndex + 1] & 0x3F) << 6) |
 							(pBuffer[lIndex + 2] & 0x3F));
 				}
@@ -202,7 +221,7 @@ namespace NSFile
 				int val = 0;
 				if ((lIndex + 3) < lCount)
 				{
-					val = (int)(((byteMain & 0x07) << 18) |
+					val = (((byteMain & 0x07) << 18) |
 								((pBuffer[lIndex + 1] & 0x3F) << 12) |
 							((pBuffer[lIndex + 2] & 0x3F) << 6) |
 							(pBuffer[lIndex + 3] & 0x3F));
@@ -217,7 +236,7 @@ namespace NSFile
 				int val = 0;
 				if ((lIndex + 3) < lCount)
 				{
-					val = (int)(((byteMain & 0x07) << 18) |
+					val = (((byteMain & 0x07) << 18) |
 								((pBuffer[lIndex + 1] & 0x3F) << 12) |
 							((pBuffer[lIndex + 2] & 0x3F) << 6) |
 							(pBuffer[lIndex + 3] & 0x3F));
@@ -232,7 +251,7 @@ namespace NSFile
 				int val = 0;
 				if ((lIndex + 4) < lCount)
 				{
-					val = (int)(((byteMain & 0x03) << 24) |
+					val = (((byteMain & 0x03) << 24) |
 								((pBuffer[lIndex + 1] & 0x3F) << 18) |
 							((pBuffer[lIndex + 2] & 0x3F) << 12) |
 							((pBuffer[lIndex + 3] & 0x3F) << 6) |
@@ -248,7 +267,7 @@ namespace NSFile
 				int val = 0;
 				if ((lIndex + 5) < lCount)
 				{
-					val = (int)(((byteMain & 0x01) << 30) |
+					val = (((byteMain & 0x01) << 30) |
 								((pBuffer[lIndex + 1] & 0x3F) << 24) |
 							((pBuffer[lIndex + 2] & 0x3F) << 18) |
 							((pBuffer[lIndex + 3] & 0x3F) << 12) |
@@ -288,7 +307,7 @@ namespace NSFile
 				int val = 0;
 				if ((lIndex + 1) < lCount)
 				{
-					val = (int)(((byteMain & 0x1F) << 6) |
+					val = (((byteMain & 0x1F) << 6) |
 								(pBuffer[lIndex + 1] & 0x3F));
 				}
 
@@ -301,7 +320,7 @@ namespace NSFile
 				int val = 0;
 				if ((lIndex + 2) < lCount)
 				{
-					val = (int)(((byteMain & 0x0F) << 12) |
+					val = (((byteMain & 0x0F) << 12) |
 								((pBuffer[lIndex + 1] & 0x3F) << 6) |
 							(pBuffer[lIndex + 2] & 0x3F));
 				}
@@ -315,7 +334,7 @@ namespace NSFile
 				int val = 0;
 				if ((lIndex + 3) < lCount)
 				{
-					val = (int)(((byteMain & 0x07) << 18) |
+					val = (((byteMain & 0x07) << 18) |
 								((pBuffer[lIndex + 1] & 0x3F) << 12) |
 							((pBuffer[lIndex + 2] & 0x3F) << 6) |
 							(pBuffer[lIndex + 3] & 0x3F));
@@ -330,7 +349,7 @@ namespace NSFile
 				int val = 0;
 				if ((lIndex + 3) < lCount)
 				{
-					val = (int)(((byteMain & 0x07) << 18) |
+					val = (((byteMain & 0x07) << 18) |
 								((pBuffer[lIndex + 1] & 0x3F) << 12) |
 							((pBuffer[lIndex + 2] & 0x3F) << 6) |
 							(pBuffer[lIndex + 3] & 0x3F));
@@ -345,7 +364,7 @@ namespace NSFile
 				int val = 0;
 				if ((lIndex + 4) < lCount)
 				{
-					val = (int)(((byteMain & 0x03) << 24) |
+					val = (((byteMain & 0x03) << 24) |
 								((pBuffer[lIndex + 1] & 0x3F) << 18) |
 							((pBuffer[lIndex + 2] & 0x3F) << 12) |
 							((pBuffer[lIndex + 3] & 0x3F) << 6) |
@@ -361,7 +380,7 @@ namespace NSFile
 				int val = 0;
 				if ((lIndex + 5) < lCount)
 				{
-					val = (int)(((byteMain & 0x01) << 30) |
+					val = (((byteMain & 0x01) << 30) |
 								((pBuffer[lIndex + 1] & 0x3F) << 24) |
 							((pBuffer[lIndex + 2] & 0x3F) << 18) |
 							((pBuffer[lIndex + 3] & 0x3F) << 12) |
@@ -390,23 +409,23 @@ namespace NSFile
 
 #define CHECK_HHHH(pBuffer) \
 	wchar_t code = 0; \
-	if('_' == pBuffer[0] && 'x' == pBuffer[1] && 0 != pBuffer[2] && 0 != pBuffer[3] && 0 != pBuffer[4] && 0 != pBuffer[5]  && '_' == pBuffer[6]) \
+	if('_' == (pBuffer)[0] && 'x' == (pBuffer)[1] && 0 != (pBuffer)[2] && 0 != (pBuffer)[3] && 0 != (pBuffer)[4] && 0 != (pBuffer)[5]  && '_' == (pBuffer)[6]) \
 	{ \
 	int i = 2; \
 	for(; i < 6; ++i) \
 	{ \
 	code *= 16; \
-	if('0' <= pBuffer[i] && pBuffer[i] <= '9') \
+	if('0' <= (pBuffer)[i] && (pBuffer)[i] <= '9') \
 	{ \
-	code += pBuffer[i] - '0'; \
+	code += (pBuffer)[i] - '0'; \
 } \
-	else if('A' <= pBuffer[i] && pBuffer[i] <= 'F') \
+	else if('A' <= (pBuffer)[i] && (pBuffer)[i] <= 'F') \
 	{ \
-	code += pBuffer[i] - 'A' + 10; \
+	code += (pBuffer)[i] - 'A' + 10; \
 } \
-	else if('a' <= pBuffer[i] && pBuffer[i] <= 'f') \
+	else if('a' <= (pBuffer)[i] && (pBuffer)[i] <= 'f') \
 	{ \
-	code += pBuffer[i] - 'a' + 10; \
+	code += (pBuffer)[i] - 'a' + 10; \
 } \
 	else \
 	{ \
@@ -435,7 +454,7 @@ namespace NSFile
 
 	void CUtf8Converter::GetUnicodeStringFromUTF8WithHHHH_4bytes( const BYTE* pBuffer, LONG lCount, wchar_t*& pUnicodes, LONG& lOutputCount )
 	{
-		if (NULL == pUnicodes)
+		if (nullptr == pUnicodes)
 		{
 			pUnicodes = new wchar_t[GetUnicodeStringFromUTF8BufferSize(lCount)];
 		}
@@ -448,8 +467,57 @@ namespace NSFile
 			BYTE byteMain = pBuffer[lIndex];
 			if (0x00 == (byteMain & 0x80))
 			{
-				// 1 byte
-				long code = CheckHHHHChar(pBuffer + lIndex);
+				// An ASCII byte other than '_' stands for itself: the code below copies it unchanged. Runs of such bytes are
+				// copied in blocks. The blocks are tried only where such a byte is followed by another ASCII byte, so text in
+				// other scripts, with single spaces between words, does not pay for them.
+				if ('_' != byteMain && lCount - lIndex >= 8 && pBuffer[lIndex + 1] < 0x80)
+				{
+#if defined(__SSE2__)
+					if (sizeof(WCHAR) == 4 && lCount - lIndex >= 16)
+					{
+						const __m128i vBytes = _mm_loadu_si128((const __m128i*)(pBuffer + lIndex));
+						const int nSpecial = _mm_movemask_epi8(vBytes) | _mm_movemask_epi8(_mm_cmpeq_epi8(vBytes, _mm_set1_epi8('_')));
+						if (0 == nSpecial)
+						{
+							// Sixteen of them, widened to 32 bits.
+							const __m128i vZero = _mm_setzero_si128();
+							const __m128i vLow = _mm_unpacklo_epi8(vBytes, vZero);
+							const __m128i vHigh = _mm_unpackhi_epi8(vBytes, vZero);
+							__m128i* pOut = (__m128i*)(pUnicodeString + lIndexUnicode);
+							_mm_storeu_si128(pOut, _mm_unpacklo_epi16(vLow, vZero));
+							_mm_storeu_si128(pOut + 1, _mm_unpackhi_epi16(vLow, vZero));
+							_mm_storeu_si128(pOut + 2, _mm_unpacklo_epi16(vHigh, vZero));
+							_mm_storeu_si128(pOut + 3, _mm_unpackhi_epi16(vHigh, vZero));
+							lIndexUnicode += 16;
+							lIndex += 16;
+							continue;
+						}
+						// The ones before the first other byte (at least byteMain); that byte is handled on the next turn.
+						const int nPlain = __builtin_ctz((unsigned int)nSpecial);
+						for (int i = 0; i < nPlain; ++i)
+							pUnicodeString[lIndexUnicode + i] = (WCHAR)pBuffer[lIndex + i];
+						lIndexUnicode += nPlain;
+						lIndex += nPlain;
+						continue;
+					}
+#endif
+					// Eight of them at once.
+					unsigned long long nBlock;
+					memcpy(&nBlock, pBuffer + lIndex, 8);
+					const unsigned long long c_nOnes = 0x0101010101010101ULL;
+					const unsigned long long c_nHigh = 0x8080808080808080ULL;
+					const unsigned long long nUnderscore = nBlock ^ (c_nOnes * '_');
+					if (0 == (nBlock & c_nHigh) && 0 == ((nUnderscore - c_nOnes) & ~nUnderscore & c_nHigh))
+					{
+						for (int i = 0; i < 8; ++i)
+							pUnicodeString[lIndexUnicode + i] = (WCHAR)pBuffer[lIndex + i];
+						lIndexUnicode += 8;
+						lIndex += 8;
+						continue;
+					}
+				}
+				// 1 byte. CheckHHHHChar only matches at '_'; skip the call for every other byte.
+				long code = ('_' == byteMain) ? CheckHHHHChar(pBuffer + lIndex) : -1;
 				if(code < 0)
 				{
 					pUnicodeString[lIndexUnicode++] = (WCHAR)byteMain;
@@ -464,7 +532,7 @@ namespace NSFile
 			else if (0x00 == (byteMain & 0x20))
 			{
 				// 2 byte
-				int val = (int)(((byteMain & 0x1F) << 6) |
+				int val = (((byteMain & 0x1F) << 6) |
 								(pBuffer[lIndex + 1] & 0x3F));
 				pUnicodeString[lIndexUnicode++] = (WCHAR)(val);
 				lIndex += 2;
@@ -472,7 +540,7 @@ namespace NSFile
 			else if (0x00 == (byteMain & 0x10))
 			{
 				// 3 byte
-				int val = (int)(((byteMain & 0x0F) << 12) |
+				int val = (((byteMain & 0x0F) << 12) |
 								((pBuffer[lIndex + 1] & 0x3F) << 6) |
 						(pBuffer[lIndex + 2] & 0x3F));
 				pUnicodeString[lIndexUnicode++] = (WCHAR)(val);
@@ -481,7 +549,7 @@ namespace NSFile
 			else if (0x00 == (byteMain & 0x0F))
 			{
 				// 4 byte
-				int val = (int)(((byteMain & 0x07) << 18) |
+				int val = (((byteMain & 0x07) << 18) |
 								((pBuffer[lIndex + 1] & 0x3F) << 12) |
 						((pBuffer[lIndex + 2] & 0x3F) << 6) |
 						(pBuffer[lIndex + 3] & 0x3F));
@@ -491,7 +559,7 @@ namespace NSFile
 			else if (0x00 == (byteMain & 0x08))
 			{
 				// 4 byte
-				int val = (int)(((byteMain & 0x07) << 18) |
+				int val = (((byteMain & 0x07) << 18) |
 								((pBuffer[lIndex + 1] & 0x3F) << 12) |
 						((pBuffer[lIndex + 2] & 0x3F) << 6) |
 						(pBuffer[lIndex + 3] & 0x3F));
@@ -501,7 +569,7 @@ namespace NSFile
 			else if (0x00 == (byteMain & 0x04))
 			{
 				// 5 byte
-				int val = (int)(((byteMain & 0x03) << 24) |
+				int val = (((byteMain & 0x03) << 24) |
 								((pBuffer[lIndex + 1] & 0x3F) << 18) |
 						((pBuffer[lIndex + 2] & 0x3F) << 12) |
 						((pBuffer[lIndex + 3] & 0x3F) << 6) |
@@ -512,7 +580,7 @@ namespace NSFile
 			else
 			{
 				// 6 byte
-				int val = (int)(((byteMain & 0x01) << 30) |
+				int val = (((byteMain & 0x01) << 30) |
 								((pBuffer[lIndex + 1] & 0x3F) << 24) |
 						((pBuffer[lIndex + 2] & 0x3F) << 18) |
 						((pBuffer[lIndex + 3] & 0x3F) << 12) |
@@ -528,7 +596,7 @@ namespace NSFile
 	}
 	void CUtf8Converter::GetUnicodeStringFromUTF8WithHHHH_2bytes( const BYTE* pBuffer, LONG lCount, wchar_t*& pUnicodes, LONG& lOutputCount )
 	{
-		if (NULL == pUnicodes)
+		if (nullptr == pUnicodes)
 		{
 			pUnicodes = new wchar_t[GetUnicodeStringFromUTF8BufferSize(lCount)];
 		}
@@ -540,8 +608,8 @@ namespace NSFile
 			BYTE byteMain = pBuffer[lIndex];
 			if (0x00 == (byteMain & 0x80))
 			{
-				// 1 byte
-				long code = CheckHHHHChar(pBuffer + lIndex);
+				// 1 byte. CheckHHHHChar only matches at '_'; skip the call for every other byte.
+				long code = ('_' == byteMain) ? CheckHHHHChar(pBuffer + lIndex) : -1;
 				if(code < 0)
 				{
 					*pUnicodeString++ = (WCHAR)byteMain;
@@ -557,7 +625,7 @@ namespace NSFile
 			else if (0x00 == (byteMain & 0x20))
 			{
 				// 2 byte
-				int val = (int)(((byteMain & 0x1F) << 6) |
+				int val = (((byteMain & 0x1F) << 6) |
 								(pBuffer[lIndex + 1] & 0x3F));
 				*pUnicodeString++ = (WCHAR)(val);
 				lIndex += 2;
@@ -565,7 +633,7 @@ namespace NSFile
 			else if (0x00 == (byteMain & 0x10))
 			{
 				// 3 byte
-				int val = (int)(((byteMain & 0x0F) << 12) |
+				int val = (((byteMain & 0x0F) << 12) |
 								((pBuffer[lIndex + 1] & 0x3F) << 6) |
 						(pBuffer[lIndex + 2] & 0x3F));
 
@@ -575,7 +643,7 @@ namespace NSFile
 			else if (0x00 == (byteMain & 0x0F))
 			{
 				// 4 byte
-				int val = (int)(((byteMain & 0x07) << 18) |
+				int val = (((byteMain & 0x07) << 18) |
 								((pBuffer[lIndex + 1] & 0x3F) << 12) |
 						((pBuffer[lIndex + 2] & 0x3F) << 6) |
 						(pBuffer[lIndex + 3] & 0x3F));
@@ -586,7 +654,7 @@ namespace NSFile
 			else if (0x00 == (byteMain & 0x08))
 			{
 				// 4 byte
-				int val = (int)(((byteMain & 0x07) << 18) |
+				int val = (((byteMain & 0x07) << 18) |
 								((pBuffer[lIndex + 1] & 0x3F) << 12) |
 						((pBuffer[lIndex + 2] & 0x3F) << 6) |
 						(pBuffer[lIndex + 3] & 0x3F));
@@ -597,7 +665,7 @@ namespace NSFile
 			else if (0x00 == (byteMain & 0x04))
 			{
 				// 5 byte
-				int val = (int)(((byteMain & 0x03) << 24) |
+				int val = (((byteMain & 0x03) << 24) |
 								((pBuffer[lIndex + 1] & 0x3F) << 18) |
 						((pBuffer[lIndex + 2] & 0x3F) << 12) |
 						((pBuffer[lIndex + 3] & 0x3F) << 6) |
@@ -609,7 +677,7 @@ namespace NSFile
 			else
 			{
 				// 6 byte
-				int val = (int)(((byteMain & 0x01) << 30) |
+				int val = (((byteMain & 0x01) << 30) |
 								((pBuffer[lIndex + 1] & 0x3F) << 24) |
 						((pBuffer[lIndex + 2] & 0x3F) << 18) |
 						((pBuffer[lIndex + 3] & 0x3F) << 12) |
@@ -633,7 +701,7 @@ namespace NSFile
 
 	void CUtf8Converter::GetUtf8StringFromUnicode_4bytes(const wchar_t* pUnicodes, LONG lCount, BYTE*& pData, LONG& lOutputCount, bool bIsBOM)
 	{
-		if (NULL == pData)
+		if (nullptr == pData)
 		{
 			pData = new BYTE[6 * lCount + 3 + 1 ];
 		}
@@ -652,7 +720,7 @@ namespace NSFile
 
 		while (pCur < pEnd)
 		{
-			unsigned int code = (unsigned int)*pCur++;
+			unsigned int code = static_cast<unsigned int>(static_cast<unsigned long>(*pCur++));
 
 			if (code < 0x80)
 			{
@@ -701,7 +769,7 @@ namespace NSFile
 
 	void CUtf8Converter::GetUtf8StringFromUnicode_2bytes(const wchar_t* pUnicodes, LONG lCount, BYTE*& pData, LONG& lOutputCount, bool bIsBOM)
 	{
-		if (NULL == pData)
+		if (nullptr == pData)
 		{
 			pData = new BYTE[6 * lCount + 3 + 1];
 		}
@@ -720,7 +788,7 @@ namespace NSFile
 
 		while (pCur < pEnd)
 		{
-			unsigned int code = (unsigned int)*pCur++;
+			unsigned int code = static_cast<unsigned int>(static_cast<unsigned long>(*pCur++));
 			if (code >= 0xD800 && code <= 0xDFFF && pCur < pEnd)
 			{
 				code = 0x10000 + (((code & 0x3FF) << 10) | (0x03FF & *pCur++));
@@ -773,9 +841,9 @@ namespace NSFile
 
 	void CUtf8Converter::GetUtf8StringFromUnicode(const wchar_t* pUnicodes, LONG lCount, BYTE*& pData, LONG& lOutputCount, bool bIsBOM)
 	{
-		if (NULL == pUnicodes || 0 == lCount)
+		if (nullptr == pUnicodes || 0 == lCount)
 		{
-			pData = NULL;
+			pData = nullptr;
 			lOutputCount = 0;
 			return;
 		}
@@ -787,10 +855,10 @@ namespace NSFile
 
 	std::string CUtf8Converter::GetUtf8StringFromUnicode2(const wchar_t* pUnicodes, LONG lCount, bool bIsBOM)
 	{
-		if (NULL == pUnicodes || 0 == lCount)
+		if (nullptr == pUnicodes || 0 == lCount)
 			return "";
 
-		BYTE* pData = NULL;
+		BYTE* pData = nullptr;
 		LONG lLen = 0;
 
 		GetUtf8StringFromUnicode(pUnicodes, lCount, pData, lLen, bIsBOM);
@@ -809,7 +877,7 @@ namespace NSFile
 	// utf16
 	void CUtf8Converter::GetUtf16StringFromUnicode_4bytes(const wchar_t* pUnicodes, LONG lCount, BYTE*& pData, int& lOutputCount, bool bIsBOM)
 	{
-		if (NULL == pData)
+		if (nullptr == pData)
 		{
 			pData = new BYTE[4 * lCount + 3 + 2];
 		}
@@ -828,7 +896,43 @@ namespace NSFile
 
 		while (pCur < pEnd)
 		{
-			unsigned int code = (unsigned int)*pCur++;
+#if defined(__SSE2__)
+			// Eight characters of the BMP at once. Moved into the signed 16-bit range, they pack without saturating,
+			// and moving them back gives the same units the first branch below writes.
+			if (sizeof(wchar_t) == 4 && pEnd - pCur >= 8)
+			{
+				const __m128i v0 = _mm_loadu_si128((const __m128i*)pCur);
+				const __m128i v1 = _mm_loadu_si128((const __m128i*)(pCur + 4));
+				const __m128i vZero = _mm_setzero_si128();
+				const __m128i vAbove = _mm_srli_epi32(_mm_or_si128(v0, v1), 16);
+				if (0xFFFF == _mm_movemask_epi8(_mm_cmpeq_epi32(vAbove, vZero)))
+				{
+					const __m128i vBias = _mm_set1_epi32(0x8000);
+					const __m128i vPacked = _mm_packs_epi32(_mm_sub_epi32(v0, vBias), _mm_sub_epi32(v1, vBias));
+					_mm_storeu_si128((__m128i*)pCodesCur, _mm_xor_si128(vPacked, _mm_set1_epi16((short)0x8000)));
+					pCodesCur += 16;
+					pCur += 8;
+					continue;
+				}
+			}
+#endif
+			// Four characters of the BMP at once: each would be written as one unit by the first branch below.
+			if (pEnd - pCur >= 4)
+			{
+				const unsigned int c0 = static_cast<unsigned int>(static_cast<unsigned long>(pCur[0]));
+				const unsigned int c1 = static_cast<unsigned int>(static_cast<unsigned long>(pCur[1]));
+				const unsigned int c2 = static_cast<unsigned int>(static_cast<unsigned long>(pCur[2]));
+				const unsigned int c3 = static_cast<unsigned int>(static_cast<unsigned long>(pCur[3]));
+				if ((c0 | c1 | c2 | c3) <= 0xFFFF)
+				{
+					const USHORT arCodes[4] = {(USHORT)c0, (USHORT)c1, (USHORT)c2, (USHORT)c3};
+					memcpy(pCodesCur, arCodes, 8);
+					pCodesCur += 8;
+					pCur += 4;
+					continue;
+				}
+			}
+			unsigned int code = static_cast<unsigned int>(static_cast<unsigned long>(*pCur++));
 
 			if (code <= 0xFFFF)
 			{
@@ -873,19 +977,42 @@ namespace NSFile
 		const wchar_t* pEnd = pUnicodes + lCount;
 		const wchar_t* pCur = pUnicodes;
 
+		// 2 bytes per character, 2 more for each one outside the BMP (a surrogate pair).
+		long nOutside = 0;
+#if defined(__SSE2__)
+		if (sizeof(wchar_t) == 4)
+		{
+			// Four characters at once: a lane counts 1 when the character has bits above 0xFFFF.
+			const __m128i vZero = _mm_setzero_si128();
+			const __m128i vOnes = _mm_set1_epi32(-1);
+			__m128i vCount = vZero;
+			long nBlocks = 0;
+			while (pEnd - pCur >= 4)
+			{
+				const __m128i vAbove = _mm_srli_epi32(_mm_loadu_si128((const __m128i*)pCur), 16);
+				vCount = _mm_sub_epi32(vCount, _mm_xor_si128(_mm_cmpeq_epi32(vAbove, vZero), vOnes));
+				pCur += 4;
+				// A lane holds at most 2^31 - 1: fold it into nOutside long before that.
+				if (++nBlocks == (1L << 28))
+				{
+					int arLanes[4];
+					_mm_storeu_si128((__m128i*)arLanes, vCount);
+					nOutside += (long)arLanes[0] + arLanes[1] + arLanes[2] + arLanes[3];
+					vCount = vZero;
+					nBlocks = 0;
+				}
+			}
+			int arLanes[4];
+			_mm_storeu_si128((__m128i*)arLanes, vCount);
+			nOutside += (long)arLanes[0] + arLanes[1] + arLanes[2] + arLanes[3];
+		}
+#endif
 		while (pCur < pEnd)
 		{
-			unsigned int code = (unsigned int)*pCur++;
-			if (code <= 0xFFFF)
-			{
-				sizeUtf16 += 2;
-			}
-			else
-			{
-				sizeUtf16 += 4;
-			}
+			unsigned int code = static_cast<unsigned int>(static_cast<unsigned long>(*pCur++));
+			nOutside += (code > 0xFFFF) ? 1 : 0;
 		}
-		return sizeUtf16;
+		return sizeUtf16 + (lCount > 0 ? 2 * (long)lCount : 0) + 2 * nOutside;
 	}
     long  CUtf8Converter::GetUtf16SizeFromUnicode(const wchar_t* pUnicodes, LONG lCount, bool bIsBOM)
 	{
@@ -947,7 +1074,7 @@ namespace NSFile
 		oString.Data   = (BYTE*)pUtf16;
 		oString.Length = lCount * 2;
 		std::wstring wsResult = GetWStringFromUTF16(oString);
-		oString.Data = NULL;
+		oString.Data = nullptr;
 		return wsResult;
 	}
 }
@@ -956,13 +1083,13 @@ namespace NSFile
 {
 	CFileBinary::CFileBinary()
 	{
-		m_pFile = NULL;
+		m_pFile = nullptr;
 		m_lFilePosition = 0;
 		m_lFileSize = 0;
 	}
 	CFileBinary::~CFileBinary()
 	{
-		CloseFile();
+		CFileBinary::CloseFile();
 	}
 
 	void CFileBinary::CloseFile()
@@ -970,10 +1097,10 @@ namespace NSFile
 		m_lFilePosition = 0;
 		m_lFileSize = 0;
 
-		if (m_pFile != NULL)
+		if (m_pFile != nullptr)
 		{
 			fclose(m_pFile);
-			m_pFile = NULL;
+			m_pFile = nullptr;
 		}
 	}
 
@@ -1010,7 +1137,7 @@ namespace NSFile
 		std::string sFilePath = NSIOS::GetFileSystemRepresentation(sFileName);
 		m_pFile = fopen((char*)sFilePath.c_str(), bRewrite ? "rb+" : "rb");
 #else
-		BYTE* pUtf8 = NULL;
+		BYTE* pUtf8 = nullptr;
 		LONG lLen = 0;
 		CUtf8Converter::GetUtf8StringFromUnicode(sFileName.c_str(), sFileName.length(), pUtf8, lLen, false);
 
@@ -1023,7 +1150,7 @@ namespace NSFile
 #endif
 #endif
 
-		if (NULL == m_pFile)
+		if (nullptr == m_pFile)
 			return false;
 
 		fseek(m_pFile, 0, SEEK_END);
@@ -1059,14 +1186,14 @@ namespace NSFile
 		std::string sFilePath = NSIOS::GetFileSystemRepresentation(sFileName);
 		m_pFile = fopen((char*)sFilePath.c_str(), "wb");
 #else
-		BYTE* pUtf8 = NULL;
+		BYTE* pUtf8 = nullptr;
 		LONG lLen = 0;
 		CUtf8Converter::GetUtf8StringFromUnicode(sFileName.c_str(), sFileName.length(), pUtf8, lLen, false);
-		m_pFile = fopen((char*)pUtf8, "wb");
+		m_pFile = (nullptr == pUtf8) ? nullptr : fopen((char*)pUtf8, "wb");
 		delete [] pUtf8;
 #endif
 #endif
-		if (NULL == m_pFile)
+		if (nullptr == m_pFile)
 			return false;
 
 		m_lFilePosition = 0;
@@ -1085,7 +1212,7 @@ namespace NSFile
 			return false;
 #else
 		m_pFile = tmpfile();
-		if (NULL == m_pFile)
+		if (nullptr == m_pFile)
 			return false;
 #endif
 		m_lFilePosition = 0;
@@ -1110,7 +1237,7 @@ namespace NSFile
 
 		DWORD dwSizeRead = (DWORD)fread((void*)pData, 1, nBytesToRead, m_pFile);
 		
-		return (dwSizeRead == nBytesToRead) ? true : false;
+		return dwSizeRead == nBytesToRead;
 	}
 	bool CFileBinary::ReadFile(BYTE* pData, DWORD nBytesToRead, DWORD& dwSizeRead)
 	{
@@ -1126,7 +1253,7 @@ namespace NSFile
 		if (!m_pFile)
 			return false;
 
-		size_t nCountWrite = fwrite(pData, 1, nBytesCount, m_pFile);
+		fwrite(pData, 1, nBytesCount, m_pFile);
 		return true;
 	}
 	bool CFileBinary::WriteFile(const BYTE* pData, DWORD nBytesCount)
@@ -1173,7 +1300,7 @@ namespace NSFile
 	}
 	void CFileBinary::WriteStringUTF8(const std::wstring& strXml, bool bIsBOM)
 	{
-		BYTE* pData = NULL;
+		BYTE* pData = nullptr;
 		LONG lLen = 0;
 
 		CUtf8Converter::GetUtf8StringFromUnicode(strXml.c_str(), (LONG)strXml.length(), pData, lLen, bIsBOM);
@@ -1237,7 +1364,7 @@ namespace NSFile
 
 	bool CFileBinary::ReadAllBytes(const std::wstring&  strFileName, BYTE** ppData, DWORD& nBytesCount)
 	{
-		*ppData = NULL;
+		*ppData = nullptr;
 		nBytesCount = 0;
 		bool bRes = false;
 		CFileBinary oFileBinary;
@@ -1261,7 +1388,7 @@ namespace NSFile
 	bool CFileBinary::ReadAllTextUtf8(const std::wstring&  strFileName, std::wstring& sData)
 	{
 		bool bRes = false;
-		BYTE* pData = NULL;
+		BYTE* pData = nullptr;
 		DWORD nDataSize;
 		if (CFileBinary::ReadAllBytes(strFileName, &pData, nDataSize))
 		{
@@ -1282,7 +1409,7 @@ namespace NSFile
 	bool CFileBinary::ReadAllTextUtf8A(const std::wstring&  strFileName, std::string& sData)
 	{
 		bool bRes = false;
-		BYTE* pData = NULL;
+		BYTE* pData = nullptr;
 		DWORD nDataSize;
 		if (CFileBinary::ReadAllBytes(strFileName, &pData, nDataSize))
 		{
@@ -1315,13 +1442,13 @@ namespace NSFile
 		if ( NULL == (pFile = _wfsopen( strFileName.c_str(), L"rb", _SH_DENYNO)))
 			return false;
 #else
-		BYTE* pUtf8 = NULL;
+		BYTE* pUtf8 = nullptr;
 		LONG lLen = 0;
 		CUtf8Converter::GetUtf8StringFromUnicode(strFileName.c_str(), strFileName.length(), pUtf8, lLen, false);
-		FILE* pFile = fopen((char*)pUtf8, "rb");
+		FILE* pFile = (nullptr == pUtf8) ? nullptr : fopen((char*)pUtf8, "rb");
 		delete [] pUtf8;
 #endif
-		if (NULL != pFile)
+		if (nullptr != pFile)
 		{
 			fclose(pFile);
 			return true;
@@ -1436,8 +1563,8 @@ namespace NSFile
 #endif
 		}
 
-		char* pBuffer_in = NULL;
-		char* pBuffer_out = NULL;
+		char* pBuffer_in = nullptr;
+		char* pBuffer_out = nullptr;
 
 		if (nLenBuffer > 0)
 		{
@@ -1479,7 +1606,7 @@ namespace NSFile
 #if defined(_WIN32) || defined(_WIN32_WCE) || defined(_WIN64)
 		int nRes = _wremove(strFileName.c_str());
 #else
-		BYTE* pUtf8 = NULL;
+		BYTE* pUtf8 = nullptr;
 		LONG lLen = 0;
 		CUtf8Converter::GetUtf8StringFromUnicode(strFileName.c_str(), strFileName.length(), pUtf8, lLen, false);
 		int nRes = std::remove((char*)pUtf8);
@@ -1530,13 +1657,13 @@ namespace NSFile
 
 	bool CFileBinary::IsGlobalTempPathUse()
 	{
-		return g_overrideTmpPath.empty() ? false : true;
+		return !g_overrideTmpPath.empty();
 	}
 
 	std::wstring CFileBinary::GetTempPath()
 	{
 		if (!g_overrideTmpPath.empty())
-			return g_overrideTmpPath;
+        { return g_overrideTmpPath; }
 
 #if defined(_WIN32) || defined(_WIN32_WCE) || defined(_WIN64)
 		wchar_t pBuffer[MAX_PATH + 1];
@@ -1547,57 +1674,68 @@ namespace NSFile
 
 		size_t nSeparatorPos = sRet.find_last_of(wchar_t('/'));
 		if (std::wstring::npos == nSeparatorPos)
-		{
-			nSeparatorPos = sRet.find_last_of(wchar_t('\\'));
-		}
+		{ nSeparatorPos = sRet.find_last_of(wchar_t('\\')); }
 
 		if (std::wstring::npos == nSeparatorPos)
-			return L"";
+        { return L""; }
 
 		return sRet.substr(0, nSeparatorPos);
 #else
+        auto folder_str = std::string( "/tmp" );
+
 		char *folder = getenv("TEMP");
 
-		if (NULL == folder)
-			folder = getenv("TMP");
-		if (NULL == folder)
-			folder = getenv("TMPDIR");
-		if (NULL == folder)
-			folder = "/tmp";
+		if (nullptr == folder)
+        { folder = getenv("TMP"); }
 
-		return NSFile::CUtf8Converter::GetUnicodeStringFromUTF8((BYTE*)folder, strlen(folder));
+		if (nullptr == folder)
+        { folder = getenv("TMPDIR"); }
+
+		if (nullptr != folder)
+        { folder_str = std::string( folder ); }
+
+		return NSFile::CUtf8Converter::GetUnicodeStringFromUTF8(
+            reinterpret_cast<BYTE*>( folder_str.data() ),
+            static_cast<LONG>( folder_str.size()));
 #endif
 	}
+
 	std::wstring CFileBinary::CreateTempFileWithUniqueName(const std::wstring& strFolderPathRoot, const std::wstring& Prefix)
 	{
 #if defined(_WIN32) || defined(_WIN32_WCE) || defined(_WIN64)
-		wchar_t pBuffer[MAX_PATH + 1];
-		::GetTempFileNameW(strFolderPathRoot.c_str(), Prefix.c_str(), 0, pBuffer);
-		std::wstring sRet(pBuffer);
-		return sRet;
+		wchar_t pBuffer[MAX_PATH + 1] = {0};
+		if (0 == ::GetTempFileNameW(strFolderPathRoot.c_str(), Prefix.c_str(), 0, pBuffer))
+			return std::wstring();
+		return std::wstring(pBuffer);
 #else
-		char pcRes[MAX_PATH];
-		BYTE* pData = (BYTE*)pcRes;
-
 		std::wstring sPrefix = strFolderPathRoot + L"/" + Prefix + L"_XXXXXX";
-		LONG lLen = 0;
-		NSFile::CUtf8Converter::GetUtf8StringFromUnicode(sPrefix.c_str(), (LONG)sPrefix.length(), pData, lLen);
-		pcRes[lLen] = '\0';
 
-		int res = mkstemp(pcRes);
+		LONG lLen = 0;
+		BYTE* pcRes = NULL;
+		NSFile::CUtf8Converter::GetUtf8StringFromUnicode(sPrefix.c_str(), (LONG)sPrefix.length(), pcRes, lLen);
+
+		if (lLen <= 0)
+		{
+			delete[] pcRes;
+			return std::wstring();
+		}
+
+		int res = mkstemp((char*)pcRes);
 		if (-1 != res)
 			close(res);
 
-		std::string sRes = pcRes;
-		return NSFile::CUtf8Converter::GetUnicodeStringFromUTF8((BYTE*)sRes.c_str(), sRes.length());
+		std::wstring sResult = NSFile::CUtf8Converter::GetUnicodeStringFromUTF8((BYTE*)pcRes, (LONG)lLen);
+
+		delete[] pcRes;
+		return sResult;
 #endif
 	}
-	bool CFileBinary::OpenTempFile(std::wstring *pwsName, FILE **ppFile, wchar_t *wsMode, wchar_t *wsExt, wchar_t *wsFolder, wchar_t* wsName)
+	bool CFileBinary::OpenTempFile(std::wstring *pwsName, FILE **ppFile, wchar_t *wsMode, wchar_t *wsExt, wchar_t *wsFolder, wchar_t*  /*wsName*/)
 	{
 		// TODO: Implement when wsName != NULL
 
 		std::wstring wsTemp, wsFileName;
-		FILE *pTempFile = NULL;
+		FILE *pTempFile = nullptr;
 #if defined(_WIN32) || defined (_WIN64)
 		wchar_t *wsTempDir = NULL;
 		size_t sz = 0;
@@ -1606,14 +1744,15 @@ namespace NSFile
 			wsTemp = std::wstring(wsTempDir, sz-1);
 #else
 		char *wsTempDirA;
-		if ((wsTempDirA = getenv("TEMP")) && (wsFolder == NULL))
+		wsTempDirA = getenv("TEMP");
+		if ((wsTempDirA != nullptr) && (wsFolder == nullptr))
 		{
 			std::wstring wsTempDir = NSFile::CUtf8Converter::GetUnicodeStringFromUTF8((BYTE*)wsTempDirA, strlen(wsTempDirA));
 			wsTemp = wsTempDir.c_str();
 #endif
 			wsTemp += L"/";
 		}
-		else if (wsFolder != NULL)
+		else if (wsFolder != nullptr)
 		{
 			wsTemp = std::wstring(wsFolder);
 			wsTemp += L"/";
@@ -1627,7 +1766,7 @@ namespace NSFile
 			free(wsTempDir);
 #endif
 		wsTemp += L"x";
-		int nTime = (int)time(NULL);
+		int nTime = (int)time(nullptr);
 		for (int nIndex = 0; nIndex < 1000; ++nIndex)
 		{
 			wsFileName = wsTemp;
@@ -1643,11 +1782,13 @@ namespace NSFile
 				if (0 != _wfopen_s(&pTempFile, wsFileName.c_str(), wsMode))
 #else
 			std::string sFileName = U_TO_UTF8(wsFileName);
-			if (!(pTempFile = fopen(sFileName.c_str(), "r")))
+			pTempFile = fopen(sFileName.c_str(), "r");
+			if (!pTempFile)
 			{
 				std::wstring strMode(wsMode);
 				std::string sMode = U_TO_UTF8(strMode);
-				if (!(pTempFile = fopen(sFileName.c_str(), sMode.c_str())))
+				pTempFile = fopen(sFileName.c_str(), sMode.c_str());
+				if (!pTempFile)
 #endif
 				{
 					return FALSE;
@@ -1662,6 +1803,7 @@ namespace NSFile
 
 		return FALSE;
 	}
+
 	FILE* CFileBinary::OpenFileNative(const std::wstring& sFileName, const std::wstring& sMode)
 	{
 #if defined(_WIN32) || defined(_WIN32_WCE) || defined(_WIN64)
@@ -1670,20 +1812,27 @@ namespace NSFile
 
 		return pFile;
 #else
-		BYTE* pUtf8 = NULL;
+		BYTE* pUtf8 = nullptr;
 		LONG lLen = 0;
 		CUtf8Converter::GetUtf8StringFromUnicode(sFileName.c_str(), sFileName.length(), pUtf8, lLen, false);
 
-		BYTE* pMode = NULL;
+		BYTE* pMode = nullptr;
 		LONG lLenMode;
 		CUtf8Converter::GetUtf8StringFromUnicode(sMode.c_str(), sMode.length(), pMode, lLenMode, false);
+
+		if (nullptr == pUtf8 || nullptr == pMode)
+		{
+			delete [] pUtf8;
+			delete [] pMode;
+			return nullptr;
+		}
 
 		struct stat st;
 		if ((0 == stat((char*)pUtf8, &st)) && S_ISDIR(st.st_mode))
 		{
 			delete [] pUtf8;
 			delete [] pMode;
-			return NULL;
+			return nullptr;
 		}
 
 		FILE* pFile = fopen((char*)pUtf8, (char*)pMode);
@@ -1939,9 +2088,7 @@ namespace NSFile
 
 		if (pos2 != std::wstring::npos)
 		{
-			if (pos == std::wstring::npos)
-				pos = pos2;
-			else if (pos2 > pos)
+			if (pos == std::wstring::npos || pos2 > pos)
 				pos = pos2;
 		}
 

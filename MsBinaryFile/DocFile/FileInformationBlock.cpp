@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "FileInformationBlock.h"
@@ -51,10 +66,14 @@ namespace DocFileFormat
 			else
 			{
 				int	ccpSpare0				= reader.ReadInt32();
+				(void)ccpSpare0;
 				int	ccpSpare1				= reader.ReadInt32();
+				(void)ccpSpare1;
 				int	ccpSpare2				= reader.ReadInt32();
+				(void)ccpSpare2;
 			}
 			int	ccpSpare3					= reader.ReadInt32();
+			(void)ccpSpare3;
 
 			if (m_FibBase.nFib > Fib1985)
 			{
@@ -378,13 +397,16 @@ namespace DocFileFormat
 		if (m_FibBase.nFib > Fib1995 || m_FibBase.nFib == 0)
 		{
 			int reserv1			=	reader.ReadInt32();
+			(void)reserv1;
 			int reserv2			=	reader.ReadInt32();
+			(void)reserv2;
 
 			m_RgLw97.ccpText	=	reader.ReadInt32(); //76
 			m_RgLw97.ccpFtn		=	reader.ReadInt32(); //80
 			m_RgLw97.ccpHdr		=	reader.ReadInt32(); //84
 
 			int reserv3			=	reader.ReadInt32();
+			(void)reserv3;
 
 			m_RgLw97.ccpAtn		=	reader.ReadInt32(); //92
 			m_RgLw97.ccpEdn		=	reader.ReadInt32(); //96
@@ -392,16 +414,27 @@ namespace DocFileFormat
 			m_RgLw97.ccpHdrTxbx	=	reader.ReadInt32(); //104
 
 			int reserv4			=	reader.ReadInt32();
+			(void)reserv4;
 			int reserv5			=	reader.ReadInt32();
+			(void)reserv5;
 			int reserv6			=	reader.ReadInt32();
+			(void)reserv6;
 			int reserv7			=	reader.ReadInt32();
+			(void)reserv7;
 			int reserv8			=	reader.ReadInt32();
+			(void)reserv8;
 			int reserv9			=	reader.ReadInt32();
+			(void)reserv9;
 			int reserv10		=	reader.ReadInt32();
+			(void)reserv10;
 			int reserv11		=	reader.ReadInt32();
+			(void)reserv11;
 			int reserv12		=	reader.ReadInt32();
+			(void)reserv12;
 			int reserv13		=	reader.ReadInt32();
+			(void)reserv13;
 			int reserv14		=	reader.ReadInt32();
+			(void)reserv14;
 
 			cbRgFcLcb			=	reader.ReadUInt16(); //152
 
@@ -412,6 +445,7 @@ namespace DocFileFormat
 				case 0x0088:	m_FibBase.nFib = Fib2002; break;
 				case 0x00A4:	m_FibBase.nFib = Fib2003; break;
 				case 0x00B7:	m_FibBase.nFib = Fib2007; break;
+				default: break;
 			}
 
 			m_FibWord97.fcStshfOrig		= reader.ReadUInt32(); //154
@@ -904,18 +938,31 @@ namespace DocFileFormat
 		{
 		//read the RgW97
 			int reserv1		= reader.ReadUInt16();
+			(void)reserv1;
 			int reserv2		= reader.ReadUInt16();
+			(void)reserv2;
 			int reserv3		= reader.ReadUInt16();
+			(void)reserv3;
 			int reserv4		= reader.ReadUInt16();
+			(void)reserv4;
 			int reserv5		= reader.ReadUInt16();
+			(void)reserv5;
 			int reserv6		= reader.ReadUInt16();
+			(void)reserv6;
 			int reserv7		= reader.ReadUInt16();
+			(void)reserv7;
 			int reserv8		= reader.ReadUInt16();
+			(void)reserv8;
 			int reserv9		= reader.ReadUInt16();
+			(void)reserv9;
 			int reserv10	= reader.ReadUInt16();
+			(void)reserv10;
 			int reserv11	= reader.ReadUInt16();
+			(void)reserv11;
 			int reserv12	= reader.ReadUInt16();
+			(void)reserv12;
 			int reserv13	= reader.ReadUInt16();
+			(void)reserv13;
 
 			m_RgW97.lidFE = reader.ReadUInt16(); //60
 

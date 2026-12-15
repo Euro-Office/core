@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include <xml/simple_xml_writer.h>
 #include "../../Common/logging.h"
@@ -40,6 +55,27 @@
 
 namespace cpdoccore {
 namespace oox {
+
+namespace
+{
+	// sheetPr/tabColor/@rgb for an ODF tab colour, or empty when the value is not "#rrggbb"
+	// (the ODF colour type), so the other tab colour attribute still applies.
+	std::wstring tab_color_rgb(const _CP_OPT(odf_types::color) & color)
+	{
+		if (!color)
+			return std::wstring();
+		const std::wstring& value = color->get_color();
+		if (value.size() != 7 || value[0] != L'#')
+			return std::wstring();
+		for (size_t i = 1; i < value.size(); i++)
+		{
+			const wchar_t c = value[i];
+			if (!((c >= L'0' && c <= L'9') || (c >= L'a' && c <= L'f') || (c >= L'A' && c <= L'F')))
+				return std::wstring();
+		}
+		return color->get_hex_value();
+	}
+}
 
 void xlsx_data_range::serialize_autofilter(std::wostream& _Wostream)
 {
@@ -361,6 +397,8 @@ void xlsx_table_state::set_row_break_after()
 void xlsx_table_state::non_empty_row()
 {
     empty_row_= false;
+	last_used_row_ = current_table_row_;
+	last_used_column_ = (std::max)(last_used_column_, current_table_column_);
 }
 
 bool xlsx_table_state::is_empty_row() const
@@ -406,6 +444,27 @@ bool xlsx_table_state::same_default_column_cell_style(unsigned int first, unsign
 		}
 	}
 	return (end < count ? end : count) <= column_default_cell_style_end_[first];
+}
+
+bool xlsx_table_state::padded_default_column_cell_style(unsigned int first, unsigned int end,
+	const std::function<bool(const std::wstring&)> & padded) const
+{
+	const size_t count = column_default_cell_style_name_.size();
+
+	// computed once per table, so that a check per cell is cheap
+	if (padded_default_column_next_.size() != count + 1)
+	{
+		padded_default_column_next_.assign(count + 1, count);
+		for (size_t i = count; i > 0; i--)
+		{
+			padded_default_column_next_[i - 1] = padded(column_default_cell_style_name_[i - 1])
+				? i - 1 : padded_default_column_next_[i];
+		}
+	}
+	if (first < count && padded_default_column_next_[first] < end)
+		return true;
+	// columns past the declared ones have no default cell style of their own
+	return end > count && first < end && padded(std::wstring());
 }
 
 void xlsx_table_state::end_row()
@@ -554,34 +613,56 @@ double charsToSize(unsigned int charsCount, double maxDigitSize)
 
 namespace
 {
+	// The sheet's master page, or NULL. A sheet without a table style, or whose table style names no
+	// master page, is printed by LibreOffice with its default page style, the master page "Default".
+	odf_reader::style_master_page * sheet_master_page(odf_reader::odf_read_context & odfContext,
+													const std::wstring & table_style)
+	{
+		_CP_OPT(std::wstring) masterPageName = odfContext.styleContainer().master_page_name_by_name(table_style);
+		return odfContext.pageLayoutContainer().master_page_by_name(masterPageName ? *masterPageName : L"Default");
+	}
+
 	// The page layout of the sheet's master page, or NULL.
 	odf_reader::page_layout_instance * sheet_page_layout(odf_reader::odf_read_context & odfContext,
 														const std::wstring & table_style)
 	{
-		_CP_OPT(std::wstring) masterPageName = odfContext.styleContainer().master_page_name_by_name(table_style);
-		if (!masterPageName) return NULL;
-
-		odf_reader::style_master_page* master_style_ = odfContext.pageLayoutContainer().master_page_by_name(*masterPageName);
+		odf_reader::style_master_page* master_style_ = sheet_master_page(odfContext, table_style);
 		if (!master_style_) return NULL;
 		if (!master_style_->attlist_.style_page_layout_name_) return NULL;
 
 		return odfContext.pageLayoutContainer().page_layout_by_name(*master_style_->attlist_.style_page_layout_name_);
 	}
+
+	// style:display="false" on a master page's header (footer) switches it off: LibreOffice then prints
+	// neither it nor its left/first variants and reserves no space for it on the page.
+	bool header_footer_hidden(const odf_reader::office_element_ptr & elm)
+	{
+		const odf_reader::header_footer_impl* header_footer = dynamic_cast<odf_reader::header_footer_impl*>(elm.get());
+		return header_footer && !header_footer->attlist_.style_display_;
+	}
 }
 
 void xlsx_table_state::serialize_page_properties (std::wostream & strm)
 {
-	odf_reader::page_layout_instance * page_layout = sheet_page_layout(context_->root()->odf_context(), table_style_);
+	odf_reader::odf_read_context & odfContext = context_->root()->odf_context();
+
+	odf_reader::page_layout_instance * page_layout = sheet_page_layout(odfContext, table_style_);
 	if (!page_layout) return;
 
-	page_layout->xlsx_serialize(strm, *context_);
+	bool header_hidden = false, footer_hidden = false;
+
+	odf_reader::style_master_page* master_style_ = sheet_master_page(odfContext, table_style_);
+	if (master_style_)
+	{
+		header_hidden = header_footer_hidden(master_style_->style_header_);
+		footer_hidden = header_footer_hidden(master_style_->style_footer_);
+	}
+
+	page_layout->xlsx_serialize(strm, *context_, !header_hidden, !footer_hidden);
 }
 void xlsx_table_state::serialize_header_footer (std::wostream & strm)
 {
-	_CP_OPT(std::wstring) masterPageName = context_->root()->odf_context().styleContainer().master_page_name_by_name(table_style_);
-	if (!masterPageName) return;
-
-	odf_reader::style_master_page* master_style_ = context_->root()->odf_context().pageLayoutContainer().master_page_by_name(*masterPageName);
+	odf_reader::style_master_page* master_style_ = sheet_master_page(context_->root()->odf_context(), table_style_);
 	if (!master_style_) return;
 
 	odf_reader::style_header		*header_odd		= dynamic_cast<odf_reader::style_header*>		(master_style_->style_header_.get());
@@ -591,6 +672,15 @@ void xlsx_table_state::serialize_header_footer (std::wostream & strm)
 	odf_reader::style_footer		*footer_odd		= dynamic_cast<odf_reader::style_footer*>		(master_style_->style_footer_.get());
 	odf_reader::style_footer_first	*footer_first	= dynamic_cast<odf_reader::style_footer_first*>	(master_style_->style_footer_first_.get());
 	odf_reader::style_footer_left	*footer_even	= dynamic_cast<odf_reader::style_footer_left*>	(master_style_->style_footer_left_.get());
+
+	if (header_footer_hidden(master_style_->style_header_))
+	{
+		header_odd = NULL; header_first = NULL; header_even = NULL;
+	}
+	if (header_footer_hidden(master_style_->style_footer_))
+	{
+		footer_odd = NULL; footer_first = NULL; footer_even = NULL;
+	}
 
 	if (!header_odd && !header_first && !header_even && 
 		!footer_odd && !footer_first && !footer_even) return;
@@ -690,11 +780,20 @@ void xlsx_table_state::serialize_table_format (std::wostream & strm)
 			CP_XML_NODE(L"sheetPr")
 			{
 				//at filterMode="false">
-				if (table_prop && table_prop->content().tableooo_tab_color_)
+				// ODF 1.3 table:tab-color wins over the older tableooo:tab-color; a value
+				// that is not a colour is skipped.
+				std::wstring tab_color;
+				if (table_prop)
+				{
+					tab_color = tab_color_rgb(table_prop->content().table_tab_color_);
+					if (tab_color.empty())
+						tab_color = tab_color_rgb(table_prop->content().tableooo_tab_color_);
+				}
+				if (!tab_color.empty())
 				{
 					CP_XML_NODE(L"tabColor")
 					{
-						CP_XML_ATTR(L"rgb", table_prop->content().tableooo_tab_color_->get_hex_value());	
+						CP_XML_ATTR(L"rgb", tab_color);
 					}
 				}
 				if (fit_to_pages)
