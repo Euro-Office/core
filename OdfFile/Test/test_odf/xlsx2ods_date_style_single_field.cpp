@@ -94,10 +94,13 @@ TEST(XlsxToOds, DateStyleSingleField)
 {
 	// A1 mmmm, A2 mmm, A3 yyyy, A4 dddd, A5 ddd, A6 yyyy年, A7 [$-409]mmmm, A8 mmmm;@, A9 m, all on 2022-06-08 13:45:30;
 	// A10 [mm] (elapsed minutes) and A11 0 are no dates.
-	// A12-A17 stay without a date style: [Blue]mmmm, "Month: "mmmm, "Year "yyyy, \m\m\m\m yyyy, [$-F800]dddd and
-	// mmmm "x" hold letters that the date style writer would read as date or time parts, or a system date format.
-	// A18 yyyy"年" and A19 [$"-409]mmmm too: the writer would keep the quote marks (2022"年") or, after a quote in the
-	// locale, write the month as minutes.
+	// A13 "Month: "mmmm, A14 "Year "yyyy, A15 \m\m\m\m yyyy, A17 mmmm "x" and A18 yyyy"年" are dates too: their
+	// quoted and escaped text is written as text, not read as date or time parts.
+	// A12 [Blue]mmmm, A16 [$-F800]dddd and A19 [$"-409]mmmm stay without a date style: the writer would read the
+	// letters in [Blue] as parts, [$-F800] is the system's long date format, and after a quote in the locale it
+	// would write the month as minutes. So do A20 "x"[$-409]mmmm and A21 \x[$-409]yyyy (the writer cuts only a
+	// leading locale and would write [$-409] as text), A22 yyyy\ (a backslash that escapes nothing) and A23 yyyy"年
+	// (a quote that is never closed).
 	const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/date_style_single_field.xlsx");
 	ASSERT_FALSE(dir.empty()) << "XLSX -> ODS conversion failed";
 
@@ -116,26 +119,28 @@ TEST(XlsxToOds, DateStyleSingleField)
 		date_styles += f.second;
 	}
 
-	// A1, A7 and A8, then A2
-	EXPECT_EQ(found["month-name:long"], 3) << all;
+	// A1, A7, A8, A13 and A17, then A2
+	EXPECT_EQ(found["month-name:long"], 5) << all;
 	EXPECT_EQ(found["month-name"], 1) << all;
-	// A3 and A6: the text after the year is no date field, and it is written without quote marks
-	EXPECT_EQ(found["year:long"], 2) << all;
+	// A3, A6, A14, A15 and A18: the text around the year is no date field, and it is written without quote marks
+	EXPECT_EQ(found["year:long"], 5) << all;
 	for (const std::wstring* part : {&styles, &content})
 	{
 		EXPECT_EQ(part->find(L"<number:text>&quot;"), std::wstring::npos) << "a number:text keeps its quote marks";
 		EXPECT_EQ(part->find(L"<number:text>\""), std::wstring::npos) << "a number:text keeps its quote marks";
 	}
 	EXPECT_NE((styles + content).find(L"<number:text>\u5E74</number:text>"), std::wstring::npos) << "A6: the text after the year";
+	EXPECT_NE((styles + content).find(L"<number:text>Month: </number:text>"), std::wstring::npos) << "A13: the quoted text";
+	EXPECT_NE((styles + content).find(L"<number:text>Year </number:text>"), std::wstring::npos) << "A14: the quoted text";
 	// A4, A5
 	EXPECT_EQ(found["day-of-week:long"], 1) << all;
 	EXPECT_EQ(found["day-of-week"], 1) << all;
 	// A9
 	EXPECT_EQ(found["month"], 1) << all;
-	// A10 [mm] is elapsed time, not a month; A12-A19 get no date style
-	EXPECT_EQ(date_styles, 9) << all;
+	// A10 [mm] is elapsed time, not a month; A12, A16 and A19-A23 get no date style
+	EXPECT_EQ(date_styles, 14) << all;
 
-	// Every data style a cell style names exists, and the cells of A1-A9 are dates.
+	// Every data style a cell style names exists, and the cells of A1-A9, A13-A15, A17 and A18 are dates.
 	std::set<std::wstring> defined;
 	for (const std::wstring* part : {&styles, &content})
 		for (const std::wstring& element : {L"number:number-style", L"number:date-style", L"number:time-style",
@@ -152,9 +157,9 @@ TEST(XlsxToOds, DateStyleSingleField)
 	for (const std::wstring& tag : start_tags(content, L"table:table-cell"))
 		if (!attribute(tag, L"office:value-type").empty())
 			cells.push_back(tag);
-	ASSERT_EQ(cells.size(), 19u);
+	ASSERT_EQ(cells.size(), 23u);
 
-	for (size_t row = 0; row < 9; ++row)
+	for (size_t row : {0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 13, 14, 16, 17})
 	{
 		const std::wstring& cell = cells[row];
 		const std::wstring name = data_style[attribute(cell, L"table:style-name")];
@@ -166,7 +171,7 @@ TEST(XlsxToOds, DateStyleSingleField)
 	}
 	// A11 stays a number
 	EXPECT_EQ(attribute(cells[10], L"office:value-type"), L"float");
-	for (size_t row = 11; row < 19; ++row)
+	for (size_t row : {11, 15, 18, 19, 20, 21, 22})
 		EXPECT_NE(attribute(cells[row], L"office:value-type"), L"date") << "A" << row + 1;
 }
 
@@ -210,7 +215,7 @@ TEST(DocxToOdt, TimeFieldPicturesDecideMonthByCase)
 	const std::vector<std::wstring> times = start_tags(content, L"text:time");
 	ASSERT_EQ(times.size(), 5u);
 	const std::vector<std::string> expected = {
-		"month-name:long", "day:long month:long year:long hours minutes", "day:long minutes year:long", "year:long",
+		"month-name:long", "day:long month:long year:long hours:long minutes:long", "day:long minutes:long year:long", "year:long",
 		"month:long day:long year:long"};
 	for (size_t i = 0; i < times.size(); ++i)
 	{
