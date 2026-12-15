@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "../../../MsBinaryFile/XlsFile/Format/Logic/Biff_records/BiffRecord.h"
@@ -59,7 +64,7 @@ namespace XLSB
             bool            fBuiltIn;
             bool            fHidden;
             bool            fCustom;
-            BYTE            iStyBuiltIn;
+            BYTE            iStyBuiltIn = 0; // only meaningful when fBuiltIn is set
             BYTE            iLevel;
             std::wstring    stName; //XLNullableWideString
     };
