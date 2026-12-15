@@ -296,11 +296,12 @@ int CSVWriter::Impl::detect_format(std::wstring & format_code)
 			return SimpleTypes::Spreadsheet::celltypeTime;
 		}
 		// Seconds alone (s, ss, ss.0, ss.00) are one part only, but still a time: without this the cell was
-		// written as the raw serial number or as the format text. Bracket sections and escaped characters do
-		// not count; an elapsed [ss] stays as it was.
-		boost::wregex re_seconds_literal(L"\\[[^\\]]*\\]|\\\\.");
-		std::wstring strSecondsCode = boost::regex_replace(strFormatCode, re_seconds_literal, L" ");
-		boost::wregex re_seconds_only(L"[^#?0-9A-Za-z]*[sS]{1,2}(?:\\.0+)?[^#?0-9A-Za-z]*");
+		// written as the raw serial number or as the format text. Only a leading [$...] locale section is
+		// skipped, the one section the time writer drops. Colour and condition sections, an elapsed [ss],
+		// escapes, fills, padding, % and @ stay out: the time writer would print them as text.
+		boost::wregex re_seconds_locale(L"^\\[\\$[^\\]]*\\]");
+		std::wstring strSecondsCode = boost::regex_replace(strFormatCode, re_seconds_locale, L"");
+		boost::wregex re_seconds_only(L"[^#?0-9A-Za-z\\[\\]\\\\*_%@]*[sS]{1,2}(?:\\.0+)?[^#?0-9A-Za-z\\[\\]\\\\*_%@]*");
 		if (boost::regex_match(strSecondsCode, re_seconds_only))
 		{
 			return SimpleTypes::Spreadsheet::celltypeTime;

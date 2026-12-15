@@ -119,3 +119,16 @@ TEST(CsvExportTime, SecondsOnly)
 	EXPECT_EQ(cells["seconds_tenths"], "15.5");
 	EXPECT_EQ(cells["seconds_hundredths"], "03.45");
 }
+
+// Only a leading [$...] locale section may stand next to the seconds: the time writer drops it. A colour section stays
+// out of the seconds-only rule, because the time writer would print its text into the cell.
+TEST(CsvExportTime, SecondsOnlySections)
+{
+	std::string error;
+	std::map<std::string, std::string> cells = ExportTimes(error);
+	ASSERT_TRUE(error.empty()) << error;
+
+	EXPECT_EQ(cells["seconds_locale"], "05");
+	ASSERT_FALSE(cells["seconds_colour"].empty());
+	EXPECT_EQ(cells["seconds_colour"].find('['), std::string::npos) << cells["seconds_colour"];
+}

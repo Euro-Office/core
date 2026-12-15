@@ -37,6 +37,8 @@ CASES = [
     ('seconds_one_digit', 's', '4.3113425925925923E-2'),
     ('seconds_tenths', 'ss.0', '8.7384259259259262E-4'),      # 1 min 15.5 s
     ('seconds_hundredths', 'ss.00', '4.3095486111111109E-2'),  # 1:02:03.45
+    ('seconds_locale', '[$-409]ss', '4.3113425925925923E-2'),  # 1:02:05
+    ('seconds_colour', '[Red]ss', '4.3113425925925923E-2'),
 ]
 
 custom = []
