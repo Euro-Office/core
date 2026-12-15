@@ -1205,7 +1205,18 @@ void table_table_cell::xlsx_convert(oox::xlsx_conversion_context & Context)
 
 			if (attr.office_value_type_)
 			{
-				if (attr.office_value_type_.get() != num_format_type && num_format_type != office_value_type::Custom)
+				// A number or currency format stays on a float or currency cell, as in LibreOffice: the sections of
+				// one format may mix both kinds (a currency style for the positive numbers, a number style without
+				// the symbol for the negative ones), and the kind of the main style then differs from the cell's.
+				// The operator!= of office_value_type already lets a float cell keep a scientific or fraction format.
+				const office_value_type::type cell_type = attr.office_value_type_->get_type();
+				const bool numeric_cell =
+					cell_type == office_value_type::Float || cell_type == office_value_type::Currency;
+				const bool numeric_format =
+					num_format_type == office_value_type::Float || num_format_type == office_value_type::Currency;
+
+				if (attr.office_value_type_.get() != num_format_type && num_format_type != office_value_type::Custom &&
+					!(numeric_cell && numeric_format))
 				{// reset from cell
 					num_format_type = attr.office_value_type_->get_type();
 					num_format.clear();

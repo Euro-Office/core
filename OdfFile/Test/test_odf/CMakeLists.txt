@@ -162,6 +162,8 @@ add_core_gtest(
             xlsx2ods_fit_to_pages.cpp
             ods2xlsx_styles_auto_data_style.cpp
             ods2xlsx_text_style_map.cpp
+            ods2xlsx_style_map_conditions.cpp
+            ods2xlsx_fraction_style.cpp
             odt2docx_tracked_deleted_table.cpp
             pptx2odp_master_name.cpp
             xlsx2ods_chart_many_series.cpp
@@ -175,6 +177,9 @@ add_core_gtest(
             odt2docx_page_background_first_style.cpp
             odt2docx_embedded_text_object.cpp
             xlsx2ods_time_style_am_pm.cpp
+            ods2xlsx_number_digit_bounds.cpp
+            ods2xlsx_number_style_mixed_kinds.cpp
+            xlsx2ods_number_format_sections.cpp
             ${CORE_ROOT_DIR}/Common/OfficeFileFormatChecker2.cpp
     WORKING_DIRECTORY "${_test_odf_run_dir}"
 )
