@@ -105,3 +105,17 @@ TEST(CsvExportTime, FractionalSeconds)
 	EXPECT_EQ(cells["thousandths"], "12:00:00.123");
 	EXPECT_EQ(cells["tenths_no_carry"], "00:59.9");
 }
+
+// A format with the seconds alone (s, ss, ss.0, ss.00) is a time too: it writes the seconds of the minute, not the raw
+// serial number or the format text.
+TEST(CsvExportTime, SecondsOnly)
+{
+	std::string error;
+	std::map<std::string, std::string> cells = ExportTimes(error);
+	ASSERT_TRUE(error.empty()) << error;
+
+	EXPECT_EQ(cells["seconds_two_digits"], "05");
+	EXPECT_EQ(cells["seconds_one_digit"], "5");
+	EXPECT_EQ(cells["seconds_tenths"], "15.5");
+	EXPECT_EQ(cells["seconds_hundredths"], "03.45");
+}
