@@ -47,6 +47,7 @@ set(_ooxml_test_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_range_list_count.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_array_constant_read.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/editorbin_source_file_type.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/vsdx_without_windows_part.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/pivot_show_data_as.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/odp_notes_master.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xls_export.cpp
@@ -70,6 +71,7 @@ set(_ooxml_test_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_data_validation_read.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xml_escaping.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xml_reader_input.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xml_reader_encoding.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/sheetdata_scanner.cpp
     ${CORE_ROOT_DIR}/X2tConverter/src/dylib/x2t.cpp
 )

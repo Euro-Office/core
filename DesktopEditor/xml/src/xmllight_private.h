@@ -169,7 +169,6 @@ namespace XmlUtils
             size_t pos_find_encoding = start_stream.find("encoding=");
 
             bool bUtf = true;
-            int code_page = 0;
             std::string encoding;
             if (pos_find_encoding != std::string::npos)
             {
@@ -181,31 +180,18 @@ namespace XmlUtils
                     std::transform(encoding.begin(), encoding.end(), encoding.begin(), tolower);
 
                     if ((int)encoding.find("utf") < 0)
-                    {
                         bUtf = false;
-
-                        size_t pos = encoding.find("windows");
-                        if (pos != std::string::npos)
-                        {
-                            code_page = std::stoi(encoding.substr(pos + 8));
-                        }
-                    }
                 }
             }
             if (!bUtf)
             {
                 std::string input((char*)m_pStream + pos_start, m_lStreamLen - pos_start);
                 NSUnicodeConverter::CUnicodeConverter oConverter;
-                std::wstring output;
 
-                if (code_page > 0)
-                {
-                    output = oConverter.toUnicode(input, code_page);
-                }
-                else
-                {
-                    output = oConverter.toUnicode(input, encoding.c_str());
-                }
+                // By name, also for windows-*: ICU refuses most windows code pages by number, and for 949 and 950 it
+                // gives IBM's tables instead of Microsoft's. A name ICU does not know gives no output, and libxml2
+                // then reads the bytes as they are.
+                std::wstring output = oConverter.toUnicode(input, encoding.c_str());
 
                 input.clear();
                 BYTE* pData = NULL;

@@ -233,6 +233,7 @@ const cpdoccore::odf_writer::odp_conversion_context* OOX2ODP_AnimationTest::GetC
 //////////////////////////////////////////////////////////////////////////
 
 #include <stdio.h>
+#include <regex>
 
 // Resolved relative to the repository root (the CMake target adds the core
 // root to the include path). The original sources used absolute Windows paths
@@ -497,6 +498,47 @@ std::string read_package_file(const std::wstring& package, const std::wstring& p
 	std::string sData(reinterpret_cast<const char*>(pData), nSize);
 	RELEASEARRAYOBJECTS(pData);
 	return sData;
+}
+
+std::wstring xlsx_cell_numfmt_id(const std::wstring& sheetXml, const std::wstring& stylesXml, const std::wstring& ref)
+{
+	std::wsmatch m;
+	if (!std::regex_search(sheetXml, m, std::wregex(L"<c r=\"" + ref + L"\"[^>]*\\ss=\"(\\d+)\"")))
+		return L"0";
+	size_t xf = std::stoul(m[1].str());
+
+	const size_t xfs = stylesXml.find(L"<cellXfs");
+	if (xfs == std::wstring::npos)
+		return L"<no cellXfs>";
+	size_t pos = stylesXml.find(L"<xf ", xfs);
+	for (size_t i = 0; i < xf && pos != std::wstring::npos; ++i)
+		pos = stylesXml.find(L"<xf ", pos + 1);
+	if (pos == std::wstring::npos)
+		return L"<no xf>";
+	const std::wstring xfTag = stylesXml.substr(pos, stylesXml.find(L'>', pos) - pos);
+	if (!std::regex_search(xfTag, m, std::wregex(L"numFmtId=\"(\\d+)\"")))
+		return L"0";
+	return m[1].str();
+}
+
+std::wstring xlsx_cell_format(const std::wstring& sheetXml, const std::wstring& stylesXml, const std::wstring& ref)
+{
+	const std::wstring id = xlsx_cell_numfmt_id(sheetXml, stylesXml, ref);
+	if (id == L"0" || id.front() == L'<')
+		return id == L"0" ? L"General" : id;
+
+	std::wsmatch m;
+	if (!std::regex_search(stylesXml, m, std::wregex(L"<numFmt numFmtId=\"" + id + L"\" formatCode=\"([^\"]*)\"")))
+		return L"built-in " + id;
+	return m[1].str();
+}
+
+bool xlsx_is_number_cell(const std::wstring& sheetXml, const std::wstring& ref)
+{
+	std::wsmatch m;
+	if (!std::regex_search(sheetXml, m, std::wregex(L"<c r=\"" + ref + L"\"[^>]*>")))
+		return false;
+	return m[0].str().find(L" t=\"") == std::wstring::npos || m[0].str().find(L" t=\"n\"") != std::wstring::npos;
 }
 
 HRESULT convert_directory(std::wstring pathName)
