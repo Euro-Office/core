@@ -61,6 +61,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cwctype>
 #include <ctime>
 #include <locale>
 #include <memory>
@@ -295,13 +296,13 @@ int CSVWriter::Impl::detect_format(std::wstring & format_code)
 		{
 			return SimpleTypes::Spreadsheet::celltypeTime;
 		}
-		// Seconds alone (s, ss, ss.0, ss.00) are one part only, but still a time: without this the cell was
-		// written as the raw serial number or as the format text. Only a leading [$...] locale section is
-		// skipped, the one section the time writer drops. Colour and condition sections, an elapsed [ss],
-		// escapes, fills, padding, % and @ stay out: the time writer would print them as text.
+		// Seconds alone (s, ss, ss.0, ss.00) and an elapsed unit alone ([ss], [ss].0, [mm], [h]) are one part only,
+		// but still a time: without this the cell was written as the raw serial number or as the format text. Only a leading [$...] locale section is
+		// skipped, the one section the time writer drops. Colour and condition sections, escapes, fills, padding,
+		// % and @ stay out: the time writer would print them as text.
 		boost::wregex re_seconds_locale(L"^\\[\\$[^\\]]*\\]");
 		std::wstring strSecondsCode = boost::regex_replace(strFormatCode, re_seconds_locale, L"");
-		boost::wregex re_seconds_only(L"[^#?0-9A-Za-z\\[\\]\\\\*_%@]*[sS]{1,2}(?:\\.0+)?[^#?0-9A-Za-z\\[\\]\\\\*_%@]*");
+		boost::wregex re_seconds_only(L"[^#?0-9A-Za-z\\[\\]\\\\*_%@]*(?:(?:[sS]{1,2}|\\[[sS]+\\])(?:\\.0+)?|\\[(?:[hH]+|[mM]+)\\])[^#?0-9A-Za-z\\[\\]\\\\*_%@]*");
 		if (boost::regex_match(strSecondsCode, re_seconds_only))
 		{
 			return SimpleTypes::Spreadsheet::celltypeTime;
@@ -362,6 +363,37 @@ inline bool is_followed_by_seconds(const std::wstring & sValue, size_t start)
 			return c == L's' || c == L'S';
 	}
 	return false;
+}
+// The unit of the elapsed-time bracket that starts at `start` ([h], [hh], [mm], [ss], any case): 'h', 'm' or 's', with
+// the number of its letters in `letters`; 0 when there is no such bracket at `start`.
+inline wchar_t elapsed_unit_at(const std::wstring & sValue, size_t start, size_t & letters)
+{
+	letters = 0;
+	if (start + 2 >= sValue.length() || sValue[start] != L'[')
+		return 0;
+	wchar_t unit = (wchar_t)std::towlower(sValue[start + 1]);
+	if (unit != L'h' && unit != L'm' && unit != L's')
+		return 0;
+	size_t i = start + 1;
+	while (i < sValue.length() && (wchar_t)std::towlower(sValue[i]) == unit)
+		++i;
+	if (i >= sValue.length() || sValue[i] != L']')
+		return 0;
+	letters = i - start - 1;
+	return unit;
+}
+// The unit of the first elapsed-time bracket of a format code, skipping escaped characters; 0 when there is none.
+inline wchar_t find_elapsed_unit(const std::wstring & sValue)
+{
+	size_t letters = 0;
+	for (size_t i = 0; i < sValue.length(); ++i)
+	{
+		if (sValue[i] == L'\\')
+			++i;
+		else if (wchar_t unit = elapsed_unit_at(sValue, i, letters))
+			return unit;
+	}
+	return 0;
 }
 // Seconds of the day, rounded before they are split into hours, minutes and seconds, as LibreOffice does
 // (tools::Time::GetClock): to nanoseconds, or to fewer decimals when the value also holds a date, because the date then
@@ -539,6 +571,53 @@ std::wstring CSVWriter::Impl::convert_date_time(const std::wstring & sValue, std
 					hours = 12;
 			}
 
+			// Elapsed time ([h]:mm, [mm]:ss, [ss]): the bracketed unit counts the whole duration, days included, and is
+			// not cut at 24 hours or 60 minutes; the units after it hold the rest. A negative duration gets a minus sign,
+			// as in LibreOffice.
+			long long elapsed = 0;
+			wchar_t elapsed_unit = find_elapsed_unit(format_code);
+			if (elapsed_unit)
+			{
+				double magnitude = std::fabs(dValue);
+				if (!(magnitude < 1e10))
+					return sValue;
+				long long days = (long long)magnitude;
+				double total = days * 86400. + round_day_seconds(86400. * (magnitude - days), magnitude);
+				long long whole = (long long)total;
+				double fraction = total - whole;
+				if (dValue < 0)
+					output += L'-';
+				switch (elapsed_unit)
+				{
+				case L'h':
+					elapsed = whole / 3600;
+					minutes = (int)(whole % 3600 / 60);
+					sec = whole % 60 + fraction;
+					break;
+				case L'm':
+					elapsed = whole / 60;
+					sec = whole % 60 + fraction;
+					break;
+				default:
+					elapsed = whole;
+					sec = fraction;
+					break;
+				}
+			}
+			// ss.0, ss.00, ss.000 and [ss].0: the zeros after the point are the decimals of the seconds. Returns the
+			// length of the decimals in the format code.
+			auto append_second_decimals = [&](size_t point) -> size_t
+			{
+				if (point + 1 < format_code.length() && format_code[point] == L'.' && format_code[point + 1] == L'0')
+				{
+					size_t digits = sizeof_symbol(format_code, L'0', point + 1);
+					output += L'.';
+					output += fraction_of_second(sec - (int)sec, digits);
+					return 1 + digits;
+				}
+				return 0;
+			};
+
 			bool bHourOutput = false;// for month or minutes
 			for (size_t i = 0; i < format_code.length(); ++i)
 			{
@@ -632,15 +711,26 @@ std::wstring CSVWriter::Impl::convert_date_time(const std::wstring & sValue, std
 				{
 					if (symbol_size > 1 && sec < 10) output += L"0";
 					output += std::to_wstring((int)sec);
-					// ss.0, ss.00, ss.000: the zeros after the point are the decimals of the seconds
-					size_t point = i + symbol_size;
-					if (point + 1 < format_code.length() && format_code[point] == L'.' && format_code[point + 1] == L'0')
+					symbol_size += append_second_decimals(i + symbol_size);
+				}break;
+				case L'[':
+				{
+					size_t letters = 0;
+					if (!elapsed_unit || (i > 0 && format_code[i - 1] == L'\\') ||
+						elapsed_unit_at(format_code, i, letters) != elapsed_unit)
 					{
-						size_t digits = sizeof_symbol(format_code, L'0', point + 1);
-						output += L'.';
-						output += fraction_of_second(sec - (int)sec, digits);
-						symbol_size += 1 + digits;
+						output += format_code[i];
+						break;
 					}
+					std::wstring number = std::to_wstring(elapsed);
+					if (number.length() < letters)
+						output += std::wstring(letters - number.length(), L'0');
+					output += number;
+					symbol_size = letters + 2;
+					if (elapsed_unit == L'h')
+						bHourOutput = true;
+					else if (elapsed_unit == L's')
+						symbol_size += append_second_decimals(i + symbol_size);
 				}break;
 				case L'y':
 				case L'Y':

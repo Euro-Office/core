@@ -132,3 +132,25 @@ TEST(CsvExportTime, SecondsOnlySections)
 	ASSERT_FALSE(cells["seconds_colour"].empty());
 	EXPECT_EQ(cells["seconds_colour"].find('['), std::string::npos) << cells["seconds_colour"];
 }
+
+// Elapsed time: the bracketed unit ([h], [hh], [mm], [ss], also built-in format 46 [h]:mm:ss) counts the whole duration,
+// days included, without the bracket and without wrapping at 24 hours or 60 minutes; the units after it hold the rest.
+// [h] or [mm] alone is a time too. A negative duration gets a minus sign.
+TEST(CsvExportTime, ElapsedTime)
+{
+	std::string error;
+	std::map<std::string, std::string> cells = ExportTimes(error);
+	ASSERT_TRUE(error.empty()) << error;
+
+	EXPECT_EQ(cells["elapsed_hours"], "36:00");
+	EXPECT_EQ(cells["elapsed_builtin"], "48:01:00");
+	EXPECT_EQ(cells["elapsed_hours_padded"], "06:00:00");
+	EXPECT_EQ(cells["elapsed_hours_upper"], "36:00");
+	EXPECT_EQ(cells["elapsed_minutes"], "360:00");
+	EXPECT_EQ(cells["elapsed_seconds"], "900");
+	EXPECT_EQ(cells["elapsed_seconds_tenths"], "75.5");
+	EXPECT_EQ(cells["elapsed_hours_hundredths"], "1098:00:00.00");
+	EXPECT_EQ(cells["elapsed_negative"], "-36:00");
+	EXPECT_EQ(cells["elapsed_hours_alone"], "36");
+	EXPECT_EQ(cells["elapsed_minutes_alone"], "360");
+}

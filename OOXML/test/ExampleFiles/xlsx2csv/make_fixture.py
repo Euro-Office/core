@@ -39,6 +39,17 @@ CASES = [
     ('seconds_hundredths', 'ss.00', '4.3095486111111109E-2'),  # 1:02:03.45
     ('seconds_locale', '[$-409]ss', '4.3113425925925923E-2'),  # 1:02:05
     ('seconds_colour', '[Red]ss', '4.3113425925925923E-2'),
+    ('elapsed_hours', '[h]:mm', '1.5'),                         # 36 hours
+    ('elapsed_builtin', 46, '2.0006944444444443'),             # 2 days 1 min
+    ('elapsed_hours_padded', '[hh]:mm:ss', '0.25'),
+    ('elapsed_hours_upper', '[H]:MM', '1.5'),
+    ('elapsed_minutes', '[mm]:ss', '0.25'),                    # 360 min
+    ('elapsed_seconds', '[ss]', '1.0416666666666666E-2'),      # 900 s
+    ('elapsed_seconds_tenths', '[ss].0', '8.7384259259259262E-4'),  # 75.5 s
+    ('elapsed_hours_hundredths', '[h]:mm:ss.00', '45.75'),     # 1098 hours
+    ('elapsed_negative', '[h]:mm', '-1.5'),
+    ('elapsed_hours_alone', '[h]', '1.5'),
+    ('elapsed_minutes_alone', '[mm]', '0.25'),
 ]
 
 custom = []
