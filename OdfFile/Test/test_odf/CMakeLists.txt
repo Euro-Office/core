@@ -177,6 +177,8 @@ add_core_gtest(
             xlsx2ods_pivot_tables.cpp
             xlsx2ods_column_width.cpp
             odt2docx_page_background_first_style.cpp
+            ods2xlsx_print_area_duplicates.cpp
+            ods2xlsx_scoped_named_ranges.cpp
             odt2docx_embedded_text_object.cpp
             xlsx2ods_time_style_am_pm.cpp
             odt2docx_svm_image.cpp
