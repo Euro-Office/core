@@ -110,6 +110,7 @@ add_core_gtest(
             xlsx2ods_row_padding.cpp
             xlsx2ods_date_style_month_first.cpp
             xlsx2ods_date_style_single_field.cpp
+            xlsx2ods_date_style_text_quotes.cpp
             chart_subtitle.cpp
             xlsx2ods_empty_cells.cpp
             odf_text_meta.cpp
@@ -128,6 +129,7 @@ add_core_gtest(
             odt2docx_page_background_transparent.cpp
             ods2xlsx_trailing_cell_style.cpp
             ods2xlsx_print_area_names.cpp
+            ods2xlsx_rows_after_empty_run.cpp
             ods2xlsx_header_footer_ampersand.cpp
             ods2xlsx_fit_to_page.cpp
             ods2xlsx_page_order.cpp
@@ -178,6 +180,8 @@ add_core_gtest(
             odt2docx_page_background_first_style.cpp
             odt2docx_embedded_text_object.cpp
             xlsx2ods_time_style_am_pm.cpp
+            odt2docx_svm_image.cpp
+            odt2docx_svm_relative_map_mode.cpp
             ${CORE_ROOT_DIR}/Common/OfficeFileFormatChecker2.cpp
     WORKING_DIRECTORY "${_test_odf_run_dir}"
 )
