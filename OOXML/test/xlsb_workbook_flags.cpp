@@ -10,61 +10,22 @@
 // only when fUserSetThreadCount says the user chose it.
 //
 // To make an unset flag show up every time, the conversion runs with every
-// new allocation filled with zeros (operator new below): an unset flag then
+// new allocation filled with zeros (filled_heap.cpp): an unset flag then
 // reads as 0, while the defaults checked here (A1 references, ink annotations
 // shown, pictures compressed) are 1.
 
 #include "common.h"
+#include "filled_heap.h"
 
 #include "../../DesktopEditor/common/File.h"
 
 #include <gtest/gtest.h>
 
 #include <cstdint>
-#include <cstdlib>
-#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
-#include <new>
 #include <string>
-
-namespace
-{
-	bool g_zeroNewMemory = false;
-
-	struct ZeroNewMemory
-	{
-		ZeroNewMemory() { g_zeroNewMemory = true; }
-		~ZeroNewMemory() { g_zeroNewMemory = false; }
-	};
-}
-
-#ifndef _WIN32
-// Replaces the global operator new of this test program. The converter library
-// takes it from here too (it is linked dynamically). The array and nothrow
-// forms call this one. operator delete is replaced as well, so that memory
-// from malloc() is always released with free().
-void* operator new(std::size_t size)
-{
-	void* memory = std::malloc(size ? size : 1);
-	if (!memory)
-		throw std::bad_alloc();
-	if (g_zeroNewMemory)
-		std::memset(memory, 0, size);
-	return memory;
-}
-
-void operator delete(void* memory) noexcept
-{
-	std::free(memory);
-}
-
-void operator delete(void* memory, std::size_t) noexcept
-{
-	std::free(memory);
-}
-#endif
 
 namespace
 {
@@ -148,7 +109,7 @@ namespace
 		std::string error;
 		bool converted = false;
 		{
-			ZeroNewMemory zero;
+			test_heap::FilledHeap zero(0x00);
 			converted = ConvertTo(edited, xlsb, work, error);
 		}
 		if (!converted)
