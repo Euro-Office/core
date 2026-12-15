@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "table.h"
 
 #include <boost/make_shared.hpp>
@@ -64,6 +69,7 @@ void table_table_attlist::serialize(CP_ATTR_NODE)
 		CP_XML_ATTR_OPT( L"table:protection-digest-algorithm", table_protection_key_digest_algorithm_); 
 	}	
 
+	CP_XML_ATTR_OPT( L"table:print", table_print_);
 	CP_XML_ATTR_OPT_ENCODE_STRING( L"table:print-ranges", table_print_ranges_);
 }
 void table_table_row_attlist::serialize(CP_ATTR_NODE)

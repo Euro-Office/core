@@ -424,6 +424,12 @@ void table_table::xlsx_convert(oox::xlsx_conversion_context & Context)
 	{
 		Context.get_table_context().set_print_area(*attlist_.table_print_ranges_);
 	}
+	// LibreOffice prints the print ranges of a sheet with table:print="false", and nothing of a
+	// sheet without them (unless no sheet of the document is printed, see xlsx_no_print_name)
+	if (!attlist_.table_print_ && !attlist_.table_print_ranges_)
+	{
+		Context.get_table_context().set_not_printed();
+	}
 	table_columns_and_groups_.xlsx_convert(Context);
 
 // check last rows for equal style and empties - collapsed

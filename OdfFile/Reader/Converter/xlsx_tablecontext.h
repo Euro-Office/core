@@ -60,6 +60,7 @@ public:
 		void set_protection(bool val, const std::wstring &key, const std::wstring &algorithm);
 		void set_print_area(const std::wstring& range);
 		void set_print_titles(const std::wstring& range);
+		void set_not_printed();
 	void end_table();
 
     void start_cell(size_t columnsSpanned,

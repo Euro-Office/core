@@ -564,6 +564,11 @@ void ods_table_context::add_defined_range(const std::wstring & name, const std::
 	}
 
 }
+void ods_table_context::set_table_not_printed(int sheet_id)
+{
+	if (sheet_id >= 0 && sheet_id < (int)table_state_list_.size())
+		table_state_list_[sheet_id]->set_table_print(false);
+}
 void ods_table_context::add_defined_expression(const std::wstring & name, const std::wstring & value, int sheet_id, bool printable)
 {
 	formulasconvert::oox2odf_converter formulas_converter;

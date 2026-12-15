@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include <iosfwd>
@@ -42,6 +47,12 @@
 namespace cpdoccore {
 namespace oox {
 
+    // Hidden sheet-local defined name that marks a sheet LibreOffice does not print
+    // (table:print="false" without table:print-ranges). XLSX has no such flag; the spreadsheet
+    // editor skips these sheets when it prints, unless every sheet has the mark (LibreOffice then
+    // prints all sheets), and XLSX -> ODS turns the name back into table:print="false".
+    static const wchar_t* const xlsx_no_print_name = L"_EuroOffice_NoPrint";
+
     class xlsx_defined_names
     {
     public:
@@ -49,7 +60,7 @@ namespace oox {
         ~xlsx_defined_names();
 
         void add(std::wstring const & name, std::wstring const & ref, bool formula, int tableId);
-        void add(std::wstring const& name, std::wstring const& oox_ref, int tableId);
+        void add(std::wstring const& name, std::wstring const& oox_ref, int tableId, bool hidden = false);
 
         void xlsx_serialize(std::wostream & _Wostream);
 
