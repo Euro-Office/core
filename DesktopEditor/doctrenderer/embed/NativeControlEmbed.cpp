@@ -1,8 +1,79 @@
 #include "NativeControlEmbed.h"
 #include "../server.h"
+#include "./server_file_access.h"
+
+#if !defined(_WIN32) && !defined(_WIN64)
+#include <cerrno>
+#include <cstdlib>
+#endif
+
+namespace
+{
+	// On a server a script reads only files below the job folder and only
+	// fonts of the font list. See server_file_access.h.
+	bool IsServer()
+	{
+		return CServerInstance::getInstance().IsEnable();
+	}
+
+#if !defined(_WIN32) && !defined(_WIN64)
+	// The path with every link resolved, or an empty string. bMissing tells
+	// whether it failed only because the path does not exist.
+	std::wstring ResolveLinks(const std::wstring& sPath, bool& bMissing)
+	{
+		bMissing = false;
+		std::string sPathA = U_TO_UTF8(sPath);
+		char* pResolved = realpath(sPathA.c_str(), NULL);
+		if (NULL == pResolved)
+		{
+			bMissing = (ENOENT == errno);
+			return L"";
+		}
+		std::string sResolved(pResolved);
+		free(pResolved);
+		return UTF8_TO_U(sResolved);
+	}
+#endif
+
+	// True when sPath is below sFolder, both by name and, where the path
+	// exists, with links resolved (not on Windows: there by name only). A
+	// path that does not exist passes on its name alone: there is nothing to
+	// read.
+	bool IsInsideFolder(const std::wstring& sFolder, const std::wstring& sPath)
+	{
+		if (!NSServerFileAccess::IsInside(sFolder, sPath))
+			return false;
+#if !defined(_WIN32) && !defined(_WIN64)
+		bool bMissing = false;
+		std::wstring sResolvedPath = ResolveLinks(sPath, bMissing);
+		if (sResolvedPath.empty())
+			return bMissing;
+		std::wstring sResolvedFolder = ResolveLinks(sFolder, bMissing);
+		return !sResolvedFolder.empty() && NSServerFileAccess::IsInside(sResolvedFolder, sResolvedPath);
+#else
+		return true;
+#endif
+	}
+
+	// Only files below the job folder.
+	bool IsJobFile(NSNativeControl::CNativeControl* pNative, const std::wstring& sPath)
+	{
+		return IsInsideFolder(NSFile::GetDirectoryName(pNative->GetFilePath()), sPath);
+	}
+
+	// Only files below the folder the archive was unpacked to.
+	bool IsUnpackedFile(const std::wstring& sFolder, const std::wstring& sName)
+	{
+		return IsInsideFolder(sFolder, sFolder + L"/" + sName);
+	}
+}
 
 JSSmart<CJSValue> CNativeControlEmbed::SetFilePath(JSSmart<CJSValue> path)
 {
+	// The file path names the job folder. On a server only the host sets it.
+	if (IsServer())
+		return NULL;
+
 	m_pInternal->SetFilePath(path->toStringW());
 	return NULL;
 }
@@ -27,10 +98,9 @@ JSSmart<CJSValue> CNativeControlEmbed::GetFileBinary(JSSmart<CJSValue> file)
 {
 	std::wstring sFilePath = file->toStringW();
 
-	if (CServerInstance::getInstance().IsEnable())
+	if (IsServer())
 	{
-		std::wstring sFileFolder = NSFile::GetDirectoryName(m_pInternal->GetFilePath());
-		if (0 == sFilePath.find(sFileFolder))
+		if (IsJobFile(m_pInternal, sFilePath))
 			return CJSContext::createUint8Array(sFilePath);
 		return CJSContext::createNull();
 	}
@@ -46,6 +116,20 @@ JSSmart<CJSValue> CNativeControlEmbed::GetFontBinary(JSSmart<CJSValue> file)
 	// For now we will leave support for the old version too
 	std::wstring sFile = file->toStringW();
 	bool bIsFullFilePath = (std::wstring::npos != sFile.find('\\') || std::wstring::npos != sFile.find('/'));
+
+	// On a server a path is looked up in the font list and the list's file is
+	// read. For a path the list does not hold, the font of the list with that
+	// file name or the default font, as below for a path that does not exist.
+	if (IsServer() && bIsFullFilePath)
+	{
+		std::map<std::wstring, std::wstring>::iterator pair =
+			m_pInternal->m_map_font_paths.find(NSNativeControl::CNativeControl::GetFontPathKey(sFile));
+		if (pair != m_pInternal->m_map_font_paths.end())
+			return CJSContext::createUint8Array(pair->second);
+		sFile = NSFile::GetFileName(sFile);
+		bIsFullFilePath = false;
+	}
+
 	if (bIsFullFilePath)
 	{
 		bIsFullFilePath = NSFile::CFileBinary::Exists(sFile);
@@ -162,7 +246,12 @@ JSSmart<CJSValue> CNativeControlEmbed::SaveChanges(JSSmart<CJSValue> sParam, JSS
 
 JSSmart<CJSValue> CNativeControlEmbed::ZipOpen(JSSmart<CJSValue> name)
 {
-	bool bIsOpen = m_pInternal->m_oZipWorker.Open(name->toStringW());
+	std::wstring sZipFile = name->toStringW();
+	// On a server only an archive below the job folder.
+	if (IsServer() && !IsJobFile(m_pInternal, sZipFile))
+		return CJSContext::createNull();
+
+	bool bIsOpen = m_pInternal->m_oZipWorker.Open(sZipFile);
 	if (!bIsOpen)
 		return CJSContext::createNull();
 
@@ -197,6 +286,9 @@ JSSmart<CJSValue> CNativeControlEmbed::ZipFileAsString(JSSmart<CJSValue> name)
 	if (m_pInternal->m_oZipWorker.m_sTmpFolder.empty())
 		return CJSContext::createUndefined();
 
+	if (IsServer() && !IsUnpackedFile(m_pInternal->m_oZipWorker.m_sTmpFolder, name->toStringW()))
+		return CJSContext::createUndefined();
+
 	BYTE* pData = NULL;
 	DWORD len = 0;
 	m_pInternal->m_oZipWorker.GetFileData(name->toStringW(), pData, len);
@@ -206,6 +298,9 @@ JSSmart<CJSValue> CNativeControlEmbed::ZipFileAsString(JSSmart<CJSValue> name)
 JSSmart<CJSValue> CNativeControlEmbed::ZipFileAsBinary(JSSmart<CJSValue> name)
 {
 	if (m_pInternal->m_oZipWorker.m_sTmpFolder.empty())
+		return CJSContext::createUndefined();
+
+	if (IsServer() && !IsUnpackedFile(m_pInternal->m_oZipWorker.m_sTmpFolder, name->toStringW()))
 		return CJSContext::createUndefined();
 
 	return CJSContext::createUint8Array(m_pInternal->m_oZipWorker.m_sTmpFolder + L"/" + name->toStringW());

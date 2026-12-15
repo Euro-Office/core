@@ -224,6 +224,8 @@ namespace NSNativeControl
 
 		std::map<std::wstring, std::wstring> m_map_fonts;
 		std::wstring m_sDefaultFont;
+		// every file of the font list: its path as AllFonts.js writes it -> its path
+		std::map<std::wstring, std::wstring> m_map_font_paths;
 
 		std::wstring m_strImagesDirectory;
 
@@ -445,6 +447,8 @@ namespace NSNativeControl
 					std::wstring sFileName = NSFile::GetFileName(pCurrent->m_wsFontPath);
 					m_map_fonts[sFileName] = pCurrent->m_wsFontPath;
 
+					m_map_font_paths[GetFontPathKey(pCurrent->m_wsFontPath)] = pCurrent->m_wsFontPath;
+
 					if (m_oParams.IsServerSaveVersion)
 					{
 						CheckAccessDirectory(NSFile::GetDirectoryName(pCurrent->m_wsFontPath));
@@ -465,6 +469,15 @@ namespace NSNativeControl
 
 				CheckAccessDirectory(m_oParams.DocumentDirectory);
 			}
+		}
+
+		// A font path as AllFonts.js writes it: a doubled backslash becomes one,
+		// then every backslash a '/'.
+		static std::wstring GetFontPathKey(std::wstring sPath)
+		{
+			NSStringUtils::string_replace(sPath, L"\\\\", L"\\");
+			NSStringUtils::string_replace(sPath, L"\\", L"/");
+			return sPath;
 		}
 
 		void CheckAccessDirectory(std::wstring sDirectory)
