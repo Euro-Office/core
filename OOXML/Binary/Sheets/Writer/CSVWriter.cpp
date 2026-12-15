@@ -322,6 +322,59 @@ int CSVWriter::Impl::detect_format(std::wstring & format_code)
 	}
 	return SimpleTypes::Spreadsheet::celltypeStr;
 }
+// Removes the colour ([Red], [Color 10]) and condition ([>=1000], [<=9999999]) brackets of a format section: they choose
+// how a cell looks or which section applies and are not part of the text the cell shows. Other brackets ([$...] for
+// currency and locale, [h] for elapsed time) stay, and so does an escaped "\[".
+static void remove_colour_and_condition(std::wstring & format_code)
+{
+	static const wchar_t* colours[] = {L"black", L"blue", L"cyan", L"green", L"magenta", L"red", L"white", L"yellow"};
+
+	size_t start = 0;
+	while ((start = format_code.find(L'[', start)) != std::wstring::npos)
+	{
+		size_t end = format_code.find(L']', start + 1);
+		if (end == std::wstring::npos)
+			break;
+
+		if (start > 0 && format_code[start - 1] == L'\\')
+		{
+			start = end + 1;
+			continue;
+		}
+
+		std::wstring name = format_code.substr(start + 1, end - start - 1);
+		for (wchar_t& c : name)
+		{
+			if (c >= L'A' && c <= L'Z')
+				c = c - L'A' + L'a';
+		}
+
+		bool remove = false;
+		if (!name.empty() && (name[0] == L'<' || name[0] == L'>' || name[0] == L'='))
+			remove = true;
+		else if (name.compare(0, 5, L"color") == 0)
+		{
+			size_t digits = name.find_first_not_of(L' ', 5);
+			remove = digits != std::wstring::npos && name.find_first_not_of(L"0123456789", digits) == std::wstring::npos;
+		}
+		else
+		{
+			for (const wchar_t* colour : colours)
+			{
+				if (name == colour)
+				{
+					remove = true;
+					break;
+				}
+			}
+		}
+
+		if (remove)
+			format_code.erase(start, end - start + 1);
+		else
+			start = end + 1;
+	}
+}
 inline size_t sizeof_symbol(const std::wstring & sValue, wchar_t symbol, size_t start)
 {
 	size_t i = start + 1;
@@ -1079,6 +1132,7 @@ std::wstring CSVWriter::Impl::ConvertValueCellToString(const std::wstring &value
 		boost::algorithm::split(format_codes, format_code, boost::algorithm::is_any_of(L";"), boost::algorithm::token_compress_on);
 
 		format_code = format_codes[0];
+		remove_colour_and_condition(format_code);
 		int format_type_detect = detect_format(format_code);
 		if (!format_type)
 			format_type = format_type_detect;
