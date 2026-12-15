@@ -297,12 +297,14 @@ int CSVWriter::Impl::detect_format(std::wstring & format_code)
 			return SimpleTypes::Spreadsheet::celltypeTime;
 		}
 		// Seconds alone (s, ss, ss.0, ss.00) and an elapsed unit alone ([ss], [ss].0, [mm], [h]) are one part only,
-		// but still a time: without this the cell was written as the raw serial number or as the format text. Only a leading [$...] locale section is
-		// skipped, the one section the time writer drops. Colour and condition sections, escapes, fills, padding,
-		// % and @ stay out: the time writer would print them as text.
+		// but still a time: without this the cell was written as the raw serial number or as the format text. Only a
+		// leading [$...] locale section is skipped, the one section the time writer drops. Colour and condition
+		// sections, escapes, fills, padding, % and @ stay out: the time writer would print them as text.
 		boost::wregex re_seconds_locale(L"^\\[\\$[^\\]]*\\]");
 		std::wstring strSecondsCode = boost::regex_replace(strFormatCode, re_seconds_locale, L"");
-		boost::wregex re_seconds_only(L"[^#?0-9A-Za-z\\[\\]\\\\*_%@]*(?:(?:[sS]{1,2}|\\[[sS]+\\])(?:\\.0+)?|\\[(?:[hH]+|[mM]+)\\])[^#?0-9A-Za-z\\[\\]\\\\*_%@]*");
+		boost::wregex re_seconds_only(L"[^#?0-9A-Za-z\\[\\]\\\\*_%@]*"
+			L"(?:(?:[sS]{1,2}|\\[[sS]+\\])(?:\\.0+)?|\\[(?:[hH]+|[mM]+)\\])"
+			L"[^#?0-9A-Za-z\\[\\]\\\\*_%@]*");
 		if (boost::regex_match(strSecondsCode, re_seconds_only))
 		{
 			return SimpleTypes::Spreadsheet::celltypeTime;
@@ -392,6 +394,35 @@ inline wchar_t find_elapsed_unit(const std::wstring & sValue)
 			++i;
 		else if (wchar_t unit = elapsed_unit_at(sValue, i, letters))
 			return unit;
+	}
+	return 0;
+}
+// The number of decimals the seconds of a format code show (the zeros after ss. or [ss].), at most 9; 0 when the
+// seconds have none or the code has no seconds. Escaped characters are skipped.
+inline int second_decimals(const std::wstring & sValue)
+{
+	size_t letters = 0;
+	for (size_t i = 0; i < sValue.length(); ++i)
+	{
+		size_t end = 0;
+		if (sValue[i] == L'\\')
+		{
+			++i;
+			continue;
+		}
+		if (sValue[i] == L's' || sValue[i] == L'S')
+			end = i + sizeof_symbol(sValue, sValue[i], i);
+		else if (elapsed_unit_at(sValue, i, letters) == L's')
+			end = i + letters + 2;
+		else
+			continue;
+		size_t zeros = 0;
+		if (end < sValue.length() && sValue[end] == L'.')
+		{
+			while (end + 1 + zeros < sValue.length() && sValue[end + 1 + zeros] == L'0')
+				++zeros;
+		}
+		return (int)(std::min)(zeros, (size_t)9);
 	}
 	return 0;
 }
@@ -560,20 +591,10 @@ std::wstring CSVWriter::Impl::convert_date_time(const std::wstring & sValue, std
 			NSUnicodeConverter::CUnicodeConverter oConverter;
 			output = oConverter.FormatDateTime(iDate, format_code, LCID);
 #else
-			std::wstring sAferTime;
-			if (std::wstring::npos != format_code.find(L"AM/PM"))
-			{
-				XmlUtils::replace_all(format_code, L"AM/PM", L"a");
-				// 12-hour clock: 0:xx is 12:xx AM, 12:xx is 12:xx PM
-				sAferTime += hours >= 12 ? L"PM" : L"AM";
-				hours %= 12;
-				if (hours == 0)
-					hours = 12;
-			}
-
 			// Elapsed time ([h]:mm, [mm]:ss, [ss]): the bracketed unit counts the whole duration, days included, and is
-			// not cut at 24 hours or 60 minutes; the units after it hold the rest. A negative duration gets a minus sign,
-			// as in LibreOffice.
+			// not cut at 24 hours or 60 minutes; the units after it hold the rest. As in LibreOffice, the duration is
+			// first rounded to the decimals of the seconds the format shows, so a sum of times stored as
+			// 0.99999999999999989 is 24:00, not 23:59, and a negative duration gets a minus sign unless it rounds to 0.
 			long long elapsed = 0;
 			wchar_t elapsed_unit = find_elapsed_unit(format_code);
 			if (elapsed_unit)
@@ -581,11 +602,11 @@ std::wstring CSVWriter::Impl::convert_date_time(const std::wstring & sValue, std
 				double magnitude = std::fabs(dValue);
 				if (!(magnitude < 1e10))
 					return sValue;
-				long long days = (long long)magnitude;
-				double total = days * 86400. + round_day_seconds(86400. * (magnitude - days), magnitude);
+				double scale = std::pow(10., second_decimals(format_code));
+				double total = std::round(magnitude * 86400. * scale) / scale;
 				long long whole = (long long)total;
-				double fraction = total - whole;
-				if (dValue < 0)
+				double fraction = (std::max)(0., total - whole);
+				if (dValue < 0 && total > 0.)
 					output += L'-';
 				switch (elapsed_unit)
 				{
@@ -602,6 +623,29 @@ std::wstring CSVWriter::Impl::convert_date_time(const std::wstring & sValue, std
 					elapsed = whole;
 					sec = fraction;
 					break;
+				}
+			}
+
+			std::wstring sAferTime;
+			if (std::wstring::npos != format_code.find(L"AM/PM"))
+			{
+				XmlUtils::replace_all(format_code, L"AM/PM", L"a");
+				if (elapsed_unit == L'h')
+				{
+					// [h] with AM/PM counts on past 24 as in LibreOffice: 36 hours are 24 PM
+					sAferTime += elapsed >= 12 ? L"PM" : L"AM";
+					if (elapsed > 12)
+						elapsed -= 12;
+					else if (elapsed == 0)
+						elapsed = 12;
+				}
+				else
+				{
+					// 12-hour clock: 0:xx is 12:xx AM, 12:xx is 12:xx PM
+					sAferTime += hours >= 12 ? L"PM" : L"AM";
+					hours %= 12;
+					if (hours == 0)
+						hours = 12;
 				}
 			}
 			// ss.0, ss.00, ss.000 and [ss].0: the zeros after the point are the decimals of the seconds. Returns the

@@ -133,9 +133,9 @@ TEST(CsvExportTime, SecondsOnlySections)
 	EXPECT_EQ(cells["seconds_colour"].find('['), std::string::npos) << cells["seconds_colour"];
 }
 
-// Elapsed time: the bracketed unit ([h], [hh], [mm], [ss], also built-in format 46 [h]:mm:ss) counts the whole duration,
-// days included, without the bracket and without wrapping at 24 hours or 60 minutes; the units after it hold the rest.
-// [h] or [mm] alone is a time too. A negative duration gets a minus sign.
+// Elapsed time: the bracketed unit ([h], [hh], [mm], [ss], also built-in format 46 [h]:mm:ss) counts the whole
+// duration, days included, without the bracket and without wrapping at 24 hours or 60 minutes; the units after it hold
+// the rest. [h] or [mm] alone is a time too. A negative duration gets a minus sign.
 TEST(CsvExportTime, ElapsedTime)
 {
 	std::string error;
@@ -153,4 +153,22 @@ TEST(CsvExportTime, ElapsedTime)
 	EXPECT_EQ(cells["elapsed_negative"], "-36:00");
 	EXPECT_EQ(cells["elapsed_hours_alone"], "36");
 	EXPECT_EQ(cells["elapsed_minutes_alone"], "360");
+}
+
+// The elapsed duration is rounded to the decimals of the seconds the format shows before it is split, as in
+// LibreOffice, so a value just below a unit boundary carries into the next unit. A negative duration that rounds to 0
+// has no minus sign. AM/PM after [h] counts on from the elapsed hours.
+TEST(CsvExportTime, ElapsedTimeRounding)
+{
+	std::string error;
+	std::map<std::string, std::string> cells = ExportTimes(error);
+	ASSERT_TRUE(error.empty()) << error;
+
+	EXPECT_EQ(cells["elapsed_day_sum"], "24:00");
+	EXPECT_EQ(cells["elapsed_15_digits"], "48:00:00");
+	EXPECT_EQ(cells["elapsed_round_up"], "1:00:00");
+	EXPECT_EQ(cells["elapsed_seconds_round_up"], "901");
+	EXPECT_EQ(cells["elapsed_tenths_round_up"], "76.0");
+	EXPECT_EQ(cells["elapsed_negative_zero"], "0:00");
+	EXPECT_EQ(cells["elapsed_am_pm"], "24:00 PM");
 }

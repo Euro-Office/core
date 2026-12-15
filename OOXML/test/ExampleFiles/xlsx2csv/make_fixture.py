@@ -50,6 +50,13 @@ CASES = [
     ('elapsed_negative', '[h]:mm', '-1.5'),
     ('elapsed_hours_alone', '[h]', '1.5'),
     ('elapsed_minutes_alone', '[mm]', '0.25'),
+    ('elapsed_day_sum', '[h]:mm', '0.99999999999999989'),     # ten times 2:24 summed
+    ('elapsed_15_digits', '[h]:mm:ss', '1.999999999999999'),  # 2 days saved with 15 digits
+    ('elapsed_round_up', '[h]:mm:ss', '4.1662037037037039E-2'),  # 3599.6 s
+    ('elapsed_seconds_round_up', '[ss]', '1.0423611111111111E-2'),  # 900.6 s
+    ('elapsed_tenths_round_up', '[ss].0', '8.7916666666666655E-4'),  # 75.96 s
+    ('elapsed_negative_zero', '[h]:mm', '-2.7755575615628914E-17'),  # 0.3-0.1-0.2
+    ('elapsed_am_pm', '[h]:mm AM/PM', '1.5'),                 # 36 hours
 ]
 
 custom = []
