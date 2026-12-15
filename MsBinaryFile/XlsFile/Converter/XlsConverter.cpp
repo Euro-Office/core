@@ -56,6 +56,7 @@
 #include "../Format/Logic/Biff_unions/FORMATTING.h"
 #include "../Format/Logic/Biff_unions/THEME.h"
 #include "../Format/Logic/Biff_unions/GLOBALS.h"
+#include "../Format/Logic/Biff_unions/PAGESETUP.h"
 #include "../Format/Logic/Biff_unions/COLUMNS.h"
 #include "../Format/Logic/Biff_unions/SHAREDSTRINGS.h"
 #include "../Format/Logic/Biff_unions/HLINK.h"
@@ -839,6 +840,9 @@ void XlsConverter::convert_chart_sheet(XLS::ChartSheetSubstream* chartsheet)
 	xlsx_context->set_sheet_name(name) ;
 	xlsx_context->set_sheet_id(chartsheet->ws_index_ + 1);
 	xlsx_context->set_sheet_state(xls_global_info->sheets_info[chartsheet->ws_index_].state);
+
+	if (XLS::PAGESETUP* page_setup = dynamic_cast<XLS::PAGESETUP*>(chartsheet->m_PAGESETUP.get()))
+		page_setup->chart_sheet = true;
 
 	convert_common(dynamic_cast<XLS::CommonSubstream*>(chartsheet));
 

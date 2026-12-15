@@ -661,3 +661,29 @@ TEST(XlsxToXls, LineChartDataPointWithoutShapeProperties)
 	EXPECT_NE(charts.find("<c:lineChart>"), std::string::npos) << "the line chart was not written";
 	EXPECT_NE(charts.find("$C$6:$C$8"), std::string::npos) << "the line chart's series was lost";
 }
+
+// xls -> xlsx of the page order (Setup.fLeftToRight), which was not written: a sheet set to over, then down
+// printed down first. page_order.xls was saved by LibreOffice: sheet 1 is over, then down, sheet 2 down, then
+// over (the default, no attribute).
+TEST(XlsToXlsx, PageOrder)
+{
+	std::wstring workDir = GetWorkDir();
+	std::wstring xlsx = workDir + FILE_SEPARATOR_STR + L"page_order.xlsx";
+	int code = ConvertCmdLine(L"ExampleFiles" FILE_SEPARATOR_STR L"xls2xlsx" FILE_SEPARATOR_STR L"page_order.xls", xlsx);
+	ASSERT_EQ(code, 0) << "xls -> xlsx: x2t returned " << code;
+	std::wstring dir = workDir + FILE_SEPARATOR_STR + L"page_order";
+	std::string error;
+	ASSERT_TRUE(Unpack(xlsx, dir, error)) << error;
+
+	auto pageSetup = [&](int sheet)
+	{
+		std::string xml = ReadAll(dir + FILE_SEPARATOR_STR + L"xl" + FILE_SEPARATOR_STR + L"worksheets" +
+			FILE_SEPARATOR_STR + L"sheet" + std::to_wstring(sheet) + L".xml");
+		size_t pos = xml.find("<pageSetup");
+		return pos == std::string::npos ? std::string() : xml.substr(pos, xml.find('>', pos) - pos);
+	};
+	std::string across = pageSetup(1);
+	EXPECT_NE(across.find(" pageOrder=\"overThenDown\""), std::string::npos) << across;
+	std::string down = pageSetup(2);
+	EXPECT_EQ(down.find("pageOrder"), std::string::npos) << down;
+}

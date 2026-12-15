@@ -50,6 +50,7 @@ add_core_gtest(
             number_styles.cpp
             conversion_helpers.cpp
             docx2odt_content_controls.cpp
+            docx2odt_document_comment.cpp
             docx2odt_contextual_spacing.cpp
             docx2odt_header_drawing_anchor.cpp
             xlsx2ods_date_cells.cpp
@@ -79,6 +80,7 @@ add_core_gtest(
             chart_title.cpp
             odt2docx_underline.cpp
             odt2docx_keep_next.cpp
+            odt2docx_comments.cpp
             odt2docx_page_style_after_table.cpp
             odt2docx_contextual_spacing.cpp
             odt2docx_header_footer_spacing.cpp
@@ -123,8 +125,10 @@ add_core_gtest(
             xlsx2ods_table_print_titles.cpp
             odt2docx_page_background_transparent.cpp
             ods2xlsx_trailing_cell_style.cpp
+            ods2xlsx_print_area_names.cpp
             ods2xlsx_header_footer_ampersand.cpp
             ods2xlsx_fit_to_page.cpp
+            ods2xlsx_page_order.cpp
             ods2xlsx_tab_color.cpp
             ods2xlsx_page_margins.cpp
             odt2docx_heading_spaces.cpp
@@ -167,7 +171,10 @@ add_core_gtest(
             docx2odt_run_position.cpp
             odf2ooxml_style_parent_cycle.cpp
             xlsx2ods_pivot_tables.cpp
+            xlsx2ods_column_width.cpp
             odt2docx_page_background_first_style.cpp
+            odt2docx_embedded_text_object.cpp
+            xlsx2ods_time_style_am_pm.cpp
             ${CORE_ROOT_DIR}/Common/OfficeFileFormatChecker2.cpp
     WORKING_DIRECTORY "${_test_odf_run_dir}"
 )
