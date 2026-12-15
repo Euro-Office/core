@@ -61,6 +61,17 @@ TEST(CsvExportColour, NumberFormats)
 	EXPECT_EQ(cells["plain_decimals"], "1.50");
 }
 
+// A bracket inside a quoted literal or behind a backslash is text of the format and stays in the CSV.
+TEST(CsvExportColour, LiteralBrackets)
+{
+	std::string error;
+	std::map<std::string, std::string> cells = ExportColourFormats(error);
+	ASSERT_TRUE(error.empty()) << error;
+
+	EXPECT_EQ(cells["quoted_bracket"], "[Red]1.50");
+	EXPECT_EQ(cells["escaped_bracket"], "[Red]1.50");
+}
+
 // The letters of a colour are not read as date or time codes.
 TEST(CsvExportColour, DateTimeFormats)
 {
@@ -70,5 +81,6 @@ TEST(CsvExportColour, DateTimeFormats)
 
 	EXPECT_EQ(cells["red_time"], "18:00");
 	EXPECT_EQ(cells["green_date"], "15/03/2023");
+	EXPECT_EQ(cells["colour_locale_time"], "18:00");
 	EXPECT_EQ(cells["plain_time"], "18:00");
 }
