@@ -40,6 +40,8 @@
 #include "../Workbook/Workbook.h"
 
 #include "Worksheet.h"
+#include "SheetDataScanner.h"
+#include "../Xlsx.h"
 
 #include "../Comments/Comments.h"
 #include "../Drawing/Pos.h"
@@ -240,10 +242,13 @@ namespace OOX
                         if (workSheetStream->m_DCON != nullptr)
                             m_oDataConsolidate = workSheetStream->m_DCON;
 
-                        if (!workSheetStream->m_arBrtRangeProtectionIso.empty())
-                            m_oProtectedRanges = workSheetStream->m_arBrtRangeProtectionIso;
-                        else if(!workSheetStream->m_arBrtRangeProtection.empty())
-                            m_oProtectedRanges = workSheetStream->m_arBrtRangeProtection;
+                        if (!workSheetStream->m_arBrtRangeProtectionIso.empty() ||
+                            !workSheetStream->m_arBrtRangeProtection.empty())
+                        {
+                            m_oProtectedRanges.Init();
+                            m_oProtectedRanges->fromBin(workSheetStream->m_arBrtRangeProtectionIso,
+                                                        workSheetStream->m_arBrtRangeProtection);
+                        }
 
                         if (workSheetStream->m_FRTWORKSHEET != nullptr)
                             m_oExtLst = workSheetStream->m_FRTWORKSHEET;
@@ -676,8 +681,29 @@ namespace OOX
 			{
 				_CP_LOG << L"\tstart read xml sheet: " << oPath.GetFilename() << std::endl;
 				XmlUtils::CXmlLiteReader oReader;
-				if (!oReader.FromFile(oPath.GetPath()))
+
+				// xlsx -> Editor.bin: the rows go straight into the XLSB stream (CSheetData::fromXML). When the scanner
+				// takes the file, libxml2 reads it without the content of <sheetData>, and the scanner reads that content.
+				SheetDataScan::CDocument oSheetDataScan;
+				// m_pSheetDataScan may point at oSheetDataScan only while this function runs: cleared on every way out,
+				// also when reading throws.
+				struct CClearScan
+				{
+					SheetDataScan::CDocument*& pScan;
+					~CClearScan() { pScan = nullptr; }
+				} oClearScan{m_pSheetDataScan};
+				CXlsx* xlsx = dynamic_cast<CXlsx*>(WritingElement::m_pMainDocument);
+				if (xlsx && xlsx->m_pXlsbWriter && SheetDataScan::IsEnabled() && oSheetDataScan.Open(oPath.GetPath()))
+				{
+					if (!oReader.FromStringA(oSheetDataScan.GetStrippedXml()))
+						return;
+					oSheetDataScan.ReleaseStrippedXml();
+					m_pSheetDataScan = &oSheetDataScan;
+				}
+				else if (!oReader.FromFile(oPath.GetPath()))
+				{
 					return;
+				}
 				if (!oReader.ReadNextNode())
 					return;
 
@@ -740,6 +766,13 @@ namespace OOX
 				else if (L"sheetData" == sName || L"Table" == sName) // 2002 XML Format
 				{
 					m_oSheetData = new CSheetData(OOX::WritingElement::m_pMainDocument);
+					// The scanner took the first sheetData directly under the root, and only that one. A sheetData inside
+					// mc:AlternateContent (read through the recursion below) is deeper and keeps reading with libxml2.
+					if (L"sheetData" == sName && 1 == oReader.GetDepth())
+					{
+						m_oSheetData->m_pScan = m_pSheetDataScan;
+						m_pSheetDataScan = nullptr;
+					}
 					m_oSheetData->fromXML(oReader);
 				}
 				else if (L"WorksheetOptions" == sName) // 2002 XML Format
@@ -974,6 +1007,8 @@ namespace OOX
 				m_oSheetData->toXML(writer);
 			if(m_oSheetProtection.IsInit())
 				m_oSheetProtection->toXML(writer);
+			if(m_oProtectedRanges.IsInit())
+				m_oProtectedRanges->toXML(writer);
 			if(m_oAutofilter.IsInit())
 				m_oAutofilter->toXML(writer);
 			if(m_oSortState.IsInit())

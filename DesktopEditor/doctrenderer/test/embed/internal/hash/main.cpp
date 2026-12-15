@@ -688,3 +688,27 @@ TEST_F(CHashEmbedTest, hash2_WHIRLPOOL_long_password_with_special_symbols)
 	std::string sHashExp = "eab4cefa2c1479d71b7b8c0416efb2890a592dc293692117270d579f4d72aee4d166d750ab601066f9e88fd78a83d7981057e6b46550bd00bd6afec9ecf413ae";
 	EXPECT_EQ(sRes, sHashExp);
 }
+
+// =============== ARGUMENT CHECKS ===============
+
+TEST_F(CHashEmbedTest, hash_size_is_clamped_to_the_data)
+{
+	m_pContext->runScript(
+		"var oHash = CreateEmbedObject('CHashEmbed');\n"
+		"var hash = oHash.hash('TEST', 100000, " + std::to_string(static_cast<int>(CHash::haMD5)) + ");");
+
+	JSSmart<CJSTypedArray> oHash = m_pContext->GetGlobal()->get("hash")->toTypedArray();
+	EXPECT_EQ(typedArrayToString(oHash), getHash("TEST", CHash::haMD5));
+}
+
+TEST_F(CHashEmbedTest, hash_unknown_algorithm_gives_null)
+{
+	m_pContext->runScript(
+		"var oHash = CreateEmbedObject('CHashEmbed');\n"
+		"var hash = oHash.hash('TEST', 4, 100);\n"
+		"var hash2 = oHash.hash2('TEST', 'salt', 1, -1);");
+
+	JSSmart<CJSObject> oGlobal = m_pContext->GetGlobal();
+	EXPECT_TRUE(oGlobal->get("hash")->isNull());
+	EXPECT_TRUE(oGlobal->get("hash2")->isNull());
+}

@@ -789,9 +789,11 @@ bool SRecordHeader::ReadFromStream(POLE::Stream *pStream)
     RecInstance = rec >> 4;
     RecVersion = rec - (RecInstance << 4);
 
-    pStream->read((unsigned char*)&(RecType), 2);
+    nRd = pStream->read((unsigned char*)&(RecType), 2);
+    if (nRd != 2) return false;
 
-    pStream->read((unsigned char*)&(RecLen), 4);
+    nRd = pStream->read((unsigned char*)&(RecLen), 4);
+    if (nRd != 4) return false;
 
     POLE::uint64 sz = pStream->size() - pStream->tell();
 

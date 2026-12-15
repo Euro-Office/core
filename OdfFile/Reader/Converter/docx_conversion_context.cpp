@@ -79,7 +79,6 @@ text_tracked_context::text_tracked_context(docx_conversion_context & context) :
 void text_tracked_context::start_changes_content()
 {
 	docx_stream_ = docx_context_.get_stream_man();
-	
 	changes_stream_.str((std::wstring(L"")));
 	docx_context_.set_stream_man( StreamsManPtr( new oox::streams_man(changes_stream_)));
 
@@ -243,6 +242,10 @@ void docx_conversion_context::add_element_to_run(std::wstring parenStyleId)
 {
 	if (false == current_process_comment_)
 	{
+		// commentRangeStart/End are paragraph level elements: they cannot sit inside a run that is still open
+		if (state_.in_run_ && (false == get_comments_context().ref_start_.empty() || false == get_comments_context().ref_end_.empty()))
+			finish_run();
+
 		for (size_t i = 0; i < get_comments_context().ref_start_.size(); i++)
 		{
 			output_stream() << L"<w:commentRangeStart w:id=\"" << get_comments_context().ref_start_[i] << L"\"/>";
@@ -258,7 +261,7 @@ void docx_conversion_context::add_element_to_run(std::wstring parenStyleId)
 			
 			for (size_t i = 0; i < get_comments_context().ref_end_.size(); i++)
 			{
-				output_stream()<< L"<w:commentReference w:id=\"" << get_comments_context().ref_end_[i] << L"\"/>";			
+				output_stream()<< L"<w:r><w:commentReference w:id=\"" << get_comments_context().ref_end_[i] << L"\"/></w:r>";
 			}
 		
 			get_comments_context().ref_end_.clear();		
@@ -309,8 +312,14 @@ void docx_conversion_context::finish_paragraph()
 	{
 		end_changes(true);
 
-		if (false == current_process_comment_ && false == get_comments_context().ref_end_.empty())
+		if (false == current_process_comment_ && (false == get_comments_context().ref_end_.empty() || false == get_comments_context().ref_start_.empty()))
 		{
+				for (size_t i = 0; i < get_comments_context().ref_start_.size(); i++)
+				{
+					output_stream()<< L"<w:commentRangeStart w:id=\"" << get_comments_context().ref_start_[i] << L"\"/>";
+				}
+				get_comments_context().ref_start_.clear();
+
 				for (size_t i = 0; i < get_comments_context().ref_end_.size(); i++)
 				{
 					output_stream()<< L"<w:commentRangeEnd w:id=\"" << get_comments_context().ref_end_[i] << L"\"/>";
@@ -318,7 +327,7 @@ void docx_conversion_context::finish_paragraph()
 				
 				for (size_t i = 0; i < get_comments_context().ref_end_.size(); i++)
 				{
-					output_stream()<< L"<w:commentReference w:id=\"" << get_comments_context().ref_end_[i] << L"\"/>";			
+					output_stream()<< L"<w:r><w:commentReference w:id=\"" << get_comments_context().ref_end_[i] << L"\"/></w:r>";
 				}
 			
 				get_comments_context().ref_end_.clear();	
@@ -338,14 +347,6 @@ void docx_conversion_context::finish_run()
 {
     if (false == state_.in_run_) return;
 
-	if (false == current_process_comment_)
-	{
-		for (size_t i = 0; i < get_comments_context().ref_.size(); i++)
-		{
-			output_stream()<< L"<w:commentReference w:id=\"" << get_comments_context().ref_[i] << L"\"/>";			
-		}
-		get_comments_context().ref_.clear();
-	}
 	
 	output_stream() << L"</w:r>";
     state_.in_run_ = false;
@@ -2404,25 +2405,30 @@ int docx_conversion_context::process_paragraph_attr(odf_reader::text::paragraph_
 }
 
 
-void docx_conversion_context::process_page_break_after(const odf_reader::style_instance * styleInst)
+void docx_conversion_context::process_page_break_after(const odf_reader::style_instance * styleInstance)
 {
-    if (styleInst)
-    {
-        const odf_reader::style_instance * inst = styleInst;
-        while (inst)
-        {
-            if (inst->content() && inst->content()->get_style_paragraph_properties())
-            {
-                _CP_OPT(odf_types::fo_break) fo_break_val = inst->content()->get_style_paragraph_properties()->content_.fo_break_after_;
-				if (fo_break_val)
-                {
-					set_page_break_after(fo_break_val->get_type());
-					break;
-                }
-            }
-            inst = inst->parent();
-        }
-    }
+	if (!styleInstance) return;
+
+	std::map<std::wstring, int> usedStyles;
+	while (styleInstance)
+	{
+		std::wstring style_name = styleInstance->name();
+		if (usedStyles.find(style_name) != usedStyles.end())
+			break;
+
+		usedStyles.insert(std::make_pair(style_name, 0));
+
+		if (styleInstance->content() && styleInstance->content()->get_style_paragraph_properties())
+		{
+			_CP_OPT(odf_types::fo_break) fo_break_val = styleInstance->content()->get_style_paragraph_properties()->content_.fo_break_after_;
+			if (fo_break_val)
+			{
+				set_page_break_after(fo_break_val->get_type());
+				break;
+			}
+		}
+		styleInstance = styleInstance->parent();
+	}
 }
 void docx_conversion_context::serialize_list_properties(std::wostream & strm)
 {

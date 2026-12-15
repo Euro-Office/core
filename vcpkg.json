@@ -6,16 +6,10 @@
   ],
   "features": {
     "tests": {
-      "description": "Dependencies for building the C++ unit tests",
-      "dependencies": [
-        "gtest"
-      ]
+      "description": "Dependencies for building the C++ unit tests"
     },
     "desktop-editors": {
-      "description": "Dependencies for building the desktop editors",
-      "dependencies": [
-        "vulkan"
-      ]
+      "description": "Dependencies for building the desktop editors"
     }
   },
   "overrides": [

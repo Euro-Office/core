@@ -247,7 +247,7 @@ else()
             endif()
 
             # cef and qt need old build environment, cannot be built here
-            set(THIRD_PARTY_ARGS "--except=openssl-hash,icu-wasm,zlib-ng-wasm,libxml2-wasm,libjpeg-turbo-wasm,libwebp-wasm,libpng-wasm,libtiff-wasm,leptonica-wasm${NO_DESKTOP_EXCLUDE}${PLATFORM_EXCLUDE}${PREBUILT_EXCLUDE}")
+            set(THIRD_PARTY_ARGS "--except=googletest,openssl-hash,icu-wasm,zlib-ng-wasm,libxml2-wasm,libjpeg-turbo-wasm,libwebp-wasm,libpng-wasm,libtiff-wasm,leptonica-wasm${NO_DESKTOP_EXCLUDE}${PLATFORM_EXCLUDE}${PREBUILT_EXCLUDE}")
 
             # On x86_64 Linux the Rocky 9 compiler may emit SSE4.2 or higher
             # instructions without an explicit -march constraint. Pass CFLAGS/CXXFLAGS
@@ -1024,8 +1024,24 @@ function(set_default_options target)
     endif()
 endfunction()
 
+macro(eo_find_gtest)
+    set(_eo_gtest_dir "${EO_CORE_3RD_PARTY_INSTALL_DIR}/googletest/lib/cmake/GTest")
+    execute_process(
+        COMMAND_ECHO STDOUT
+        COMMAND "${PYTHON_BIN}" "${COMMON_CMAKE_DIR}/Common/3dParty/build_3rdparty.py"
+            "--only=googletest"
+            "${EO_CORE_3RD_PARTY_WORK_DIR}" "${EO_CORE_3RD_PARTY_INSTALL_DIR}"
+        RESULT_VARIABLE _eo_gtest_result
+    )
+    if(_eo_gtest_result)
+        message(FATAL_ERROR "Common/3dParty/build_3rdparty.py --only=googletest failed!")
+    endif()
+    set(GTest_DIR "${_eo_gtest_dir}" CACHE PATH "GoogleTest's CMake package, built by build_3rdparty.py" FORCE)
+    find_package(GTest CONFIG REQUIRED)
+endmacro()
+
 # ---------------------------------------------------------------------------
-# Unit-test helper (CTest + GoogleTest from vcpkg)
+# Unit-test helper (CTest + GoogleTest)
 # ---------------------------------------------------------------------------
 # add_core_gtest(
 #     NAME    <target name>
@@ -1036,7 +1052,7 @@ endfunction()
 #     [WORKING_DIRECTORY <dir>]  # CTest working dir (default: the test binary's dir)
 # )
 #
-# Builds a GoogleTest executable, links it against the vcpkg-provided GTest and
+# Builds a GoogleTest executable, links it against GoogleTest (eo_find_gtest) and
 # the requested core libraries, and registers it as a CTest test. The shared core
 # libraries are collected into EO_CORE_OUTPUT_DIR (build/package) and depend on
 # each other (and on icu) being co-located there; the test is run with
@@ -1055,7 +1071,7 @@ function(add_core_gtest)
     endif()
 
     if(NOT TARGET GTest::gtest)
-        find_package(GTest CONFIG REQUIRED)
+        eo_find_gtest()
     endif()
 
     add_executable(${T_NAME} ${T_SOURCES})

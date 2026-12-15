@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "ColorBase.h"
@@ -47,6 +52,7 @@ namespace PPTX
 		public:
 			WritingElement_AdditionMethods(SrgbClr)
 			PPTX_LOGIC_BASE2(SrgbClr)
+			SrgbClr& operator=(const SrgbClr&) = default;
 
 			virtual OOX::EElementType getType() const;
 

@@ -115,7 +115,7 @@ OleObject::OleObject( const CharacterPropertyExceptions* chpx, WordDocument* doc
 			int szHeader  = reader.GetPosition() - pos;
 			(void)szHeader;
 			size_t szData  = reader.ReadInt32();
-			if (szData > lcb)
+			if (lcb >= 0 && szData > static_cast<size_t>(lcb))
 			{
 				szData = szData >> 16;
 			}

@@ -107,8 +107,8 @@ namespace DocFileFormat
 		
 		virtual void parse( VirtualStreamReader *reader, unsigned int fc, unsigned int lcb = 0, bool bReadExta = false )
 		{
-			if ( reader == NULL )		return;
-			if (fc > reader->GetSize()) return;
+			if ( reader == NULL )		{ return; }
+			if (fc > reader->GetSize()) { return; }
 
 			cbData = lcb;
 
@@ -160,10 +160,20 @@ namespace DocFileFormat
 			while (true)	
 			{
 				if (reader->GetPosition() >= fc + cbData + cbExtra && count_elements < 1)
+				{
 					break; //1995 and older
+				}
 
-				if (Data.size() == count_elements && count_elements > 0)
+				if (count_elements > 0 && Data.size() == static_cast<size_t>(count_elements))
+				{
 					break; //1997 and newer
+				}
+
+				if (lcb > 0 && reader->GetPosition() >= fc + lcb)
+					break;
+
+				if (reader->GetPosition() >= reader->GetSize())
+					break;
 
 				int cchData = 0;
 				int cbData = 0;
@@ -180,8 +190,13 @@ namespace DocFileFormat
 				}
 
 				long posBeforeType = reader->GetPosition();
+				
+				ByteStructure* object = T().ConstructObject(reader, cbData);
 
-				Data.push_back( T().ConstructObject( reader, cbData ) );
+				if (!object)
+					break;
+
+				Data.push_back(object);
 
 				reader->Seek( (int)( posBeforeType + cbData ), 0/*STREAM_SEEK_SET */);
 	        
@@ -218,8 +233,8 @@ namespace DocFileFormat
 	private:
 		virtual void parse(VirtualStreamReader *reader, unsigned int fc, unsigned int lcb = 0, bool bReadExta = false)
 		{
-			if (reader == NULL)		return;
-			if (fc > reader->GetSize()) return;
+			if (reader == NULL)		{ return; }
+			if (fc > reader->GetSize()) { return; }
 
 			if (reader->ReadUInt16() == 0xFFFF)
 			{
@@ -232,13 +247,12 @@ namespace DocFileFormat
 				StringTable<T>::code_page = ENCODING_WINDOWS_1250;
 			}
 
-			_UINT32 cDataStart = reader->GetPosition(), count_elements = 0;
+			_UINT32 cDataStart = reader->GetPosition();
 			_UINT32 cb = 0, elem_sz = 0;
 
 			cb = reader->ReadUInt32();
 			if (cb != 0xFFFF)
 			{
-				count_elements = cb;
 				StringTable<T>::cbData = 0;
 			}
 			else
@@ -251,14 +265,16 @@ namespace DocFileFormat
 			while (true)
 			{
 				if (reader->GetPosition() >= fc + lcb)
-					break; 
+				{
+					break;
+				}
 
 				int cchData = 0;
 
 				if (StringTable<T>::fExtend)
 				{
 					cchData = (int)reader->ReadUInt16();
-					if (cchData > 0) cchData -= 2; //???  cchData (2 bytes): This value MUST be 0
+					if (cchData > 0) { cchData -= 2; } //???  cchData (2 bytes): This value MUST be 0
 				}
 				else
 				{
@@ -268,6 +284,9 @@ namespace DocFileFormat
 				if (cchData > 0)
 				{
 					ByteStructure* object = T().ConstructObject(reader, cchData);
+
+					if (!object) break;
+
 					StringTable<T>::Data.push_back(object);
 
 					if (bReadExta)
@@ -283,6 +302,9 @@ namespace DocFileFormat
 				else
 				{
 					ByteStructure* object = T().ConstructObject(reader, StringTable<T>::cbExtra);
+
+					if (!object) break;
+
 					StringTable<T>::Data.push_back(object);
 				}
 			}

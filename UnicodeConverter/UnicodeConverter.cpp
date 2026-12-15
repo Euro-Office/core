@@ -45,6 +45,8 @@
 #include "unicode/ucnv.h"     /* C   Converter API    */
 #include "unicode/usprep.h"
 
+#include <vector>
+
 #if !defined (_WIN32) && !defined (_WIN64)
 #if defined (_LINUX) && !defined(__ANDROID__) && !defined(_IOS) && !defined(_MAC)
 #define USE_ICONV
@@ -113,6 +115,8 @@ namespace NSUnicodeConverter
 			UErrorCode status = U_ZERO_ERROR;
 
 			int32_t nUCharCapacity = (int32_t)nInputLen;// UTF-16 uses 2 code-points per char
+			if (sizeof(wchar_t) > 2)
+				nUCharCapacity *= 2;
 
 			UChar* pUChar = new UChar[(uint32_t)nUCharCapacity * sizeof(UChar)];
 			if (pUChar)
@@ -120,44 +124,45 @@ namespace NSUnicodeConverter
 				const UChar* pUCharStart = pUChar;
 				int32_t nUCharLength = 0;
 
-				u_strFromWCS(pUChar, nUCharCapacity, &nUCharLength, sInput, (int32_t)nInputLen, &status);
+				// Invalid code points (lone surrogates, above U+10FFFF) become U+FFFD instead of failing
+				if (sizeof(wchar_t) == 4)
+					u_strFromUTF32WithSub(pUChar, nUCharCapacity, &nUCharLength, (const UChar32*)sInput, (int32_t)nInputLen, 0xFFFD, nullptr, &status);
+				else
+					u_strFromWCS(pUChar, nUCharCapacity, &nUCharLength, sInput, (int32_t)nInputLen, &status);
 				if (U_SUCCESS(status))
 				{
+					auto toUtf8 = [](const UChar* pText, int32_t nLength)
+					{
+						std::string sUtf8((size_t)nLength * 3, '\0');
+						int32_t nUtf8Length = 0;
+						UErrorCode utf8Status = U_ZERO_ERROR;
+						u_strToUTF8WithSub(&sUtf8[0], (int32_t)sUtf8.size(), &nUtf8Length, pText, nLength, 0xFFFD, nullptr, &utf8Status);
+						sUtf8.resize(U_SUCCESS(utf8Status) ? (size_t)nUtf8Length : 0);
+						return sUtf8;
+					};
+
 					UStringPrepProfile *profile = usprep_openByType(USPREP_RFC4013_SASLPREP, &status);
-
-					UParseError parseError;
-
-					int32_t nOutputLen = nUCharLength * 2;
 					if (U_SUCCESS(status))
 					{
-						UChar* pOutput = new UChar[(uint32_t)nOutputLen * sizeof(UChar) * 3];
-						nOutputLen = usprep_prepare(profile, pUCharStart, nUCharLength, pOutput, nOutputLen, 0, &parseError, &status );
-
-						if (U_SUCCESS(status))
+						// Allow code points unassigned in Unicode 3.2 (as for queries), so text with emoji is prepared instead of rejected
+						UParseError parseError;
+						std::vector<UChar> prepared((size_t)nUCharLength * 3 + 1);
+						int32_t nPreparedLength = usprep_prepare(profile, pUCharStart, nUCharLength, prepared.data(), (int32_t)prepared.size(), USPREP_ALLOW_UNASSIGNED, &parseError, &status);
+						if (U_BUFFER_OVERFLOW_ERROR == status)
 						{
-							UConverter* conv = ucnv_open("UTF-8", &status);
-							if (U_SUCCESS(status))
-							{
-								const UChar* pOutputLimit = pOutput + nOutputLen;
-								const UChar* pOutputStart = pOutput;
-
-								char *sResStart = new char[(size_t)nOutputLen * (size_t)ucnv_getMaxCharSize(conv)];
-								char *sResCur = sResStart;
-								const char *sResLimit = sResCur + (size_t)nOutputLen * (size_t)ucnv_getMaxCharSize(conv);
-
-								ucnv_fromUnicode(conv, &sResCur, sResLimit, &pOutputStart, pOutputLimit, nullptr, TRUE, &status);
-								if (U_SUCCESS(status))
-								{
-									sRes = std::string(sResStart, sResCur - sResStart);
-								}
-								delete []sResStart;
-								ucnv_close(conv);
-							}
+							status = U_ZERO_ERROR;
+							prepared.resize((size_t)nPreparedLength);
+							nPreparedLength = usprep_prepare(profile, pUCharStart, nUCharLength, prepared.data(), nPreparedLength, USPREP_ALLOW_UNASSIGNED, &parseError, &status);
 						}
-						delete []pOutput;
+						if (U_SUCCESS(status))
+							sRes = toUtf8(prepared.data(), nPreparedLength);
 						usprep_close(profile);
 					}
 
+					// Text SASLprep rejects (e.g. control characters) or maps entirely to
+					// nothing (e.g. a soft hyphen) is used as it is
+					if (sRes.empty())
+						sRes = toUtf8(pUCharStart, nUCharLength);
 				}
 				delete []pUChar;
 			}
@@ -177,8 +182,9 @@ namespace NSUnicodeConverter
 			if (U_SUCCESS(status))
 			{
 				int32_t nUCharCapacity = (int32_t)nInputLen;// UTF-16 uses 2 code-points per char
+				if (sizeof(wchar_t) > 2)
+					nUCharCapacity *= 2;
 
-				//UChar* pUChar = new UChar[nUCharCapacity];
 				UChar* pUChar = (UChar*)malloc((uint32_t)nUCharCapacity * sizeof(UChar));
 				if (pUChar)
 				{
@@ -204,7 +210,7 @@ namespace NSUnicodeConverter
 							sRes.clear();
 						}
 					}
-					//delete []pUCharStart;
+					free(pUChar);
 				}
 				ucnv_close(conv);
 			}

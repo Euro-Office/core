@@ -128,9 +128,8 @@ namespace DocFileFormat
 				cCh = tStream.ReadUInt32();
 				cPg = tStream.ReadUInt16();
 
-				unsigned short rgwSpareDocSum[2];
-				rgwSpareDocSum[0] = tStream.ReadUInt16();
-				rgwSpareDocSum[1] = tStream.ReadUInt16();
+				tStream.ReadUInt16();
+				tStream.ReadUInt16();
 
 			}
 			else //for other versions fib->m_nWordVersion

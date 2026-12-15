@@ -1022,16 +1022,9 @@ bool CanUseThisPath(const std::wstring& wsPath, const std::wstring& wsSrcPath, c
 	if (bIsAllowExternalLocalFiles)
 		return true;
 
-	if (!wsCorePath.empty())
-	{
-		const std::wstring wsFullPath = NSSystemPath::ShortenPath(NSSystemPath::Combine(wsSrcPath, wsPath));
-		return boost::starts_with(wsFullPath, wsCorePath);
-	}
+	const std::wstring& wsBoundaryPath = wsCorePath.empty() ? wsSrcPath : wsCorePath;
 
-	if (wsPath.length() >= 3 && L"../" == wsPath.substr(0, 3))
-		return false;
-
-	return true;
+	return !NSSystemPath::ResolveInDirectory(wsBoundaryPath, wsSrcPath, wsPath).empty();
 }
 
 bool CopyImage(std::wstring wsImageSrc, const std::wstring& wsSrc, const std::wstring& wsDst, bool bIsAllowExternalLocalFiles)
@@ -1040,11 +1033,7 @@ bool CopyImage(std::wstring wsImageSrc, const std::wstring& wsSrc, const std::ws
 	bool bAllow = true;
 
 	if (!bIsAllowExternalLocalFiles)
-	{
-		wsImageSrc = NSSystemPath::NormalizePath(wsImageSrc);
-		const std::wstring wsStartSrc = NSSystemPath::NormalizePath(wsSrc);
-		bAllow = wsImageSrc.substr(0, wsStartSrc.length()) == wsStartSrc;
-	}
+		bAllow = NSSystemPath::IsPathInDirectory(wsSrc, wsImageSrc);
 	if (bAllow)
 		bRes = NSFile::CFileBinary::Copy(wsSrc, wsDst);
 

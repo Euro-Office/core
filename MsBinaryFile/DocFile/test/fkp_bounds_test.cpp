@@ -237,8 +237,9 @@ TEST(FkpPapx, CrunIsCappedToOnePage)
 	EXPECT_EQ(FkpTestAccess::Crun(word97), 29u);
 	EXPECT_EQ(FkpTestAccess::PapxCount(word97), 29u);
 
+	// fComplex no longer selects the 13 byte BX, only the Word version does
 	FormattedDiskPagePAPX complex(stream.Get(), 0, NULL, WORD_95, true);
-	EXPECT_EQ(FkpTestAccess::Crun(complex), 29u);
+	EXPECT_EQ(FkpTestAccess::Crun(complex), 46u);
 
 	FormattedDiskPagePAPX word95(stream.Get(), 0, NULL, WORD_95, false);
 	EXPECT_EQ(FkpTestAccess::Crun(word95), 46u);
@@ -359,4 +360,24 @@ TEST(FkpFirstPapx, WellFormedPageGivesFirstPapx)
 	ASSERT_TRUE(papx != NULL);
 	EXPECT_EQ(papx, FkpTestAccess::Papx(fkp, 0));
 	EXPECT_EQ(papx->istd, 7);
+}
+
+TEST(FkpFirstPapx, PageWithoutRunsIsSkipped)
+{
+	std::vector<unsigned char> page = MakePage(1);
+	page[8] = 240;
+	page[480] = 1;
+	page[481] = 0x07;
+
+	WordStream stream(page);
+	ASSERT_TRUE(stream.Get() != NULL);
+
+	FormattedDiskPagePAPX empty(stream.Get(), FKP_SIZE, NULL, WORD_97, false);
+	FormattedDiskPagePAPX fkp(stream.Get(), 0, NULL, WORD_97, false);
+	ASSERT_EQ(FkpTestAccess::PapxCount(empty), 0u);
+
+	std::vector<FormattedDiskPagePAPX*> fkps;
+	fkps.push_back(&empty);
+	fkps.push_back(&fkp);
+	EXPECT_EQ(FormattedDiskPagePAPX::GetFirstPapx(&fkps), FkpTestAccess::Papx(fkp, 0));
 }

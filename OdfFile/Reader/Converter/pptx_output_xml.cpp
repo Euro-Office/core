@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #include <boost/make_shared.hpp>
 #include <boost/lexical_cast.hpp>
 #include <boost/algorithm/string.hpp>
@@ -113,6 +118,8 @@ void pptx_xml_slide::write_to(std::wostream & strm)
 			CP_XML_ATTR(L"xmlns:p15",	L"http://schemas.microsoft.com/office/powerpoint/2012/main"); 
 			CP_XML_ATTR(L"xmlns:mc",	L"http://schemas.openxmlformats.org/markup-compatibility/2006");
 			CP_XML_ATTR(L"show",		show);
+			if (!show_master_shapes_)
+				CP_XML_ATTR(L"showMasterSp",	false);
            
 			CP_XML_NODE(L"p:cSld")
             {

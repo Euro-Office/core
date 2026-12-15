@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "SpTreeElem.h"
@@ -48,6 +53,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE_NC(Control)
+			Control& operator=(const Control&) = default;
 			Control(OOX::Document *pMain = NULL) : WrapperWritingElement(pMain)
 			{
 			}
@@ -83,6 +89,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE_NC(Controls)
+			Controls& operator=(const Controls&) = default;
 			
 			Controls(OOX::Document *pMain = NULL) : WrapperWritingElement(pMain)
 			{

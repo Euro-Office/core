@@ -114,7 +114,7 @@ namespace DocFileFormat
 		cellElements.clear();
 	}
 
-	void TableCell::Convert(IMapping* mapping, TablePropertyExceptions* tapx, const std::vector<short>* grid, int& gridIndex, int nCellIndex)
+	void TableCell::Convert(IMapping* mapping, TablePropertyExceptions* tapx, const std::vector<short>* grid, int& gridIndex, int nCellIndex, bool bFirstRow, bool bLastRow, bool bLastCell)
 	{
 		if (nullptr != mapping)
 		{
@@ -131,6 +131,7 @@ namespace DocFileFormat
 	//convert the properties
 		XMLTools::CStringXmlWriter writerTcPr;
 		TableCellPropertiesMapping tcpMapping(&writerTcPr, grid, gridIndex, nCellIndex, depth);
+		tcpMapping.SetCellPosition(bFirstRow, bLastRow, bLastCell);
 
 		if ( tapx != nullptr )
 		{
@@ -209,7 +210,7 @@ namespace DocFileFormat
 		cells.clear();
 	}
 
-	void TableRow::Convert(IMapping* mapping, const std::vector<short>* grid)
+	void TableRow::Convert(IMapping* mapping, const std::vector<short>* grid, bool bFirstRow, bool bLastRow)
 	{
 		if ( mapping != nullptr )
 		{
@@ -252,7 +253,7 @@ namespace DocFileFormat
 			{
 				for ( size_t i = 0; i < cells.size(); ++i)
 				{
-					cells[i].Convert( mapping, &tapx, grid, gridIndex, nCellIndex++);
+					cells[i].Convert( mapping, &tapx, grid, gridIndex, nCellIndex++, bFirstRow, bLastRow, (i + 1 == cells.size()));
 				}
 			}
 
@@ -328,17 +329,17 @@ namespace DocFileFormat
 	{
 		bBadMarker = false;
 
-		if ( _cp > documentMapping->m_document->Text->size() - 1) return false;
+		if (static_cast<size_t>(_cp) >= documentMapping->m_document->Text->size()) { return false; }
 		
 		int fc = documentMapping->m_document->FindFileCharPos(_cp);
-		if (fc < 0) return false;
+		if (fc < 0) { return false; }
 
 		ParagraphPropertyExceptions* papx = documentMapping->findValidPapx(fc);
 
 		TableInfo tai( papx, documentMapping->m_document->nWordVersion );
 
 		bool bCell = tai.fInTable && (documentMapping->m_document->Text->at(_cp) == 0x0007) && (tai.iTap <= 1) && (!tai.fTtp);
-		if (bCell) return true;
+		if (bCell) { return true; }
 
 		bCell = (documentMapping->m_document->Text->at(_cp) == 0x000D) && (tai.iTap > 1) && tai.fInnerTableCell && !tai.fInnerTtp;
 		if (bCell)
@@ -361,10 +362,10 @@ namespace DocFileFormat
 
 	bool Table::IsRowMarker( int _cp )
 	{
-		if ( _cp > documentMapping->m_document->Text->size() - 1) return false;
+		if (static_cast<size_t>(_cp) >= documentMapping->m_document->Text->size()) { return false; }
 
 		int fc = documentMapping->m_document->FindFileCharPos(_cp);
-		if (fc < 0) return false;
+		if (fc < 0) { return false; }
 
 		ParagraphPropertyExceptions* papx = nullptr;
 
@@ -373,7 +374,7 @@ namespace DocFileFormat
 		TableInfo tai( papx, documentMapping->m_document->nWordVersion );
 
 		bool bRow = tai.fInTable && (documentMapping->m_document->Text->at(_cp) == 0x0007) && (tai.iTap <= 1) && tai.fTtp;
-		if (bRow) return true;
+		if (bRow) { return true; }
 
 		bRow = (documentMapping->m_document->Text->at( _cp ) == 0x000D) && ( tai.iTap > 1 ) && tai.fInnerTtp;
 		return bRow;
@@ -381,11 +382,11 @@ namespace DocFileFormat
 
 	bool Table::IsParagraphMarker( int _cp )
 	{
-		if ( _cp > documentMapping->m_document->Text->size() - 1) return false;
+		if (static_cast<size_t>(_cp) >= documentMapping->m_document->Text->size()) { return false; }
 		
 		int fc = documentMapping->m_document->FindFileCharPos(_cp);
-		
-		if (fc < 0) return false;
+
+		if (fc < 0) { return false; }
 
 		ParagraphPropertyExceptions* papx = nullptr;
 
@@ -644,7 +645,7 @@ namespace DocFileFormat
 
 		for ( size_t i = 0; i < rows.size(); ++i)
 		{
-			rows[i].Convert( mapping, &grid );
+			rows[i].Convert( mapping, &grid, (i == 0), (i + 1 == rows.size()) );
 		}
 
 		//close w:tbl

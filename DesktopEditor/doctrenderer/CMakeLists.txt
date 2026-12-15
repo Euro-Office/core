@@ -89,6 +89,7 @@ add_library(doctrenderer SHARED
 
     ${CMAKE_CURRENT_SOURCE_DIR}/config.h
     ${CMAKE_CURRENT_SOURCE_DIR}/docbuilder_p.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/x2t_params.h
     ${CMAKE_CURRENT_SOURCE_DIR}/docbuilder.h
     ${CMAKE_CURRENT_SOURCE_DIR}/doctrenderer.h
     ${CMAKE_CURRENT_SOURCE_DIR}/editors.h

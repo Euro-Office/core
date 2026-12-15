@@ -72,9 +72,9 @@ struct FillInfo
 
 	bool operator < (const FillInfo& right) const
 	{
-		return  fls < right.fls || fls == right.fls && 
-				(icvFore < right.icvFore || icvFore == right.icvFore &&
-				(icvBack < right.icvBack));
+		return  fls < right.fls || (fls == right.fls &&
+				(icvFore < right.icvFore || (icvFore == right.icvFore &&
+				(icvBack < right.icvBack))));
 	}
 
 	bool operator == (const FillInfo & rVal) const;

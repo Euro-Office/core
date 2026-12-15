@@ -76,3 +76,6 @@ std::string RelTarget(const std::string &rels, const std::string &id);
 // TransformXlsxPart with std::regex_replace(pattern -> replacement) as the edit; fails if the pattern matches nothing.
 bool EditXlsxPart(const std::wstring &source, const std::wstring &part, const std::string &pattern,
                   const std::string &replacement, std::wstring &result);
+
+// The bytes of the file at `path`, or "" if it cannot be read.
+std::string ReadFileBytes(const std::wstring &path);

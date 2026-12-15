@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include <string>
@@ -63,6 +68,9 @@ struct number_format_state
 	unsigned int language_code;
 	std::wstring currency_str;
 	unsigned int currency_pos = 0;
+
+	// A Word field picture (DOCX -> ODT date and time fields), not a spreadsheet number format: m is the minutes there.
+	bool field_picture = false;
 };
 
 class odf_number_styles_context
@@ -78,7 +86,7 @@ private:
 	std::vector<number_format_state> number_format_array_;
 	boost::unordered_map<int, int> named_link_map_;
 
-	void create(int oox_num_fmt, std::wstring formatCode = L""); 	
+	void create(int oox_num_fmt, std::wstring formatCode = L"", bool field_picture = false);
 	void create_default(int oox_num_fmt, std::wstring formatCode = L"");
 	void create_style(number_format_state & state);	
 
