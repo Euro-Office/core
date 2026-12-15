@@ -20,6 +20,9 @@ CASES = [
     ('colour_and_condition', '[Red][<100]0.00;0.00', '1.5'),
     ('red_time', '[Red]hh:mm', '0.75'),
     ('green_date', '[Green]dd/mm/yyyy', '45000.5'),
+    ('colour_locale_time', '[Red][$-409]hh:mm', '0.75'),
+    ('quoted_bracket', '"[Red]"0.00', '1.5'),    # quoted literal text, kept
+    ('escaped_bracket', r'\[Red]0.00', '1.5'),   # escaped bracket, kept
     ('plain_decimals', '0.00', '1.5'),           # no bracket, unchanged
     ('plain_time', 'hh:mm', '0.75'),
 ]
