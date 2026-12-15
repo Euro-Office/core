@@ -1,0 +1,87 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Euro-Office contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+// xlsx -> csv: a number format with a currency or locale section, an escaped letter or a thousands scaling comma is
+// not taken for a time; the CSV gets the number, not the format text.
+// ExampleFiles/xlsx2csv/currency_formats.xlsx (built by make_currency_fixture.py there) has one case per row:
+// column A is the case name, column B a number with the format of the case.
+
+#include "common.h"
+
+#include "../../DesktopEditor/common/File.h"
+
+#include <gtest/gtest.h>
+
+#include <map>
+#include <sstream>
+#include <string>
+
+namespace
+{
+	// case name -> exported text of its number cell; empty when the conversion fails.
+	std::map<std::string, std::string> ExportNumbers(std::string& error)
+	{
+		std::map<std::string, std::string> cells;
+		std::wstring source = L"ExampleFiles" FILE_SEPARATOR_STR L"xlsx2csv" FILE_SEPARATOR_STR L"currency_formats.xlsx";
+		std::wstring workDir = GetWorkDir();
+		std::wstring csv = workDir + FILE_SEPARATOR_STR + L"currency_formats.csv";
+		if (!ConvertTo(source, csv, workDir, error))
+			return cells;
+
+		std::string text = ReadFileBytes(csv);
+		if (text.compare(0, 3, "\xEF\xBB\xBF") == 0)
+			text.erase(0, 3);
+		std::istringstream lines(text);
+		std::string line;
+		while (std::getline(lines, line))
+		{
+			if (!line.empty() && line.back() == '\r')
+				line.pop_back();
+			size_t comma = line.find(',');
+			if (comma != std::string::npos)
+				cells[line.substr(0, comma)] = line.substr(comma + 1);
+		}
+		return cells;
+	}
+}
+
+// The text of [$<symbol>-<locale>] does not count as hours or seconds: the '2' of [$€-2], the 'S' of USD and SEK and
+// the 'H' of CHF.
+TEST(CsvExportCurrency, CurrencySymbol)
+{
+	std::string error;
+	std::map<std::string, std::string> cells = ExportNumbers(error);
+	ASSERT_TRUE(error.empty()) << error;
+
+	EXPECT_EQ(cells["euro"], "\xE2\x82\xAC 12.50");
+	EXPECT_EQ(cells["euro_escaped_space"], "\xE2\x82\xAC 12.50");
+	EXPECT_EQ(cells["usd"], "USD12.50");
+	EXPECT_EQ(cells["chf"], "CHF 12.50");
+	EXPECT_EQ(cells["sek"], "SEK 7");
+}
+
+// The commas of #,##0, and #,##0,, (thousands and millions) and an escaped \h are not a time. The trailing commas
+// scale the value by 1000 each and are not shown.
+TEST(CsvExportCurrency, CommasAndEscapes)
+{
+	std::string error;
+	std::map<std::string, std::string> cells = ExportNumbers(error);
+	ASSERT_TRUE(error.empty()) << error;
+
+	EXPECT_EQ(cells["thousands"], "12");
+	EXPECT_EQ(cells["millions"], "3");
+	EXPECT_EQ(cells["escaped_unit"], "12 h");
+}
+
+// Dates and times keep their parts when an escaped separator or a locale section stands between them.
+TEST(CsvExportCurrency, DatesAndTimesStay)
+{
+	std::string error;
+	std::map<std::string, std::string> cells = ExportNumbers(error);
+	ASSERT_TRUE(error.empty()) << error;
+
+	EXPECT_EQ(cells["date_escaped_dots"], "15.03.2023");
+	EXPECT_EQ(cells["date_locale"], "15.03.2023");
+	EXPECT_EQ(cells["time_escaped_colon"], "12:00");
+}

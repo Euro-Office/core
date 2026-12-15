@@ -59,6 +59,7 @@
 #include <boost/format.hpp>
 #include <boost/regex.hpp>
 
+#include <cmath>
 #include <ctime>
 #include <locale>
 #include <memory>
@@ -121,6 +122,7 @@ private:
 
 		int count_int = 0;
 		int count_float = 0;
+		double scale = 1.; // 1000 to the power of the commas after the last digit placeholder
 
 		std::wstring format_string;
 	};
@@ -273,15 +275,22 @@ int CSVWriter::Impl::detect_format(std::wstring & format_code)
 	}
 	if (!format_code.empty()) //any
 	{
-		boost::wregex re1(L"([mMhHs{2,}S{2,}]+)");
-		boost::wregex re2(L"([mMdDy{2,}Y{2,}]+)");
+		// Count the date and time parts on a copy without bracket sections and escaped characters: the text of
+		// [$€-2], [$USD-409], [Red] or \h is not a part. The elapsed [h], [mm] and [ss] stay. Both become a blank,
+		// so that they still separate the parts, as in dd\.mm\.yyyy.
+		boost::wregex re_literal(L"\\[(?![hHmMsS]+\\])[^\\]]*\\]|\\\\.");
+		std::wstring strDateTimeCode = boost::regex_replace(strFormatCode, re_literal, L" ");
 
-		std::wstring tmp = strFormatCode;
+		// A part is a run of letters only: the commas of #,##0 or #,##0,, are not one.
+		boost::wregex re1(L"([mMhHsS]+)");
+		boost::wregex re2(L"([mMdDyY]+)");
+
+		std::wstring tmp = strDateTimeCode;
 
 		std::list<std::wstring> result1;
 		bool b1 = boost::regex_split(std::back_inserter(result1), tmp, re1);
 
-		tmp = strFormatCode;
+		tmp = strDateTimeCode;
 		std::list<std::wstring> result2;
 		bool b2 = boost::regex_split(std::back_inserter(result2), tmp, re2);
 
@@ -1114,6 +1123,7 @@ std::wstring CSVWriter::Impl::ConvertValueCellToString(const std::wstring &value
 
 				if (pFind->second.bPercent)
 					dValue *= 100.;
+				dValue /= pFind->second.scale;
 
 				bFloat = pFind->second.bFloat;
 			}
@@ -1172,6 +1182,12 @@ std::wstring CSVWriter::Impl::ConvertValueCellToString(const std::wstring &value
 					format_string += std::to_wstring(numberFormat.count_float);
 				}
 				std::wstring strEnd = format_code.substr(pos_end + 1);
+				// #,##0, shows thousands and #,##0,, millions: the commas scale the value and are not shown.
+				size_t count_scale = strEnd.find_first_not_of(L',');
+				if (count_scale == std::wstring::npos)
+					count_scale = strEnd.size();
+				numberFormat.scale = std::pow(1000., (double)count_scale);
+				strEnd.erase(0, count_scale);
 				XmlUtils::replace_all(strEnd, L"\\", L"");
 				
 				format_string += numberFormat.bFloat ? L"f" : L"ld";
@@ -1188,6 +1204,7 @@ std::wstring CSVWriter::Impl::ConvertValueCellToString(const std::wstring &value
 
 				if (numberFormat.bPercent)
 					dValue *= 100.;
+				dValue /= numberFormat.scale;
 				bFloat = numberFormat.bFloat;
 
 			}
