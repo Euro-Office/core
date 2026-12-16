@@ -1193,6 +1193,8 @@ TEST_F(CPdfShadingTest, SeeThroughGradientStaysInsideItsPath)
 	}
 	expectColor(arrWhite, nW / 2.0, nH - 10, 2, "page bottom");
 	delete[] pPixels;
+}
+
 namespace
 {
 	// Counts the occurrences of sToken in the file
