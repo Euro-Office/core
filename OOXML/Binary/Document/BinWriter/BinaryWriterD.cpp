@@ -5228,7 +5228,9 @@ void BinaryDocumentTableWriter::WriteMathRunContent(OOX::Logic::CMRun* pMRun)
 				m_oBcw.m_oStream.WriteLONG(c_oSerPropLenType::Null);
 			}break;
 			case OOX::et_w_ptab:
-				break;
+			{
+				WritePTab(static_cast<OOX::Logic::CPTab*>(item));
+			}break;
 			case OOX::et_w_softHyphen:
 			{
 				m_oBcw.m_oStream.WriteBYTE(c_oSerRunType::softHyphen);
@@ -6686,6 +6688,10 @@ void BinaryDocumentTableWriter::WriteRunContent(std::vector<OOX::WritingElement*
 			}
 			break;
 		case OOX::et_w_ptab:
+			{
+				WritePTab(static_cast<OOX::Logic::CPTab*>(item));
+			}
+			break;
 		case OOX::et_w_rPr:
 			break;
 		case OOX::et_w_softHyphen:
@@ -6801,6 +6807,27 @@ void BinaryDocumentTableWriter::WriteNoteRef(const nullable<SimpleTypes::COnOff>
 		m_oBcw.m_oStream.WriteLONG(oId->GetValue());
 		m_oBcw.WriteItemEnd(nCurPos);
 	}
+}
+void BinaryDocumentTableWriter::WritePTab(OOX::Logic::CPTab* pPTab)
+{
+	// absolute position tab: attribute values are stored as the OOXML strings, absent attributes are not written
+	int nCurPos = m_oBcw.WriteItemStart(c_oSerRunType::ptab);
+	if (pPTab->m_oAlignment.IsInit())
+	{
+		m_oBcw.m_oStream.WriteBYTE(c_oSerPTabType::Alignment);
+		m_oBcw.m_oStream.WriteStringW(pPTab->m_oAlignment->ToString());
+	}
+	if (pPTab->m_oRelativeTo.IsInit())
+	{
+		m_oBcw.m_oStream.WriteBYTE(c_oSerPTabType::RelativeTo);
+		m_oBcw.m_oStream.WriteStringW(pPTab->m_oRelativeTo->ToString());
+	}
+	if (pPTab->m_oLeader.IsInit())
+	{
+		m_oBcw.m_oStream.WriteBYTE(c_oSerPTabType::Leader);
+		m_oBcw.m_oStream.WriteStringW(pPTab->m_oLeader->ToString());
+	}
+	m_oBcw.WriteItemWithLengthEnd(nCurPos);
 }
 void BinaryDocumentTableWriter::WriteText(const std::wstring& text, BYTE type)
 {
@@ -9818,11 +9845,11 @@ void BinaryFileWriter::WriteMainTableStart(bool bSigTable)
 	//calculate from what position tables can be written
 	int nmtItemSize = 5;//5 byte
 	m_nLastFilePos = m_nMainTableStart + nTableCount * nmtItemSize;
+	//zero the reserved main-table region so unused directory slots are deterministic. ReserveZeroed grows the
+	//buffer first: the glossary's main table starts at the end of the stream, which can be near the buffer's end
+	m_oBcw.m_oStream.ReserveZeroed(nTableCount * nmtItemSize);
 	//Write mtLen
 	m_oBcw.m_oStream.WriteBYTE(0);
-
-	//zero the reserved main-table region so unused directory slots are deterministic
-	memset(m_oBcw.m_oStream.GetBuffer() + m_oBcw.m_oStream.GetPosition(), 0, nTableCount * nmtItemSize);
 
 	if (bSigTable)
 	{
@@ -10237,4 +10264,3 @@ void BinaryFileWriter::ParagraphAddBreak(OOX::Logic::CParagraph* pParagraph)
 }
 
 }
-

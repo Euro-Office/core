@@ -132,7 +132,6 @@ else
         -DEO_CORE_LIB_DIR="$output/lib"
         -DEO_BUILD_TESTS="$tests"
     )
-    [ "$tests" = ON ] && args+=( -DVCPKG_MANIFEST_FEATURES=tests )
     case "$(uname -s)-$(uname -m)" in
         # -O3 without -DNDEBUG, as the Linux release images always did
         # x86_64: the Rocky 9 compiler defaults to -march=x86-64-v2, which

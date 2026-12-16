@@ -49,6 +49,7 @@
 #include "../../DesktopEditor/xmlsec/src/include/CertificateCommon.h"
 #include "../PdfFile.h"
 #include "../PdfWriter.h"
+#include "../../DesktopEditor/graphics/MetafileToRenderer.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -871,4 +872,121 @@ TEST_F(CPdfFileTest, ColorGlyphsAsCachedLosslessImages)
 
 	std::unique_ptr<CPdfFile> pRead = Load(wsPdf);
 	EXPECT_EQ(1, pRead->GetPagesCount());
+}
+
+namespace
+{
+	// Counts the occurrences of sToken in the file
+	int CountInFile(const std::wstring& wsPath, const std::string& sToken)
+	{
+		BYTE* pData = nullptr;
+		DWORD dwSize = 0;
+		if (!NSFile::CFileBinary::ReadAllBytes(wsPath, &pData, dwSize))
+			return -1;
+		std::string sData((const char*)pData, dwSize);
+		RELEASEARRAYOBJECTS(pData);
+		int nCount = 0;
+		for (size_t nPos = sData.find(sToken); std::string::npos != nPos; nPos = sData.find(sToken, nPos + 1))
+			++nCount;
+		return nCount;
+	}
+}
+
+// A sheet with a pattern fill in every cell: the editor draws each cell with the same tiled
+// texture, passed as the same data: URL every time. One image and one pattern per tile offset
+// must be enough; one of each per cell ran x2t out of memory on large sheets.
+TEST_F(CPdfFileTest, RepeatedTextureFillsShareImageAndPatterns)
+{
+	// An 8x8 px grey and white checker PNG: a 6x6 pt tile
+	const std::wstring wsUrl = L"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAGUlEQVR42mNwcHD4//8/JsmAVRRIMgxKHQC9+nehnMfQiwAAAABJRU5ErkJggg==";
+	const double dPtToMM = 25.4 / 72;
+	const int nCols = 10, nRows = 20;
+
+	std::wstring wsPdf = Path(L"cells.pdf");
+	{
+		std::unique_ptr<CPdfFile> pPdf = NewPdf();
+		pPdf->CreatePdf();
+		IMetafileToRenderter oCorrector(pPdf.get());
+		oCorrector.SetTempDirectory(Path(L"temp"));
+
+		pPdf->NewPage();
+		pPdf->put_Width(210);
+		pPdf->put_Height(297);
+		for (int nRow = 0; nRow < nRows; ++nRow)
+		{
+			for (int nCol = 0; nCol < nCols; ++nCol)
+			{
+				// Cells of 48 x 15 pt, the default column width and a common row height: every
+				// column starts on a whole tile, the rows alternate between two tile offsets
+				double dX = 10 + nCol * 48 * dPtToMM;
+				double dY = 10 + nRow * 15 * dPtToMM;
+				double dW = 48 * dPtToMM, dH = 15 * dPtToMM;
+
+				pPdf->put_BrushType(c_BrushTypeTexture);
+				pPdf->put_BrushTexturePath(oCorrector.GetImagePath(wsUrl));
+				pPdf->put_BrushTextureMode(c_BrushTextureModeTile);
+				pPdf->put_BrushTextureAlpha(255);
+				pPdf->PathCommandStart();
+				pPdf->PathCommandMoveTo(dX, dY);
+				pPdf->PathCommandLineTo(dX + dW, dY);
+				pPdf->PathCommandLineTo(dX + dW, dY + dH);
+				pPdf->PathCommandLineTo(dX, dY + dH);
+				pPdf->PathCommandClose();
+				pPdf->DrawPath(c_nWindingFillMode);
+				pPdf->PathCommandEnd();
+			}
+		}
+		ASSERT_EQ(0, pPdf->SaveToFile(wsPdf));
+	}
+
+	// The same URL gives the same image file
+	{
+		IMetafileToRenderter oCorrector(nullptr);
+		oCorrector.SetTempDirectory(Path(L"temp"));
+		std::wstring wsFirst = oCorrector.GetImagePath(wsUrl);
+		EXPECT_FALSE(wsFirst.empty());
+		EXPECT_EQ(wsFirst, oCorrector.GetImagePath(wsUrl));
+	}
+
+	EXPECT_EQ(1, CountInFile(wsPdf, "/Subtype /Image"));
+	EXPECT_EQ(2, CountInFile(wsPdf, "/PatternType 1"));
+
+	std::unique_ptr<CPdfFile> pRead = Load(wsPdf);
+	EXPECT_EQ(1, pRead->GetPagesCount());
+}
+
+// Hatch fills with the same hatch and colours share one pattern
+TEST_F(CPdfFileTest, RepeatedHatchFillsSharePattern)
+{
+	std::wstring wsPdf = Path(L"hatch.pdf");
+	{
+		std::unique_ptr<CPdfFile> pPdf = NewPdf();
+		pPdf->CreatePdf();
+		pPdf->NewPage();
+		pPdf->put_Width(210);
+		pPdf->put_Height(297);
+		for (int nCell = 0; nCell < 50; ++nCell)
+		{
+			// Two hatches, alternating
+			pPdf->put_BrushType(c_BrushTypeHatch1);
+			pPdf->put_BrushTexturePath(nCell % 2 ? L"cross" : L"dkDnDiag");
+			pPdf->put_BrushColor1(c_lBlack);
+			pPdf->put_BrushColor2(c_lRed);
+			pPdf->put_BrushAlpha1(255);
+			pPdf->put_BrushAlpha2(255);
+			double dX = 10 + (nCell % 10) * 15, dY = 10 + (nCell / 10) * 15;
+			pPdf->PathCommandStart();
+			pPdf->PathCommandMoveTo(dX, dY);
+			pPdf->PathCommandLineTo(dX + 10, dY);
+			pPdf->PathCommandLineTo(dX + 10, dY + 10);
+			pPdf->PathCommandLineTo(dX, dY + 10);
+			pPdf->PathCommandClose();
+			pPdf->DrawPath(c_nWindingFillMode);
+			pPdf->PathCommandEnd();
+		}
+		ASSERT_EQ(0, pPdf->SaveToFile(wsPdf));
+	}
+
+	EXPECT_EQ(2, CountInFile(wsPdf, "/PatternType 1"));
+	EXPECT_EQ(2, CountInFile(wsPdf, "/Subtype /Image"));
 }
