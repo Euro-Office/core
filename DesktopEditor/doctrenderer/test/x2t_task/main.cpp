@@ -63,6 +63,10 @@ namespace
 
 	testing::Environment* const g_pEnvironment = testing::AddGlobalTestEnvironment(new CBuilderEnvironment());
 
+	// what a call site returns when it refuses the task, the x2t error code
+	// for wrong convert parameters (AVS_FILEUTILS_ERROR_CONVERT_PARAMS)
+	const int c_nRefused = 88;
+
 	const std::wstring c_sCsvParams = L"<m_nCsvDelimiter>2</m_nCsvDelimiter>";
 	const std::string c_sCsvParamsA = "<m_nCsvDelimiter>2</m_nCsvDelimiter>";
 
@@ -174,7 +178,7 @@ TEST_F(X2tTaskCallSites, OpenFilePassesScriptParametersToX2t)
 
 TEST_F(X2tTaskCallSites, OpenFileRefusesParametersThatSetABuilderElement)
 {
-	EXPECT_NE(0, OpenFile(L"<m_sFileTo>" + Other() + L"</m_sFileTo>"));
+	EXPECT_EQ(c_nRefused, OpenFile(L"<m_sFileTo>" + Other() + L"</m_sFileTo>"));
 	EXPECT_TRUE(g_arTasks.empty());
 
 	// the job folder is removed
@@ -222,7 +226,7 @@ TEST_F(X2tTaskCallSites, SaveFileRefusesParametersThatSetABuilderElement)
 	const std::vector<fs::path> arJobBefore = Entries(JobFolder());
 
 	const std::wstring sParams = L"<m_sTempDir>" + Other() + L"</m_sTempDir>";
-	EXPECT_NE(0, SaveFile((SaveFolder() / "file.pdf").wstring(), sParams.c_str()));
+	EXPECT_EQ(c_nRefused, SaveFile((SaveFolder() / "file.pdf").wstring(), sParams.c_str()));
 	EXPECT_EQ(1u, g_arTasks.size());
 
 	// the temporary folder of the save is removed
@@ -235,9 +239,12 @@ TEST_F(X2tTaskCallSites, SaveFileKeepsTheSavePathInTheServerFolder)
 
 	// What docbuilder does for --save-use-only-names on a server: the save
 	// path is the folder and the file name of the script's path.
+	// This also turns on the process-wide server mode (CServerInstance), and
+	// the builder offers no call to turn it off again, so it stays on for the
+	// tests that run after this one.
 	m_pBuilder->SetProperty("--save-use-only-names", SaveFolder().wstring().c_str());
 
-	EXPECT_NE(0, SaveFile(L"folder/..", nullptr));
+	EXPECT_EQ(c_nRefused, SaveFile(L"folder/..", nullptr));
 	EXPECT_EQ(1u, g_arTasks.size());
 
 	ASSERT_EQ(0, SaveFile(L"/elsewhere/file.pdf", nullptr));
