@@ -15,7 +15,7 @@ cmake -GNinja -S . -B build \
   -DVCPKG_TARGET_TRIPLET=x64-linux-dynamic \
   -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
   -DVCPKG_MANIFEST_MODE=ON -DVCPKG_MANIFEST_DIR=. \
-  -DVCPKG_MANIFEST_FEATURES=tests -DEO_BUILD_TESTS=ON
+  -DEO_BUILD_TESTS=ON
 
 cmake --build build
 ctest --test-dir build --output-on-failure
