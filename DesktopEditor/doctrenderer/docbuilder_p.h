@@ -55,6 +55,7 @@
 #include "../../OfficeUtils/src/OfficeUtils.h"
 
 #include "../common/ProcessEnv.h"
+#include "x2t_params.h"
 
 #include "docbuilder_addon.h"
 
@@ -731,32 +732,15 @@ namespace NSDoctRenderer
 
 		int ConvertToInternalFormat(const std::wstring& sFolder, const std::wstring& sFile, const std::wstring& sParams)
 		{
-			NSStringUtils::CStringBuilder oBuilder;
-			oBuilder.WriteString(L"<?xml version=\"1.0\" encoding=\"utf-8\"?><TaskQueueDataConvert><m_sFileFrom>");
-			oBuilder.WriteEncodeXmlString(sFile);
-			oBuilder.WriteString(L"</m_sFileFrom><m_sFileTo>");
-			oBuilder.WriteEncodeXmlString(sFolder);
-			oBuilder.WriteString(L"/Editor.bin</m_sFileTo><m_nFormatTo>8192</m_nFormatTo>");
-
-			oBuilder.WriteString(L"<m_sFontDir>");
-			oBuilder.WriteEncodeXmlString(NSFile::GetDirectoryName(m_strAllFonts));
-			oBuilder.WriteString(L"</m_sFontDir>");
-
-			oBuilder.WriteString(L"<m_sAllFontsPath>");
-			oBuilder.WriteEncodeXmlString(m_strAllFonts);
-			oBuilder.WriteString(L"</m_sAllFontsPath>");
-
-			oBuilder.WriteString(L"<m_bIsNoBase64>true</m_bIsNoBase64>");
-			oBuilder.WriteString(L"<m_sThemeDir>./sdkjs/slide/themes</m_sThemeDir><m_bDontSaveAdditional>true</m_bDontSaveAdditional>");
-			oBuilder.WriteString(sParams);
-
 			std::string sOptions = NSProcessEnv::Save();
-			if (!sOptions.empty())
-				oBuilder.WriteString(UTF8_TO_U(sOptions));
 
-			oBuilder.WriteString(L"</TaskQueueDataConvert>");
-
-			std::wstring sXmlConvert = oBuilder.GetData();
+			std::wstring sXmlConvert;
+			std::wstring sTaskError;
+			if (!NSX2tParams::MakeConvertTask(sFile, sFolder, m_strAllFonts, sParams, UTF8_TO_U(sOptions), sXmlConvert, sTaskError))
+			{
+				CV8RealTimeWorker::_LOGGING_ERROR_(L"error (open)", L"x2t task refused: " + sTaskError);
+				return NSX2tParams::c_nErrorConvertParams;
+			}
 
 			std::wstring sConverterExe = m_sX2tPath + L"/x2t";
 
@@ -1054,52 +1038,33 @@ namespace NSDoctRenderer
 				sFileBin = L"/Editor2.bin";
 			}
 
-			NSStringUtils::CStringBuilder oBuilder;
-
 			std::wstring _path = GetSaveFilePath(path);
-
-			oBuilder.WriteString(L"<?xml version=\"1.0\" encoding=\"utf-8\"?><TaskQueueDataConvert><m_sFileFrom>");
-			oBuilder.WriteEncodeXmlString(m_sFileDir);
-			oBuilder.WriteString(sFileBin + L"</m_sFileFrom><m_sFileTo>");
-			oBuilder.WriteEncodeXmlString(_path);
-			oBuilder.WriteString(L"</m_sFileTo><m_nFormatTo>");
-			oBuilder.WriteString(std::to_wstring(type));
-			oBuilder.WriteString(L"</m_nFormatTo><m_sThemeDir>");
-			oBuilder.WriteEncodeXmlString(L"./sdkjs/slide/themes");
-			if (!m_oParams.m_bSaveWithDoctrendererMode)
-				oBuilder.WriteString(L"</m_sThemeDir><m_bDontSaveAdditional>true</m_bDontSaveAdditional>");
-			else
-				oBuilder.WriteString(L"</m_sThemeDir><m_bFromChanges>true</m_bFromChanges><m_bDontSaveAdditional>true</m_bDontSaveAdditional>");
-			oBuilder.WriteString(L"<m_nCsvTxtEncoding>46</m_nCsvTxtEncoding><m_nCsvDelimiter>4</m_nCsvDelimiter>");
-
-			oBuilder.WriteString(L"<m_sFontDir>");
-			oBuilder.WriteEncodeXmlString(NSFile::GetDirectoryName(m_strAllFonts));
-			oBuilder.WriteString(L"</m_sFontDir>");
-
-			oBuilder.WriteString(L"<m_sAllFontsPath>");
-			oBuilder.WriteEncodeXmlString(m_strAllFonts);
-			oBuilder.WriteString(L"</m_sAllFontsPath>");
-
-			if (!sConvertionParams.empty())
-			{
-				oBuilder.WriteString(sConvertionParams);
-			}
 
 			std::wstring sDstTmpDir = NSDirectory::CreateDirectoryWithUniqueName(m_sFileDir);
 
-			oBuilder.WriteString(L"<m_sTempDir>");
-			oBuilder.WriteEncodeXmlString(sDstTmpDir);
-			oBuilder.WriteString(L"</m_sTempDir>");
-
 			std::string sOptions = NSProcessEnv::Save();
-			if (!sOptions.empty())
-				oBuilder.WriteString(UTF8_TO_U(sOptions));
 
-			oBuilder.WriteString(oSaveAddon.GetX2tSaveAddon(m_pParent, m_nFileType));
+			NSX2tParams::CSaveTask oTask;
+			oTask.m_sFileFrom = m_sFileDir + sFileBin;
+			oTask.m_sFileTo = _path;
+			oTask.m_nFormatTo = type;
+			oTask.m_bFromChanges = m_oParams.m_bSaveWithDoctrendererMode;
+			oTask.m_sAllFonts = m_strAllFonts;
+			oTask.m_sParams = sConvertionParams;
+			oTask.m_sTempDir = sDstTmpDir;
+			oTask.m_sOptions = UTF8_TO_U(sOptions);
+			oTask.m_sAddon = oSaveAddon.GetX2tSaveAddon(m_pParent, m_nFileType);
+			oTask.m_bServerMode = m_bIsServerSafeVersion;
+			oTask.m_sOutputFolder = m_sFolderForSaveOnlyUseNames;
 
-			oBuilder.WriteString(L"</TaskQueueDataConvert>");
-
-			std::wstring sXmlConvert = oBuilder.GetData();
+			std::wstring sXmlConvert;
+			std::wstring sTaskError;
+			if (!NSX2tParams::MakeSaveTask(oTask, sXmlConvert, sTaskError))
+			{
+				NSDirectory::DeleteDirectory(sDstTmpDir);
+				CV8RealTimeWorker::_LOGGING_ERROR_(L"error (save)", L"x2t task refused: " + sTaskError);
+				return NSX2tParams::c_nErrorConvertParams;
+			}
 
 			std::wstring sConverterExe = m_sX2tPath + L"/x2t";
 
