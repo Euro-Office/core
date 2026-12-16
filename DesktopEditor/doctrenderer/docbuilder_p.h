@@ -754,8 +754,8 @@ namespace NSDoctRenderer
 			std::wstring sTaskError;
 			if (!NSX2tParams::MakeConvertTask(sFile, sFolder, m_strAllFonts, RemoveUnsafeX2tParams(sParams), UTF8_TO_U(sOptions), sXmlConvert, sTaskError))
 			{
-				CV8RealTimeWorker::LoggingError(L"error (convert)", L"convert parameters rejected: " + sTaskError);
-				return 1;
+				CV8RealTimeWorker::LoggingError(L"error (convert)", L"x2t task refused: " + sTaskError);
+				return NSX2tParams::c_nErrorConvertParams;
 			}
 
 			std::wstring sConverterExe = m_sX2tPath + L"/x2t";
@@ -1120,8 +1120,8 @@ namespace NSDoctRenderer
 			if (!NSX2tParams::MakeSaveTask(oSave, sXmlConvert, sTaskError))
 			{
 				NSDirectory::DeleteDirectory(sDstTmpDir);
-				CV8RealTimeWorker::LoggingError(L"error (save)", L"convert parameters rejected: " + sTaskError);
-				return 1;
+				CV8RealTimeWorker::LoggingError(L"error (save)", L"x2t task refused: " + sTaskError);
+				return NSX2tParams::c_nErrorConvertParams;
 			}
 
 			std::wstring sConverterExe = m_sX2tPath + L"/x2t";
