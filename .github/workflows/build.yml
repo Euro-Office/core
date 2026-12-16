@@ -189,13 +189,13 @@ jobs:
         repository: Euro-Office/DocumentServer
         path: documentserver
         ref: ${{ github.head_ref || github.ref_name }}
-    - name: Check out DocumentServer e2e (main)
+    - name: Check out DocumentServer e2e (base branch)
       if: matrix.product == 'server' && matrix.arch == 'amd64' && steps.docserver.outcome != 'success'
       uses: actions/checkout@v4
       with:
         repository: Euro-Office/DocumentServer
         path: documentserver
-        ref: main
+        ref: ${{ github.base_ref || 'main' }}
 
     - name: Use Node.js 20 for e2e
       if: matrix.product == 'server' && matrix.arch == 'amd64'
