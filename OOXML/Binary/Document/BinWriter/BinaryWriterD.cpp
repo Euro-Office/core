@@ -9845,11 +9845,11 @@ void BinaryFileWriter::WriteMainTableStart(bool bSigTable)
 	//calculate from what position tables can be written
 	int nmtItemSize = 5;//5 byte
 	m_nLastFilePos = m_nMainTableStart + nTableCount * nmtItemSize;
+	//zero the reserved main-table region so unused directory slots are deterministic. ReserveZeroed grows the
+	//buffer first: the glossary's main table starts at the end of the stream, which can be near the buffer's end
+	m_oBcw.m_oStream.ReserveZeroed(nTableCount * nmtItemSize);
 	//Write mtLen
 	m_oBcw.m_oStream.WriteBYTE(0);
-
-	//zero the reserved main-table region so unused directory slots are deterministic
-	memset(m_oBcw.m_oStream.GetBuffer() + m_oBcw.m_oStream.GetPosition(), 0, nTableCount * nmtItemSize);
 
 	if (bSigTable)
 	{
