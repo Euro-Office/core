@@ -118,11 +118,12 @@ public:
 	PDFDoc* GetPDFDocument(int PDFIndex);
 	int GetStartRefID(PDFDoc* pDoc);
 	int GetNumPagesBefore(PDFDoc* pDoc);
+	PdfReader::CPdfFontList* GetFontList(PDFDoc* pDoc);
 	std::string GetPrefixForm(PDFDoc* pDoc);
 	int FindRefNum(int nObjID, PDFDoc** pDoc = nullptr, int* nStartRefID = nullptr);
 	int GetPageIndex(int nPageIndex, PDFDoc** pDoc = nullptr, PdfReader::CPdfFontList** pFontList = nullptr, int* nStartRefID = nullptr);
 
-	void SetFonts(int nPageIndex);
+	void SetFonts(PdfReader::CPdfFontList* pFontList);
 	BYTE* GetStructure();
 	BYTE* GetLinks(int nPageIndex);
 	BYTE* GetWidgets();

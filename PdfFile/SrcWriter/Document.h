@@ -41,6 +41,8 @@
 #define _PDF_WRITER_SRC_DOCUMENT_H
 
 #include <vector>
+#include <map>
+#include <tuple>
 #include <deque>
 #include <string>
 #include "Types.h"
@@ -335,6 +337,13 @@ namespace PdfWriter
 		CEncryptDict*                      m_pEncryptDict;
 		std::deque<TSignatureInfo*>        m_vSignatures;
 		std::vector<TImageInfo>            m_vImages;
+		// Tiling patterns already written, so that identical fills share one pattern object.
+		// Image patterns: image, tile type, tile size and spacing, the linear part of the matrix and its offset
+		// reduced to one tile (in 1/1000 units). Hatch patterns: hatch, colours, alphas and tile size.
+		typedef std::tuple<CImageDict*, int, double, double, double, double, bool, double, double, double, double, long long, long long> TImageTilePatternKey;
+		typedef std::tuple<std::wstring, unsigned int, unsigned int, double, double> THatchPatternKey;
+		std::map<TImageTilePatternKey, CImageTilePattern*> m_mImageTilePatterns;
+		std::map<THatchPatternKey, CImageTilePattern*>     m_mHatchPatterns;
 		unsigned int                       m_unFormFields;
 		unsigned int                       m_unCompressMode;
 		std::vector<CExtGrState*>          m_vExtGrStates;

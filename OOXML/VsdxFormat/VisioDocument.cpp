@@ -1751,7 +1751,7 @@ namespace Draw
 
 		pFile = this->Find(OOX::Draw::FileTypes::Windows);
 		CWindowsFile* pWindows = dynamic_cast<CWindowsFile*>(pFile.GetPointer());
-		if (pPages)
+		if (pWindows)
 		{
 			pWriter->StartRecord(14);
 			pWindows->toPPTY(pWriter);

@@ -4,7 +4,6 @@
 
 
 import sys
-import os
 import shutil
 from pathlib import Path
 
@@ -61,14 +60,13 @@ def build_and_install():
 
     nc.create_install_dir()
 
-    cpu_count = os.cpu_count() or 1
-
     zlib_build_dir    = nc.work_dir / "zlib-ng-build"
     minizip_build_dir = nc.work_dir / "minizip-ng-build"
 
     nc.run_command(
         [
             "emcmake", "cmake", "-S", str(zlib_ng_src), "-B", str(zlib_build_dir),
+            "-GNinja",
             "-DCMAKE_BUILD_TYPE=Release",
             f"-DCMAKE_INSTALL_PREFIX={nc.install_dir}",
             "-DZLIB_COMPAT=ON",
@@ -79,7 +77,7 @@ def build_and_install():
     )
 
     nc.run_command(
-        [ "cmake", "--build", str(zlib_build_dir), f"--parallel={cpu_count}" ],
+        [ "cmake", "--build", str(zlib_build_dir) ],
         "Build zlib-ng",
     )
 
@@ -91,6 +89,7 @@ def build_and_install():
     nc.run_command(
         [
             "emcmake", "cmake", "-S", str(minizip_ng_src), "-B", str(minizip_build_dir),
+            "-GNinja",
             "-DCMAKE_BUILD_TYPE=Release",
             f"-DCMAKE_INSTALL_PREFIX={nc.install_dir}",
             f"-DCMAKE_PREFIX_PATH={nc.install_dir}",
@@ -116,7 +115,7 @@ def build_and_install():
     )
 
     nc.run_command(
-        [ "cmake", "--build", str(minizip_build_dir), f"--parallel={cpu_count}" ],
+        [ "cmake", "--build", str(minizip_build_dir) ],
         "Build minizip-ng",
     )
 

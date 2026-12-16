@@ -5,7 +5,6 @@
 
 import sys
 import os
-import shutil
 from pathlib import Path
 
 script_path = Path(sys.argv[0]).resolve()
@@ -26,17 +25,6 @@ nc.init_for_dep(
 
 zlib_ng_src    = nc.work_dir / "zlib-ng"
 minizip_ng_src = nc.work_dir / "minizip-ng"
-
-def cmake_generator_args() -> list[str]:
-    # Windows: NMake Makefiles, like openssl (nmake) - build_3rdparty.py
-    # already requires nmake on PATH, so unlike Ninja it is always there. It
-    # also builds for whatever target arch the active vcvars environment sets
-    # (the default Visual Studio generator would ignore that).
-    return [ "-G", "NMake Makefiles" ] if nc.is_windows() else []
-
-def cmake_build_args( cpu_count : int ) -> list[str]:
-    # NMake has no parallel mode, so don't pass --parallel there.
-    return [] if nc.is_windows() else [ f"--parallel={cpu_count}" ]
 
 def cmake_android_args() -> list[str]:
     # Cross-compile with the NDK's toolchain file for the target ABI
@@ -89,15 +77,13 @@ def fetch_and_patch():
 def build_and_install():
     nc.create_install_dir()
 
-    cpu_count = os.cpu_count() or 1
-
     zlib_build_dir    = nc.work_dir / "zlib-ng-build"
     minizip_build_dir = nc.work_dir / "minizip-ng-build"
 
     nc.run_command(
         [
             "cmake", "-S", str(zlib_ng_src), "-B", str(zlib_build_dir),
-            *cmake_generator_args(),
+            "-GNinja",
             *cmake_android_args(),
             "-DCMAKE_BUILD_TYPE=Release",
             f"-DCMAKE_INSTALL_PREFIX={nc.install_dir}",
@@ -117,7 +103,7 @@ def build_and_install():
     )
 
     nc.run_command(
-        [ "cmake", "--build", str(zlib_build_dir), *cmake_build_args( cpu_count ) ],
+        [ "cmake", "--build", str(zlib_build_dir) ],
         "Build zlib-ng",
     )
 
@@ -145,7 +131,7 @@ def build_and_install():
     nc.run_command(
         [
             "cmake", "-S", str(minizip_ng_src), "-B", str(minizip_build_dir),
-            *cmake_generator_args(),
+            "-GNinja",
             *cmake_android_args(),
             "-DCMAKE_BUILD_TYPE=Release",
             f"-DCMAKE_INSTALL_PREFIX={nc.install_dir}",
@@ -169,7 +155,7 @@ def build_and_install():
     )
 
     nc.run_command(
-        [ "cmake", "--build", str(minizip_build_dir), *cmake_build_args( cpu_count ) ],
+        [ "cmake", "--build", str(minizip_build_dir) ],
         "Build minizip-ng",
     )
 
@@ -188,11 +174,6 @@ def build_all():
         fetch_and_patch()
 
     if not nc.install_dir_looks_ok():
-        if nc.is_windows() and shutil.which("nmake") is None:
-            raise RuntimeError(
-                "MSVC environment is not set up: 'nmake' not found in PATH.\n"
-                "Run 'vcvars64.bat' (or vcvarsarm64.bat) or use a Native Tools Command Prompt."
-            )
         build_and_install()
 
 nc.ensure_dep( build_all )
