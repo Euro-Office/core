@@ -62,12 +62,50 @@ namespace XmlUtils
 
         BYTE*				m_pStream;
         LONG				m_lStreamLen;
+        // Where libxml2 starts reading in m_pStream: FromFile skips leading whitespace and NULs, and MoveToStart has to
+        // skip them too, because libxml2 refuses an XML declaration that does not come first.
+        LONG				m_lStreamStart;
+
+        // The part of m_pStream that the reader has not read yet.
+        struct CStreamInput
+        {
+            const BYTE* pCur;
+            size_t nLeft;
+        };
+        CStreamInput m_oInput;
+
+        static int ReadStreamInput(void* pContext, char* pBuffer, int nSize)
+        {
+            CStreamInput* pInput = static_cast<CStreamInput*>(pContext);
+            if (nSize <= 0)
+                return 0;
+            size_t nRead = (std::min)((size_t)nSize, pInput->nLeft);
+            memcpy(pBuffer, pInput->pCur, nRead);
+            pInput->pCur += nRead;
+            pInput->nLeft -= nRead;
+            return (int)nRead;
+        }
+        // A reader over pData, which must stay valid until the reader is freed (Clear frees the reader before
+        // m_pStream). xmlReaderForMemory reads the same bytes, but in libxml2 2.15 it first copies the whole buffer
+        // (xmlParserInputBufferCreateMem), so every part was held twice while it was read.
+        xmlTextReaderPtr NewReader(const BYTE* pData, LONG lLen)
+        {
+            if (NULL == pData || lLen < 0)
+                return NULL;
+            m_oInput.pCur = pData;
+            m_oInput.nLeft = (size_t)lLen;
+            return xmlReaderForIO(ReadStreamInput, NULL, &m_oInput, NULL, NULL, 0);
+        }
     public:
 
         CXmlLiteReader_Private()
         {
             reader = NULL;
             m_pStream = NULL;
+            m_lStreamLen = 0;
+            m_lStreamStart = 0;
+            m_oInput.pCur = NULL;
+            m_oInput.nLeft = 0;
         }
         virtual ~CXmlLiteReader_Private()
         {
@@ -85,6 +123,7 @@ namespace XmlUtils
                 delete[]m_pStream;
             m_pStream = NULL;
             m_lStreamLen = 0;
+            m_lStreamStart = 0;
         }
         inline bool IsValid()
         {
@@ -184,7 +223,8 @@ namespace XmlUtils
                     pos_start = 0;
                 }
             }
-            reader = xmlReaderForMemory((char*)m_pStream + pos_start, m_lStreamLen - pos_start, NULL, NULL, 0);
+            m_lStreamStart = pos_start;
+            reader = NewReader(m_pStream + m_lStreamStart, m_lStreamLen - m_lStreamStart);
             return true;
         }
         inline bool FromString(const wchar_t* sXml)
@@ -196,7 +236,7 @@ namespace XmlUtils
             Clear();
 
             NSFile::CUtf8Converter::GetUtf8StringFromUnicode(sXml.c_str(), sXml.length(), m_pStream, m_lStreamLen, false);
-            reader = xmlReaderForMemory((char*)m_pStream, m_lStreamLen, NULL, NULL, 0);
+            reader = NewReader(m_pStream, m_lStreamLen);
 
             return true;
         }
@@ -207,16 +247,21 @@ namespace XmlUtils
             m_lStreamLen = (LONG)sXml.length();
             m_pStream = new BYTE[m_lStreamLen];
             memcpy(m_pStream, sXml.c_str(), m_lStreamLen);
-            reader = xmlReaderForMemory((char*)m_pStream, m_lStreamLen, NULL, NULL, 0);
+            reader = NewReader(m_pStream, m_lStreamLen);
 
             return true;
         }
         inline bool FromStringA(const char* sXml, int size)
         {
+            Clear();
+
+            if (NULL == sXml || size < 0)
+                return false;
+
             m_lStreamLen = size;
             m_pStream = new BYTE[m_lStreamLen];
             memcpy(m_pStream, sXml, m_lStreamLen);
-            reader = xmlReaderForMemory((char*)m_pStream, m_lStreamLen, NULL, NULL, 0);
+            reader = NewReader(m_pStream, m_lStreamLen);
 
             return true;
         }
@@ -224,11 +269,12 @@ namespace XmlUtils
         {
             if (NULL != reader)
                 xmlFreeTextReader(reader);
+            reader = NULL;
 
             if (NULL == m_pStream)
                 return false;
 
-            reader = xmlReaderForMemory((char*)m_pStream, m_lStreamLen, NULL, NULL, 0);
+            reader = NewReader(m_pStream + m_lStreamStart, m_lStreamLen - m_lStreamStart);
             return true;
         }
 
