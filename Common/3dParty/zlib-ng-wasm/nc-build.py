@@ -29,25 +29,11 @@ minizip_ng_src = nc.work_dir / "minizip-ng"
 def fetch_and_patch():
     nc.create_workdir()
 
-    nc.run_command(
-        [   "git",
-            "clone", "--depth", "1",
-            "--branch", "2.3.3",
-            "https://github.com/zlib-ng/zlib-ng.git",
-            str(zlib_ng_src)
-        ],
-        "Clone zlib-ng"
-    )
+    # Version: 2.3.3
+    nc.shallow_checkout( zlib_ng_src, "https://github.com/zlib-ng/zlib-ng.git", "12731092979c6d07f42da27da673a9f6c7b13586" )
 
-    nc.run_command(
-        [   "git",
-            "clone", "--depth", "1",
-            "--branch", "4.2.2",
-            "https://github.com/zlib-ng/minizip-ng.git",
-            str(minizip_ng_src)
-        ],
-        "Clone minizip-ng"
-    )
+    # Version: 4.2.2
+    nc.shallow_checkout( minizip_ng_src, "https://github.com/zlib-ng/minizip-ng.git", "7b2387161c542fa9f427352dcdef76097d0d692b" )
 
     nc.create_work_dir_ok_marker()
 

@@ -37,15 +37,8 @@ def cmake_android_args() -> list[str]:
 def fetch_and_patch():
     nc.create_workdir()
 
-    nc.run_command(
-        [
-            "git", "clone", "--depth", "1",
-            "--branch", "v2.15.4",
-            "https://gitlab.gnome.org/GNOME/libxml2.git",
-            str(libxml2_src),
-        ],
-        "Clone libxml2",
-    )
+    # Version: 2.15.4
+    nc.shallow_checkout( libxml2_src, "https://gitlab.gnome.org/GNOME/libxml2.git", "96498992efa48d52b0e8b83058bd88dbdaf153c1" )
 
     nc.create_work_dir_ok_marker()
 
