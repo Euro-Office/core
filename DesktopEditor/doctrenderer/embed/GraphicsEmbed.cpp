@@ -176,6 +176,34 @@ namespace
 		return pAppImage && NSServerFileAccess::IsInsideFolder(pAppImage->GetImagesDirectory(), GetImageFile(pAppImage, sName));
 	}
 
+	// The files CGraphics::put_brushTexture (graphics.cpp) uses for an image
+	// name other than a data: URL; keep the two in step. It opens the file it
+	// draws (see GetImageFile) up to its last '.' followed by the part of the
+	// name after the name's last '.', which for a name without '.' is a file
+	// next to another folder. For an svg it uses the raster kept next to it,
+	// <file up to '.'>texture.png, and when that is missing it reads the svg or
+	// <file up to '.'>wmf / emf and writes the raster there.
+	bool CanUseBrushTexture(CGraphicsAppImage* pAppImage, const std::wstring& sName)
+	{
+		if (!NSServerFileAccess::IsServer())
+			return true;
+		if (!pAppImage)
+			return false;
+		std::wstring sFolder = pAppImage->GetImagesDirectory();
+		std::wstring sFile = GetImageFile(pAppImage, sName);
+		std::wstring sBase = sFile.substr(0, sFile.rfind(L'.') + 1);
+		std::wstring sExt = sName.substr(sName.rfind(L'.') + 1);
+
+		if (!NSServerFileAccess::IsInsideFolder(sFolder, sFile) ||
+			!NSServerFileAccess::IsInsideFolder(sFolder, sBase + sExt))
+			return false;
+		if (L"svg" != sExt)
+			return true;
+		return NSServerFileAccess::IsInsideFolder(sFolder, sBase + L"wmf") &&
+			NSServerFileAccess::IsInsideFolder(sFolder, sBase + L"emf") &&
+			NSServerFileAccess::IsWriteTargetInsideFolder(sFolder, sBase + L"texture.png");
+	}
+
 	// A file CGraphics writes into the images folder (texture.png, img.png).
 	bool CanWriteImagesFile(CGraphicsAppImage* pAppImage, const std::wstring& sName)
 	{
@@ -407,7 +435,10 @@ JSSmart<CJSValue> CGraphicsEmbed::drawImage (JSSmart<CJSValue> img, JSSmart<CJSV
 	std::wstring sUrl = img->toStringW();
 	if (m_pInternal->m_pAppImage && m_pInternal->m_pAppImage->m_internal->IsNeedDownload(sUrl))
 		sUrl = m_pInternal->m_pAppImage->m_internal->GetImagePath(sUrl);
-	else if (!CanReadImage(m_pInternal->m_pAppImage, sUrl))
+
+	// CGraphics gets the name as the script passed it, also for a URL, so
+	// that name is checked.
+	if (!CanReadImage(m_pInternal->m_pAppImage, img->toStringW()))
 		return NULL;
 
 	m_pInternal->drawImage(img->toStringW(), x->toDouble(), y->toDouble(), w->toDouble(), h->toDouble(), alpha->toInt32());
@@ -723,7 +754,7 @@ JSSmart<CJSValue> CGraphicsEmbed::put_brushTexture(JSSmart<CJSValue> src, JSSmar
 		if (!CanWriteImagesFile(m_pInternal->m_pAppImage, L"texture.png"))
 			return NULL;
 	}
-	else if (!CanReadImage(m_pInternal->m_pAppImage, sUrl))
+	else if (!CanUseBrushTexture(m_pInternal->m_pAppImage, sUrl))
 		return NULL;
 
 	m_pInternal->put_brushTexture(sUrl, type->toInt32());

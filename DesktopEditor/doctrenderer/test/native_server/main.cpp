@@ -108,12 +108,17 @@ protected:
 	static bool s_arOtherImageDrawnBefore[3];
 	static bool s_bOtherImageMeasuredBefore;
 	static bool s_bScriptFolderWrittenBefore;
+	static bool s_bSiblingDrawnBefore;
+	static bool s_bNextToFolderDrawnBefore;
 
 	static fs::path Job() { return s_root / "job"; }
 	static fs::path Other() { return s_root / "other"; }
 	static fs::path Media() { return Job() / "media"; }
 	static fs::path Fonts() { return s_root / "fonts"; }
 	static fs::path Script() { return s_root / "script"; }
+	// a media folder with a '.' in its path, and a folder next to it
+	static fs::path DottedMedia() { return s_root / "x.y" / "media"; }
+	static fs::path NextToDotted() { return s_root / "x.other"; }
 
 	static CDocBuilderValue Native()
 	{
@@ -211,6 +216,17 @@ protected:
 			oGraphics.Call("save");
 	}
 
+	// Whether put_brushTexture draws sName when the host set the images
+	// folder to oImages.
+	static bool DrawnWithImagesFolder(const fs::path& oImages, const std::wstring& sName)
+	{
+		NSNativeControl::CNativeControl* pNative = NativeControl();
+		pNative->m_strImagesDirectory = oImages.wstring();
+		bool bDrawn = Drawn(MethodBrushTexture, sName);
+		pNative->m_strImagesDirectory = Media().wstring();
+		return bDrawn;
+	}
+
 	// Whether GetImageOriginalSize returns the size of the red image.
 	static bool Measured(const std::wstring& sName)
 	{
@@ -247,6 +263,18 @@ protected:
 		WriteFile(Other() / "image.png", c_sPng);
 		fs::create_symlink(Other() / "image.png", Media() / "link.png");
 
+		// put_brushTexture draws an svg from the raster next to it,
+		// <name>.texture.png, here a link to the image outside the job
+		fs::create_symlink(Other() / "image.png", Media() / "sibling.texture.png");
+
+		// For a name without '.' put_brushTexture opens the file of the
+		// images folder up to its last '.' plus the name: with the images
+		// folder x.y/media the name "other/image" opens x.other/image.
+		fs::create_directories(DottedMedia());
+		fs::create_directories(NextToDotted());
+		WriteFile(DottedMedia() / "image.png", c_sPng);
+		WriteFile(NextToDotted() / "image", c_sPng);
+
 		CDocBuilder::Initialize();
 		s_builder = new CDocBuilder();
 		s_context = new CDocBuilderContext(s_builder->GetContext());
@@ -272,6 +300,8 @@ protected:
 		for (DrawMethod eMethod : c_arDrawMethods)
 			s_arOtherImageDrawnBefore[eMethod] = Drawn(eMethod, (Other() / "image.png").wstring());
 		s_bOtherImageMeasuredBefore = Measured(L"media/../../other/image.png");
+		s_bSiblingDrawnBefore = Drawn(MethodBrushTexture, L"sibling.svg");
+		s_bNextToFolderDrawnBefore = DrawnWithImagesFolder(DottedMedia(), L"other/image");
 		{
 			CDocBuilderValue oGraphics = s_context->GetGlobal().Call("CreateEmbedObject", CDocBuilderValue("CGraphicsEmbed"));
 			Create(oGraphics, ScriptFolders(Script()));
@@ -320,6 +350,8 @@ std::wstring NativeServerAccess::s_sEntryOutsideBefore;
 bool NativeServerAccess::s_arOtherImageDrawnBefore[3] = { false, false, false };
 bool NativeServerAccess::s_bOtherImageMeasuredBefore = false;
 bool NativeServerAccess::s_bScriptFolderWrittenBefore = false;
+bool NativeServerAccess::s_bSiblingDrawnBefore = false;
+bool NativeServerAccess::s_bNextToFolderDrawnBefore = false;
 
 TEST_F(NativeServerAccess, ReadsEveryPathWithoutServerMode)
 {
@@ -392,6 +424,8 @@ TEST_F(NativeServerAccess, ImagesAnywhereWithoutServerMode)
 	}
 	EXPECT_TRUE(s_bOtherImageMeasuredBefore);
 	EXPECT_TRUE(s_bScriptFolderWrittenBefore);
+	EXPECT_TRUE(s_bSiblingDrawnBefore);
+	EXPECT_TRUE(s_bNextToFolderDrawnBefore);
 }
 
 TEST_F(NativeServerAccess, GraphicsDrawsImagesOfTheJob)
@@ -432,6 +466,18 @@ TEST_F(NativeServerAccess, GraphicsDrawsNoImageOutsideTheJob)
 		EXPECT_FALSE(Drawn(eMethod, (Other() / "image.png").wstring(), &oOther));
 		EXPECT_FALSE(Drawn(eMethod, (Other() / "image.png").wstring(), &oNoFolder));
 	}
+}
+
+TEST_F(NativeServerAccess, BrushTextureUsesNoFileNextToTheImage)
+{
+	// the raster next to an svg is a link to an image outside the job
+	EXPECT_FALSE(Drawn(MethodBrushTexture, L"sibling.svg"));
+
+	// a name without '.' that opens a file next to the images folder
+	EXPECT_FALSE(DrawnWithImagesFolder(DottedMedia(), L"other/image"));
+
+	// images of such a folder are drawn
+	EXPECT_TRUE(DrawnWithImagesFolder(DottedMedia(), L"image.png"));
 }
 
 TEST_F(NativeServerAccess, GraphicsWritesNothingIntoAFolderOfTheScript)
