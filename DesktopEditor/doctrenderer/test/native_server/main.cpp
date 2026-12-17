@@ -11,7 +11,6 @@
 
 #include "gtest/gtest.h"
 
-#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -285,10 +284,9 @@ protected:
 		fs::create_directories(Fonts());
 		fs::create_directories(Script());
 
-		// The download of c_sFailedDownload has to fail at once, also where a
-		// proxy is set for the build.
-		for (const char* sProxy : { "http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY", "all_proxy", "ALL_PROXY" })
-			unsetenv(sProxy);
+		// The download of c_sFailedDownload fails at once: on Linux it runs curl
+		// or wget with a fixed environment (no proxy variables), and the test sets
+		// no "proxy" property, so the connection to port 1 is refused.
 		fs::create_directories(Media() / "http:" / "127.0.0.1:1");
 
 		WriteFile(Job() / "Editor.bin", c_sJobFile);
