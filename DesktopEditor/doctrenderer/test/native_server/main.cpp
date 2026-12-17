@@ -13,6 +13,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <string>
 #include <unistd.h>
 
@@ -66,6 +67,12 @@ namespace
 	{
 		std::ofstream oFile(oPath, std::ios::binary);
 		oFile.write(sData.data(), (std::streamsize)sData.size());
+	}
+
+	std::string ReadFileContent(const fs::path& oPath)
+	{
+		std::ifstream oFile(oPath, std::ios::binary);
+		return std::string(std::istreambuf_iterator<char>(oFile), std::istreambuf_iterator<char>());
 	}
 
 	// The length of a typed array, -1 for null and anything else.
@@ -190,6 +197,18 @@ protected:
 		std::wstring sWithout = Picture(NewGraphics(pScriptImages), eMethod, nullptr);
 		EXPECT_EQ(0u, sWithout.find(L"data:image/png;base64,"));
 		return sWith != sWithout;
+	}
+
+	// The two files a graphics object writes into its images folder:
+	// put_brushTexture with a data: URL decodes it into texture.png, save()
+	// writes the canvas into img.png.
+	static void WriteImagesFile(const std::string& sFile)
+	{
+		CDocBuilderValue oGraphics = NewGraphics();
+		if ("texture.png" == sFile)
+			oGraphics.Call("put_brushTexture", CDocBuilderValue(c_sPngDataUrl.c_str()), CDocBuilderValue(0));
+		else
+			oGraphics.Call("save");
 	}
 
 	// Whether GetImageOriginalSize returns the size of the red image.
@@ -426,6 +445,26 @@ TEST_F(NativeServerAccess, GraphicsWritesNothingIntoAFolderOfTheScript)
 	EXPECT_FALSE(fs::exists(Script() / "img.png"));
 	fs::remove(Script() / "texture.png");
 	fs::remove(Script() / "img.png");
+}
+
+TEST_F(NativeServerAccess, GraphicsWritesNoFileThroughALinkInTheMediaFolder)
+{
+	// texture.png and img.png of the media folder are links to files outside
+	// of it: the files they point to stay as they are.
+	for (const std::string sFile : { "texture.png", "img.png" })
+	{
+		SCOPED_TRACE(sFile);
+		const fs::path oTarget = Other() / ("target-" + sFile);
+		WriteFile(oTarget, c_sOtherFile);
+		fs::remove(Media() / sFile);
+		fs::create_symlink(oTarget, Media() / sFile);
+
+		WriteImagesFile(sFile);
+
+		EXPECT_EQ(c_sOtherFile, ReadFileContent(oTarget));
+		fs::remove(Media() / sFile);
+		fs::remove(oTarget);
+	}
 }
 
 TEST_F(NativeServerAccess, GetImageOriginalSizeMeasuresOnlyImagesOfTheJob)
