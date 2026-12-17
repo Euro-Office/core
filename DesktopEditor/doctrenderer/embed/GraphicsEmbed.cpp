@@ -77,6 +77,14 @@ public:
 
 		return sUrl;
 	}
+
+	// True when sPath is the file a download of sUrl was saved to. After a
+	// failed download GetImagePath returns sUrl itself.
+	bool IsDownloadedFile(const std::wstring& sUrl, const std::wstring& sPath)
+	{
+		std::map<std::wstring, std::wstring>::iterator find = m_mapDownloads.find(sUrl);
+		return find != m_mapDownloads.end() && find->second == sPath;
+	}
 };
 
 CGraphicsAppImage::CGraphicsAppImage()
@@ -423,7 +431,14 @@ JSSmart<CJSValue> CGraphicsEmbed::drawImage2(JSSmart<CJSValue> img, JSSmart<CJSV
 {
 	std::wstring sUrl = img->toStringW();
 	if (m_pInternal->m_pAppImage && m_pInternal->m_pAppImage->m_internal->IsNeedDownload(sUrl))
-		sUrl = m_pInternal->m_pAppImage->m_internal->GetImagePath(sUrl);
+	{
+		// After a failed download CGraphics looks for the name itself, so
+		// only the file a download was saved to goes unchecked.
+		std::wstring sFile = m_pInternal->m_pAppImage->m_internal->GetImagePath(sUrl);
+		if (!m_pInternal->m_pAppImage->m_internal->IsDownloadedFile(sUrl, sFile) && !CanReadImage(m_pInternal->m_pAppImage, sUrl))
+			return NULL;
+		sUrl = sFile;
+	}
 	else if (!CanReadImage(m_pInternal->m_pAppImage, sUrl))
 		return NULL;
 
@@ -747,7 +762,14 @@ JSSmart<CJSValue> CGraphicsEmbed::put_brushTexture(JSSmart<CJSValue> src, JSSmar
 {
 	std::wstring sUrl = src->toStringW();
 	if (m_pInternal->m_pAppImage && m_pInternal->m_pAppImage->m_internal->IsNeedDownload(sUrl))
-		sUrl = m_pInternal->m_pAppImage->m_internal->GetImagePath(sUrl);
+	{
+		// After a failed download CGraphics looks for the name itself, so
+		// only the file a download was saved to goes unchecked.
+		std::wstring sFile = m_pInternal->m_pAppImage->m_internal->GetImagePath(sUrl);
+		if (!m_pInternal->m_pAppImage->m_internal->IsDownloadedFile(sUrl, sFile) && !CanUseBrushTexture(m_pInternal->m_pAppImage, sUrl))
+			return NULL;
+		sUrl = sFile;
+	}
 	else if (0 == sUrl.find(L"data:"))
 	{
 		// decoded into texture.png of the images folder
