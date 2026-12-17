@@ -15,7 +15,16 @@ FROM ghcr.io/euro-office/emsdk:5.0.4 AS core-wasm
 
     ENV BUILD_ROOT=${BUILD_ROOT}
     ENV EM_CACHE=/em-cache
-    RUN apt-get update && apt-get install -y --no-install-recommends ccache && rm -rf /var/lib/apt/lists/*
+    # apt doesn't retry a 404 or a size mismatch, which a mirror server that
+    # lags behind the index gives for a while: try again on a fresh index
+    RUN for attempt in 1 2 3 4 5; do \
+            apt-get update && \
+            apt-get install -y --no-install-recommends ccache && \
+            break; \
+            [ "$attempt" -lt 5 ] || exit 1; \
+            sleep 60; \
+        done && \
+        rm -rf /var/lib/apt/lists/*
     COPY core /core
 
     # hash wasm has one dependency in sdkjs which we must copy here (TODO: fix this)
