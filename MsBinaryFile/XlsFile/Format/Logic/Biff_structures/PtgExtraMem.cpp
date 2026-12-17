@@ -66,7 +66,7 @@ void PtgExtraMem::load(CFRecord& record)
     global_info = record.getGlobalWorkbookInfo();
     if (global_info->Version < 0x0800)
     {
-        unsigned short count;
+        unsigned short count = 0;
         record >> count;
         for(int i = 0; i < count; ++i)
         {

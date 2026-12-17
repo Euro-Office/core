@@ -66,14 +66,14 @@ void TxO::readFields(CFRecord& record)
 {
 	global_info = record.getGlobalWorkbookInfo();
 
-	unsigned short flags;
+	unsigned short flags = 0;
 	
 	if (global_info->Version < 0x0600)
 	{
-		short mnLinkSize;
-		short mnButtonFlags;
-		short mnShortcut;
-		short mnShortcutEA;	
+		short mnLinkSize = 0;
+		short mnButtonFlags = 0;
+		short mnShortcut = 0;
+		short mnShortcutEA = 0;	
 		
 		record >> cchText;
 		record.skipNunBytes( 2 );
@@ -138,12 +138,15 @@ void TxO::readFields(CFRecord& record)
 			{
 				XLUnicodeStringNoCch val;
 				
-				unsigned char fHighByte;	//TODO move into BufferString
+				unsigned char fHighByte = 0;	//TODO move into BufferString
 				record >> fHighByte;
 				bool is_wide = ((fHighByte & 1) != 0);
 
 				size_t cch = record.getDataSize() - record.getRdPtr();
-				if (is_wide) cch = cch >> 1;
+				if (is_wide)
+				{
+					cch = cch >> 1;
+				}
 
 				val.load(record, cch, is_wide);
 				result += val.value();
@@ -153,12 +156,15 @@ void TxO::readFields(CFRecord& record)
 			{
 				XLUnicodeStringNoCch val;
 				
-				unsigned char fHighByte;
+				unsigned char fHighByte = 0;
 				(*recs.front()) >> fHighByte;
 				bool is_wide = ((fHighByte & 1) != 0);
 
 				size_t cch = recs.front()->getDataSize() - 1;
-				if (is_wide) cch = cch >> 1;
+				if (is_wide)
+				{
+					cch = cch >> 1;
+				}
 
 				val.load(*recs.front(), cch, is_wide);
 				result += val.value();

@@ -61,8 +61,8 @@ void Qsi::readFields(CFRecord& record)
 {
     if (record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
-        _UINT16			flags1, flags2;
-        _UINT32         reserved;
+        _UINT16			flags1 = 0, flags2 = 0;
+        _UINT32         reserved = 0;
         XLUnicodeString rgchName;
 
         record >> flags1 >> itblAutoFmt >> flags2 >> reserved >> rgchName;

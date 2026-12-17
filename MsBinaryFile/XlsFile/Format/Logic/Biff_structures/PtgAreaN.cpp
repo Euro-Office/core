@@ -82,8 +82,8 @@ void PtgAreaN::loadFields(CFRecord& record)
 
     if (global_info->Version < 0x600)
 	{
-		unsigned char	colFirst, colLast;
-		_UINT16			rwFirst, rwLast;
+		unsigned char	colFirst = 0, colLast = 0;
+		_UINT16			rwFirst = 0, rwLast = 0;
 
 		record >> rwFirst >> rwLast >> colFirst >> colLast;
 

@@ -62,7 +62,7 @@ XLS::BiffStructurePtr FileMoniker::clone()
 
 void FileMoniker::load(XLS::CFRecord& record)
 {
-	_UINT32 ansiLength;
+	_UINT32 ansiLength = 0;
 	
 	record >> cAnti >> ansiLength >> ansiPath >> endServer >> versionNumber;
 	record.skipNunBytes(20); // reserved

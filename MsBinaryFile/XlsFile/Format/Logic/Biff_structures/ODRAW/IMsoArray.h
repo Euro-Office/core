@@ -61,8 +61,8 @@ public:
 
 	void load(IBinaryReader* reader)
 	{
-		unsigned short nElems;
-		unsigned short cbElem;
+		unsigned short nElems = 0;
+		unsigned short cbElem = 0;
 
 		nElems		= reader->ReadUInt16();
 		reader->ReadUInt16(); // nElemsAlloc, not needed

@@ -74,7 +74,7 @@ void PtgStr::loadFields(CFRecord& record)
 
     else
     {
-        _UINT16 cch;
+        _UINT16 cch = 0;
         record >> cch;
         WCHAR value;
         for(int i = 0; i < cch; ++i)

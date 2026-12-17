@@ -77,8 +77,8 @@ void PtgArea3d::loadFields(CFRecord& record)
 	
 	if (global_info->Version < 0x0600)
 	{
-		unsigned short	rwFirst, rwLast;
-		unsigned char	colFirst, colLast;
+		unsigned short	rwFirst = 0, rwLast = 0;
+		unsigned char	colFirst = 0, colLast = 0;
 
 		record >> ixals;
 		record .skipNunBytes(8);

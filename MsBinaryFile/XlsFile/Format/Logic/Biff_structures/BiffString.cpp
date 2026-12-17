@@ -163,7 +163,7 @@ namespace XLS
 
 				for (size_t i = 0; i < cch; i++)
 				{
-					unsigned short val;
+					unsigned short val = 0;
 					do
 					{
 						record >> val;

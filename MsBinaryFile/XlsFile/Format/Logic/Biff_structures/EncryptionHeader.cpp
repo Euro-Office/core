@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "EncryptionHeader.h"
 
 namespace CRYPTO
@@ -47,7 +52,7 @@ XLS::BiffStructurePtr EncryptionHeader::clone()
 void EncryptionHeader::load(XLS::CFRecord& record)
 {
 	record.skipNunBytes(2); // reserved
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	record >> Flags;
 	record. skipNunBytes(4); // reserved (SizeExtra)

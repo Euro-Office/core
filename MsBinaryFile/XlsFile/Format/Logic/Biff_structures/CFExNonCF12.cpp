@@ -63,7 +63,7 @@ void CFExNonCF12::load(CFRecord& record)
 	{
 		record >> dxf;
 	}
-	unsigned char cbTemplateParm;
+	unsigned char cbTemplateParm = 0;
 	record >> cbTemplateParm;
 	record >> rgbTemplateParms;
 }

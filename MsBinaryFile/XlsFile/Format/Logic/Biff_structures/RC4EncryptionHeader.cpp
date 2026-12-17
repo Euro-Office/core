@@ -64,7 +64,7 @@ void RC4EncryptionHeader::load(XLS::CFRecord& record)
 	{
 		crypt_data_aes.bAgile	= false;
 
-		unsigned short flags;
+		unsigned short flags = 0;
 		record >> flags;
 		
 		bool fCryptoAPI	= GETBIT(flags, 1);
@@ -72,7 +72,7 @@ void RC4EncryptionHeader::load(XLS::CFRecord& record)
 		bool fExternal	= GETBIT(flags, 3);
 		bool fAES		= GETBIT(flags, 4);
 
-		unsigned short Reserved3;
+		unsigned short Reserved3 = 0;
 		record >> Reserved3;
 
 		_UINT32 HeaderSize;		record >> HeaderSize;

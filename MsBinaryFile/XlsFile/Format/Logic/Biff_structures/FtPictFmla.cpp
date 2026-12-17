@@ -82,7 +82,7 @@ void FtPictFmla::load(CFRecord& record, int linkSize)
                 // a class name may follow inside the picture link
                 if( record.getRdPtr() + 2 <= record.getDataSize() )
                 {
-                    _UINT16 nLen;
+                    _UINT16 nLen = 0;
                     record >> nLen;
                     if( nLen > 0 )
 					{

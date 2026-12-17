@@ -85,8 +85,8 @@ void CF12::readFields(CFRecord& record)
 	record >> frtRefHeader;
 	record >> ct >> cp;
 	
-	unsigned short cce1;
-	unsigned short cce2;
+	unsigned short cce1 = 0;
+	unsigned short cce2 = 0;
 	
 	record >> cce1 >> cce2;
 	record >> dxf;
@@ -101,7 +101,7 @@ void CF12::readFields(CFRecord& record)
 	
     record >> ipriority >> icfTemplate;
 	
-	unsigned char cbTemplateParm;
+	unsigned char cbTemplateParm = 0;
 	
 	record >> cbTemplateParm;
 	record >> rgbTemplateParms;

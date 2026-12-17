@@ -88,7 +88,7 @@ void SXVDEx::readFields(CFRecord& record)
 	fInsertBlankRow	= GETBIT(flags2, 6);
 	fSubtotalAtTop	= GETBIT(flags2, 7);
 
-	_UINT32	reserved1, reserved2;
+	_UINT32	reserved1 = 0, reserved2 = 0;
 	record >> cchSubName >> reserved1 >> reserved2;
 
 	if (cchSubName > 0 && cchSubName < 0xffff)

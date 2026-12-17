@@ -71,7 +71,7 @@ void Lbl::readFields(CFRecord& record)
 {
     if (record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
-        unsigned short flags;
+        unsigned short flags = 0;
         record >> flags >> chKey;
 
         fHidden			= GETBIT(flags, 0);
@@ -84,11 +84,11 @@ void Lbl::readFields(CFRecord& record)
         fPublished		= GETBIT(flags, 13);
         fWorkbookParam	= GETBIT(flags, 14);
 
-        unsigned char cch;
-        unsigned short cce;
+        unsigned char cch = 0;
+        unsigned short cce = 0;
         record >> cch >> cce;
         record.skipNunBytes(2);
-        _UINT16	itab_2b;
+        _UINT16	itab_2b = 0;
         record >> itab_2b;
         itab = itab_2b;
 
@@ -179,7 +179,7 @@ void Lbl::readFields(CFRecord& record)
 
     else
     {
-		_UINT32 flags;
+		_UINT32 flags = 0;
         record >> flags;
 
         fHidden			= GETBIT(flags, 0);

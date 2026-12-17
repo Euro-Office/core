@@ -81,7 +81,7 @@ void RGISeriesListSpecial::load(CFRecord& record)
 	record >> cser;
 	for (size_t i = 0; i < cser; ++i)
 	{
-		unsigned short rgi;
+		unsigned short rgi = 0;
 		record >> rgi;
 		series.push_back(rgi);
 	}

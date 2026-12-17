@@ -205,9 +205,9 @@ void XF::readFields(CFRecord& record)
 
 	if (global_info->Version == 0x0400)
 	{
-		unsigned short	flags1, flags4;
-		unsigned char ifnt, flags2, flags3;
-		_UINT32 flags5;
+		unsigned short	flags1 = 0, flags4 = 0;
+		unsigned char ifnt = 0, flags2 = 0, flags3 = 0;
+		_UINT32 flags5 = 0;
 
 		record >> ifnt >> ifmt_index >> flags1 >> flags2 >> flags3 >> flags4 >> flags5;
 		font_index = ifnt < 4 ? ifnt : ifnt - 1;
@@ -245,9 +245,9 @@ void XF::readFields(CFRecord& record)
 	}
 	else if (global_info->Version == 0x0500)
 	{
-		unsigned short	flags1;
-		unsigned char	flags2, flags3;
-		_UINT32 flags4, flags5;
+		unsigned short	flags1 = 0;
+		unsigned char	flags2 = 0, flags3 = 0;
+		_UINT32 flags4 = 0, flags5 = 0;
 
 		FontIndex ifnt;
 		record >> ifnt >> ifmt >> flags1 >> flags2 >> flags3 >> flags4 >> flags5;
@@ -289,8 +289,8 @@ void XF::readFields(CFRecord& record)
 	}
 	else if (global_info->Version == 0x0600)
 	{
-        unsigned short	flags1, flags5;
-		_UINT32 flags2, flags3, flags4;
+        unsigned short	flags1 = 0, flags5 = 0;
+		_UINT32 flags2 = 0, flags3 = 0, flags4 = 0;
 
 		FontIndex ifnt;
 		record >> ifnt >> ifmt >> flags1 >> flags2 >> flags3 >> flags4 >> flags5;
@@ -354,8 +354,8 @@ void XF::readFields(CFRecord& record)
     }
     else
     {
-        _UINT32 flags;
-        unsigned char	trot_;
+        _UINT32 flags = 0;
+        unsigned char	trot_ = 0;
         record >> ixfParent >> ifmt >> font_index >> iFill >> ixBorder >> trot_ >> cIndent >> flags;
 
 		ifmt = global_info->RegisterNumFormat(ifmt, L""); // return update		

@@ -78,7 +78,7 @@ void PtgRef3d::loadFields(CFRecord& record)
 	
 	if (global_info->Version < 0x0600)
 	{
-		_UINT16			rw;
+		_UINT16			rw = 0;
 		unsigned char	col = 0;		
 		record >> ixals;
 		record.skipNunBytes(8);

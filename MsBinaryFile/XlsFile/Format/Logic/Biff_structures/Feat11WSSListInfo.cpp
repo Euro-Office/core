@@ -57,7 +57,7 @@ BiffStructurePtr Feat11WSSListInfo::clone()
 void Feat11WSSListInfo::load(CFRecord& record)
 {
 	_UINT32	flags1 = 0, reserved = 0;
-	_UINT16 unused2;
+	_UINT16 unused2 = 0;
 	unsigned char flags2 = 0;
 	
 	record >> LCID >> cDec >> flags1 >> flags2 >> bDefaultType >> unused2;

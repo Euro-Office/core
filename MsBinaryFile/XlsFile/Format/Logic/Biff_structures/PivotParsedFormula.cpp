@@ -75,7 +75,7 @@ void PivotParsedFormula::load(CFRecord& record)
 
         rgce.load(record, cce);
 
-        _UINT32 cb;
+        _UINT32 cb = 0;
         record >> cb;
 
         //rgcb.load(record, rgce.getPtgs(), is_part_of_a_revision_);

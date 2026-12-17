@@ -104,7 +104,7 @@ namespace XLS
 		{
 			record >> bls >> sss >> uls >> bFamily >> bCharSet;
 
-			unsigned char reserved;
+			unsigned char reserved = 0;
 			record >> reserved;
 
 			if (global_info->Version < 0x0800)

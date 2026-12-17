@@ -72,7 +72,7 @@ void SXTH::readFields(CFRecord& record)
 	{
 		if (record.getRdPtr() + 4 > record.getDataSize())
 			break;
-		_INT32 val;
+		_INT32 val = 0;
 		record >> val;
 		rgisxvd.push_back(val);
 	}

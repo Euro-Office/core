@@ -227,7 +227,7 @@ const bool BinReaderProcessor::getNextSubstreamType(unsigned short& type)
 		if (false == record->isBOF())
 			return false;
 	}
-	unsigned short vers;
+	unsigned short vers = 0;
 	*record >> vers >> type;
 	record->resetPointerToBegin();
 	return true;

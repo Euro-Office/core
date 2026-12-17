@@ -75,7 +75,7 @@ void Row::readFields(CFRecord& record)
 		
 		if (global_info_->Version == 0x0200)
 		{
-			BYTE flag;
+			BYTE flag = 0;
 			record >> flag >> rel_offset;
 			fGhostDirty = flag;
 			
@@ -118,7 +118,7 @@ void Row::readFields(CFRecord& record)
     {
         record >> rw >> ixfe_val >> miyRw;
 
-        _UINT16 flags;
+        _UINT16 flags = 0;
         BYTE flags2 = 0;
 
         record >> flags >> flags2 >> ccolspan;

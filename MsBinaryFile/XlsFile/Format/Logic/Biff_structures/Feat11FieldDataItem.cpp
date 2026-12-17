@@ -209,7 +209,7 @@ void Feat11RgSharepointIdDel::load(CFRecord& record)
 
 	for (_UINT16 i = 0; i < cId; i++)
 	{
-		_UINT32 val;
+		_UINT32 val = 0;
 		record >> val;
 		rgId.push_back(val);
 	}
@@ -232,7 +232,7 @@ void Feat11RgSharepointIdChange::load(CFRecord& record)
 
 	for (_UINT16 i = 0; i < cId; i++)
 	{
-		_UINT32 val;
+		_UINT32 val = 0;
 		record >> val;
 		rgId.push_back(val);
 	}

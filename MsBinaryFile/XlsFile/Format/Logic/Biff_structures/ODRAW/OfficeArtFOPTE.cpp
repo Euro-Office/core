@@ -1127,7 +1127,7 @@ void MSOPOINT::load(IBinaryReader* reader)
 	}
 	else
 	{
-		unsigned short x_, y_;
+		unsigned short x_ = 0, y_ = 0;
 		x_ = reader->ReadInt16();
 		y_ = reader->ReadInt16();
 		
@@ -1181,7 +1181,7 @@ void MSORECT::load(IBinaryReader* reader)
 	}
 	else
 	{
-		unsigned short l_, t_, r_, b_;
+		unsigned short l_ = 0, t_ = 0, r_ = 0, b_ = 0;
 		
 		l_ = reader->ReadInt16();
 		t_ = reader->ReadInt16();

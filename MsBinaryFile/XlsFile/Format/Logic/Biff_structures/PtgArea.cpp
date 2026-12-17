@@ -70,7 +70,7 @@ void PtgArea::loadFields(CFRecord& record)
 	if (record.getGlobalWorkbookInfo()->Version < 0x600)
 	{
 		unsigned char	colFirst = 0, colLast = 0;
-		_UINT16			rwFirst, rwLast;
+		_UINT16			rwFirst = 0, rwLast = 0;
 
 		record >> rwFirst >> rwLast >> colFirst >> colLast;
 

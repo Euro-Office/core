@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "DConnParamBindingValType.h"
 
 #include "BiffString.h"
@@ -79,9 +84,9 @@ BiffStructurePtr DConnParamBindingValByte::clone()
 
 void DConnParamBindingValByte::load(CFRecord& record)
 {
-	unsigned char	reserved1;
-	unsigned short	reserved2;
-	_UINT32			reserved3;
+	unsigned char	reserved1 = 0;
+	unsigned short	reserved2 = 0;
+	_UINT32			reserved3 = 0;
 	record 	>> fVal >> reserved1 >> reserved2 >> reserved3;
 
 }
@@ -99,7 +104,7 @@ BiffStructurePtr DConnParamBindingValInt::clone()
 
 void DConnParamBindingValInt::load(CFRecord& record)
 {
-	_UINT32	 reserved;
+	_UINT32	 reserved = 0;
 
 	record 	>> val >> reserved;
 

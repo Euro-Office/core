@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "SxIvd.h"
 
 namespace XLS
@@ -50,7 +55,7 @@ void SxIvd::readFields(CFRecord& record)
 
 	for (int i = 0; i < rgSize; i++)
 	{
-		short val;
+		short val = 0;
 		record >> val;
 		rgSxivd.push_back(val);
 	}

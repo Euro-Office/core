@@ -63,7 +63,7 @@ void FtLbsData::load(CFRecord& record, const unsigned short ot)
 
 	fmla.load(record);
 
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> cLines >> iSel >> flags >> idEdit;
 
 	fUseCB		= GETBIT(flags, 0);

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "UserBView.h"
 
 namespace XLS
@@ -58,19 +63,19 @@ void UserBView::readFields(CFRecord& record)
     if(record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
         record.skipNunBytes(4); // unused1
-        _UINT16			tabId_2b;
+        _UINT16			tabId_2b = 0;
         record >> tabId_2b;
         tabId = tabId_2b;
         record.skipNunBytes(2); // reserved1
 
         _GUID_ guid_num;
-        _UINT16	wTabRatio_2b;
+        _UINT16	wTabRatio_2b = 0;
         record >> guid_num >> x >> y >> dx >> dy >> wTabRatio_2b;
         wTabRatio = wTabRatio_2b;
 
         guid = STR::guid2bstr(guid_num);
 
-        unsigned short flags1;
+        unsigned short flags1 = 0;
         record >> flags1;
         fDspFmlaBar	= GETBIT(flags1, 0);
         fDspStatus	= GETBIT(flags1, 1);
@@ -116,7 +121,7 @@ void UserBView::readFields(CFRecord& record)
         fOnlySync		= GETBIT(flags1, 15);
 
         record.skipNunBytes(2); // unused2
-        unsigned short flags2;
+        unsigned short flags2 = 0;
         record >> flags2;
 
         fPersonalView	= GETBIT(flags2, 0);
@@ -133,7 +138,7 @@ void UserBView::readFields(CFRecord& record)
 
         record >> wMergeInterval;
 
-        unsigned int flags;
+        unsigned int flags = 0;
         record >> flags;
         fIconic         = GETBIT(flags, 0);
         fDspHScroll     = GETBIT(flags, 1);

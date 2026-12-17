@@ -56,7 +56,7 @@ CFRecord::CFRecord(CFStreamPtr stream, GlobalWorkbookInfoPtr global_info)
 {
 	file_ptr = static_cast<unsigned int>(stream->getStreamPointer());
 	*stream >> type_id_;
-	unsigned short size_short;
+	unsigned short size_short = 0;
 	*stream >> size_short;
 	size_ = size_short;
 	const auto maxRecordSize = 8224;

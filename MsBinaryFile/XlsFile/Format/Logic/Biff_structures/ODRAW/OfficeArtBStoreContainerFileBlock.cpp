@@ -86,16 +86,16 @@ void OfficeArtBStoreContainerFileBlock::load(XLS::CFRecord& record)
 		record >> rc_header;
 
 		record.skipNunBytes(18);
-		unsigned short tag;
+		unsigned short tag = 0;
 		record >> tag;
 		
-		_UINT32 size;
+		_UINT32 size = 0;
 		record >> size;
 		
-		_UINT32 cRef;
+		_UINT32 cRef = 0;
 		record >> cRef;
 		
-		_UINT32 foDelay;
+		_UINT32 foDelay = 0;
 		record >> foDelay;
 		record.skipNunBytes(1);
 		
