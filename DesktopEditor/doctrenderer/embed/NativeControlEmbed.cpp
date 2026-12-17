@@ -1,59 +1,13 @@
 #include "NativeControlEmbed.h"
 #include "../server.h"
-#include "./server_file_access.h"
-
-#if !defined(_WIN32) && !defined(_WIN64)
-#include <cerrno>
-#include <cstdlib>
-#endif
+#include "./server_file_check.h"
 
 namespace
 {
 	// On a server a script reads only files below the job folder and only
-	// fonts of the font list. See server_file_access.h.
-	bool IsServer()
-	{
-		return CServerInstance::getInstance().IsEnable();
-	}
-
-#if !defined(_WIN32) && !defined(_WIN64)
-	// The path with every link resolved, or an empty string. bMissing tells
-	// whether it failed only because the path does not exist.
-	std::wstring ResolveLinks(const std::wstring& sPath, bool& bMissing)
-	{
-		bMissing = false;
-		std::string sPathA = U_TO_UTF8(sPath);
-		char* pResolved = realpath(sPathA.c_str(), NULL);
-		if (NULL == pResolved)
-		{
-			bMissing = (ENOENT == errno);
-			return L"";
-		}
-		std::string sResolved(pResolved);
-		free(pResolved);
-		return UTF8_TO_U(sResolved);
-	}
-#endif
-
-	// True when sPath is below sFolder, both by name and, where the path
-	// exists, with links resolved (not on Windows: there by name only). A
-	// path that does not exist passes on its name alone: there is nothing to
-	// read.
-	bool IsInsideFolder(const std::wstring& sFolder, const std::wstring& sPath)
-	{
-		if (!NSServerFileAccess::IsInside(sFolder, sPath))
-			return false;
-#if !defined(_WIN32) && !defined(_WIN64)
-		bool bMissing = false;
-		std::wstring sResolvedPath = ResolveLinks(sPath, bMissing);
-		if (sResolvedPath.empty())
-			return bMissing;
-		std::wstring sResolvedFolder = ResolveLinks(sFolder, bMissing);
-		return !sResolvedFolder.empty() && NSServerFileAccess::IsInside(sResolvedFolder, sResolvedPath);
-#else
-		return true;
-#endif
-	}
+	// fonts of the font list. See server_file_access.h and server_file_check.h.
+	using NSServerFileAccess::IsServer;
+	using NSServerFileAccess::IsInsideFolder;
 
 	// Only files below the job folder.
 	bool IsJobFile(NSNativeControl::CNativeControl* pNative, const std::wstring& sPath)
@@ -335,7 +289,18 @@ JSSmart<CJSValue> CNativeControlEmbed::GetImageOriginalSize(JSSmart<CJSValue> sU
 {
 	IMetafileToRenderter oRenderer(NULL);
 	oRenderer.SetMediaDirectory(NSDirectory::GetFolderPath(m_pInternal->m_strImagesDirectory));
-	std::wstring sPath = oRenderer.GetImagePath(sUrl->toStringW());
+	std::wstring sName = sUrl->toStringW();
+	std::wstring sPath = oRenderer.GetImagePath(sName);
+
+	// On a server only an image below the images folder of the job, or the
+	// file the renderer just decoded a data: URL into.
+	if (IsServer())
+	{
+		bool bDecoded = (0 == sName.find(L"data:") && sPath != sName);
+		if (!bDecoded && !IsInsideFolder(m_pInternal->m_strImagesDirectory, sPath))
+			return CJSContext::createUndefined();
+	}
+
 	CBgraFrame oFrame;
 	if (oFrame.OpenFile(sPath))
 	{
