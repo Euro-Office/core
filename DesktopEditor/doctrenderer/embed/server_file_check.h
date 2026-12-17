@@ -4,8 +4,9 @@
  */
 #pragma once
 
-// The folder check the embedded objects use on a server: the rules of
-// server_file_access.h by name plus the same check with links resolved.
+// The folder checks the embedded objects use on a server: the rules of
+// server_file_access.h by name plus the same check with links resolved, for a
+// file to read and for a file to write.
 
 #include <string>
 
@@ -16,6 +17,7 @@
 #if !defined(_WIN32) && !defined(_WIN64)
 #include <cerrno>
 #include <cstdlib>
+#include <sys/stat.h>
 #endif
 
 namespace NSServerFileAccess
@@ -60,6 +62,43 @@ namespace NSServerFileAccess
 			return bMissing;
 		std::wstring sResolvedFolder = ResolveLinks(sFolder, bMissing);
 		return !sResolvedFolder.empty() && IsInside(sResolvedFolder, sResolvedPath);
+#else
+		return true;
+#endif
+	}
+
+	// True when a file may be written at sPath: below sFolder by name, the
+	// path itself is not a link (also not one whose target is missing), and
+	// the folder it goes into is sFolder or below it with links resolved (not
+	// on Windows: there by name only).
+	inline bool IsWriteTargetInsideFolder(const std::wstring& sFolder, const std::wstring& sPath)
+	{
+		if (!IsInside(sFolder, sPath))
+			return false;
+#if !defined(_WIN32) && !defined(_WIN64)
+		std::wstring::size_type nSlash = sPath.rfind(L'/');
+		if (std::wstring::npos == nSlash)
+			return false;
+		std::wstring sName = sPath.substr(nSlash + 1);
+		if (sName.empty() || L"." == sName || L".." == sName)
+			return false;
+
+		struct stat oStat;
+		std::string sPathA = U_TO_UTF8(sPath);
+		if (0 == lstat(sPathA.c_str(), &oStat))
+		{
+			if (S_ISLNK(oStat.st_mode))
+				return false;
+		}
+		else if (ENOENT != errno)
+			return false;
+
+		bool bMissing = false;
+		std::wstring sResolvedParent = ResolveLinks(0 == nSlash ? std::wstring(L"/") : sPath.substr(0, nSlash), bMissing);
+		std::wstring sResolvedFolder = ResolveLinks(sFolder, bMissing);
+		if (sResolvedParent.empty() || sResolvedFolder.empty())
+			return false;
+		return sResolvedParent == sResolvedFolder || IsInside(sResolvedFolder, sResolvedParent);
 #else
 		return true;
 #endif
