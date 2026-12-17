@@ -11,6 +11,7 @@
 
 #include "gtest/gtest.h"
 
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -59,6 +60,17 @@ namespace
 	};
 	const DrawMethod c_arDrawMethods[] = { MethodDrawImage, MethodDrawImage2, MethodBrushTexture };
 	const char* const c_arDrawMethodNames[] = { "drawImage", "drawImage2", "put_brushTexture" };
+
+	// A URL whose download fails at once (nothing listens on port 1). After
+	// the failed download the name is looked for below the media folder, where
+	// the folders http:/127.0.0.1:1 exist: there it names other/image.png.
+	const std::wstring c_sFailedDownload = L"http://127.0.0.1:1/../../../../other/image.png";
+
+	// a red square as svg, which the metafile reader also opens under the
+	// name of a wmf or emf file
+	const std::string c_sSvg =
+		"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\">"
+		"<rect width=\"4\" height=\"4\" fill=\"#ff0000\"/></svg>";
 
 	// size of the canvas, in pixels and in millimetres
 	const int c_nCanvas = 8;
@@ -110,6 +122,10 @@ protected:
 	static bool s_bScriptFolderWrittenBefore;
 	static bool s_bSiblingDrawnBefore;
 	static bool s_bNextToFolderDrawnBefore;
+	static bool s_arFailedDownloadDrawnBefore[3];
+	static bool s_bWmfDrawnBefore;
+	static bool s_bEmfDrawnBefore;
+	static bool s_bLinkedFolderWrittenBefore;
 
 	static fs::path Job() { return s_root / "job"; }
 	static fs::path Other() { return s_root / "other"; }
@@ -119,6 +135,8 @@ protected:
 	// a media folder with a '.' in its path, and a folder next to it
 	static fs::path DottedMedia() { return s_root / "x.y" / "media"; }
 	static fs::path NextToDotted() { return s_root / "x.other"; }
+	// a folder of the media folder that is a link to the folder outside the job
+	static fs::path LinkedFolder() { return Media() / "folder-link"; }
 
 	static CDocBuilderValue Native()
 	{
@@ -227,6 +245,28 @@ protected:
 		return bDrawn;
 	}
 
+	// Whether put_brushTexture draws the svg sName, whose raster it writes
+	// next to it as <name>.texture.png; that file is removed again.
+	static bool SvgDrawn(const std::wstring& sName, const fs::path& oRaster)
+	{
+		fs::remove(oRaster);
+		bool bDrawn = Drawn(MethodBrushTexture, sName);
+		fs::remove(oRaster);
+		return bDrawn;
+	}
+
+	// Whether put_brushTexture with an svg of the linked folder writes its
+	// raster into the folder outside the job; that file is removed again.
+	static bool WrittenThroughLinkedFolder()
+	{
+		fs::remove(Other() / "linked.texture.png");
+		CDocBuilderValue oGraphics = NewGraphics();
+		oGraphics.Call("put_brushTexture", CDocBuilderValue(L"folder-link/linked.svg"), CDocBuilderValue(0));
+		bool bWritten = fs::exists(Other() / "linked.texture.png");
+		fs::remove(Other() / "linked.texture.png");
+		return bWritten;
+	}
+
 	// Whether GetImageOriginalSize returns the size of the red image.
 	static bool Measured(const std::wstring& sName)
 	{
@@ -244,6 +284,12 @@ protected:
 		fs::create_directories(s_root / "save");
 		fs::create_directories(Fonts());
 		fs::create_directories(Script());
+
+		// The download of c_sFailedDownload has to fail at once, also where a
+		// proxy is set for the build.
+		for (const char* sProxy : { "http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY", "all_proxy", "ALL_PROXY" })
+			unsetenv(sProxy);
+		fs::create_directories(Media() / "http:" / "127.0.0.1:1");
 
 		WriteFile(Job() / "Editor.bin", c_sJobFile);
 		WriteFile(Job() / "media" / "image1.png", c_sJobFile);
@@ -275,6 +321,19 @@ protected:
 		WriteFile(DottedMedia() / "image.png", c_sPng);
 		WriteFile(NextToDotted() / "image", c_sPng);
 
+		// For a missing svg whose name starts with "display" put_brushTexture
+		// reads <name>.wmf, else <name>.emf: here links to an svg outside the
+		// job (the reader goes by the content, not the extension).
+		WriteFile(Other() / "metafile.svg", c_sSvg);
+		fs::create_symlink(Other() / "metafile.svg", Media() / "display.wmf");
+		fs::create_symlink(Other() / "metafile.svg", Media() / "display-emf.emf");
+
+		// An svg read through a linked folder whose file is a link back to an
+		// svg of the job: its raster would be written into the folder outside.
+		WriteFile(Media() / "linked-target.svg", c_sSvg);
+		fs::create_directory_symlink(Other(), LinkedFolder());
+		fs::create_symlink(Media() / "linked-target.svg", Other() / "linked.svg");
+
 		CDocBuilder::Initialize();
 		s_builder = new CDocBuilder();
 		s_context = new CDocBuilderContext(s_builder->GetContext());
@@ -302,6 +361,11 @@ protected:
 		s_bOtherImageMeasuredBefore = Measured(L"media/../../other/image.png");
 		s_bSiblingDrawnBefore = Drawn(MethodBrushTexture, L"sibling.svg");
 		s_bNextToFolderDrawnBefore = DrawnWithImagesFolder(DottedMedia(), L"other/image");
+		for (DrawMethod eMethod : c_arDrawMethods)
+			s_arFailedDownloadDrawnBefore[eMethod] = Drawn(eMethod, c_sFailedDownload);
+		s_bWmfDrawnBefore = SvgDrawn(L"display.svg", Media() / "display.texture.png");
+		s_bEmfDrawnBefore = SvgDrawn(L"display-emf.svg", Media() / "display-emf.texture.png");
+		s_bLinkedFolderWrittenBefore = WrittenThroughLinkedFolder();
 		{
 			CDocBuilderValue oGraphics = s_context->GetGlobal().Call("CreateEmbedObject", CDocBuilderValue("CGraphicsEmbed"));
 			Create(oGraphics, ScriptFolders(Script()));
@@ -352,6 +416,10 @@ bool NativeServerAccess::s_bOtherImageMeasuredBefore = false;
 bool NativeServerAccess::s_bScriptFolderWrittenBefore = false;
 bool NativeServerAccess::s_bSiblingDrawnBefore = false;
 bool NativeServerAccess::s_bNextToFolderDrawnBefore = false;
+bool NativeServerAccess::s_arFailedDownloadDrawnBefore[3] = { false, false, false };
+bool NativeServerAccess::s_bWmfDrawnBefore = false;
+bool NativeServerAccess::s_bEmfDrawnBefore = false;
+bool NativeServerAccess::s_bLinkedFolderWrittenBefore = false;
 
 TEST_F(NativeServerAccess, ReadsEveryPathWithoutServerMode)
 {
@@ -421,11 +489,15 @@ TEST_F(NativeServerAccess, ImagesAnywhereWithoutServerMode)
 	{
 		SCOPED_TRACE(c_arDrawMethodNames[eMethod]);
 		EXPECT_TRUE(s_arOtherImageDrawnBefore[eMethod]);
+		EXPECT_TRUE(s_arFailedDownloadDrawnBefore[eMethod]);
 	}
 	EXPECT_TRUE(s_bOtherImageMeasuredBefore);
 	EXPECT_TRUE(s_bScriptFolderWrittenBefore);
 	EXPECT_TRUE(s_bSiblingDrawnBefore);
 	EXPECT_TRUE(s_bNextToFolderDrawnBefore);
+	EXPECT_TRUE(s_bWmfDrawnBefore);
+	EXPECT_TRUE(s_bEmfDrawnBefore);
+	EXPECT_TRUE(s_bLinkedFolderWrittenBefore);
 }
 
 TEST_F(NativeServerAccess, GraphicsDrawsImagesOfTheJob)
@@ -466,6 +538,32 @@ TEST_F(NativeServerAccess, GraphicsDrawsNoImageOutsideTheJob)
 		EXPECT_FALSE(Drawn(eMethod, (Other() / "image.png").wstring(), &oOther));
 		EXPECT_FALSE(Drawn(eMethod, (Other() / "image.png").wstring(), &oNoFolder));
 	}
+}
+
+TEST_F(NativeServerAccess, GraphicsChecksTheNameAfterAFailedDownload)
+{
+	// The download fails, then the name is looked for below the media folder
+	// and names an image outside the job.
+	for (DrawMethod eMethod : c_arDrawMethods)
+	{
+		SCOPED_TRACE(c_arDrawMethodNames[eMethod]);
+		EXPECT_FALSE(Drawn(eMethod, c_sFailedDownload));
+	}
+}
+
+TEST_F(NativeServerAccess, BrushTextureReadsNoMetafileNextToTheImageOutsideTheJob)
+{
+	// display.svg is missing, display.wmf (display-emf.emf) next to it is a
+	// link to a file outside the job.
+	EXPECT_FALSE(SvgDrawn(L"display.svg", Media() / "display.texture.png"));
+	EXPECT_FALSE(SvgDrawn(L"display-emf.svg", Media() / "display-emf.texture.png"));
+}
+
+TEST_F(NativeServerAccess, BrushTextureWritesNoFileThroughALinkedFolder)
+{
+	// The svg read through media/folder-link is an svg of the job, but its
+	// raster would go into the folder outside the job.
+	EXPECT_FALSE(WrittenThroughLinkedFolder());
 }
 
 TEST_F(NativeServerAccess, BrushTextureUsesNoFileNextToTheImage)
