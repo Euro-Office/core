@@ -86,7 +86,7 @@ namespace NSServerFileAccess
 	// True when sPath names something below sDirectory. Both are normalized
 	// first, so "dir/../other" and a sibling such as "dir-old" do not count.
 	// Nothing is inside a root such as "/". By name only: links are resolved
-	// by the caller (NativeControlEmbed.cpp).
+	// by the caller (IsInsideFolder in server_file_check.h).
 	inline bool IsInside(const std::wstring& sDirectory, const std::wstring& sPath, bool bWindows = c_bWindowsPaths)
 	{
 		std::wstring sDir = Normalize(sDirectory, bWindows);
