@@ -9,6 +9,7 @@
 
 #include <string>
 
+#include "../../common/File.h"
 #include "../server.h"
 #include "./server_file_access.h"
 
