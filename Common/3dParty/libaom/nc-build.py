@@ -45,15 +45,8 @@ def cmake_cpu_args() -> list[str]:
 def fetch_and_patch():
     nc.create_workdir()
 
-    nc.run_command(
-        [
-            "git", "clone", "--depth", "1",
-            "--branch", "v3.15.3",
-            "https://aomedia.googlesource.com/aom",
-            str(libaom_src),
-        ],
-        "Clone libaom",
-    )
+    # Version: 3.15.3
+    nc.shallow_checkout( libaom_src, "https://aomedia.googlesource.com/aom", "b141d9c45db236335351c8a4b2a14b3ade27c937" )
 
     nc.create_work_dir_ok_marker()
 

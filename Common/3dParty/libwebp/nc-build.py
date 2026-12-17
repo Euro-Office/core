@@ -36,15 +36,8 @@ def cmake_android_args() -> list[str]:
 def fetch_and_patch():
     nc.create_workdir()
 
-    nc.run_command(
-        [
-            "git", "clone", "--depth", "1",
-            "--branch", "v1.6.0",
-            "https://github.com/webmproject/libwebp.git",
-            str(libwebp_src),
-        ],
-        "Clone libwebp",
-    )
+    # Version: 1.6.0
+    nc.shallow_checkout( libwebp_src, "https://github.com/webmproject/libwebp.git", "4fa21912338357f89e4fd51cf2368325b59e9bd9" )
 
     nc.create_work_dir_ok_marker()
 

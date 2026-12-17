@@ -65,15 +65,8 @@ def cmake_dependency_args() -> list[str]:
 def fetch_and_patch():
     nc.create_workdir()
 
-    nc.run_command(
-        [
-            "git", "clone", "--depth", "1",
-            "--branch", "v1.23.7",
-            "https://github.com/strukturag/libheif.git",
-            str(libheif_src),
-        ],
-        "Clone libheif",
-    )
+    # Version: 1.23.7
+    nc.shallow_checkout( libheif_src, "https://github.com/strukturag/libheif.git", "12a259a5882dd99d45ec5fc77e296a3b620d1e2e" )
 
     nc.create_work_dir_ok_marker()
 

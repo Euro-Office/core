@@ -36,15 +36,8 @@ def cmake_android_args() -> list[str]:
 def fetch_and_patch():
     nc.create_workdir()
 
-    nc.run_command(
-        [
-            "git", "clone", "--depth", "1",
-            "--branch", "v1.1.3",
-            "https://github.com/strukturag/libde265.git",
-            str(libde265_src),
-        ],
-        "Clone libde265",
-    )
+    # Version: 1.1.3
+    nc.shallow_checkout( libde265_src, "https://github.com/strukturag/libde265.git", "ba62bf4cfb3242f3bf0a45617ff09e35236e4d82" )
 
     nc.create_work_dir_ok_marker()
 
