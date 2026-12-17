@@ -1297,6 +1297,7 @@ namespace
 		std::string sEncoding;              // custom Encoding data, empty = standard encoding
 		bool bCID = false;                  // CID-keyed, with one Font DICT
 		std::string sFDSelect;              // FDSelect data of a CID-keyed font
+		bool bFDSelectLast = false;         // CID-keyed: the FDSelect comes last in the CFF data
 		std::string sStrings;               // String INDEX of a font that is not CID-keyed, empty = no strings
 		std::string sTopPrefix;             // DICT data put before the Top DICT's own entries
 		std::string sTopSuffix;             // DICT data put after the Top DICT's own entries
@@ -1349,7 +1350,7 @@ namespace
 		size_t nPos = sHeader.size() + sName.size() + nTopIndexSize + sStrings.size() + sGlobalSubrs.size();
 		const size_t nCharset = nPos;     nPos += sCharset.size();
 		const size_t nEncoding = nPos;    nPos += oSpec.sEncoding.size();
-		const size_t nFDSelect = nPos;    nPos += oSpec.sFDSelect.size();
+		size_t nFDSelect = nPos;          nPos += oSpec.bFDSelectLast ? 0 : oSpec.sFDSelect.size();
 		const size_t nCharStrings = nPos; nPos += sCharStrings.size();
 		const size_t nFDArray = nPos;     nPos += nFDArraySize;
 		const size_t nPrivate = nPos;     nPos += sPrivate.size() + oSpec.sLocalSubrs.size();
@@ -1357,6 +1358,8 @@ namespace
 		const std::string sSecondPrivate = bSecondPrivate ? std::string("\x8b\x14", 2) + CffDictInt(8) + "\x13" : std::string(); // Subrs, right after this DICT
 		const size_t nSecondPrivate = nPos; nPos += sSecondPrivate.size() + (bSecondPrivate ? oSpec.sSecondFontDictSubrs.size() : 0);
 		const size_t nTopPrivate = nPos;
+		if (oSpec.bFDSelectLast)
+			nFDSelect = nTopPrivate + (bTopPrivate ? sTopPrivate.size() + oSpec.sCidTopSubrs.size() : 0);
 
 		const std::string sPrivateRef = CffDictInt((int)sPrivate.size()) + CffDictInt((int)nPrivate) + "\x12";
 		const std::string sSecondPrivateRef = bSecondPrivate ? CffDictInt((int)sSecondPrivate.size()) + CffDictInt((int)nSecondPrivate) + "\x12" : sPrivateRef;
@@ -1388,9 +1391,10 @@ namespace
 		EXPECT_EQ(nTopIndexSize, sTopIndex.size());
 		EXPECT_EQ(nFDArraySize, sFDArray.size());
 
-		return sHeader + sName + sTopIndex + sStrings + sGlobalSubrs + sCharset + oSpec.sEncoding + oSpec.sFDSelect +
-			   sCharStrings + sFDArray + sPrivate + oSpec.sLocalSubrs +
-			   (bSecondPrivate ? sSecondPrivate + oSpec.sSecondFontDictSubrs : std::string()) + (bTopPrivate ? sTopPrivate + oSpec.sCidTopSubrs : std::string());
+		return sHeader + sName + sTopIndex + sStrings + sGlobalSubrs + sCharset + oSpec.sEncoding +
+			   (oSpec.bFDSelectLast ? std::string() : oSpec.sFDSelect) + sCharStrings + sFDArray + sPrivate + oSpec.sLocalSubrs +
+			   (bSecondPrivate ? sSecondPrivate + oSpec.sSecondFontDictSubrs : std::string()) + (bTopPrivate ? sTopPrivate + oSpec.sCidTopSubrs : std::string()) +
+			   (oSpec.bFDSelectLast ? oSpec.sFDSelect : std::string());
 	}
 
 	// CFF2 data with these charstrings: Top DICT, empty Global Subrs INDEX, CharStrings and one Font DICT
@@ -1868,6 +1872,29 @@ TEST_F(CPdfCffFontTest, FDSelectOutsideTheFont)
 		oSpec.sFDSelect = oCase.second;
 		oSpec.arrGlyphs.push_back(CffBox());
 		SaveWithFont(oCase.first, oSpec, oCase.first == L"fds-valid" || oCase.first == L"fds0-valid");
+	}
+}
+
+// An FDSelect may be the last data in the font file: its last entry (format 0)
+// or its sentinel (format 3) ends exactly where the CFF data the reader sees
+// ends, which is the end of the file (the 'CFF ' table comes last). It is read
+// in full, and the font is subset as usual.
+TEST_F(CPdfCffFontTest, FDSelectAtTheEndOfTheFont)
+{
+	const std::vector<std::pair<std::wstring, std::string>> arrCases = {
+		{ L"fds0-last", std::string("\x00\x00\x00", 3) },
+		{ L"fds3-last", std::string("\x03\x00\x01\x00\x00\x00\x00\x02", 8) } };
+	for (const auto& oCase : arrCases)
+	{
+		SCOPED_TRACE(U_TO_UTF8(oCase.first));
+		CCffSpec oSpec;
+		oSpec.bCID = true;
+		oSpec.sFDSelect = oCase.second;
+		oSpec.bFDSelectLast = true;
+		oSpec.arrGlyphs.push_back(CffBox());
+		COpenTypeSpec oOpenType;
+		oOpenType.bCffLast = true;
+		SaveWithFont(oCase.first, oSpec, true, oOpenType);
 	}
 }
 
