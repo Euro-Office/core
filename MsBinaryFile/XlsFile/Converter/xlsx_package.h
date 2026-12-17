@@ -333,7 +333,7 @@ public:
         rels_ = rels;
     }
 
-    xl_drawings(const std::vector<drawing_elm> & elms) : drawings_ ( elms ), vml(false)
+    xl_drawings(const std::vector<drawing_elm> & elms) : vml(false), drawings_ ( elms )
     {
     }
 

@@ -147,7 +147,7 @@ GlobalWorkbookInfo::GlobalWorkbookInfo(const unsigned short code_page, XlsConver
 	mapDefaultFormatCode.insert(std::make_pair(L"0.00%", 10));
 	mapDefaultFormatCode.insert(std::make_pair(L"0.00E+00", 11));
 	mapDefaultFormatCode.insert(std::make_pair(L"# ?/?", 12));
-	mapDefaultFormatCode.insert(std::make_pair(L"# ??/??", 13));
+	mapDefaultFormatCode.insert(std::make_pair(L"# ?\?/?\?", 13)); // "\?" keeps "??/" from looking like a trigraph
 	mapDefaultFormatCode.insert(std::make_pair(L"mm-dd-yy", 14));
 	mapDefaultFormatCode.insert(std::make_pair(L"d-mmm-yy", 15));
 	mapDefaultFormatCode.insert(std::make_pair(L"d-mmm", 16));
@@ -177,7 +177,7 @@ GlobalWorkbookInfo::GlobalWorkbookInfo(const unsigned short code_page, XlsConver
 	mapDefaultFormatCodeNum.insert(std::make_pair(10,L"0.00%"));
 	mapDefaultFormatCodeNum.insert(std::make_pair(11, L"0.00E+00"));
 	mapDefaultFormatCodeNum.insert(std::make_pair(12, L"# ?/?"));
-	mapDefaultFormatCodeNum.insert(std::make_pair(13, L"# ??/??"));
+	mapDefaultFormatCodeNum.insert(std::make_pair(13, L"# ?\?/?\?")); // "\?" keeps "??/" from looking like a trigraph
 	mapDefaultFormatCodeNum.insert(std::make_pair(14, L"mm-dd-yy"));
 	mapDefaultFormatCodeNum.insert(std::make_pair(15, L"d-mmm-yy"));
 	mapDefaultFormatCodeNum.insert(std::make_pair(16, L"d-mmm"));
@@ -200,8 +200,10 @@ GlobalWorkbookInfo::GlobalWorkbookInfo(const unsigned short code_page, XlsConver
 
 GlobalWorkbookInfo::~GlobalWorkbookInfo()
 {
-    if (applicationFonts)
-        delete applicationFonts;
+	if (applicationFonts)
+	{
+		delete applicationFonts;
+	}
 
 	arXti_External_static.clear();
 	mapTableNames_static.clear();
@@ -465,7 +467,7 @@ void GlobalWorkbookInfo::GetDigitFontSizePixels()
 void GlobalWorkbookInfo::CalculateAnchor(int colL, int colR, int rwT, int rwB, _UINT32 & x, _UINT32 &y, _UINT32 &cx, _UINT32 & cy)
 {
 	_sheet_info zero;
-	_sheet_info & sheet_info = current_sheet >= 0 ? sheets_info[current_sheet - 1] : zero;
+	_sheet_info & sheet_info = current_sheet > 0 && current_sheet <= sheets_info.size() ? sheets_info[current_sheet - 1] : zero;
 
 	GetDigitFontSizePixels();
 

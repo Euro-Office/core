@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "CellRangeRef.h"
 #include "../../Auxiliary/HelpFunc.h"
 
@@ -43,11 +48,11 @@ namespace XLS
 CellRangeRef::CellRangeRef()
 :	rowFirst(0),
 	rowLast(0),
+	rowFirstRelative(true),
+	rowLastRelative(true),
 	columnFirst(0),
 	columnLast(0),
-	rowFirstRelative(true),
 	columnFirstRelative(true),
-	rowLastRelative(true),
 	columnLastRelative(true)
 {
 }
@@ -104,11 +109,11 @@ CellRangeRef::CellRangeRef(const CellRef& cell_ref, const SourceType type)
 CellRangeRef::CellRangeRef(const CellRef& cell_ref1, const CellRef& cell_ref2)
 :	rowFirst(cell_ref1.getRow()),
 	rowLast(cell_ref2.getRow()),
+	rowFirstRelative(cell_ref1.getRowRelative()),
+	rowLastRelative(cell_ref2.getRowRelative()),
 	columnFirst(cell_ref1.getColumn()),
 	columnLast(cell_ref2.getColumn()),
-	rowFirstRelative(cell_ref1.getRowRelative()),
 	columnFirstRelative(cell_ref1.getColumnRelative()),
-	rowLastRelative(cell_ref2.getRowRelative()),
 	columnLastRelative(cell_ref2.getColumnRelative())
 {
 }

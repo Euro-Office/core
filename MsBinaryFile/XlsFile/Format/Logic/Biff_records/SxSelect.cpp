@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "SxSelect.h"
 
 namespace XLS
@@ -57,8 +62,8 @@ BaseObjectPtr SxSelect::clone()
 
 void SxSelect::readFields(CFRecord& record)
 {
-	short reserved1, flags;
-	unsigned char reserved2;
+	short reserved1 = 0, flags = 0;
+	unsigned char reserved2 = 0;
 	
 	record >> reserved1 >> pnn >> reserved2 >> sxaxisAct >> iDimAct >> iLiStart >> iLiAct >> iLiMin >> iLiMax;
 	record >> rwClick >> colClick >> rwClickPrev >> colClickPrev >> flags;

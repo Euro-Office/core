@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "BiffStructure.h"
@@ -55,8 +60,8 @@ public:
 	void load(CFRecord& record) override;
 	void save(CFRecord& record) override;
 
-	unsigned char type1;
-	unsigned short tabid;
+	unsigned char type1 = 0;
+	unsigned short tabid = 0;
 	XLUnicodeString sheet;
 };
 

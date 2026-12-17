@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "FeatHdr.h"
 #include "../Biff_structures/FrtHeader.h"
 
@@ -86,8 +91,8 @@ void FeatHdr::writeFields(CFRecord& record)
 	record << frtHeader << isf;
 	unsigned char reserved = 1;
 	record << reserved << cbHdrData;
-	if(cbHdrData = 0)
-		return;
+	if(cbHdrData == 0)
+    { return; }
 	switch(isf)
 	{
 	case 0x0002://ISFPROTECTION:

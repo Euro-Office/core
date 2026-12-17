@@ -46,6 +46,9 @@
 #include <map>
 #include <locale>
 
+// Deliberately unsigned (1u) instead of the shared DesktopEditor/common/BitMacros.h versions:
+// this file reads bit 31 and 31-bit fields (GETBITS(size, 0, 30)), where the shared int-based
+// mask (1 << 31) - 1 would overflow.
 #undef GETBITS
 #undef GETBIT
 #define GETBITS(from, numL, numH) (((from) & (((1u << ((numH) - (numL) + 1)) - 1) << (numL))) >> (numL))

@@ -59,7 +59,7 @@ BiffStructurePtr ChartParsedFormula::clone()
 
 void ChartParsedFormula::load(CFRecord& record)
 {
-	unsigned short cce;
+	unsigned short cce = 0;
 
 	record >> cce;	
 	rgce.load(record, cce);

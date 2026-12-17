@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "SXEx.h"
 
 namespace XLS
@@ -58,7 +63,7 @@ void SXEx::readFields(CFRecord& record)
 {
 	record >> csxformat >> cchErrorString >> cchNullString >> cchTag >> csxselect;
 
-	_UINT32 flags;
+	_UINT32 flags = 0;
 	record >> crwPage >> ccolPage >> flags;
 
 	fAcrossPageLay				= GETBIT(flags, 0);

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Label.h"
 
 namespace XLS
@@ -69,7 +74,7 @@ void Label::readFields(CFRecord& record)
 	}
 	else if (global_info_->Version < 0x0600)
 	{
-		unsigned short test;
+		unsigned short test = 0;
 		record >> test;
 		record.RollRdPtrBack(2);
 		

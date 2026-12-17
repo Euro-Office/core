@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Fbi2.h"
 
 namespace XLS
@@ -45,7 +50,7 @@ BaseObjectPtr Fbi2::clone()
 
 void Fbi2::readFields(CFRecord& record)
 {
-	unsigned short	val;
+	unsigned short	val = 0;
 	record >> dmixBasis >> dmiyBasis >> twpHeightBasis >> val >> ifnt;
 	scab = (val != 0);
 }

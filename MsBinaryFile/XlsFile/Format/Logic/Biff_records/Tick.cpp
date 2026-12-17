@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Tick.h"
 
 namespace XLS
@@ -58,7 +63,7 @@ BaseObjectPtr Tick::clone()
 
 void Tick::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> tktMajor >> tktMinor >> tlt >> wBkgMode >> rgb;
 	record.skipNunBytes(16); // reserved
 	record >> flags >> icv >> trot;

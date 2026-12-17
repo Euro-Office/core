@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "CrErr.h"
 
 namespace XLS
@@ -55,7 +60,6 @@ BaseObjectPtr CrErr::clone()
 
 void CrErr::readFields(CFRecord& record)
 {
-#pragma message("####################### CrErr record is not implemented")
 	Log::error("CrErr record is not implemented.");
 
 	record.skipNunBytes(record.getDataSize() - record.getRdPtr());

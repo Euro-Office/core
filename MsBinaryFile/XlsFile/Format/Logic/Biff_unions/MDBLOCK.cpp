@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "MDBLOCK.h"
 #include "../Biff_records/MDB.h"
 #include "../Biff_records/ContinueFrt12.h"
@@ -76,17 +81,21 @@ const bool MDBLOCK::saveContent(BinProcessor& proc)
 	proc.mandatory(*m_MDB);
 	auto castedPtr = static_cast<MDB*>(m_MDB.get());
 	auto maxElemCount = 1026; //max size for one record storage
-	if(castedPtr->rgmdir.size() > maxElemCount)
+	if(castedPtr->rgmdir.size() > static_cast<size_t>(maxElemCount))
 	{
 		auto arraySize = castedPtr->rgmdir.size();
 		auto Stpos = maxElemCount;
-		while(Stpos+1 < arraySize)
+		while(static_cast<size_t>(Stpos+1) < arraySize)
 		{
 			auto tempLen = 0;
-			if(arraySize < Stpos + maxElemCount)
+			if(arraySize < static_cast<size_t>(Stpos + maxElemCount))
+			{
 				tempLen = arraySize - Stpos;
+			}
 			else
+			{
 				tempLen = maxElemCount;
+			}
 			{
 				ContinueFrt12 continueRecord;
 				continueRecord.rgb.reserve(tempLen*8);

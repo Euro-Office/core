@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "SUB.h"
 
 namespace XLS
@@ -58,7 +63,6 @@ BaseObjectPtr SUB::clone()
 // SUB = ????????????????????????????????????????
 const bool SUB::loadContent(BinProcessor& proc)
 {
-#pragma message("####################### SUB union is not implemented")
 	//Log::info("SUB union is not implemented!!!!!!!!!!!!!!!");
 
 /*

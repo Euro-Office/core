@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "CrtLayout12A.h"
 
 namespace XLS
@@ -53,7 +58,7 @@ BaseObjectPtr CrtLayout12A::clone()
 
 void CrtLayout12A::readFields(CFRecord& record)
 {
-	unsigned short flags, reserved;
+	unsigned short flags = 0, reserved = 0;
 	record >> frtheader >> dwCheckSum >> flags;
 
 	fLayoutTargetInner = GETBIT(flags, 0);

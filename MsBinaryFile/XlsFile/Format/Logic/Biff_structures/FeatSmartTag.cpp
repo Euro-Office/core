@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "FeatSmartTag.h"
 
 namespace XLS
@@ -57,7 +62,7 @@ BiffStructurePtr FeatSmartTag::clone()
 
 void FeatSmartTag::load(CFRecord& record)
 {
-	unsigned char cSmartTags;
+	unsigned char cSmartTags = 0;
 	record >> hashValue >> cSmartTags;
 	for (int i = 0; i < cSmartTags ; ++i)
 	{

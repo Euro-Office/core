@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "OfficeArtBStoreContainerFileBlock.h"
 
 #include "../../../../../../OfficeUtils/src/OfficeUtils.h"
@@ -81,20 +86,20 @@ void OfficeArtBStoreContainerFileBlock::load(XLS::CFRecord& record)
 		record >> rc_header;
 
 		record.skipNunBytes(18);
-		unsigned short tag;
+		unsigned short tag = 0;
 		record >> tag;
 		
-		_UINT32 size;
+		_UINT32 size = 0;
 		record >> size;
 		
-		_UINT32 cRef;
+		_UINT32 cRef = 0;
 		record >> cRef;
 		
-		_UINT32 foDelay;
+		_UINT32 foDelay = 0;
 		record >> foDelay;
 		record.skipNunBytes(1);
 		
-		char cbName;
+		char cbName = 0;
 		record >> cbName;
 		record.skipNunBytes(2);
 		record.skipNunBytes(cbName);		

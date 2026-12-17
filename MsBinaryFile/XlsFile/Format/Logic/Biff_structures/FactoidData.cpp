@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "FactoidData.h"
 
 namespace XLS
@@ -57,7 +62,7 @@ BiffStructurePtr FactoidData::clone()
 
 void FactoidData::load(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	fDelete = GETBIT(flags, 0);
 	fXMLBased = GETBIT(flags, 0);

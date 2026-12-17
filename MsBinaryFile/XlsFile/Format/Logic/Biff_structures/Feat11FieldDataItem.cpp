@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Feat11FieldDataItem.h"
 #include "CellRangeRef.h"
 
@@ -54,7 +59,7 @@ void Feat11FieldDataItem::load(CFRecord& record)
 	record >> cbFmtAgg;
 	record >> istnAgg;
 
-	_UINT32 flags;
+	_UINT32 flags = 0;
 	record >> flags;
 
 	fAutoFilter			= GETBIT(flags, 0);
@@ -204,7 +209,7 @@ void Feat11RgSharepointIdDel::load(CFRecord& record)
 
 	for (_UINT16 i = 0; i < cId; i++)
 	{
-		_UINT32 val;
+		_UINT32 val = 0;
 		record >> val;
 		rgId.push_back(val);
 	}
@@ -227,7 +232,7 @@ void Feat11RgSharepointIdChange::load(CFRecord& record)
 
 	for (_UINT16 i = 0; i < cId; i++)
 	{
-		_UINT32 val;
+		_UINT32 val = 0;
 		record >> val;
 		rgId.push_back(val);
 	}

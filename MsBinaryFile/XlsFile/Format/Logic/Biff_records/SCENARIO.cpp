@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "SCENARIO.h"
 
 namespace XLS
@@ -55,7 +60,6 @@ BaseObjectPtr SCENARIO::clone()
 
 void SCENARIO::readFields(CFRecord& record)
 {
-#pragma message("####################### SCENARIO record is not implemented")
 	Log::error("SCENARIO record is not implemented.");
 
 	record.skipNunBytes(record.getDataSize() - record.getRdPtr());
