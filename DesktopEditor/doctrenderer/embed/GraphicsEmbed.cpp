@@ -184,7 +184,7 @@ namespace
 		if (!pAppImage)
 			return false;
 		std::wstring sFolder = pAppImage->GetImagesDirectory();
-		return NSServerFileAccess::IsInsideFolder(sFolder, sFolder + L"/" + sName);
+		return NSServerFileAccess::IsWriteTargetInsideFolder(sFolder, sFolder + L"/" + sName);
 	}
 }
 

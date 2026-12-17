@@ -467,6 +467,26 @@ TEST_F(NativeServerAccess, GraphicsWritesNoFileThroughALinkInTheMediaFolder)
 	}
 }
 
+TEST_F(NativeServerAccess, GraphicsWritesNoFileThroughADanglingLinkInTheMediaFolder)
+{
+	// texture.png and img.png of the media folder are links to files outside
+	// of it that do not exist: they are not created.
+	for (const std::string sFile : { "texture.png", "img.png" })
+	{
+		SCOPED_TRACE(sFile);
+		const fs::path oTarget = Other() / ("missing-" + sFile);
+		fs::remove(oTarget);
+		fs::remove(Media() / sFile);
+		fs::create_symlink(oTarget, Media() / sFile);
+
+		WriteImagesFile(sFile);
+
+		EXPECT_FALSE(fs::exists(oTarget));
+		fs::remove(Media() / sFile);
+		fs::remove(oTarget);
+	}
+}
+
 TEST_F(NativeServerAccess, GetImageOriginalSizeMeasuresOnlyImagesOfTheJob)
 {
 	EXPECT_TRUE(Measured(L"media/image.png"));
