@@ -162,7 +162,11 @@ int wmain_lib(int argc, wchar_t *argv[])
 			InputParams oInputParams;
 			oInputParams.m_sFileFrom = new std::wstring(sArg2);
 
-			result = NExtractTools::detectMacroInFile(oInputParams);
+			// Not a conversion: the exit code answers the question, AVS_ERROR_MACRO's legacy code
+			// (exit status 7) if the file has macros, 0 if not
+			if (AVS_ERROR_MACRO == NExtractTools::detectMacroInFile(oInputParams))
+				return (int)(AVS_ERROR_MACRO - AVS_ERROR_FIRST - AVS_FILEUTILS_ERROR_FIRST);
+			return 0;
 		}
 		else if (sArg1 == L"-create-js-cache")
 		{

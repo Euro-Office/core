@@ -247,6 +247,8 @@ namespace NExtractTools
 				break;
 				}
 			}
+			// The decrypted file isn't a format the converter handles: nothing was written
+			nRes = AVS_FILEUTILS_ERROR_CONVERT;
 		}
 		return nRes;
 	}

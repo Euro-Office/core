@@ -90,6 +90,7 @@ SOURCES += main.cpp\
            xml_reader_input.cpp\
            xml_reader_encoding.cpp\
            sheetdata_scanner.cpp\
+           x2t_exit_code.cpp\
 
 HEADERS += common.h filled_heap.h workbook_facts.h
 
