@@ -1667,11 +1667,10 @@ namespace PdfWriter
 		{
 			BYTE fdIndex;
 
-			for (unsigned int i = 0; i < glyphCount && !mPrimitivesReader->IsEof(); ++i)
+			// check before each read: an FDSelect may end exactly at the end of the font data
+			for (unsigned int i = 0; i < glyphCount && CanRead(1); ++i)
 			{
 				fdIndex = mPrimitivesReader->ReadUChar();
-				if (mPrimitivesReader->IsEof())
-					break;
 				if (fdIndex >= fdArrayCount)
 					return false;
 				mTopDictIndex[inFontIndex].mFDSelect[i] = fdArray + fdIndex;
@@ -1684,16 +1683,15 @@ namespace PdfWriter
 			unsigned short nextRangeGlyphIndex;
 			BYTE fdIndex;
 
-			rangesCount = mPrimitivesReader->ReadUShort();
-			if (!mPrimitivesReader->IsEof())
+			// check before each read: the sentinel may end exactly at the end of the font data
+			if (CanRead(4))
 			{
+				rangesCount = mPrimitivesReader->ReadUShort();
 				firstGlyphIndex = mPrimitivesReader->ReadUShort();
-				for (unsigned int i = 0; i < rangesCount && !mPrimitivesReader->IsEof(); ++i)
+				for (unsigned int i = 0; i < rangesCount && CanRead(3); ++i)
 				{
 					fdIndex = mPrimitivesReader->ReadUChar();
 					nextRangeGlyphIndex = mPrimitivesReader->ReadUShort();
-					if (mPrimitivesReader->IsEof())
-						break;
 					// ranges come in increasing glyph order and end at the glyph count, so a glyph is in one range at most
 					if (fdIndex >= fdArrayCount || nextRangeGlyphIndex < firstGlyphIndex || nextRangeGlyphIndex > glyphCount)
 						return false;
