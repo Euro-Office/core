@@ -2,6 +2,7 @@
 #include "../../graphics/pro/Image.h"
 #include <map>
 #include "../../../Common/Network/FileTransporter/include/FileTransporter.h"
+#include "./server_file_check.h"
 
 // APPLICATION INFO
 class CGraphicsAppImage_private
@@ -154,6 +155,39 @@ unsigned char* CGraphicsAppImage::AllocBits(const int& w, const int& h)
 
 // APPLICATION INFO END
 
+namespace
+{
+	// On a server graphics use only files below the images folder, which the
+	// host sets to the media folder of the job. Off a server every file.
+
+	// The file CGraphics draws for an image name: the name as it is when such
+	// a file exists, else the name below the themes or images folder.
+	std::wstring GetImageFile(CGraphicsAppImage* pAppImage, const std::wstring& sName)
+	{
+		if (NSFile::CFileBinary::Exists(sName))
+			return sName;
+		return (0 == sName.find(L"theme") ? pAppImage->GetThemesDirectory() : pAppImage->GetImagesDirectory()) + L'/' + sName;
+	}
+
+	bool CanReadImage(CGraphicsAppImage* pAppImage, const std::wstring& sName)
+	{
+		if (!NSServerFileAccess::IsServer())
+			return true;
+		return pAppImage && NSServerFileAccess::IsInsideFolder(pAppImage->GetImagesDirectory(), GetImageFile(pAppImage, sName));
+	}
+
+	// A file CGraphics writes into the images folder (texture.png, img.png).
+	bool CanWriteImagesFile(CGraphicsAppImage* pAppImage, const std::wstring& sName)
+	{
+		if (!NSServerFileAccess::IsServer())
+			return true;
+		if (!pAppImage)
+			return false;
+		std::wstring sFolder = pAppImage->GetImagesDirectory();
+		return NSServerFileAccess::IsInsideFolder(sFolder, sFolder + L"/" + sName);
+	}
+}
+
 CGraphicsEmbed::CGraphicsEmbed() : m_pInternal(new NSGraphics::CGraphics())
 {
 }
@@ -194,8 +228,10 @@ JSSmart<CJSValue> CGraphicsEmbed::create(JSSmart<CJSValue> Native, JSSmart<CJSVa
 			m_pInternal->m_pAppImage->SetFontsDirectory(pControl->m_strFontsDirectory);
 			m_pInternal->m_pAppImage->SetImagesDirectory(pControl->m_strImagesDirectory);
 		}
-		else
+		else if (!NSServerFileAccess::IsServer())
 		{
+			// Folders named by the script. On a server the folders come only
+			// from the native object the host set up.
 			JSSmart<CJSValue> checkResources = pNativeObject->get("isResourcesObject");
 			if (checkResources->isBool() && true == checkResources->toBool())
 			{
@@ -325,6 +361,8 @@ JSSmart<CJSValue> CGraphicsEmbed::df()
 }
 JSSmart<CJSValue> CGraphicsEmbed::save()
 {
+	if (!CanWriteImagesFile(m_pInternal->m_pAppImage, L"img.png"))
+		return NULL;
 	m_pInternal->save();
 	return NULL;
 }
@@ -358,6 +396,8 @@ JSSmart<CJSValue> CGraphicsEmbed::drawImage2(JSSmart<CJSValue> img, JSSmart<CJSV
 	std::wstring sUrl = img->toStringW();
 	if (m_pInternal->m_pAppImage && m_pInternal->m_pAppImage->m_internal->IsNeedDownload(sUrl))
 		sUrl = m_pInternal->m_pAppImage->m_internal->GetImagePath(sUrl);
+	else if (!CanReadImage(m_pInternal->m_pAppImage, sUrl))
+		return NULL;
 
 	m_pInternal->drawImage(sUrl, x->toDouble(), y->toDouble(), w->toDouble(), h->toDouble(), alpha->toInt32());
 	return NULL;
@@ -367,6 +407,8 @@ JSSmart<CJSValue> CGraphicsEmbed::drawImage (JSSmart<CJSValue> img, JSSmart<CJSV
 	std::wstring sUrl = img->toStringW();
 	if (m_pInternal->m_pAppImage && m_pInternal->m_pAppImage->m_internal->IsNeedDownload(sUrl))
 		sUrl = m_pInternal->m_pAppImage->m_internal->GetImagePath(sUrl);
+	else if (!CanReadImage(m_pInternal->m_pAppImage, sUrl))
+		return NULL;
 
 	m_pInternal->drawImage(img->toStringW(), x->toDouble(), y->toDouble(), w->toDouble(), h->toDouble(), alpha->toInt32());
 	return NULL;
@@ -675,6 +717,14 @@ JSSmart<CJSValue> CGraphicsEmbed::put_brushTexture(JSSmart<CJSValue> src, JSSmar
 	std::wstring sUrl = src->toStringW();
 	if (m_pInternal->m_pAppImage && m_pInternal->m_pAppImage->m_internal->IsNeedDownload(sUrl))
 		sUrl = m_pInternal->m_pAppImage->m_internal->GetImagePath(sUrl);
+	else if (0 == sUrl.find(L"data:"))
+	{
+		// decoded into texture.png of the images folder
+		if (!CanWriteImagesFile(m_pInternal->m_pAppImage, L"texture.png"))
+			return NULL;
+	}
+	else if (!CanReadImage(m_pInternal->m_pAppImage, sUrl))
+		return NULL;
 
 	m_pInternal->put_brushTexture(sUrl, type->toInt32());
 	return NULL;

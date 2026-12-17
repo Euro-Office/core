@@ -6,6 +6,8 @@
 // a script reads only files below the job folder and only fonts of the font
 // list, and SetFilePath from a script does nothing. The suite drives the object
 // through the public CDocBuilder API, so it runs the library code docbuilder runs.
+// Graphics objects of a script (CGraphicsEmbed) and GetImageOriginalSize use only
+// images of the job's media folder there.
 
 #include "gtest/gtest.h"
 
@@ -15,6 +17,7 @@
 #include <unistd.h>
 
 #include "docbuilder.h"
+#include "nativecontrol.h"
 
 using namespace NSDoctRenderer;
 namespace fs = std::filesystem;
@@ -36,6 +39,28 @@ namespace
 	// starts like a TrueType font: version, 17 tables, then the first table tag
 	const std::string c_sFontLikeFile(std::string("\x00\x01\x00\x00\x00\x11", 6) + std::string(6, '\0') + "DSIG and more");
 	const std::string c_sOtherFile = "a file outside the job folder";
+
+	// a red PNG of 4x4 pixels, as a file and as a data: URL
+	const std::string c_sPng(
+		"\x89\x50\x4e\x47\x0d\x0a\x1a\x0a\x00\x00\x00\x0d\x49\x48\x44\x52\x00\x00\x00\x04\x00\x00\x00\x04"
+		"\x08\x06\x00\x00\x00\xa9\xf1\x9e\x7e\x00\x00\x00\x12\x49\x44\x41\x54\x78\xda\x63\xf8\xcf\xc0\xf0\x1f"
+		"\x19\x33\x90\x2e\x00\x00\x3c\x40\x1f\xe1\x1a\xf3\xa5\x48\x00\x00\x00\x00\x49\x45\x4e\x44\xae\x42\x60\x82",
+		75);
+	const std::wstring c_sPngDataUrl =
+		L"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAEklEQVR42mP4z8DwHxkzkC4AADxAH+Ea86VIAAAAAElFTkSuQmCC";
+
+	// The ways a graphics object draws an image.
+	enum DrawMethod
+	{
+		MethodDrawImage,
+		MethodDrawImage2,
+		MethodBrushTexture
+	};
+	const DrawMethod c_arDrawMethods[] = { MethodDrawImage, MethodDrawImage2, MethodBrushTexture };
+	const char* const c_arDrawMethodNames[] = { "drawImage", "drawImage2", "put_brushTexture" };
+
+	// size of the canvas, in pixels and in millimetres
+	const int c_nCanvas = 8;
 
 	void WriteFile(const fs::path& oPath, const std::string& sData)
 	{
@@ -73,9 +98,15 @@ protected:
 	static int s_nFontLikeBefore;
 	static bool s_bOtherArchiveBefore;
 	static std::wstring s_sEntryOutsideBefore;
+	static bool s_arOtherImageDrawnBefore[3];
+	static bool s_bOtherImageMeasuredBefore;
+	static bool s_bScriptFolderWrittenBefore;
 
 	static fs::path Job() { return s_root / "job"; }
 	static fs::path Other() { return s_root / "other"; }
+	static fs::path Media() { return Job() / "media"; }
+	static fs::path Fonts() { return s_root / "fonts"; }
+	static fs::path Script() { return s_root / "script"; }
 
 	static CDocBuilderValue Native()
 	{
@@ -90,6 +121,84 @@ protected:
 		return Native().Call(sName, CDocBuilderValue(sArgument));
 	}
 
+	// The native object of the context, to set it up the way the host does.
+	static NSNativeControl::CNativeControl* NativeControl()
+	{
+		JSSmart<NSJSBase::CJSContext> oContext = NSJSBase::CJSContext::GetCurrent();
+		JSSmart<NSJSBase::CJSObject> oNative = oContext->GetGlobal()->get("native")->toObject();
+		return (NSNativeControl::CNativeControl*)oNative->getNative()->getObject();
+	}
+
+	// An object of the script that names the folders of a graphics object.
+	static CDocBuilderValue ScriptFolders(const fs::path& oImages)
+	{
+		CDocBuilderValue oObject = s_context->CreateObject();
+		oObject.Set(L"isResourcesObject", CDocBuilderValue(true));
+		oObject.Set(L"fontsDirectory", CDocBuilderValue(Fonts().wstring().c_str()));
+		oObject.Set(L"imagesDirectory", CDocBuilderValue(oImages.wstring().c_str()));
+		return oObject;
+	}
+
+	static void Create(CDocBuilderValue oGraphics, CDocBuilderValue oResources)
+	{
+		CDocBuilderValue oSize(c_nCanvas);
+		oGraphics.Call("create", oResources, oSize, oSize, oSize, oSize);
+	}
+
+	// A graphics object a script creates with CreateEmbedObject("CGraphicsEmbed")
+	// and create(native, ...). With pScriptImages the script then calls create
+	// again with an object that names its own images folder.
+	static CDocBuilderValue NewGraphics(const fs::path* pScriptImages = nullptr)
+	{
+		CDocBuilderValue oGraphics = s_context->GetGlobal().Call("CreateEmbedObject", CDocBuilderValue("CGraphicsEmbed"));
+		Create(oGraphics, Native());
+		if (pScriptImages)
+			Create(oGraphics, ScriptFolders(*pScriptImages));
+		return oGraphics;
+	}
+
+	// The picture after drawing sName with eMethod (nothing for nullptr).
+	// MethodBrushTexture fills the canvas with sName as texture, without an
+	// image the fill uses the default brush.
+	static std::wstring Picture(CDocBuilderValue oGraphics, DrawMethod eMethod, const wchar_t* sName)
+	{
+		CDocBuilderValue oZero(0);
+		CDocBuilderValue oSize(c_nCanvas);
+		if (MethodBrushTexture == eMethod)
+		{
+			if (sName)
+				oGraphics.Call("put_brushTexture", CDocBuilderValue(sName), oZero);
+			oGraphics.Call("_s");
+			oGraphics.Call("_m", oZero, oZero);
+			oGraphics.Call("_l", oSize, oZero);
+			oGraphics.Call("_l", oSize, oSize);
+			oGraphics.Call("_l", oZero, oSize);
+			oGraphics.Call("_z");
+			oGraphics.Call("df");
+		}
+		else if (sName)
+		{
+			oGraphics.Call(c_arDrawMethodNames[eMethod], CDocBuilderValue(sName), oZero, oZero, oSize, oSize, CDocBuilderValue(255));
+		}
+		return ToString(oGraphics.Call("toDataURL", CDocBuilderValue("image/png")));
+	}
+
+	// Whether drawing sName changes the picture of a new graphics object.
+	static bool Drawn(DrawMethod eMethod, const std::wstring& sName, const fs::path* pScriptImages = nullptr)
+	{
+		std::wstring sWith = Picture(NewGraphics(pScriptImages), eMethod, sName.c_str());
+		std::wstring sWithout = Picture(NewGraphics(pScriptImages), eMethod, nullptr);
+		EXPECT_EQ(0u, sWithout.find(L"data:image/png;base64,"));
+		return sWith != sWithout;
+	}
+
+	// Whether GetImageOriginalSize returns the size of the red image.
+	static bool Measured(const std::wstring& sName)
+	{
+		CDocBuilderValue oSize = Call("GetImageOriginalSize", sName.c_str());
+		return oSize.IsObject() && 4 == oSize["W"].ToInt() && 4 == oSize["H"].ToInt();
+	}
+
 	static void SetUpTestSuite()
 	{
 		s_root = fs::temp_directory_path() / ("doctrenderer_native_server_" + std::to_string(getpid()));
@@ -98,6 +207,8 @@ protected:
 		fs::create_directories(Other());
 		fs::create_directories(s_root / "job-other");
 		fs::create_directories(s_root / "save");
+		fs::create_directories(Fonts());
+		fs::create_directories(Script());
 
 		WriteFile(Job() / "Editor.bin", c_sJobFile);
 		WriteFile(Job() / "media" / "image1.png", c_sJobFile);
@@ -112,12 +223,21 @@ protected:
 		fs::create_symlink(Other() / "archive.zip", Job() / "link.zip");
 		fs::create_directory_symlink(Other(), Job() / "link-folder");
 
+		// the image of the job, the same image outside of it and a link to that
+		WriteFile(Media() / "image.png", c_sPng);
+		WriteFile(Other() / "image.png", c_sPng);
+		fs::create_symlink(Other() / "image.png", Media() / "link.png");
+
 		CDocBuilder::Initialize();
 		s_builder = new CDocBuilder();
 		s_context = new CDocBuilderContext(s_builder->GetContext());
 
-		// The host names the job folder.
+		// The host names the job folder and sets the images folder to the
+		// media folder of the job (the fonts folder is an empty one here).
 		Call("SetFilePath", Job() / "Editor.bin");
+		NSNativeControl::CNativeControl* pNative = NativeControl();
+		pNative->m_strImagesDirectory = Media().wstring();
+		pNative->m_strFontsDirectory = Fonts().wstring();
 
 		// Without server mode the object reads every path, so each path used
 		// below names a file that can be read.
@@ -127,6 +247,21 @@ protected:
 		s_bOtherArchiveBefore = Call("ZipOpen", Other() / "archive.zip").IsObject();
 		s_sEntryOutsideBefore = ToString(Call("ZipFileAsString", L"../../other/file.bin"));
 		Native().Call("ZipClose");
+
+		// Graphics draw every image, GetImageOriginalSize measures every image,
+		// and graphics write into the folder the script names.
+		for (DrawMethod eMethod : c_arDrawMethods)
+			s_arOtherImageDrawnBefore[eMethod] = Drawn(eMethod, (Other() / "image.png").wstring());
+		s_bOtherImageMeasuredBefore = Measured(L"media/../../other/image.png");
+		{
+			CDocBuilderValue oGraphics = s_context->GetGlobal().Call("CreateEmbedObject", CDocBuilderValue("CGraphicsEmbed"));
+			Create(oGraphics, ScriptFolders(Script()));
+			oGraphics.Call("put_brushTexture", CDocBuilderValue(c_sPngDataUrl.c_str()), CDocBuilderValue(0));
+			oGraphics.Call("save");
+			s_bScriptFolderWrittenBefore = fs::exists(Script() / "texture.png") && fs::exists(Script() / "img.png");
+			fs::remove(Script() / "texture.png");
+			fs::remove(Script() / "img.png");
+		}
 
 		// What docbuilder does for --save-use-only-names on a server.
 		s_builder->SetProperty("--save-use-only-names", (s_root / "save").wstring().c_str());
@@ -163,6 +298,9 @@ int NativeServerAccess::s_nOtherFontBefore = -1;
 int NativeServerAccess::s_nFontLikeBefore = -1;
 bool NativeServerAccess::s_bOtherArchiveBefore = false;
 std::wstring NativeServerAccess::s_sEntryOutsideBefore;
+bool NativeServerAccess::s_arOtherImageDrawnBefore[3] = { false, false, false };
+bool NativeServerAccess::s_bOtherImageMeasuredBefore = false;
+bool NativeServerAccess::s_bScriptFolderWrittenBefore = false;
 
 TEST_F(NativeServerAccess, ReadsEveryPathWithoutServerMode)
 {
@@ -224,4 +362,79 @@ TEST_F(NativeServerAccess, ZipFileAsReadsOnlyFilesOfTheArchive)
 	EXPECT_TRUE(Call("ZipFileAsBinary", L"../../other/file.bin").IsUndefined());
 	EXPECT_TRUE(Call("ZipFileAsString", L"../Editor.bin").IsUndefined());
 	EXPECT_TRUE(Call("ZipFileAsBinary", L"../link.bin").IsUndefined());
+}
+
+TEST_F(NativeServerAccess, ImagesAnywhereWithoutServerMode)
+{
+	for (DrawMethod eMethod : c_arDrawMethods)
+	{
+		SCOPED_TRACE(c_arDrawMethodNames[eMethod]);
+		EXPECT_TRUE(s_arOtherImageDrawnBefore[eMethod]);
+	}
+	EXPECT_TRUE(s_bOtherImageMeasuredBefore);
+	EXPECT_TRUE(s_bScriptFolderWrittenBefore);
+}
+
+TEST_F(NativeServerAccess, GraphicsDrawsImagesOfTheJob)
+{
+	for (DrawMethod eMethod : c_arDrawMethods)
+	{
+		SCOPED_TRACE(c_arDrawMethodNames[eMethod]);
+		EXPECT_TRUE(Drawn(eMethod, L"image.png"));
+		EXPECT_TRUE(Drawn(eMethod, (Media() / "image.png").wstring()));
+	}
+	EXPECT_TRUE(Drawn(MethodBrushTexture, c_sPngDataUrl));
+
+	// A data: URL is decoded into the media folder of the job, also after the
+	// script named a folder of its own.
+	fs::remove(Media() / "texture.png");
+	const fs::path oOther = Other();
+	EXPECT_TRUE(Drawn(MethodBrushTexture, c_sPngDataUrl, &oOther));
+	EXPECT_TRUE(fs::exists(Media() / "texture.png"));
+	EXPECT_FALSE(fs::exists(Other() / "texture.png"));
+	fs::remove(Media() / "texture.png");
+	fs::remove(Other() / "texture.png");
+}
+
+TEST_F(NativeServerAccess, GraphicsDrawsNoImageOutsideTheJob)
+{
+	const fs::path oOther = Other();
+	const fs::path oNoFolder;
+	for (DrawMethod eMethod : c_arDrawMethods)
+	{
+		SCOPED_TRACE(c_arDrawMethodNames[eMethod]);
+		EXPECT_FALSE(Drawn(eMethod, (Other() / "image.png").wstring()));
+		EXPECT_FALSE(Drawn(eMethod, L"../../other/image.png"));
+		EXPECT_FALSE(Drawn(eMethod, (Media() / ".." / ".." / "other" / "image.png").wstring()));
+		EXPECT_FALSE(Drawn(eMethod, (Media() / "link.png").wstring()));
+		EXPECT_FALSE(Drawn(eMethod, L"link.png"));
+
+		// folders the script names do not count
+		EXPECT_FALSE(Drawn(eMethod, (Other() / "image.png").wstring(), &oOther));
+		EXPECT_FALSE(Drawn(eMethod, (Other() / "image.png").wstring(), &oNoFolder));
+	}
+}
+
+TEST_F(NativeServerAccess, GraphicsWritesNothingIntoAFolderOfTheScript)
+{
+	const fs::path oScript = Script();
+	CDocBuilderValue oGraphics = NewGraphics(&oScript);
+	oGraphics.Call("put_brushTexture", CDocBuilderValue(c_sPngDataUrl.c_str()), CDocBuilderValue(0));
+	oGraphics.Call("save");
+
+	EXPECT_FALSE(fs::exists(Script() / "texture.png"));
+	EXPECT_FALSE(fs::exists(Script() / "img.png"));
+	fs::remove(Script() / "texture.png");
+	fs::remove(Script() / "img.png");
+}
+
+TEST_F(NativeServerAccess, GetImageOriginalSizeMeasuresOnlyImagesOfTheJob)
+{
+	EXPECT_TRUE(Measured(L"media/image.png"));
+	EXPECT_TRUE(Measured(L"image.png"));
+	EXPECT_TRUE(Measured(c_sPngDataUrl));
+
+	EXPECT_FALSE(Measured(L"media/../../other/image.png"));
+	EXPECT_FALSE(Measured((Other() / "image.png").wstring()));
+	EXPECT_FALSE(Measured(L"media/link.png"));
 }
