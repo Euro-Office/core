@@ -671,15 +671,14 @@ void oox_chart_series::oox_serialize_common(std::wostream & _Wostream)
 						shape.oox_serialize(CP_XML_STREAM());
 					}
 					// A point that sets its own label flags gets a label of its own, also when its style has text
-					// properties; the flags it does not set are taken from the series.
+					// properties; the flags it does not set are taken from the series. A point that only has its
+					// own colour gets none: its label would repeat the series flags.
 					oox_data_labels::point_label label;
-					const bool bOwnLabel = point_label_flags(content_.points_[i].properties_, label);
-					if (!content_.points_[i].text_properties_ || bOwnLabel)
+					if (point_label_flags(content_.points_[i].properties_, label))
 					{
 						if (!data_labels_) data_labels_ = oox_data_labels();
 
-						if (bOwnLabel)
-							label.text_properties = content_.points_[i].text_properties_;
+						label.text_properties = content_.points_[i].text_properties_;
 						data_labels_->add_dLbl((int)(indPoint - 1), label);
 					}
 					_CP_OPT(int) intVal;
