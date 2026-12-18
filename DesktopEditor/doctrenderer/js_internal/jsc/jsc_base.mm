@@ -509,12 +509,29 @@ namespace NSJSBase
 		return pEmbedObj;
 	}
 
+	JSSmart<CJSObject> CreateEmbedObjectForHost(const std::string& name)
+	{
+		CEmbedObjectRegistrator& oRegistrator = CEmbedObjectRegistrator::getInstance();
+		CEmbedObjectRegistrator::store_t::iterator itFound = oRegistrator.m_infos.find(name);
+		if (itFound == oRegistrator.m_infos.end())
+			return nullptr;
+
+		CJSEmbedObject* pNativeObj = itFound->second.m_creator();
+		pNativeObj->SetHostObject();
+		CJSEmbedObjectAdapterJSC* pAdapter = static_cast<CJSEmbedObjectAdapterJSC*>(pNativeObj->getAdapter());
+		id pEmbedObj = pAdapter->getExportedObject(pNativeObj);
+		return new CJSObjectJSC([JSValue valueWithObject:pEmbedObj inContext:CJSContextPrivate::GetCurrentContext()]);
+	}
+
 	void FreeNativeObject(id embedded_object)
 	{
-		// check if the object was actually embedded and do nothing if it wasn't
+		// check if the object was actually embedded and do nothing if it wasn't;
+		// the host keeps using its own objects, so a script cannot free them
 		if ([embedded_object conformsToProtocol:@protocol(JSEmbedObjectProtocol)])
 		{
-			[embedded_object freeNative];
+			CJSEmbedObject* native = (CJSEmbedObject*)[embedded_object getNative];
+			if (native && !native->IsHostObject())
+				[embedded_object freeNative];
 		}
 	}
 
