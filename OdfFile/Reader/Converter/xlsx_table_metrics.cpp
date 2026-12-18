@@ -187,7 +187,17 @@ public:
 			
 			region const & last_r	= region_[region_.size() - 1];
             const int last_cell	= last_r.start_cell + last_r.count;
-           
+
+			if (!(last_r.length > 0))
+			{
+				// The cells at the end have no size (hidden rows, rows without a height): all of them are at the
+				// end of the last cell with a size. Take the first of them that is not before the given one.
+				int cell = 0;
+				for (size_t j = region_.size(); j > 0 && !(region_[j - 1].length > 0); j--)
+					cell = region_[j - 1].start_cell;
+				return std::pair<int, double>(offset > cell ? offset : cell, 0);
+			}
+
 			const double last_pos	= last_r.start_pos + last_r.count * last_r.length;
             double diff = pos + skip_length - last_r.start_pos - (last_r.count * last_r.length);
            
@@ -231,7 +241,11 @@ public:
             region const & last_r = region_[region_.size() - 1];
             const size_t last_cell = last_r.start_cell + last_r.count;
             const double last_pos = last_r.start_pos + last_r.count * last_r.length;
-            
+
+			// The cells at the end have no size (hidden rows, rows without a height): the position is after them
+			if (!(last_r.length > 0))
+				return std::pair<int, double>((int)last_cell, 0);
+
 			const double	diff	= pos - last_pos;
             const int		cell	= diff / last_r.length;
             double			offset	= diff - cell * last_r.length;

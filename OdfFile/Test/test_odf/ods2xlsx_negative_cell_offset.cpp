@@ -24,6 +24,10 @@ namespace
 	// C2 RectEndPastColumns at 0.5 cm / 0.1 cm, end cell L4 at -1 cm / 0.1 cm (end in a column after the last one)
 	// sheet_negative_cell_offset_no_columns.ods: no table:table-column, B2 RectNoColumns at -1 cm / 0.1 cm, 1 x 1 cm,
 	// C2 RectEndNoColumns at 0.5 cm / 0.1 cm, end cell D4 at -1 cm / 0.1 cm
+	// sheet_negative_cell_offset_hidden_rows.ods: columns A..D 2 cm wide, rows 1..9 0.5 cm high, rows 3 and 7..9 hidden:
+	// C4 RectOverHidden and C8 RectInHiddenEnd at 0.5 cm / -0.2 cm, 1 x 1 cm
+	// sheet_negative_cell_offset_no_row_heights.ods: columns A..D 2 cm wide, 5 rows without a style (no height):
+	// C3 RectNoRowHeights at 0.5 cm / -0.2 cm, 1 x 1 cm
 	std::wstring drawing_xml(const std::wstring& file)
 	{
 		const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/" + file);
@@ -173,4 +177,33 @@ TEST(OdsToXlsxNegativeCellOffset, EndCellInSheetWithoutColumns)
 	ASSERT_FALSE(anchor.empty());
 	EXPECT_EQ(value(anchor, L"to", L"row"), 3);
 	EXPECT_NEAR(value(anchor, L"to", L"rowOff"), 0.1 * emu_per_cm, tolerance);
+}
+
+TEST(OdsToXlsxNegativeCellOffset, EndAfterHiddenRowsAtTheEnd)
+{
+	const std::wstring xml = drawing_xml(L"sheet_negative_cell_offset_hidden_rows.ods");
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+	EXPECT_TRUE(is_well_formed(xml));
+
+	// The shape sits in row 8, one of the hidden rows 7 to 9 at the end of the sheet: the start goes back to row 6,
+	// the last visible one
+	const std::wstring anchor = anchor_of(xml, L"RectInHiddenEnd");
+	ASSERT_FALSE(anchor.empty());
+	expect_position(anchor, L"from", 2, 0.5, 5, 0.3);
+
+	// The end is after the hidden rows, which have no height: the row after them, not an out-of-range number
+	expect_position(anchor, L"to", 2, 1.5, 9, 0.0);
+}
+
+TEST(OdsToXlsxNegativeCellOffset, SheetWithoutRowHeights)
+{
+	const std::wstring xml = drawing_xml(L"sheet_negative_cell_offset_no_row_heights.ods");
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+	EXPECT_TRUE(is_well_formed(xml));
+
+	// No table:table-row has a style, so no row has a height: start and end are rows of the sheet (5 rows)
+	const std::wstring anchor = anchor_of(xml, L"RectNoRowHeights");
+	ASSERT_FALSE(anchor.empty());
+	expect_position(anchor, L"from", 2, 0.5, 0, 0.0);
+	expect_position(anchor, L"to", 2, 1.5, 5, 0.0);
 }
