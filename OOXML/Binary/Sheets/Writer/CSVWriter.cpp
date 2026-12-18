@@ -1099,16 +1099,19 @@ std::wstring CSVWriter::Impl::ConvertValueCellToString(const std::wstring &value
 	if (!format_code.empty())
 	{
 		// Remove the quotes of quoted text. A comma inside them is text, not a thousands scaling comma: escape it
-		// (0",-" -> 0\,-), so that 7 with 0",-" is "7,-" and not "0-". An escaped quote (\") outside quoted text
-		// does not start one: its backslash stays and the quote goes, as before.
+		// (0",-" -> 0\,-), so that 7 with 0",-" is "7,-" and not "0-". Outside quoted text a backslash escapes the
+		// character after it, also a backslash: an escaped quote (\") does not start quoted text, its backslash
+		// stays and the quote goes, as before.
 		std::wstring unquoted;
 		bool bQuoted = false;
 		for (size_t i = 0; i < format_code.size(); ++i)
 		{
 			const wchar_t c = format_code[i];
-			if (!bQuoted && c == L'\\' && i + 1 < format_code.size() && format_code[i + 1] == L'"')
+			if (!bQuoted && c == L'\\' && i + 1 < format_code.size())
 			{
 				unquoted += c;
+				if (format_code[i + 1] != L'"')
+					unquoted += format_code[i + 1];
 				++i;
 				continue;
 			}
