@@ -20,7 +20,7 @@ nc.init_for_dep(
     workdir = Path( sys.argv[1] ).resolve(),
     installdir = Path( sys.argv[2] ).resolve(),
     forceredo = len(sys.argv) > 3 and sys.argv[3] == "force-redo",
-    version = "1"
+    version = "1-shared-runtime"
 )
 
 def fetch_and_patch():
@@ -198,7 +198,7 @@ def build_and_install():
                 "CXX=g++",
                 "AR=ar",
                 "RANLIB=ranlib",
-                "CXXFLAGS=-static-libstdc++ -static-libgcc -std=c++11",
+                "CXXFLAGS=-std=c++11",
                 "LDFLAGS=-Wl,-rpath,$ORIGIN"
             ],
             "Configure",

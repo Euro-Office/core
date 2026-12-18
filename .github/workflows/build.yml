@@ -135,6 +135,19 @@ jobs:
       run: |
         "$RUNNER_TEMP/in-build-image" 'cmake --build build'
 
+    # The server package must run on Rocky/RHEL/Alma 9 (glibc 2.34)
+    - name: Check the glibc baseline
+      if: matrix.product == 'server'
+      run: |
+        "$RUNNER_TEMP/in-build-image" '
+          bad=0
+          for f in $(find build/package -type f); do
+            v=$(readelf -V "$f" 2>/dev/null | grep -oE "GLIBC_2\.(3[5-9]|[4-9][0-9])" | sort -u | tr "\n" " " || true)
+            if [ -n "$v" ]; then echo "$f needs $v"; bad=1; fi
+          done
+          exit $bad
+        '
+
     - name: ccache statistics
       if: always()
       run: |
