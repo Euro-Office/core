@@ -312,29 +312,39 @@ namespace NSDoctRenderer
 				{
 					JSSmart<CJSTypedArray> typedArray = js_result2->toTypedArray();
 					NSJSBase::CJSDataBuffer oBuffer = typedArray->getData();
-
-					NSFile::CFileBinary oFile;
-					if (true == oFile.CreateFileW(pParams->m_strDstFilePath))
+					// The length comes from the script (native.Save_End): nothing is
+					// written unless it got a typed array that holds that many bytes.
+					if (!js_result2->isTypedArray() || pNative->m_nSaveBinaryLen < 0 ||
+						(size_t)pNative->m_nSaveBinaryLen > oBuffer.Len)
 					{
-						if (pNative->m_sHeader.find(";v10;") == std::string::npos)
-						{
-							oFile.WriteFile((BYTE*)pNative->m_sHeader.c_str(), (DWORD)pNative->m_sHeader.length());
-
-							char* pDst64 = NULL;
-							int nDstLen = 0;
-							NSFile::CBase64Converter::Encode(oBuffer.Data, pNative->m_nSaveBinaryLen, pDst64, nDstLen, NSBase64::B64_BASE64_FLAG_NOCRLF);
-
-							oFile.WriteFile((BYTE*)pDst64, (DWORD)nDstLen);
-
-							RELEASEARRAYOBJECTS(pDst64);
-						}
-						else
-						{
-							oFile.WriteFile(oBuffer.Data, (DWORD)pNative->m_nSaveBinaryLen);
-						}
-						oFile.CloseFile();
+						_LOGGING_ERROR_(L"save", L"the length of the document data is wrong");
+						strError = L"code=\"save\"";
+						bIsBreak = true;
 					}
+					else
+					{
+						NSFile::CFileBinary oFile;
+						if (true == oFile.CreateFileW(pParams->m_strDstFilePath))
+						{
+							if (pNative->m_sHeader.find(";v10;") == std::string::npos)
+							{
+								oFile.WriteFile((BYTE*)pNative->m_sHeader.c_str(), (DWORD)pNative->m_sHeader.length());
 
+								char* pDst64 = NULL;
+								int nDstLen = 0;
+								NSFile::CBase64Converter::Encode(oBuffer.Data, pNative->m_nSaveBinaryLen, pDst64, nDstLen, NSBase64::B64_BASE64_FLAG_NOCRLF);
+
+								oFile.WriteFile((BYTE*)pDst64, (DWORD)nDstLen);
+
+								RELEASEARRAYOBJECTS(pDst64);
+							}
+							else
+							{
+								oFile.WriteFile(oBuffer.Data, (DWORD)pNative->m_nSaveBinaryLen);
+							}
+							oFile.CloseFile();
+						}
+					}
 					if (oBuffer.IsExternalize)
 						oBuffer.Free();
 				}
@@ -446,13 +456,25 @@ namespace NSDoctRenderer
 						JSSmart<CJSTypedArray> typedArray = js_result2->toTypedArray();
 						NSJSBase::CJSDataBuffer oBuffer = typedArray->getData();
 
-						DWORD bufferSize = (pNative->m_nSaveBinaryLen == 0) ? (DWORD)oBuffer.Len : (DWORD)pNative->m_nSaveBinaryLen;
-
-						NSFile::CFileBinary oFile;
-						if (true == oFile.CreateFileW(pParams->m_strDstFilePath))
+						// As for the editors' formats above: a length from the script
+						// (native.Save_End) must fit in the data the hook returned.
+						if (!js_result2->isTypedArray() || pNative->m_nSaveBinaryLen < 0 ||
+							(size_t)pNative->m_nSaveBinaryLen > oBuffer.Len)
 						{
-							oFile.WriteFile(oBuffer.Data, bufferSize);
-							oFile.CloseFile();
+							_LOGGING_ERROR_(L"save", L"the length of the document data is wrong");
+							strError = L"code=\"save\"";
+							bIsBreak = true;
+						}
+						else
+						{
+							DWORD bufferSize = (pNative->m_nSaveBinaryLen == 0) ? (DWORD)oBuffer.Len : (DWORD)pNative->m_nSaveBinaryLen;
+
+							NSFile::CFileBinary oFile;
+							if (true == oFile.CreateFileW(pParams->m_strDstFilePath))
+							{
+								oFile.WriteFile(oBuffer.Data, bufferSize);
+								oFile.CloseFile();
+							}
 						}
 
 						if (oBuffer.IsExternalize)
@@ -499,11 +521,19 @@ namespace NSDoctRenderer
 							if (sThemeName.empty())
 								sThemeName = L"Default";
 
-							NSFile::CFileBinary oFile;
-							if (true == oFile.CreateFileW(pParams->m_strDstFilePath + L"/" + sThemeName + L".theme"))
+							if (!oDataArray->isTypedArray() || nDataLen < 0 || (size_t)nDataLen > oBuffer.Len)
 							{
-								oFile.WriteFile(oBuffer.Data, (DWORD)nDataLen);
-								oFile.CloseFile();
+								strError = L"code=\"save (invalid theme)\"";
+								bIsBreak = true;
+							}
+							else
+							{
+								NSFile::CFileBinary oFile;
+								if (true == oFile.CreateFileW(pParams->m_strDstFilePath + L"/" + sThemeName + L".theme"))
+								{
+									oFile.WriteFile(oBuffer.Data, (DWORD)nDataLen);
+									oFile.CloseFile();
+								}
 							}
 
 							if (oBuffer.IsExternalize)
