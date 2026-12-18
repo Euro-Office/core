@@ -123,3 +123,15 @@ TEST(CsvExportCurrency, EscapedQuoteIsNotAQuote)
 
 	EXPECT_EQ(cells["escaped_quote"], "12");
 }
+
+// A format code with many unclosed [ is no date or time and must not end the file: the cell is written and so is the
+// row after it.
+TEST(CsvExportCurrency, ManyOpenBracketsKeepTheFile)
+{
+	std::string error;
+	std::map<std::string, std::string> cells = ExportNumbers(error);
+	ASSERT_TRUE(error.empty()) << error;
+
+	EXPECT_EQ(1u, cells.count("many_brackets"));
+	EXPECT_EQ(cells["after_many_brackets"], "7");
+}

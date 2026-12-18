@@ -35,6 +35,8 @@ CASES = [
     ('millions_round', '#,##0,,', '1500000'),
     ('integer_round', '#,##0', '12.7'),
     ('escaped_quote', '\\"#,##0,', '12345'),          # an escaped quote does not start quoted text
+    ('many_brackets', '[' * 15000 + '0', '42'),        # unclosed [ sections: the file must not end here
+    ('after_many_brackets', '0', '7'),
 ]
 
 FORMATS = list(dict.fromkeys(fmt for _, fmt, _ in CASES))  # each format once, cases may share one

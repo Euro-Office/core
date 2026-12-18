@@ -110,6 +110,7 @@ private:
 	std::wstring ConvertValueCellToString(const std::wstring &Value, boost::optional<int> format_type, std::wstring format_code);
 
 	int detect_format(std::wstring & format_code);
+	int detect_format_unguarded(std::wstring & format_code);
 	std::wstring convert_date_time(const std::wstring & sValue, std::wstring format_code, bool bDate = true, bool bTime = true);
 
 	std::locale loc_;
@@ -242,6 +243,19 @@ static std::wstring replace_unwanted(boost::wsmatch const &  /*what*/)
 }
 int CSVWriter::Impl::detect_format(std::wstring & format_code)
 {
+	// A format code too complex for the regular expressions below makes boost stop with regex_error: write that
+	// cell as text instead of ending the whole file.
+	try
+	{
+		return detect_format_unguarded(format_code);
+	}
+	catch (const boost::regex_error&)
+	{
+		return SimpleTypes::Spreadsheet::celltypeStr;
+	}
+}
+int CSVWriter::Impl::detect_format_unguarded(std::wstring & format_code)
+{
 	if (format_code.empty()) return SimpleTypes::Spreadsheet::celltypeStr;
 
 	boost::wregex re_unwanted(L"([\"'])(.+?)\\1");
@@ -277,8 +291,9 @@ int CSVWriter::Impl::detect_format(std::wstring & format_code)
 	{
 		// Count the date and time parts on a copy without bracket sections and escaped characters: the text of
 		// [$€-2], [$USD-409], [Red] or \h is not a part. The elapsed [h], [mm] and [ss] stay. Both become a blank,
-		// so that they still separate the parts, as in dd\.mm\.yyyy.
-		boost::wregex re_literal(L"\\[(?![hHmMsS]+\\])[^\\]]*\\]|\\\\.");
+		// so that they still separate the parts, as in dd\.mm\.yyyy. A section ends before the next [, so that an
+		// unclosed [ does not scan to the end of the format code.
+		boost::wregex re_literal(L"\\[(?![hHmMsS]+\\])[^\\[\\]]*\\]|\\\\.");
 		std::wstring strDateTimeCode = boost::regex_replace(strFormatCode, re_literal, L" ");
 
 		// A part is a run of letters only: the commas of #,##0 or #,##0,, are not one.
