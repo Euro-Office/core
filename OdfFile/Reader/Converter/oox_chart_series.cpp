@@ -39,6 +39,7 @@
  */
 
 #include <algorithm>
+#include <sstream>
 
 #include <boost/algorithm/string.hpp>
 #include <boost/ref.hpp>
@@ -647,13 +648,14 @@ void oox_chart_series::oox_serialize_common(std::wostream & _Wostream)
 		// chart:repeated may count past the end of the series; points beyond its last value are not written.
 		const size_t nPointLimit = bEmpty_dPt ? 0 : series_point_limit(values_);
 
-		// The whole chart writes at most c_nMaxChartStyledPoints styled points; the points after that look like
-		// the rest of their series.
-		size_t nOwnBudget = c_nMaxChartStyledPoints;
-		size_t & nBudget = styledPointBudget_ ? *styledPointBudget_ : nOwnBudget;
+		// The whole chart writes at most c_nMaxChartStyledPoints styled points and c_nMaxChartStyledLabelText
+		// characters of their label text properties; once either is spent, the points after that look like the
+		// rest of their series.
+		oox_styled_point_budget ownBudget;
+		oox_styled_point_budget & budget = styledPointBudget_ ? *styledPointBudget_ : ownBudget;
 
 		size_t indPoint = 0;
-		for (size_t i = 0 ; !bEmpty_dPt && i < content_.points_.size() && indPoint < nPointLimit && nBudget > 0; i++)
+		for (size_t i = 0 ; !bEmpty_dPt && i < content_.points_.size() && indPoint < nPointLimit && budget.points > 0; i++)
 		{
 			if (false == content_.points_[i].bEnabled)
 			{
@@ -662,8 +664,23 @@ void oox_chart_series::oox_serialize_common(std::wostream & _Wostream)
 				indPoint += content_.points_[i].repeated_;
 				continue;
 			}
-			const size_t nRun = (std::min)((std::min)((size_t)content_.points_[i].repeated_, nPointLimit - indPoint), nBudget);
-			nBudget -= nRun;
+			// Every point of the run writes the same label text properties, if it gets a label.
+			size_t nLabelText = 0;
+			oox_data_labels::point_label runLabel;
+			if (content_.points_[i].text_properties_ && point_label_flags(content_.points_[i].properties_, runLabel))
+			{
+				std::wstringstream labelText;
+				oox_serialize_default_text(labelText, content_.points_[i].text_properties_);
+				nLabelText = labelText.str().size();
+			}
+			const size_t nWanted = (std::min)((size_t)content_.points_[i].repeated_, nPointLimit - indPoint);
+			size_t nRun = (std::min)(nWanted, budget.points);
+			if (nLabelText > 0)
+				nRun = (std::min)(nRun, budget.labelText / nLabelText);
+			budget.points -= nRun;
+			budget.labelText -= nRun * nLabelText;
+			if (nRun < nWanted)
+				budget.points = 0;	// a budget is spent: no more styled points in this chart
 			for (size_t j = 0 ; j < nRun; j++)
 			{
 				CP_XML_NODE(L"c:dPt")
