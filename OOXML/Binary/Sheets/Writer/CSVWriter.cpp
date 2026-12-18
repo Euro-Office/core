@@ -397,6 +397,38 @@ inline wchar_t find_elapsed_unit(const std::wstring & sValue)
 	}
 	return 0;
 }
+// floor() of a value cut to 15 significant digits, as rtl::math::approxFloor in LibreOffice: 5.999999999999999 is 6.
+// Values above 2^41 and values with at most 11 binary digits after the point are taken as they are.
+inline double approx_floor(double value)
+{
+	if (value > 0. && value <= 0x1p41)
+	{
+		double bits = std::ldexp(value, 11);
+		if (bits != std::floor(bits))
+		{
+			int exponent = 14 - (int)std::floor(std::log10(value));
+			double factor = std::pow(10., std::abs(exponent));
+			value = exponent < 0 ? std::round(value / factor) * factor : std::round(value * factor) / factor;
+		}
+	}
+	return std::floor(value);
+}
+// A non-negative value rounded to `decimals` decimals as rtl::math::round in LibreOffice: half up after the cut to 15
+// significant digits, so 5.5 seconds stored as a fraction of a day (5.499999999999999 seconds) round to 6, not 5. No
+// more decimals than the double holds, and no rounding at all from 2^52 on.
+inline double round_half_up(double value, int decimals)
+{
+	if (!(value > 0.) || value >= 0x1p52 || value == std::floor(value))
+		return value;
+	int exponent = 0;
+	std::frexp(value, &exponent);
+	decimals = (std::min)(decimals, 53 - exponent);
+	double factor = std::pow(10., decimals);
+	double scaled = value * factor;
+	if (scaled < 0x1p52)
+		scaled = approx_floor(scaled + 0.5);
+	return scaled / factor;
+}
 // The number of decimals the seconds of a format code show (the zeros after ss. or [ss].), at most 9; 0 when the
 // seconds have none or the code has no seconds. Escaped characters are skipped.
 inline int second_decimals(const std::wstring & sValue)
@@ -593,7 +625,7 @@ std::wstring CSVWriter::Impl::convert_date_time(const std::wstring & sValue, std
 #else
 			// Elapsed time ([h]:mm, [mm]:ss, [ss]): the bracketed unit counts the whole duration, days included, and is
 			// not cut at 24 hours or 60 minutes; the units after it hold the rest. As in LibreOffice, the duration is
-			// first rounded to the decimals of the seconds the format shows, so a sum of times stored as
+			// first rounded half up to the decimals of the seconds the format shows, so a sum of times stored as
 			// 0.99999999999999989 is 24:00, not 23:59, and a negative duration gets a minus sign unless it rounds to 0.
 			long long elapsed = 0;
 			wchar_t elapsed_unit = find_elapsed_unit(format_code);
@@ -602,8 +634,7 @@ std::wstring CSVWriter::Impl::convert_date_time(const std::wstring & sValue, std
 				double magnitude = std::fabs(dValue);
 				if (!(magnitude < 1e10))
 					return sValue;
-				double scale = std::pow(10., second_decimals(format_code));
-				double total = std::round(magnitude * 86400. * scale) / scale;
+				double total = round_half_up(magnitude * 86400., second_decimals(format_code));
 				long long whole = (long long)total;
 				double fraction = (std::max)(0., total - whole);
 				if (dValue < 0 && total > 0.)

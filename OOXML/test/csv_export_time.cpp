@@ -171,4 +171,7 @@ TEST(CsvExportTime, ElapsedTimeRounding)
 	EXPECT_EQ(cells["elapsed_tenths_round_up"], "76.0");
 	EXPECT_EQ(cells["elapsed_negative_zero"], "0:00");
 	EXPECT_EQ(cells["elapsed_am_pm"], "24:00 PM");
+	// Half a second rounds up also when the stored value lands just below it (5.499999999999999 seconds).
+	EXPECT_EQ(cells["elapsed_half_second"], "0:00:06");
+	EXPECT_EQ(cells["elapsed_half_second_ss"], "15");
 }
