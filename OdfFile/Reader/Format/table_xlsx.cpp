@@ -156,7 +156,11 @@ void table_table_row::xlsx_convert(oox::xlsx_conversion_context & Context)
 
     std::wstring ht		= L"";
 	bool custom_height	= false;
-    double row_height	= 0.0;
+	// A row without a row height has the standard height of LibreOffice (256 twips = 12.8 pt), and the shapes on the
+	// sheet are placed in rows of that height. Such a row gets no ht, so the spreadsheet application draws it at its
+	// default height. The table metrics measure the shapes with this height, as with 2.26 cm for a column without a
+	// width
+	double row_height	= 12.8;
 	bool fit_height		= false;
 
 	bool bBreakAfter = false, bBreakBefore = false;
@@ -294,7 +298,7 @@ void table_table_row::xlsx_convert(oox::xlsx_conversion_context & Context)
 		}
     }
 
-    Context.get_table_metrics().add_rows(attlist_.table_number_rows_repeated_, !hidden ? row_height : 0.0);
+    Context.get_table_metrics().add_rows(attlist_.table_number_rows_repeated_, row_height, hidden);
 
 }
 
