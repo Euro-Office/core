@@ -631,8 +631,10 @@ void xlsx_drawing_context::process_position_properties(drawing_object_descriptio
 		{
 			from = pos_anchor;
 
-			x = obj.anchor_x_ + cx;
-			y = obj.anchor_y_ + cy;
+			// A start left of or above the sheet is moved to its edge (the search above stops at the first cell):
+			// move the end by as much, so the shape keeps its size
+			x = (obj.anchor_x_ > 0 ? obj.anchor_x_ : 0) + cx;
+			y = (obj.anchor_y_ > 0 ? obj.anchor_y_ : 0) + cy;
 
 			to = table_metrics.calc(x, y);
 		}
