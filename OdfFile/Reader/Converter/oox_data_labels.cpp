@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #include <xml/simple_xml_writer.h>
 
 #include "oox_data_labels.h"
@@ -39,6 +44,51 @@
 
 namespace cpdoccore {
 namespace oox {
+
+namespace
+{
+// ODF chart:label-position -> c:dLblPos. The ODF value is mapped one to one where DrawingML has the same
+// position (outside -> outEnd, inside -> inEnd, top -> t, right -> r, ...). DrawingML accepts only some
+// positions per chart type, and editors place no label at a position the chart type does not accept, so such a
+// value is replaced by the default position of the chart type: outside for clustered bars, center for
+// stacked bars, best fit for pies and right for line, scatter, bubble and stock charts.
+std::wstring label_position(int odf_position, oox_data_labels::label_position_group group)
+{
+	std::wstring pos;
+	switch (odf_position)
+	{
+	case 0:		pos = L"bestFit";	break;	// avoid-overlap
+	case 1:								// bottom
+	case 2:								// bottom-left
+	case 3:		pos = L"b";			break;	// bottom-right
+	case 4:		pos = L"ctr";		break;	// center
+	case 5:		pos = L"inEnd";		break;	// inside
+	case 6:		pos = L"l";			break;	// left
+	case 7:		pos = L"inBase";	break;	// near-origin
+	case 8:		pos = L"outEnd";	break;	// outside
+	case 9:		pos = L"r";			break;	// right
+	case 10:							// top
+	case 11:							// top-left
+	case 12:	pos = L"t";			break;	// top-right
+	}
+	switch (group)
+	{
+	case oox_data_labels::labelPosBar:
+		if (pos == L"ctr" || pos == L"inEnd" || pos == L"outEnd" || pos == L"inBase") return pos;
+		return L"outEnd";
+	case oox_data_labels::labelPosStackedBar:
+		if (pos == L"ctr" || pos == L"inEnd" || pos == L"inBase") return pos;
+		return L"ctr";
+	case oox_data_labels::labelPosPie:
+		if (pos == L"bestFit" || pos == L"ctr" || pos == L"inEnd" || pos == L"outEnd") return pos;
+		return L"bestFit";
+	case oox_data_labels::labelPosLine:
+	default:
+		if (pos == L"b" || pos == L"ctr" || pos == L"l" || pos == L"r" || pos == L"t") return pos;
+		return L"r";
+	}
+}
+} // namespace
 
 oox_data_labels::oox_data_labels()//labels on values
 {
@@ -52,6 +102,7 @@ oox_data_labels::oox_data_labels()//labels on values
 	linkData_			= true;
 
 	position_			= -1; //not set
+	positionGroup_		= labelPosLine;
 }
 
 void oox_data_labels::set_common_dLbl ( odf_reader::text_format_properties_ptr text_properties)
@@ -69,9 +120,9 @@ bool oox_data_labels::get_general_dLbls_status() const
 	return set_genereal_dLbls;
 }
 
-void oox_data_labels::add_dLbl(int ind, odf_reader::text_format_properties_ptr text_properties)
+void oox_data_labels::add_dLbl(int ind, const point_label & label)
 {
-	dLbls_.insert(std::make_pair(ind, text_properties));
+	dLbls_.insert(std::make_pair(ind, label));
 }
 
 void oox_data_labels::oox_serialize(std::wostream & _Wostream)
@@ -88,23 +139,7 @@ void oox_data_labels::oox_serialize(std::wostream & _Wostream)
 			{
 				CP_XML_NODE(L"c:dLblPos")
 				{
-					switch (position_)
-					{
-					case 0: CP_XML_ATTR(L"val", L"bestFit"); break;
-					case 1: CP_XML_ATTR(L"val", L"b");		break;
-					case 2: CP_XML_ATTR(L"val", L"b");		break;
-					case 3: CP_XML_ATTR(L"val", L"b");		break;
-					case 6: CP_XML_ATTR(L"val", L"l");		break;
-					case 7: CP_XML_ATTR(L"val", L"inBase");	break;
-					case 9: CP_XML_ATTR(L"val", L"r");		break;
-					case 10: CP_XML_ATTR(L"val", L"outEnd");break;
-					case 11: CP_XML_ATTR(L"val", L"t");		break;
-					case 12: CP_XML_ATTR(L"val", L"t");		break;
-					case 5: //CP_XML_ATTR(L"val", L"inEnd");	break;
-					case 8: //CP_XML_ATTR(L"val", L"outEnd");	break;
-					case 4: CP_XML_ATTR(L"val", L"ctr");	break;
-
-					}
+					CP_XML_ATTR(L"val", label_position(position_, positionGroup_));
 				}
 			}
 			if (false == formatCode_.empty())
@@ -117,7 +152,7 @@ void oox_data_labels::oox_serialize(std::wostream & _Wostream)
 			}
 			oox_serialize_default_text(CP_XML_STREAM(), textPr_);
 	
-			for (std::map<int, odf_reader::text_format_properties_ptr>::iterator it = dLbls_.begin(); it != dLbls_.end(); ++it)
+			for (std::map<int, point_label>::iterator it = dLbls_.begin(); it != dLbls_.end(); ++it)
 			{
 				CP_XML_NODE(L"c:dLbl")
 				{
@@ -125,7 +160,7 @@ void oox_data_labels::oox_serialize(std::wostream & _Wostream)
 					{
 						CP_XML_ATTR(L"val", it->first);
 					}
-					oox_serialize_default_text(CP_XML_STREAM(), it->second);
+					oox_serialize_default_text(CP_XML_STREAM(), it->second.text_properties);
 
 					CP_XML_NODE(L"c:showLegendKey")
 					{
@@ -133,11 +168,11 @@ void oox_data_labels::oox_serialize(std::wostream & _Wostream)
 					}
 					CP_XML_NODE(L"c:showVal")
 					{
-						CP_XML_ATTR(L"val", showVal_);
+						CP_XML_ATTR(L"val", it->second.showVal.get_value_or(showVal_));
 					}
 					CP_XML_NODE(L"c:showCatName")
 					{
-						CP_XML_ATTR(L"val", showCatName_);
+						CP_XML_ATTR(L"val", it->second.showCatName.get_value_or(showCatName_));
 					}
 					CP_XML_NODE(L"c:showSerName")
 					{
@@ -145,7 +180,7 @@ void oox_data_labels::oox_serialize(std::wostream & _Wostream)
 					}
 					CP_XML_NODE(L"c:showPercent")
 					{
-						CP_XML_ATTR(L"val", showPercent_);
+						CP_XML_ATTR(L"val", it->second.showPercent.get_value_or(showPercent_));
 					}
 					CP_XML_NODE(L"c:showBubbleSize")
 					{
