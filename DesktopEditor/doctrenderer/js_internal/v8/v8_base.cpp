@@ -248,7 +248,7 @@ namespace NSJSBase
 				v8::Isolate* isolate = v8::Isolate::GetCurrent();
 				v8::HandleScope scope(isolate);
 				v8::Local<v8::Object> handle = value->Get(isolate).As<v8::Object>();
-				CJSEmbedObject* native = unwrap_native(handle);
+				CJSEmbedObject* native = GetEmbedObjectOf(handle, true);
 				delete native;
 			}
 		}
@@ -765,16 +765,21 @@ namespace NSJSBase
 		v8::Isolate* isolate = args.GetIsolate();
 		v8::HandleScope scope(isolate);
 
-		if (args.Length() != 1)
+		if (args.Length() != 1 || !args[0]->IsObject())
 		{
 			args.GetReturnValue().Set(v8::Undefined(isolate));
 			return;
 		}
 
+		// Only an embedded object the script made itself: the host keeps using
+		// its own ones. It is not deleted here: a method of it may still be
+		// running (the script can call FreeEmbedObject from valueOf or toString
+		// of an argument). From now on no call finds it, and the garbage
+		// collector or the end of the context deletes it.
 		v8::Local<v8::Object> obj = args[0].As<v8::Object>();
-		v8::Local<v8::External> field = v8::Local<v8::External>::Cast(obj->GetInternalField(0));
-		CJSEmbedObject* native = static_cast<CJSEmbedObject*>(field->Value());
-		delete native;
-		// weak persistent handle will be cleared and removed in CJSEmbedObjectPrivate destructor
+		CJSEmbedObject* native = unwrap_native(obj);
+		if (!native || native->IsHostObject())
+			return;
+		native->SetFreedByScript();
 	}
 }

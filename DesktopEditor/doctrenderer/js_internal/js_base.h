@@ -207,12 +207,21 @@ namespace NSJSBase
 		bool IsHostObject();
 		void SetHostObject();
 
+		/**
+		 * True once a script called FreeEmbedObject() on it: it is no longer found
+		 * from its JS object, and the garbage collector or the end of the context
+		 * deletes it.
+		 */
+		bool IsFreedByScript();
+		void SetFreedByScript();
+
 	protected:
 		CJSEmbedObjectPrivateBase* embed_native_internal;
 		CJSEmbedObjectAdapterBase* m_pAdapter;
 
 		bool m_isExternalize;
 		bool m_isHostObject;
+		bool m_isFreedByScript;
 
 		friend class CJSEmbedObjectPrivateBase;
 		friend class CJSEmbedObjectPrivate;

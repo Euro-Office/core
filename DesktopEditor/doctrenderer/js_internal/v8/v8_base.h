@@ -54,15 +54,19 @@ v8::Local<v8::String> CreateV8String(v8::Isolate* i, const std::string& str);
 
 // The embedded object in field 0 of obj, or NULL when there is none. Objects
 // of the script can have fields of their own (array buffers, typed arrays,
-// data views), and FreeEmbedObject clears the field of the object it frees.
-inline NSJSBase::CJSEmbedObject* GetEmbedObjectOf(const v8::Local<v8::Object>& obj)
+// data views). One the script freed with FreeEmbedObject counts as none,
+// unless bWithFreed (for deleting it when the context ends).
+inline NSJSBase::CJSEmbedObject* GetEmbedObjectOf(const v8::Local<v8::Object>& obj, bool bWithFreed = false)
 {
 	if (obj.IsEmpty() || obj->InternalFieldCount() < 1)
 		return NULL;
 	v8::Local<v8::Value> field = obj->GetInternalField(0);
 	if (field.IsEmpty() || !field->IsExternal())
 		return NULL;
-	return static_cast<NSJSBase::CJSEmbedObject*>(field.As<v8::External>()->Value());
+	NSJSBase::CJSEmbedObject* pEmbed = static_cast<NSJSBase::CJSEmbedObject*>(field.As<v8::External>()->Value());
+	if (pEmbed && !bWithFreed && pEmbed->IsFreedByScript())
+		return NULL;
+	return pEmbed;
 }
 
 #ifdef __ANDROID__
