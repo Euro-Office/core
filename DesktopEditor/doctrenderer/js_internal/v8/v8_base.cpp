@@ -248,8 +248,7 @@ namespace NSJSBase
 				v8::Isolate* isolate = v8::Isolate::GetCurrent();
 				v8::HandleScope scope(isolate);
 				v8::Local<v8::Object> handle = value->Get(isolate).As<v8::Object>();
-				v8::Local<v8::External> field = v8::Local<v8::External>::Cast(handle->GetInternalField(0));
-				CJSEmbedObject* native = static_cast<CJSEmbedObject*>(field->Value());
+				CJSEmbedObject* native = unwrap_native(handle);
 				delete native;
 			}
 		}
@@ -662,7 +661,9 @@ namespace NSJSBase
 	// this function is called when method from embedded object is called
 	void _Call(const v8::FunctionCallbackInfo<v8::Value>& args)
 	{
-		CJSEmbedObject* _this = (CJSEmbedObject*)unwrap_native(args.Holder());
+		CJSEmbedObject* _this = unwrap_native(args.Holder());
+		if (!_this)
+			return;
 		CJSFunctionArgumentsV8 _args(&args, 0);
 		JSSmart<CJSValue> funcIndex = js_value(args.Data());
 		CJSEmbedObjectAdapterV8* _adapter = static_cast<CJSEmbedObjectAdapterV8*>(_this->getAdapter());
