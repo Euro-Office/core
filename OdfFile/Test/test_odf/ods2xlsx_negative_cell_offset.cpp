@@ -112,10 +112,15 @@ TEST(OdsToXlsxNegativeCellOffset, StartBeforeTheSheetIsClamped)
 	const std::wstring& xml = columns_xml();
 	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
 
+	// The shape starts 3 cm left of and 0.7 cm above the sheet: it moves to the top-left corner of A1 and keeps its
+	// size of 6 x 2 cm (columns are 2 cm wide, rows 0.5 cm high)
 	const std::wstring anchor = anchor_of(xml, L"RectFar");
 	ASSERT_FALSE(anchor.empty());
 	expect_position(anchor, L"from", 0, 0.0, 0, 0.0);
-	expect_position(anchor, L"to", 1, 1.0, 2, 0.3);
+	EXPECT_NEAR(value(anchor, L"to", L"col") * 2 * emu_per_cm + value(anchor, L"to", L"colOff"), 6 * emu_per_cm,
+				tolerance);
+	EXPECT_NEAR(value(anchor, L"to", L"row") * emu_per_cm / 2 + value(anchor, L"to", L"rowOff"), 2 * emu_per_cm,
+				tolerance);
 }
 
 TEST(OdsToXlsxNegativeCellOffset, CellAfterTheLastColumnElement)
