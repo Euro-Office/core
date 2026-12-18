@@ -474,12 +474,15 @@ TEST(CFontListNamePicker, UiFontsFindTheClosestWidth)
 {
 	CFontListNamePicker oPicker;
 	EXPECT_TRUE(oPicker.IsLikeFonts(L"DejaVu Sans", L"Verdana"));
-	EXPECT_TRUE(oPicker.IsLikeFonts(L"Liberation Sans", L"Tahoma"));
+	EXPECT_TRUE(oPicker.IsLikeFonts(L"Bitstream Vera Sans", L"Verdana"));
 	EXPECT_TRUE(oPicker.IsLikeFonts(L"DejaVu Sans Condensed", L"Trebuchet MS"));
+	EXPECT_TRUE(oPicker.IsLikeFonts(L"DejaVu Sans Condensed", L"Trebuchet"));
 	EXPECT_TRUE(oPicker.IsLikeFonts(L"Liberation Sans", L"Segoe UI"));
+	EXPECT_TRUE(oPicker.IsLikeFonts(L"Liberation Sans", L"Segoe"));
 
 	EXPECT_FALSE(oPicker.IsLikeFonts(L"Source Sans Pro", L"Verdana"));
-	EXPECT_FALSE(oPicker.IsLikeFonts(L"DejaVu Sans", L"Tahoma"));
+	// Tahoma keeps the range-based pick: Liberation Sans lacks the Arabic, Hebrew and Thai it asks for.
+	EXPECT_FALSE(oPicker.IsLikeFonts(L"Liberation Sans", L"Tahoma"));
 	// The substitutes do not pull other requests: Arial still wants its twin only.
 	EXPECT_FALSE(oPicker.IsLikeFonts(L"DejaVu Sans", L"Arial"));
 	EXPECT_FALSE(oPicker.IsLikeFonts(L"Verdana", L"DejaVu Sans"));
