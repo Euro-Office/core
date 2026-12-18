@@ -110,7 +110,6 @@ TEST(XlsxToOds, DateStyleBuiltinDateTime)
 	// A2 and A3 did not change
 	EXPECT_EQ(dates["month day year"], 1) << all;
 	EXPECT_EQ(times["hours minutes"], 1) << all;
-	// the value of A1 keeps its date and time; only the hour is checked, because the writer cuts the
-	// serial 45293.378472... to 09:04:59 instead of rounding it to 09:05:00, which is not this test's subject
-	EXPECT_NE(cells.find(L"office:date-value=\"2024-01-02T09:0"), std::wstring::npos);
+	// the value of A1 keeps its date and time
+	EXPECT_NE(cells.find(L"office:date-value=\"2024-01-02T09:05:00\""), std::wstring::npos);
 }
