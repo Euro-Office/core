@@ -52,6 +52,19 @@
 v8::Local<v8::String> CreateV8String(v8::Isolate* i, const char* str, const int& len = -1);
 v8::Local<v8::String> CreateV8String(v8::Isolate* i, const std::string& str);
 
+// The embedded object in field 0 of obj, or NULL when there is none. Objects
+// of the script can have fields of their own (array buffers, typed arrays,
+// data views), and FreeEmbedObject clears the field of the object it frees.
+inline NSJSBase::CJSEmbedObject* GetEmbedObjectOf(const v8::Local<v8::Object>& obj)
+{
+	if (obj.IsEmpty() || obj->InternalFieldCount() < 1)
+		return NULL;
+	v8::Local<v8::Value> field = obj->GetInternalField(0);
+	if (field.IsEmpty() || !field->IsExternal())
+		return NULL;
+	return static_cast<NSJSBase::CJSEmbedObject*>(field.As<v8::External>()->Value());
+}
+
 #ifdef __ANDROID__
 
 //#ifdef _DEBUG
@@ -389,17 +402,18 @@ namespace NSJSBase
 
 		virtual int toInt32()
 		{
-			return value.IsEmpty() ? 0 : value->Int32Value(V8ContextOneArg).V8ToChecked();
+			// valueOf of the script may throw: then 0, and the error stays pending
+			return value.IsEmpty() ? 0 : value->Int32Value(V8ContextOneArg).FromMaybe(0);
 		}
 
 		virtual unsigned int toUInt32()
 		{
-			return value.IsEmpty() ? 0 : value->Uint32Value(V8ContextOneArg).V8ToChecked();
+			return value.IsEmpty() ? 0 : value->Uint32Value(V8ContextOneArg).FromMaybe(0);
 		}
 
 		virtual double toDouble()
 		{
-			return value.IsEmpty() ? 0 : value->NumberValue(V8ContextOneArg).V8ToChecked();
+			return value.IsEmpty() ? 0 : value->NumberValue(V8ContextOneArg).FromMaybe(0.0);
 		}
 
 		virtual std::string toStringA()
@@ -445,7 +459,11 @@ namespace NSJSBase
 		{
 			CJSValueV8* _value = new CJSValueV8();
 			v8::Local<v8::String> _name = CreateV8String(CV8Worker::GetCurrent(), name);
-			_value->value = value->Get(V8ContextFirstArg _name).ToLocalChecked();
+			// A getter of the script may throw: then the value is undefined.
+			v8::Local<v8::Value> result;
+			if (!value->Get(V8ContextFirstArg _name).ToLocal(&result))
+				result = v8::Undefined(CV8Worker::GetCurrent());
+			_value->value = result;
 			return _value;
 		}
 
@@ -473,14 +491,19 @@ namespace NSJSBase
 		virtual std::vector<std::string> getPropertyNames()
 		{
 			v8::Local<v8::Context> context = CV8Worker::GetCurrentContext();
-			v8::Local<v8::Array> names = value->GetPropertyNames(context).ToLocalChecked();
+			std::vector<std::string> ret;
+			// A proxy or getter of the script may throw: those names are left out.
+			v8::Local<v8::Array> names;
+			if (!value->GetPropertyNames(context).ToLocal(&names))
+				return ret;
 			uint32_t len = names->Length();
 
-			std::vector<std::string> ret;
 			for (uint32_t i = 0; i < len; i++)
 			{
-				v8::Local<v8::Value> propertyName = names->Get(context, i).ToLocalChecked();
-				v8::Local<v8::Value> propertyValue = value->Get(context, propertyName).ToLocalChecked();
+				v8::Local<v8::Value> propertyName;
+				v8::Local<v8::Value> propertyValue;
+				if (!names->Get(context, i).ToLocal(&propertyName) || !value->Get(context, propertyName).ToLocal(&propertyValue))
+					continue;
 				// skip undefined properties
 				if (propertyValue->IsUndefined())
 					continue;
@@ -494,12 +517,7 @@ namespace NSJSBase
 
 		virtual CJSEmbedObject* getNative()
 		{
-			if (0 == value->InternalFieldCount())
-				return NULL;
-			v8::Handle<v8::External> field = v8::Handle<v8::External>::Cast(value->GetInternalField(0));
-			if (field.IsEmpty())
-				return NULL;
-			return (CJSEmbedObject*)field->Value();
+			return GetEmbedObjectOf(value);
 		}
 
 		virtual JSSmart<CJSValue> call_func(const char* name, const int argc = 0, JSSmart<CJSValue> argv[] = NULL)
@@ -512,10 +530,12 @@ namespace NSJSBase
 			LOGGER_START
 
 			v8::Local<v8::String> _name = CreateV8String(CV8Worker::GetCurrent(), name);
-			v8::Handle<v8::Value> _func = value->Get(V8ContextFirstArg _name).ToLocalChecked();
+			v8::Local<v8::Value> _func;
+			// A getter of the script may throw: then there is nothing to call.
+			bool bFound = value->Get(V8ContextFirstArg _name).ToLocal(&_func);
 
 			CJSValueV8* _return = new CJSValueV8();
-			if (_func->IsFunction())
+			if (bFound && _func->IsFunction())
 			{
 				v8::Handle<v8::Function> _funcN = v8::Handle<v8::Function>::Cast(_func);
 
@@ -576,7 +596,12 @@ namespace NSJSBase
 		virtual JSSmart<CJSValue> get(const int& index)
 		{
 			CJSValueV8* _value = new CJSValueV8();
-			_value->value = value->Get(V8ContextFirstArg index).ToLocalChecked();
+			// A getter of the script may throw: then the value is undefined.
+			v8::Local<v8::Value> result;
+			if (value->Get(V8ContextFirstArg index).ToLocal(&result))
+				_value->value = result;
+			else
+				_value->value = v8::Undefined(CV8Worker::GetCurrent());
 			return _value;
 		}
 
@@ -741,9 +766,15 @@ namespace NSJSBase
 		{
 			CJSValueV8* _value = static_cast<CJSValueV8*>(recv);
 			CJSValueV8* _return = new CJSValueV8();
+			// A function that throws gives undefined; the caller's try/catch has the exception.
+			_return->value = v8::Undefined(CV8Worker::GetCurrent());
+			if (value.IsEmpty())
+				return _return;
+			v8::Local<v8::Value> result;
 			if (0 == argc)
 			{
-				_return->value = value->Call(V8ContextFirstArg _value->value, 0, NULL).ToLocalChecked();
+				if (value->Call(V8ContextFirstArg _value->value, 0, NULL).ToLocal(&result))
+					_return->value = result;
 			}
 			else
 			{
@@ -753,7 +784,8 @@ namespace NSJSBase
 					CJSValueV8* _value_arg = static_cast<CJSValueV8*>(argv[i].operator ->());
 					args[i] = _value_arg->value;
 				}
-				_return->value = value->Call(V8ContextFirstArg _value->value, argc, args).ToLocalChecked();
+				if (value->Call(V8ContextFirstArg _value->value, argc, args).ToLocal(&result))
+					_return->value = result;
 				RELEASEARRAYOBJECTS(args);
 			}
 			return _return;
@@ -764,31 +796,47 @@ namespace NSJSBase
 	JSSmart<CJSObject> CJSValueV8Template<V, B>::toObject()
 	{
 		CJSObjectV8* _value = new CJSObjectV8();
-		_value->value = value->ToObject(V8ContextOneArg).ToLocalChecked();
+		// null and undefined, which a script may put where an object belongs,
+		// give an empty object instead of ending the process.
+		v8::Local<v8::Object> obj;
+		if (value.IsEmpty() || value->IsNull() || value->IsUndefined() || !value->ToObject(V8ContextOneArg).ToLocal(&obj))
+			obj = v8::Object::New(CV8Worker::GetCurrent());
+		_value->value = obj;
 		return _value;
 	}
 
 	template<typename V, typename B>
 	JSSmart<CJSArray> CJSValueV8Template<V, B>::toArray()
 	{
+		// A value of another type, which a script may give, is an empty array.
 		CJSArrayV8* _value = new CJSArrayV8();
-		_value->value = v8::Local<v8::Array>::Cast(value);
+		if (!value.IsEmpty() && value->IsArray())
+			_value->value = v8::Local<v8::Array>::Cast(value);
+		else
+			_value->value = v8::Array::New(CV8Worker::GetCurrent(), 0);
 		return _value;
 	}
 
 	template<typename V, typename B>
 	JSSmart<CJSTypedArray> CJSValueV8Template<V, B>::toTypedArray()
 	{
+		// A value of another type, which a script may give, is an empty array.
 		CJSTypedArrayV8* _value = new CJSTypedArrayV8();
-		_value->value = v8::Local<v8::Uint8Array>::Cast(value);
+		if (!value.IsEmpty() && value->IsTypedArray())
+			_value->value = v8::Local<v8::Uint8Array>::Cast(value);
+		else
+			_value->value = v8::Uint8Array::New(v8::ArrayBuffer::New(CV8Worker::GetCurrent(), 0), 0, 0);
 		return _value;
 	}
 
 	template<typename V, typename B>
 	JSSmart<CJSFunction> CJSValueV8Template<V, B>::toFunction()
 	{
+		// A value of another type, which a script may give, stays empty, and
+		// calling it gives undefined.
 		CJSFunctionV8* _value = new CJSFunctionV8();
-		_value->value = v8::Local<v8::Function>::Cast(value);
+		if (!value.IsEmpty() && value->IsFunction())
+			_value->value = v8::Local<v8::Function>::Cast(value);
 		return _value;
 	}
 }
@@ -968,15 +1016,14 @@ namespace NSV8Objects
 
 inline NSJSBase::CJSEmbedObject* unwrap_native(const v8::Local<v8::Object>& value)
 {
-	v8::Handle<v8::External> field = v8::Handle<v8::External>::Cast(value->GetInternalField(0));
-	return (NSJSBase::CJSEmbedObject*)field->Value();
+	return GetEmbedObjectOf(value);
 }
 
 inline NSJSBase::CJSEmbedObject* unwrap_native2(const v8::Local<v8::Value>& value)
 {
-	v8::Local<v8::Object> _obj = value->ToObject(V8ContextOneArg).ToLocalChecked();
-	v8::Handle<v8::External> field = v8::Handle<v8::External>::Cast(_obj->GetInternalField(0));
-	return (NSJSBase::CJSEmbedObject*)field->Value();
+	if (value.IsEmpty() || !value->IsObject())
+		return NULL;
+	return GetEmbedObjectOf(value.As<v8::Object>());
 }
 
 inline JSSmart<NSJSBase::CJSValue> js_value(const v8::Local<v8::Value>& value)
