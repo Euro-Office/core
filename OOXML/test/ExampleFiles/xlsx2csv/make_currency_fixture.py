@@ -28,6 +28,12 @@ CASES = [
     ('quoted_comma_large', '0",-"', '1234567'),
     ('quoted_comma_decimals', '0.00","', '1.5'),
     ('quoted_comma_date', 'dd","mm","yyyy', '45000'),
+    ('thousands_round', '#,##0,', '12999'),               # 12.999 thousands: 13, as Excel shows it
+    ('thousands_half', '#,##0,', '12500'),
+    ('thousands_below_one', '#,##0,', '999'),
+    ('thousands_negative', '#,##0,', '-12500'),
+    ('millions_round', '#,##0,,', '1500000'),
+    ('integer_round', '#,##0', '12.7'),
 ]
 
 FORMATS = list(dict.fromkeys(fmt for _, fmt, _ in CASES))  # each format once, cases may share one
