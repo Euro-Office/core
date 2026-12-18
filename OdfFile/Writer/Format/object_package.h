@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include <vector>
@@ -105,6 +110,8 @@ namespace odf_writer
 		public:
 			simple_element(const std::wstring & FileName, const std::string & Content);
 			simple_element(const std::wstring & FileName, const std::wstring & Content, bool utf8 = true);
+			// ContentUtf8 is already UTF-8; utf8 = true still writes the XML declaration.
+			simple_element(const std::wstring & FileName, std::string && ContentUtf8, bool utf8);
 			
 			simple_element(const std::wstring & FileName, wchar_t* Content, size_t Size, bool utf8 = true);
 
