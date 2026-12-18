@@ -2,9 +2,18 @@
 
 JSSmart<CJSValue> CMemoryStreamEmbed::Copy(JSSmart<CJSValue> stream, JSSmart<CJSValue> pos, JSSmart<CJSValue> len)
 {
+	// The source must be a memory stream, and pos and len, which come from
+	// the script, must lie within what was written to it.
 	JSSmart<CJSObject> _obj = stream->toObject();
-	NSMemoryStream::CMemoryStream* pStream = (NSMemoryStream::CMemoryStream*)(_obj->getNative());
-	m_pInternal->Copy(pStream, pos->toInt32(), len->toInt32());
+	CMemoryStreamEmbed* pSource = dynamic_cast<CMemoryStreamEmbed*>(_obj->getNative());
+	if (!pSource)
+		return NULL;
+	int nPos = pos->toInt32();
+	int nLen = len->toInt32();
+	int nSize = pSource->m_pInternal->GetSize();
+	if (nPos < 0 || nLen < 0 || nPos > nSize || nLen > nSize - nPos)
+		return NULL;
+	m_pInternal->Copy(pSource->m_pInternal, (size_t)nPos, (size_t)nLen);
 	return NULL;
 }
 
