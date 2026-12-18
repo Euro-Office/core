@@ -709,8 +709,9 @@ namespace odf_writer
 				}
 				resStream.flush();
 				resBuf.finish();
-				// The stream catches an exception thrown while it writes into resBuf and only sets failbit: then the
-				// part is incomplete, so fail instead of writing it.
+				// The stream catches an exception thrown while it writes into resBuf and sets failbit (copying a
+				// body with << rdbuf()) or badbit (other writes, flush): then the part is incomplete, so fail
+				// instead of writing it.
 				if (resStream.fail())
 					throw std::bad_alloc();
 				simple_element elm(L"content.xml", std::move(resUtf8), true);
