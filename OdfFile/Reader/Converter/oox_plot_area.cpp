@@ -274,9 +274,13 @@ namespace cpdoccore {
 					//CP_XML_NODE(L"c:layout"){}
 					bool axisPresent = true;
 
+					// One budget of styled data points for all series of all charts in the plot area.
+					size_t nStyledPointBudget = c_nMaxChartStyledPoints;
 					for (size_t i = 0; i < charts_.size(); i++)
 					{
+						charts_[i]->styledPointBudget_ = &nStyledPointBudget;
 						charts_[i]->oox_serialize(CP_XML_STREAM());
+						charts_[i]->styledPointBudget_ = nullptr;
 
 						if (charts_[i]->type_ == CHART_TYPE_PIE ||
 							charts_[i]->type_ == CHART_TYPE_DOUGHNUT) axisPresent = false;

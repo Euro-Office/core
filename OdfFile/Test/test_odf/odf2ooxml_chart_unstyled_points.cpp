@@ -12,6 +12,8 @@
 #include "gtest/gtest.h"
 
 #include "OdfFile/Reader/Converter/oox_chart_series.h"
+#include "OdfFile/Reader/Converter/oox_plot_area.h"
+#include "OdfFile/DataTypes/chartclass.h"
 
 #include <sstream>
 #include <string>
@@ -25,6 +27,30 @@ size_t count_of(const std::wstring& text, const std::wstring& what)
 	for (size_t pos = text.find(what); pos != std::wstring::npos; pos = text.find(what, pos + what.size()))
 		++nCount;
 	return nCount;
+}
+
+// A series of n values with one styled run over all of them.
+void add_styled_series(cpdoccore::oox::oox_chart& chart, int id, size_t n)
+{
+	using cpdoccore::odf_reader::chart::series;
+
+	chart.add_series(id);
+	std::vector<std::wstring> values(n, L"1");
+	chart.series_.back()->setValues(1, values);
+	chart.series_.back()->content_.points_.push_back(series::point((unsigned int)n));
+	chart.series_.back()->content_.points_.back().bEnabled = true;
+}
+
+// c:dPt count of each c:ser in the order they are written.
+std::vector<size_t> styled_points_per_series(const std::wstring& xml)
+{
+	std::vector<size_t> counts;
+	for (size_t begin = xml.find(L"<c:ser>"); begin != std::wstring::npos; begin = xml.find(L"<c:ser>", begin + 1))
+	{
+		const size_t end = xml.find(L"</c:ser>", begin);
+		counts.push_back(count_of(xml.substr(begin, end == std::wstring::npos ? std::wstring::npos : end - begin), L"<c:dPt>"));
+	}
+	return counts;
 }
 } // namespace
 
@@ -190,4 +216,73 @@ TEST(OdfToOoxmlChart, StyledRunStopsAtTheLastCategory)
 
 	EXPECT_EQ(6u, count_of(xml, L"<c:dPt>")) << xml;
 	EXPECT_EQ(xml.find(L"<c:dPt><c:idx val=\"6\"/>"), std::wstring::npos) << xml;
+}
+
+// A value cache is what the chart shows: a cache shorter than the referenced range ends the series.
+TEST(OdfToOoxmlChart, StyledRunStopsAtTheEndOfACacheShorterThanTheRange)
+{
+	using cpdoccore::odf_reader::chart::series;
+
+	cpdoccore::oox::oox_bar_series oSeries;
+	oSeries.setFormula(1, L"Sheet1.$B$2:Sheet1.$B$1001", L"General", true);
+	std::vector<std::wstring> values = {L"1", L"2", L"3"};
+	oSeries.setValues(1, values);
+	oSeries.content_.points_.push_back(series::point(10));
+	oSeries.content_.points_.back().bEnabled = true;
+
+	std::wstringstream oStream;
+	oSeries.oox_serialize(oStream);
+	const std::wstring xml = oStream.str();
+
+	EXPECT_NE(xml.find(L"<c:f>Sheet1!$B$2:$B$1001</c:f>"), std::wstring::npos) << xml.substr(0, 2000);
+	EXPECT_EQ(3u, count_of(xml, L"<c:dPt>"));
+	EXPECT_EQ(xml.find(L"<c:dPt><c:idx val=\"3\"/>"), std::wstring::npos);
+}
+
+// A series written on its own (no chart around it) writes at most the chart budget of styled points.
+TEST(OdfToOoxmlChart, SeriesWritesAtMostTheChartBudget)
+{
+	using cpdoccore::odf_reader::chart::series;
+
+	const size_t n = cpdoccore::oox::c_nMaxChartStyledPoints + 8000;
+	cpdoccore::oox::oox_bar_series oSeries;
+	std::vector<std::wstring> values(n, L"1");
+	oSeries.setValues(1, values);
+	oSeries.content_.points_.push_back(series::point((unsigned int)n));
+	oSeries.content_.points_.back().bEnabled = true;
+
+	std::wstringstream oStream;
+	oSeries.oox_serialize(oStream);
+	const std::wstring xml = oStream.str();
+
+	EXPECT_EQ(cpdoccore::oox::c_nMaxChartStyledPoints, count_of(xml, L"<c:dPt>"));
+	EXPECT_NE(xml.find(L"<c:dPt><c:idx val=\"" + std::to_wstring(cpdoccore::oox::c_nMaxChartStyledPoints - 1) + L"\"/>"), std::wstring::npos);
+	EXPECT_EQ(xml.find(L"<c:dPt><c:idx val=\"" + std::to_wstring(cpdoccore::oox::c_nMaxChartStyledPoints) + L"\"/>"), std::wstring::npos);
+}
+
+// The budget holds for the whole chart: series that are each below it, in one or in several chart
+// groups of the plot area, share it in the order they are written.
+TEST(OdfToOoxmlChart, AllSeriesOfAChartShareOneBudget)
+{
+	const size_t n = 20000;
+	ASSERT_LT(n, cpdoccore::oox::c_nMaxChartStyledPoints);
+	ASSERT_GT(2 * n, cpdoccore::oox::c_nMaxChartStyledPoints);
+
+	cpdoccore::oox::oox_plot_area oPlotArea;
+	oPlotArea.add_chart(cpdoccore::odf_types::chart_class::bar);
+	add_styled_series(*oPlotArea.charts_.back(), 0, n);
+	add_styled_series(*oPlotArea.charts_.back(), 1, n);
+	oPlotArea.add_chart(cpdoccore::odf_types::chart_class::line);
+	add_styled_series(*oPlotArea.charts_.back(), 2, n);
+
+	std::wstringstream oStream;
+	oPlotArea.oox_serialize(oStream);
+	const std::wstring xml = oStream.str();
+
+	const std::vector<size_t> counts = styled_points_per_series(xml);
+	ASSERT_EQ(3u, counts.size());
+	EXPECT_EQ(n, counts[0]);
+	EXPECT_EQ(cpdoccore::oox::c_nMaxChartStyledPoints - n, counts[1]);
+	EXPECT_EQ(0u, counts[2]);
+	EXPECT_EQ(cpdoccore::oox::c_nMaxChartStyledPoints, count_of(xml, L"<c:dPt>"));
 }
