@@ -32,6 +32,7 @@ namespace NSJSBase {
 		embed_native_internal = nullptr;
 		m_pAdapter = nullptr;
 		m_isExternalize = false;
+		m_isHostObject = false;
 	}
 
 	CJSEmbedObject::~CJSEmbedObject()
@@ -53,6 +54,16 @@ namespace NSJSBase {
 	bool CJSEmbedObject::GetExternalize()
 	{
 		return m_isExternalize;
+	}
+
+	bool CJSEmbedObject::IsHostObject()
+	{
+		return m_isHostObject;
+	}
+
+	void CJSEmbedObject::SetHostObject()
+	{
+		m_isHostObject = true;
 	}
 
 	CJSEmbedObjectAdapterBase* CJSEmbedObject::getAdapter()
@@ -160,19 +171,9 @@ namespace NSJSBase {
 
 	JSSmart<CJSObject> CJSContext::createEmbedObject(const std::string& name)
 	{
-		// Allow creation for embedded class in JS while in current scope
-		CEmbedObjectRegistrator& oRegistrator = CEmbedObjectRegistrator::getInstance();
-		JSSmart<CEmbedObjectRegistrator::CAllowedCreationScope> oCreationScope = oRegistrator.AllowCreationInScope(name);
-		if (!oCreationScope.IsInit())
-			return nullptr;
-		// Call CreateEmbedObject() from JS
-		JSSmart<CJSContext> context = CJSContext::GetCurrent();
-		JSSmart<CJSValue> args[1];
-		args[0] = CJSContext::createString(name);
-		JSSmart<CJSValue> res = context->GetGlobal()->call_func("CreateEmbedObject", 1 , args);
-		if (!res->isObject())
-			return nullptr;
-		return res->toObject();
+		// Made by the engine directly, not through CreateEmbedObject() in the
+		// global scope, which a script may have replaced.
+		return CreateEmbedObjectForHost(name);
 	}
 
 	CJSContextScope::CJSContextScope(JSSmart<CJSContext> context) : m_context(context)

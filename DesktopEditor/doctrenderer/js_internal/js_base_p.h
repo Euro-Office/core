@@ -73,4 +73,12 @@ public:
 	}
 };
 
+namespace NSJSBase
+{
+	// Creates an embedded object of the registered class name for the host,
+	// also of a class that scripts may not create, and marks it as the host's
+	// (CJSEmbedObject::IsHostObject). Implemented by each engine.
+	JSSmart<CJSObject> CreateEmbedObjectForHost(const std::string& name);
+}
+
 #endif // _CORE_EXT_JS_BASE_P_H_

@@ -690,6 +690,27 @@ namespace NSJSBase
 		return handle_scope.Escape(result);
 	}
 
+	// The JS object of the new embedded object pNativeObj.
+	static v8::Local<v8::Object> NewEmbedObject(v8::Isolate* isolate, CJSEmbedObject* pNativeObj)
+	{
+		v8::Local<v8::ObjectTemplate> oCurTemplate;
+		CJSEmbedObjectAdapterV8Template* pTemplateAdapter = dynamic_cast<CJSEmbedObjectAdapterV8Template*>(pNativeObj->getAdapter());
+		if (pTemplateAdapter)
+		{
+			oCurTemplate = pTemplateAdapter->getTemplate(isolate);
+		}
+		else
+		{
+			oCurTemplate = CreateEmbedObjectTemplate(isolate, pNativeObj);
+		}
+		v8::MaybeLocal<v8::Object> oTemplateMayBe = oCurTemplate->NewInstance(isolate->GetCurrentContext());
+		v8::Local<v8::Object> obj = oTemplateMayBe.ToLocalChecked();
+		obj->SetInternalField(0, v8::External::New(isolate, pNativeObj));
+
+		NSJSBase::CJSEmbedObjectPrivate::CreateWeaker(obj);
+		return obj;
+	}
+
 	void CreateEmbedNativeObject(const v8::FunctionCallbackInfo<v8::Value>& args)
 	{
 		v8::Isolate* isolate = args.GetIsolate();
@@ -722,23 +743,21 @@ namespace NSJSBase
 			return;
 		}
 
-		CJSEmbedObject* pNativeObj = oInfo.m_creator();
-		v8::Local<v8::ObjectTemplate> oCurTemplate;
-		CJSEmbedObjectAdapterV8Template* pTemplateAdapter = dynamic_cast<CJSEmbedObjectAdapterV8Template*>(pNativeObj->getAdapter());
-		if (pTemplateAdapter)
-		{
-			oCurTemplate = pTemplateAdapter->getTemplate(isolate);
-		}
-		else
-		{
-			oCurTemplate = CreateEmbedObjectTemplate(isolate, pNativeObj);
-		}
-		v8::MaybeLocal<v8::Object> oTemplateMayBe = oCurTemplate->NewInstance(isolate->GetCurrentContext());
-		v8::Local<v8::Object> obj = oTemplateMayBe.ToLocalChecked();
-		obj->SetInternalField(0, v8::External::New(CV8Worker::GetCurrent(), pNativeObj));
+		args.GetReturnValue().Set(NewEmbedObject(isolate, oInfo.m_creator()));
+	}
 
-		NSJSBase::CJSEmbedObjectPrivate::CreateWeaker(obj);
-		args.GetReturnValue().Set(obj);
+	JSSmart<CJSObject> CreateEmbedObjectForHost(const std::string& name)
+	{
+		CEmbedObjectRegistrator& oRegistrator = CEmbedObjectRegistrator::getInstance();
+		CEmbedObjectRegistrator::store_t::iterator itFound = oRegistrator.m_infos.find(name);
+		if (itFound == oRegistrator.m_infos.end())
+			return nullptr;
+
+		CJSEmbedObject* pNativeObj = itFound->second.m_creator();
+		pNativeObj->SetHostObject();
+		CJSObjectV8* ret = new CJSObjectV8();
+		ret->value = NewEmbedObject(CV8Worker::GetCurrent(), pNativeObj);
+		return ret;
 	}
 
 	void FreeNativeObject(const v8::FunctionCallbackInfo<v8::Value>& args)
