@@ -67,7 +67,7 @@ std::wstring OOX::Spreadsheet::SpreadsheetCommon::WriteDouble(double dVal)
 	_gcvt( dVal, DBL_MAXDIG10, buffer );
 	std::string sRes(buffer);
 	// gcvt may keep a decimal point with no digits after it: "100." and, on macOS, "1.e+20" where glibc writes
-	// "1e+20". Drop that point so the text is the same on every platform.
+	// "1e+20". Drop that point, as glibc does.
 	size_t nPoint = sRes.find('.');
 	if (std::string::npos != nPoint && (nPoint + 1 == sRes.length() || 'e' == sRes[nPoint + 1] || 'E' == sRes[nPoint + 1]))
 		sRes.erase(nPoint, 1);
