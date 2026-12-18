@@ -85,3 +85,16 @@ TEST(CsvExportCurrency, DatesAndTimesStay)
 	EXPECT_EQ(cells["date_locale"], "15.03.2023");
 	EXPECT_EQ(cells["time_escaped_colon"], "12:00");
 }
+
+// A comma inside quoted text is text, not a thousands scaling comma. The CSV quotes a cell that contains a comma.
+TEST(CsvExportCurrency, QuotedComma)
+{
+	std::string error;
+	std::map<std::string, std::string> cells = ExportNumbers(error);
+	ASSERT_TRUE(error.empty()) << error;
+
+	EXPECT_EQ(cells["quoted_comma"], "\"7,-\"");
+	EXPECT_EQ(cells["quoted_comma_large"], "\"1234567,-\"");
+	EXPECT_EQ(cells["quoted_comma_decimals"], "\"1.50,\"");
+	EXPECT_EQ(cells["quoted_comma_date"], "\"15,03,2023\"");
+}

@@ -24,9 +24,14 @@ CASES = [
     ('date_escaped_dots', 'dd\\.mm\\.yyyy', '45000'),     # 2023-03-15
     ('date_locale', '[$-407]dd.mm.yyyy', '45000'),
     ('time_escaped_colon', 'hh\\:mm', '0.5'),             # 12:00
+    ('quoted_comma', '0",-"', '7'),                     # German and Swiss prices: 7,-
+    ('quoted_comma_large', '0",-"', '1234567'),
+    ('quoted_comma_decimals', '0.00","', '1.5'),
+    ('quoted_comma_date', 'dd","mm","yyyy', '45000'),
 ]
 
-ids = {fmt: 164 + i for i, (_, fmt, _) in enumerate(CASES)}
+FORMATS = list(dict.fromkeys(fmt for _, fmt, _ in CASES))  # each format once, cases may share one
+ids = {fmt: 164 + i for i, fmt in enumerate(FORMATS)}
 
 STYLES = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
           '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
@@ -37,7 +42,7 @@ STYLES = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
           '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
           '<cellXfs count="%d"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>%s</cellXfs>'
           '</styleSheet>') % (
-    len(CASES), ''.join('<numFmt numFmtId="%d" formatCode=%s/>' % (ids[fmt], quoteattr(fmt)) for _, fmt, _ in CASES),
+    len(FORMATS), ''.join('<numFmt numFmtId="%d" formatCode=%s/>' % (ids[fmt], quoteattr(fmt)) for fmt in FORMATS),
     len(CASES) + 1, ''.join('<xf numFmtId="%d" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
                             % ids[fmt] for _, fmt, _ in CASES))
 
