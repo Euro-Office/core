@@ -122,6 +122,11 @@ TEST(CsvExportCurrency, EscapedQuoteIsNotAQuote)
 	ASSERT_TRUE(error.empty()) << error;
 
 	EXPECT_EQ(cells["escaped_quote"], "12");
+
+	// An escaped backslash (\\) escapes nothing after it: the quote that follows opens quoted text, and the comma
+	// after the closing quote still scales: 12345 with \\"a"0, ends in "a12".
+	const std::string& backslash = cells["escaped_backslash_quote"];
+	EXPECT_TRUE(backslash.size() >= 3 && backslash.compare(backslash.size() - 3, 3, "a12") == 0) << backslash;
 }
 
 // A format code with many unclosed [ is no date or time and must not end the file: the cell is written and so is the
