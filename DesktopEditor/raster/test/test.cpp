@@ -15,6 +15,7 @@
 
 #include "../BgraFrame.h"
 #include "../ImageFileFormatChecker.h"
+#include "../Metafile/MetaFile.h"
 #include "../../common/File.h"
 
 #include <algorithm>
@@ -1800,4 +1801,84 @@ TEST(CPsdTest, RejectsInvalidImages)
 		arData[i + 1] = 0x55;
 	}
 	EXPECT_FALSE(Decode(arData, oFrame));
+}
+
+// SVG pictures drawn only through <use>: the size of a <use> did not count, so
+// such a picture without width and height had a size of 0, and drawing it
+// divided by that size and took about a minute per curve.
+
+namespace
+{
+	const std::string c_sUseOnlyShape =
+		"<defs><path id=\"s\" d=\"M10 50 C10 20 90 20 90 50 Z\" fill=\"#000000\"/></defs>"
+		"<use xlink:href=\"#s\"/></svg>";
+	const std::string c_sSvgStart =
+		"<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\"";
+
+	std::wstring WriteTempSvg(const std::string& sSvg)
+	{
+		const std::wstring sPath = NSFile::CFileBinary::CreateTempFileWithUniqueName(NSFile::CFileBinary::GetTempPath(), L"svg");
+		NSFile::CFileBinary oFile;
+		if (oFile.CreateFileW(sPath))
+		{
+			oFile.WriteFile((const BYTE*)sSvg.data(), (DWORD)sSvg.size());
+			oFile.CloseFile();
+		}
+		return sPath;
+	}
+
+	void SvgBounds(const std::string& sSvg, double& dW, double& dH)
+	{
+		const std::wstring sPath = WriteTempSvg(sSvg);
+		MetaFile::IMetaFile* pMetafile = MetaFile::Create(NULL);
+		double dX = 0, dY = 0;
+		dW = dH = -1;
+		if (pMetafile->LoadFromFile(sPath.c_str()))
+			pMetafile->GetBounds(&dX, &dY, &dW, &dH);
+		pMetafile->Release();
+		NSFile::CFileBinary::Remove(sPath);
+	}
+}
+
+TEST(CSvgUseOnlyTest, TakesTheSizeOfTheViewBox)
+{
+	double dW, dH;
+	SvgBounds(c_sSvgStart + " viewBox=\"0 0 100 100\">" + c_sUseOnlyShape, dW, dH);
+	EXPECT_DOUBLE_EQ(100., dW);
+	EXPECT_DOUBLE_EQ(100., dH);
+}
+
+TEST(CSvgUseOnlyTest, TakesTheDefaultSizeWithoutAViewBox)
+{
+	double dW, dH;
+	SvgBounds(c_sSvgStart + ">" + c_sUseOnlyShape, dW, dH);
+	EXPECT_DOUBLE_EQ(300., dW);
+	EXPECT_DOUBLE_EQ(150., dH);
+}
+
+TEST(CSvgUseOnlyTest, DrawsTheShape)
+{
+	const std::wstring sSvg = WriteTempSvg(c_sSvgStart + " viewBox=\"0 0 100 100\">" + c_sUseOnlyShape);
+	const std::wstring sPng = NSFile::CFileBinary::CreateTempFileWithUniqueName(NSFile::CFileBinary::GetTempPath(), L"png");
+
+	// drawing needs a font list, even for a picture without text
+	NSFonts::IApplicationFonts* pFonts = NSFonts::NSApplication::Create();
+	pFonts->Initialize();
+	MetaFile::IMetaFile* pMetafile = MetaFile::Create(pFonts);
+	const bool bLoaded = pMetafile->LoadFromFile(sSvg.c_str());
+	if (bLoaded)
+		pMetafile->ConvertToRaster(sPng.c_str(), _CXIMAGE_FORMAT_PNG, 100, 100);
+	pMetafile->Release();
+	pFonts->Release();
+	ASSERT_TRUE(bLoaded);
+
+	CBgraFrame oFrame;
+	const bool bOpened = oFrame.OpenFile(sPng);
+	NSFile::CFileBinary::Remove(sSvg);
+	NSFile::CFileBinary::Remove(sPng);
+	ASSERT_TRUE(bOpened);
+	ASSERT_EQ(100, oFrame.get_Width());
+	// inside the filled shape, and the empty background above it
+	EXPECT_EQ(c_oBlack, Pixel(oFrame, 50, 40));
+	EXPECT_EQ(0, Alpha(oFrame, 50, 5));
 }
