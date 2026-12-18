@@ -275,10 +275,10 @@ namespace cpdoccore {
 					bool axisPresent = true;
 
 					// One budget of styled data points for all series of all charts in the plot area.
-					size_t nStyledPointBudget = c_nMaxChartStyledPoints;
+					oox_styled_point_budget styledPointBudget;
 					for (size_t i = 0; i < charts_.size(); i++)
 					{
-						charts_[i]->styledPointBudget_ = &nStyledPointBudget;
+						charts_[i]->styledPointBudget_ = &styledPointBudget;
 						charts_[i]->oox_serialize(CP_XML_STREAM());
 						charts_[i]->styledPointBudget_ = nullptr;
 

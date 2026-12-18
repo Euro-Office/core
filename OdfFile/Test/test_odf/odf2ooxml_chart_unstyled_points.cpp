@@ -13,11 +13,16 @@
 
 #include "OdfFile/Reader/Converter/oox_chart_series.h"
 #include "OdfFile/Reader/Converter/oox_plot_area.h"
+#include "OdfFile/Reader/Converter/oox_chart_shape.h"
+#include "OdfFile/Reader/Format/style_chart_properties.h"
+#include "OdfFile/Reader/Format/style_text_properties.h"
 #include "OdfFile/DataTypes/chartclass.h"
 
 #include <sstream>
 #include <string>
 #include <vector>
+
+#include <boost/make_shared.hpp>
 
 namespace
 {
@@ -39,6 +44,32 @@ void add_styled_series(cpdoccore::oox::oox_chart& chart, int id, size_t n)
 	chart.series_.back()->setValues(1, values);
 	chart.series_.back()->content_.points_.push_back(series::point((unsigned int)n));
 	chart.series_.back()->content_.points_.back().bEnabled = true;
+}
+
+// A series of n values with one styled run over all of them; each point has text properties and, when
+// bLabel is set, a value label of its own.
+void set_labelled_run(cpdoccore::oox::oox_chart_series& oSeries, size_t n, bool bLabel)
+{
+	using cpdoccore::odf_reader::chart::series;
+
+	std::vector<std::wstring> values(n, L"1");
+	oSeries.setValues(1, values);
+	oSeries.content_.points_.push_back(series::point((unsigned int)n));
+	series::point& point = oSeries.content_.points_.back();
+	point.bEnabled = true;
+	point.properties_ = boost::make_shared<cpdoccore::odf_reader::chart_format_properties>();
+	if (bLabel)
+		point.properties_->push_back(cpdoccore::odf_reader::_property(L"data-label-number", 1));
+	point.text_properties_ = boost::make_shared<cpdoccore::odf_reader::text_format_properties>();
+	point.text_properties_->fo_font_family_ = std::wstring(L"Liberation Sans");
+}
+
+// Characters of the c:txPr the label of the series' styled run writes.
+size_t label_text_size(const cpdoccore::oox::oox_chart_series& oSeries)
+{
+	std::wstringstream oStream;
+	cpdoccore::oox::oox_serialize_default_text(oStream, oSeries.content_.points_.back().text_properties_);
+	return oStream.str().size();
 }
 
 // c:dPt count of each c:ser in the order they are written.
@@ -287,4 +318,50 @@ TEST(OdfToOoxmlChart, AllSeriesOfAChartShareOneBudget)
 	EXPECT_EQ(cpdoccore::oox::c_nMaxChartStyledPoints - n, counts[1]);
 	EXPECT_EQ(0u, counts[2]);
 	EXPECT_EQ(cpdoccore::oox::c_nMaxChartStyledPoints, count_of(xml, L"<c:dPt>"));
+}
+
+// Each point label repeats the text properties of its point style; their characters count against the chart's
+// label text budget, so a long font name cannot make the chart part grow with every point. The styled points stop
+// when the budget cannot pay for the next label, and the chart writes no more styled points after that.
+TEST(OdfToOoxmlChart, PointLabelTextCountsAgainstTheChartBudget)
+{
+	cpdoccore::oox::oox_bar_series oSeries;
+	set_labelled_run(oSeries, 100, true);
+	const size_t nLabelText = label_text_size(oSeries);
+	ASSERT_GT(nLabelText, 0u);
+
+	cpdoccore::oox::oox_styled_point_budget budget;
+	budget.labelText = 10 * nLabelText + nLabelText / 2;
+	oSeries.styledPointBudget_ = &budget;
+
+	std::wstringstream oStream;
+	oSeries.oox_serialize(oStream);
+	const std::wstring xml = oStream.str();
+
+	EXPECT_EQ(10u, count_of(xml, L"<c:dPt>"));
+	EXPECT_EQ(10u, count_of(xml, L"<c:dLbl>"));
+	EXPECT_NE(xml.find(L"<c:dLbl><c:idx val=\"9\"/><c:txPr>"), std::wstring::npos);
+	EXPECT_EQ(xml.find(L"<c:dLbl><c:idx val=\"10\"/>"), std::wstring::npos);
+	EXPECT_EQ(nLabelText / 2, budget.labelText);
+	EXPECT_EQ(0u, budget.points);
+}
+
+// Text properties of a point that gets no label of its own are not written, so they cost nothing.
+TEST(OdfToOoxmlChart, PointTextWithoutALabelIsNotCharged)
+{
+	cpdoccore::oox::oox_bar_series oSeries;
+	set_labelled_run(oSeries, 100, false);
+
+	cpdoccore::oox::oox_styled_point_budget budget;
+	budget.labelText = 1;
+	oSeries.styledPointBudget_ = &budget;
+
+	std::wstringstream oStream;
+	oSeries.oox_serialize(oStream);
+	const std::wstring xml = oStream.str();
+
+	EXPECT_EQ(100u, count_of(xml, L"<c:dPt>"));
+	EXPECT_EQ(0u, count_of(xml, L"<c:dLbl>"));
+	EXPECT_EQ(1u, budget.labelText);
+	EXPECT_EQ(cpdoccore::oox::c_nMaxChartStyledPoints - 100, budget.points);
 }

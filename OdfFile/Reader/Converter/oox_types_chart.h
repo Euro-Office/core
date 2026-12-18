@@ -116,7 +116,7 @@ public:
 	std::vector<int>				axisId_;	//	axId (Axis ID) §21.2.2.9
 	std::wstring					grouping_;	//	clustered | percentStacked | stacked | standard 
 	std::vector<oox_series_ptr>		series_;	//	ser (Bar Chart Series) §21.2.2.170
-	size_t*							styledPointBudget_;	// shared by all charts of the plot area, see oox_chart_series
+	oox_styled_point_budget*		styledPointBudget_;	// shared by all charts of the plot area, see oox_chart_series
 
 	virtual void set_properties(odf_reader::chart_format_properties_ptr & prop);
 	virtual void set_graphic_properties(odf_reader::graphic_format_properties_ptr & g) {}
