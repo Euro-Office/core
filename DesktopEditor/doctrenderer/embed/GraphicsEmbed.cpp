@@ -3,6 +3,7 @@
 #include <map>
 #include "../../../Common/Network/FileTransporter/include/FileTransporter.h"
 #include "./server_file_check.h"
+#include "./NativeControlEmbed.h"
 
 // APPLICATION INFO
 class CGraphicsAppImage_private
@@ -242,6 +243,19 @@ void CGraphicsEmbed::SetAppImage(CGraphicsAppImage* appImage)
 	m_pInternal->m_pAppImage = appImage;
 }
 
+namespace
+{
+	// The native object the host put into the global scope.
+	bool IsHostNativeControl(CJSEmbedObject* pEmbedObject)
+	{
+		JSSmart<CJSContext> context = CJSContext::GetCurrent();
+		if (!context.is_init())
+			return false;
+		JSSmart<CJSValue> native = context->GetGlobal()->get("native");
+		return native.is_init() && native->isObject() && native->toObject()->getNative() == pEmbedObject;
+	}
+}
+
 JSSmart<CJSValue> CGraphicsEmbed::create(JSSmart<CJSValue> Native, JSSmart<CJSValue> width_px, JSSmart<CJSValue> height_px, JSSmart<CJSValue> width_mm, JSSmart<CJSValue> height_mm)
 {
 	if (!Native->isNull())
@@ -260,9 +274,18 @@ JSSmart<CJSValue> CGraphicsEmbed::create(JSSmart<CJSValue> Native, JSSmart<CJSVa
 
 		if (pNativeEmbedObject)
 		{
-			NSNativeControl::CNativeControl* pControl = (NSNativeControl::CNativeControl*)pNativeEmbedObject->getObject();
-			m_pInternal->m_pAppImage->SetFontsDirectory(pControl->m_strFontsDirectory);
-			m_pInternal->m_pAppImage->SetImagesDirectory(pControl->m_strImagesDirectory);
+			// Only a native control names folders. On a server only the host's
+			// one does: a script cannot set the folders of one it makes, and it
+			// gets no folders here.
+			CNativeControlEmbed* pNativeControl = dynamic_cast<CNativeControlEmbed*>(pNativeEmbedObject);
+			if (pNativeControl && NSServerFileAccess::IsServer() && !IsHostNativeControl(pNativeEmbedObject))
+				pNativeControl = NULL;
+			if (pNativeControl)
+			{
+				NSNativeControl::CNativeControl* pControl = pNativeControl->m_pInternal;
+				m_pInternal->m_pAppImage->SetFontsDirectory(pControl->m_strFontsDirectory);
+				m_pInternal->m_pAppImage->SetImagesDirectory(pControl->m_strImagesDirectory);
+			}
 		}
 		else if (!NSServerFileAccess::IsServer())
 		{

@@ -629,6 +629,44 @@ TEST_F(NativeServerAccess, GraphicsWritesNoFileThroughADanglingLinkInTheMediaFol
 	}
 }
 
+// The object a script passes to create() as the native object: only the
+// host's native control names folders, so with anything else no image of the
+// job is drawn (and nothing else is read as a native control).
+TEST_F(NativeServerAccess, GraphicsTakesFoldersOnlyFromTheHostNativeControl)
+{
+	CDocBuilderValue oGlobal = s_context->GetGlobal();
+	auto drawn = [&](CDocBuilderValue oNativeObject)
+	{
+		CDocBuilderValue oSize(c_nCanvas);
+		CDocBuilderValue oZero(0);
+		auto picture = [&](bool bImage)
+		{
+			CDocBuilderValue oGraphics = oGlobal.Call("CreateEmbedObject", CDocBuilderValue("CGraphicsEmbed"));
+			oGraphics.Call("create", oNativeObject, oSize, oSize, oSize, oSize);
+			if (bImage)
+				oGraphics.Call("drawImage", CDocBuilderValue(L"image.png"), oZero, oZero, oSize, oSize, CDocBuilderValue(255));
+			return ToString(oGraphics.Call("toDataURL", CDocBuilderValue("image/png")));
+		};
+		std::wstring sWithout = picture(false);
+		EXPECT_EQ(0u, sWithout.find(L"data:image/png;base64,"));
+		return picture(true) != sWithout;
+	};
+
+	// the host's native control
+	CDocBuilderValue oHostNative = oGlobal["native"];
+	EXPECT_TRUE(drawn(oHostNative));
+
+	// other embed objects of the script
+	EXPECT_FALSE(drawn(oGlobal.Call("CreateEmbedObject", CDocBuilderValue("CGraphicsEmbed"))));
+	EXPECT_FALSE(drawn(oGlobal.Call("CreateEmbedObject", CDocBuilderValue("CZipEmbed"))));
+
+	// the host's native control after the script put something else in its place
+	oGlobal.Set(L"native", s_context->CreateObject());
+	EXPECT_FALSE(drawn(oHostNative));
+	oGlobal.Set(L"native", oHostNative);
+	EXPECT_TRUE(drawn(oHostNative));
+}
+
 TEST_F(NativeServerAccess, GetImageOriginalSizeMeasuresOnlyImagesOfTheJob)
 {
 	EXPECT_TRUE(Measured(L"media/image.png"));
