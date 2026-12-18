@@ -17,9 +17,7 @@ import build_3rdparty_common as nc
 # builds, the WASM modules), with CRYPTOPP_DISABLE_ASM from common.cmake.
 nc.init_for_dep(
     depname = "CryptoPP",
-    workdir = Path( sys.argv[2] ).resolve(), # Work dir is intentionally the same as install dir
-    installdir = Path( sys.argv[2] ).resolve(),
-    forceredo = len(sys.argv) > 3 and sys.argv[3] == "force-redo",
+    same_work_and_install_dir = True,
     version = "3"
 )
 
