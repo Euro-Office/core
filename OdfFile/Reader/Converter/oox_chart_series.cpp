@@ -119,10 +119,9 @@ size_t reference_cell_count(const std::wstring& formula)
 	return nCells;
 }
 
-// How many points the series can have: the longest of its values (categories, values, x, y, bubble sizes).
-// A value with a cache is as long as its cache, which is what the chart shows; a value without one is as long as
-// its referenced range (all its areas). A reference that cannot be counted, or a series without values and
-// references, allows the sheet maximum.
+// How many points the series can have: the longest value cache or referenced range (all its areas) of its values
+// (categories, values, x, y, bubble sizes). The cache can be shorter than the series, so it does not end it.
+// A reference that cannot be counted, or a series without values and references, allows the sheet maximum.
 size_t series_point_limit(const _oox_chart_values (&values)[5])
 {
 	size_t nLimit = 0;
@@ -130,12 +129,8 @@ size_t series_point_limit(const _oox_chart_values (&values)[5])
 	{
 		if (!values[i].present) continue;
 
-		const size_t nCache = (size_t)(std::max)((std::max)(values[i].numRef_.num_cache_count, values[i].strRef_.str_cache_count), 0);
-		if (nCache > 0)
-		{
-			nLimit = (std::max)(nLimit, nCache);
-			continue;
-		}
+		nLimit = (std::max)(nLimit, (size_t)(std::max)(values[i].numRef_.num_cache_count, values[i].strRef_.str_cache_count));
+
 		for (const std::wstring* formula : {&values[i].numRef_.formula, &values[i].strRef_.formula})
 		{
 			if (formula->empty()) continue;
