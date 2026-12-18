@@ -4,7 +4,6 @@ import org.apache.tools.ant.taskdefs.condition.Os
 
 plugins {
     id("com.android.library")
-    kotlin("android")
 }
 
 apply {
@@ -25,7 +24,7 @@ android {
     defaultConfig {
         minSdk = libs.versions.minSdk.get().toInt()
 
-        buildConfigField("String", "LIB_X2T", "\"${extra.get("NAME_LIB")}\"")
+        buildConfigField("String", "LIB_X2T", "\"${property("NAME_LIB")}\"")
 
         externalNativeBuild {
             cmake {
@@ -33,9 +32,9 @@ android {
                     "-DANDROID_TOOLCHAIN=clang",
                     "-DANDROID_STL=c++_shared",
                     "-DANDROID_ARM_NEON=TRUE",
-                    "-DARG_PATH_LIB_BUILD_TOOLS=${getProjectPath(extra.get("PATH_LIB_BUILD_TOOLS") as String)}",
-                    "-DARG_PATH_SRC_CORE=${getProjectPath(extra.get("PATH_SRC_CORE") as String)}",
-                    "-DARG_NAME_LIB=${extra.get("NAME_LIB")}"
+                    "-DARG_PATH_LIB_BUILD_TOOLS=${getProjectPath(property("PATH_LIB_BUILD_TOOLS") as String)}",
+                    "-DARG_PATH_SRC_CORE=${getProjectPath(property("PATH_SRC_CORE") as String)}",
+                    "-DARG_NAME_LIB=${property("NAME_LIB")}"
                 )
             }
         }
@@ -69,12 +68,8 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = "17"
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
 
     buildFeatures {
