@@ -3,8 +3,22 @@
 #include "./../../fontengine/TextShaper.h"
 #include "./../../fontengine/TextHyphen.h"
 
-#define RAW_POINTER(value) ((CPointerEmbedObject*)value->toObject()->getNative())->Data
-#define POINTER_OBJECT(value) ((CPointerEmbedObject*)value->toObject()->getNative())
+// The pointer object a script passed, or NULL when it gave something else or
+// freed it with FreeEmbedObject. Methods that get NULL do nothing.
+static CPointerEmbedObject* GetPointerObject(JSSmart<CJSValue> value)
+{
+	if (!value.is_init() || !value->isObject())
+		return NULL;
+	return dynamic_cast<CPointerEmbedObject*>(value->toObject()->getNative());
+}
+static void* GetPointerData(JSSmart<CJSValue> value)
+{
+	CPointerEmbedObject* pObject = GetPointerObject(value);
+	return pObject ? pObject->Data : NULL;
+}
+
+#define RAW_POINTER(value) GetPointerData(value)
+#define POINTER_OBJECT(value) GetPointerObject(value)
 
 // In JS we don't want each face to own a library reference and force all faces
 // to be deleted before the library, so we keep our own reference counter.
@@ -67,8 +81,9 @@ JSSmart<CJSValue> CTextMeasurerEmbed::FT_Malloc(JSSmart<CJSValue> typed_array_or
 }
 JSSmart<CJSValue> CTextMeasurerEmbed::FT_Free(JSSmart<CJSValue> pointer)
 {
-	CPointerEmbedObject* pEmbed = (CPointerEmbedObject*)pointer->toObject()->getNative();
-	pEmbed->Free();
+	CPointerEmbedObject* pEmbed = POINTER_OBJECT(pointer);
+	if (pEmbed)
+		pEmbed->Free();
 	return CJSContext::createUndefined();
 }
 
@@ -79,13 +94,26 @@ JSSmart<CJSValue> CTextMeasurerEmbed::FT_Init()
 }
 JSSmart<CJSValue> CTextMeasurerEmbed::FT_Set_TrueType_HintProp(JSSmart<CJSValue> library, JSSmart<CJSValue> tt_interpreter)
 {
-	return CJSContext::createInt(NSShaper::FT_Set_TrueType_HintProp(RAW_POINTER(library), tt_interpreter->toUInt32()));
+	// The other arguments first: their valueOf can run script code, which
+	// may free the object the pointer belongs to.
+	unsigned int nInterpreter = tt_interpreter->toUInt32();
+	void* ftlibrary = RAW_POINTER(library);
+	if (!ftlibrary)
+		return CJSContext::createInt(-1);
+	return CJSContext::createInt(NSShaper::FT_Set_TrueType_HintProp(ftlibrary, nInterpreter));
 }
 
 JSSmart<CJSValue> CTextMeasurerEmbed::FT_Open_Face(JSSmart<CJSValue> library, JSSmart<CJSValue> memory, JSSmart<CJSValue> size, JSSmart<CJSValue> face_index)
 {
+	// The other arguments first: their valueOf can run script code, which
+	// may free the object the pointer belongs to.
+	unsigned int nSize = size->toUInt32();
+	int nFaceIndex = face_index->toInt32();
 	void* ftlibrary = RAW_POINTER(library);
-	void* face = NSShaper::FT_Open_Face(ftlibrary, (unsigned char*)RAW_POINTER(memory), size->toUInt32(), face_index->toInt32());
+	void* pMemory = RAW_POINTER(memory);
+	if (!ftlibrary || !pMemory)
+		return CJSContext::createNull();
+	void* face = NSShaper::FT_Open_Face(ftlibrary, (unsigned char*)pMemory, nSize, nFaceIndex);
 	if (NULL != face)
 		NSShaper::FT_Library_Reference(ftlibrary);
 	CPointerEmbedObject* pointer = new CPointerEmbedObject(face, [](void* data) { NSShaper::FT_Done_Face_With_Library(data); });
@@ -93,10 +121,15 @@ JSSmart<CJSValue> CTextMeasurerEmbed::FT_Open_Face(JSSmart<CJSValue> library, JS
 }
 JSSmart<CJSValue> CTextMeasurerEmbed::FT_Open_Face2(JSSmart<CJSValue> library, JSSmart<CJSValue> array, JSSmart<CJSValue> face_index)
 {
-	void* ftlibrary = RAW_POINTER(library);
+	// The other arguments first: their valueOf can run script code, which
+	// may free the object the pointer belongs to.
+	int nFaceIndex = face_index->toInt32();
 	JSSmart<CJSTypedArray> typedArray = array->toTypedArray();
 	CJSDataBuffer buffer = typedArray->getData();
-	void* face = NSShaper::FT_Open_Face(ftlibrary, (unsigned char*)buffer.Data, (unsigned int)buffer.Len, face_index->toInt32());
+	void* ftlibrary = RAW_POINTER(library);
+	if (!ftlibrary)
+		return CJSContext::createNull();
+	void* face = NSShaper::FT_Open_Face(ftlibrary, (unsigned char*)buffer.Data, (unsigned int)buffer.Len, nFaceIndex);
 	if (NULL != face)
 		NSShaper::FT_Library_Reference(ftlibrary);
 	CPointerEmbedObject* pointer = new CPointerEmbedObject(face, [](void* data) { NSShaper::FT_Done_Face_With_Library(data); });
@@ -104,8 +137,11 @@ JSSmart<CJSValue> CTextMeasurerEmbed::FT_Open_Face2(JSSmart<CJSValue> library, J
 }
 JSSmart<CJSValue> CTextMeasurerEmbed::FT_GetFaceInfo(JSSmart<CJSValue> face)
 {
+	void* pFace = RAW_POINTER(face);
+	if (!pFace)
+		return CJSContext::createNull();
 	CExternalPointerJS result;
-	if (!NSShaper::FT_GetFaceInfo(RAW_POINTER(face), &result))
+	if (!NSShaper::FT_GetFaceInfo(pFace, &result))
 		return CJSContext::createNull();
 
 	return CJSContext::createUint8Array(result.Data, result.Len, false);
@@ -113,54 +149,114 @@ JSSmart<CJSValue> CTextMeasurerEmbed::FT_GetFaceInfo(JSSmart<CJSValue> face)
 
 JSSmart<CJSValue> CTextMeasurerEmbed::FT_Load_Glyph(JSSmart<CJSValue> face, JSSmart<CJSValue> gid, JSSmart<CJSValue> mode)
 {
-	return CJSContext::createInt(NSShaper::FT_Load_Glyph(RAW_POINTER(face), gid->toUInt32(), mode->toInt32()));
+	// The other arguments first: their valueOf can run script code, which
+	// may free the object the pointer belongs to.
+	unsigned int nGid = gid->toUInt32();
+	int nMode = mode->toInt32();
+	void* pFace = RAW_POINTER(face);
+	if (!pFace)
+		return CJSContext::createInt(-1);
+	return CJSContext::createInt(NSShaper::FT_Load_Glyph(pFace, nGid, nMode));
 }
 JSSmart<CJSValue> CTextMeasurerEmbed::FT_Get_Glyph_Measure_Params(JSSmart<CJSValue> face, JSSmart<CJSValue> is_vector)
 {
+	// The other arguments first: their valueOf can run script code, which
+	// may free the object the pointer belongs to.
+	bool bIsVector = is_vector->toBool();
+	void* pFace = RAW_POINTER(face);
+	if (!pFace)
+		return CJSContext::createNull();
 	CExternalPointerJS result;
-	if (!NSShaper::FT_Get_Glyph_Measure_Params(RAW_POINTER(face), is_vector->toBool(), &result))
+	if (!NSShaper::FT_Get_Glyph_Measure_Params(pFace, bIsVector, &result))
 		return CJSContext::createNull();
 
 	return CJSContext::createUint8Array(result.Data, result.Len, false);
 }
 JSSmart<CJSValue> CTextMeasurerEmbed::FT_Get_Glyph_Render_Params(JSSmart<CJSValue> face, JSSmart<CJSValue> render_mode)
 {
+	// The other arguments first: their valueOf can run script code, which
+	// may free the object the pointer belongs to.
+	int nRenderMode = render_mode->toInt32();
+	void* pFace = RAW_POINTER(face);
+	if (!pFace)
+		return CJSContext::createNull();
 	CExternalPointerJS result;
-	if (!NSShaper::FT_Get_Glyph_Render_Params(RAW_POINTER(face), render_mode->toInt32(), &result))
+	if (!NSShaper::FT_Get_Glyph_Render_Params(pFace, nRenderMode, &result))
 		return CJSContext::createNull();
 
 	return CJSContext::createUint8Array(result.Data, result.Len, false);
 }
 JSSmart<CJSValue> CTextMeasurerEmbed::FT_Get_Glyph_Render_Buffer(JSSmart<CJSValue> face, JSSmart<CJSValue> size)
 {
-	void* Data = NSShaper::FT_Get_Glyph_Render_Buffer(RAW_POINTER(face));
+	// The other arguments first: their valueOf can run script code, which
+	// may free the object the pointer belongs to.
 	int nSize = size->toInt32();
-	int nSizeMax = NSShaper::FT_Get_Glyph_Render_BufferSize(RAW_POINTER(face));
+	void* pFace = RAW_POINTER(face);
+	if (!pFace)
+		return CJSContext::createNull();
+
+	void* Data = NSShaper::FT_Get_Glyph_Render_Buffer(pFace);
+	int nSizeMax = NSShaper::FT_Get_Glyph_Render_BufferSize(pFace);
 	if (nSize > nSizeMax)
 		nSize = nSizeMax;
-	return CJSContext::createUint8Array((unsigned char*)Data, nSize, true);
+	if (nSize <= 0 || !Data)
+		return CJSContext::createUint8Array(NULL, 0, false);
+
+	// A copy: the buffer belongs to the face and changes or goes away with
+	// the next glyph or when the face is freed.
+	BYTE* pCopy = NSAllocator::Alloc((size_t)nSize);
+	memcpy(pCopy, Data, (size_t)nSize);
+	return CJSContext::createUint8Array(pCopy, nSize, false);
 }
 
 JSSmart<CJSValue> CTextMeasurerEmbed::FT_Set_Transform(JSSmart<CJSValue> face, JSSmart<CJSValue> xx, JSSmart<CJSValue> yx, JSSmart<CJSValue> xy, JSSmart<CJSValue> yy)
 {
-	NSShaper::FT_Set_Transform(RAW_POINTER(face), xx->toInt32(), yx->toInt32(), xy->toInt32(), yy->toInt32());
+	// The other arguments first: their valueOf can run script code, which
+	// may free the object the pointer belongs to.
+	int nXX = xx->toInt32(), nYX = yx->toInt32(), nXY = xy->toInt32(), nYY = yy->toInt32();
+	void* pFace = RAW_POINTER(face);
+	if (!pFace)
+		return CJSContext::createUndefined();
+	NSShaper::FT_Set_Transform(pFace, nXX, nYX, nXY, nYY);
 	return CJSContext::createUndefined();
 }
 JSSmart<CJSValue> CTextMeasurerEmbed::FT_Set_Char_Size(JSSmart<CJSValue> face, JSSmart<CJSValue> char_width, JSSmart<CJSValue> char_height, JSSmart<CJSValue> hres, JSSmart<CJSValue> vres)
 {
-	return CJSContext::createInt(NSShaper::FT_Set_Char_Size(RAW_POINTER(face), char_width->toInt32(), char_height->toInt32(), hres->toUInt32(), vres->toUInt32()));
+	// The other arguments first: their valueOf can run script code, which
+	// may free the object the pointer belongs to.
+	int nCharWidth = char_width->toInt32(), nCharHeight = char_height->toInt32();
+	unsigned int nHRes = hres->toUInt32(), nVRes = vres->toUInt32();
+	void* pFace = RAW_POINTER(face);
+	if (!pFace)
+		return CJSContext::createInt(-1);
+	return CJSContext::createInt(NSShaper::FT_Set_Char_Size(pFace, nCharWidth, nCharHeight, nHRes, nVRes));
 }
 JSSmart<CJSValue> CTextMeasurerEmbed::FT_SetCMapForCharCode(JSSmart<CJSValue> face, JSSmart<CJSValue> unicode)
 {
-	return CJSContext::createUInt(NSShaper::FT_SetCMapForCharCode(RAW_POINTER(face), unicode->toUInt32()));
+	// The other arguments first: their valueOf can run script code, which
+	// may free the object the pointer belongs to.
+	unsigned int nUnicode = unicode->toUInt32();
+	void* pFace = RAW_POINTER(face);
+	if (!pFace)
+		return CJSContext::createUInt(0);
+	return CJSContext::createUInt(NSShaper::FT_SetCMapForCharCode(pFace, nUnicode));
 }
 JSSmart<CJSValue> CTextMeasurerEmbed::FT_GetKerningX(JSSmart<CJSValue> face, JSSmart<CJSValue> gid1, JSSmart<CJSValue> gid2)
 {
-	return CJSContext::createInt(NSShaper::FT_GetKerningX(RAW_POINTER(face), gid1->toUInt32(), gid2->toUInt32()));
+	// The other arguments first: their valueOf can run script code, which
+	// may free the object the pointer belongs to.
+	unsigned int nGid1 = gid1->toUInt32(), nGid2 = gid2->toUInt32();
+	void* pFace = RAW_POINTER(face);
+	if (!pFace)
+		return CJSContext::createInt(0);
+	return CJSContext::createInt(NSShaper::FT_GetKerningX(pFace, nGid1, nGid2));
 }
 JSSmart<CJSValue> CTextMeasurerEmbed::FT_GetFaceMaxAdvanceX(JSSmart<CJSValue> face)
 {
-	return CJSContext::createInt(NSShaper::FT_GetFaceMaxAdvanceX(RAW_POINTER(face)));
+	void* pFace = RAW_POINTER(face);
+	if (!pFace)
+		return CJSContext::createInt(0);
+	return CJSContext::createInt(NSShaper::FT_GetFaceMaxAdvanceX(pFace));
 }
 
 #ifdef SUPPORT_HARFBUZZ_SHAPER
@@ -174,20 +270,34 @@ JSSmart<CJSValue> CTextMeasurerEmbed::HB_LanguageFromString(JSSmart<CJSValue> la
 JSSmart<CJSValue> CTextMeasurerEmbed::HB_ShapeText(JSSmart<CJSValue> face, JSSmart<CJSValue> font, JSSmart<CJSValue> text,
 												   JSSmart<CJSValue> nFeatures, JSSmart<CJSValue> nScript, JSSmart<CJSValue> nDirection, JSSmart<CJSValue> nLanguage)
 {
-	CPointerEmbedObject* pFont = POINTER_OBJECT(font);
-	CExternalPointerJS result;
+	// The other arguments first: their valueOf can run script code, which
+	// may free the object the pointer belongs to.
+	unsigned int nFeaturesValue = nFeatures->toUInt32();
+	unsigned int nScriptValue = nScript->toUInt32();
+	unsigned int nDirectionValue = nDirection->toUInt32();
 
+	// The text up to its first 0 byte, but never past the end of the array.
 	JSSmart<CJSTypedArray> typedArray = text->toTypedArray();
 	CJSDataBuffer buffer = typedArray->getData();
-
-	char* pText = (char*)buffer.Data;
-
-	NSShaper::HB_ShapeText(RAW_POINTER(face), pFont->Data, pText,
-						   nFeatures->toUInt32(), nScript->toUInt32(), nDirection->toUInt32(), RAW_POINTER(nLanguage),
-						   &result, true);
-
+	std::string sText;
+	if (buffer.Data && buffer.Len > 0)
+	{
+		const char* pText = (const char*)buffer.Data;
+		const void* pEnd = memchr(pText, 0, buffer.Len);
+		sText.assign(pText, pEnd ? (size_t)((const char*)pEnd - pText) : buffer.Len);
+	}
 	if (buffer.IsExternalize)
 		buffer.Free();
+
+	CPointerEmbedObject* pFont = POINTER_OBJECT(font);
+	void* pFace = RAW_POINTER(face);
+	if (!pFont || !pFace)
+		return CJSContext::createNull();
+
+	CExternalPointerJS result;
+	NSShaper::HB_ShapeText(pFace, pFont->Data, sText,
+						   nFeaturesValue, nScriptValue, nDirectionValue, RAW_POINTER(nLanguage),
+						   &result, true);
 
 	if (NULL == result.Data)
 		return CJSContext::createNull();
@@ -204,7 +314,8 @@ JSSmart<CJSValue> CTextMeasurerEmbed::HB_FontMalloc()
 JSSmart<CJSValue> CTextMeasurerEmbed::HB_FontFree(JSSmart<CJSValue> font)
 {
 	CPointerEmbedObject* pFont = POINTER_OBJECT(font);
-	pFont->Free();
+	if (pFont)
+		pFont->Free();
 	return CJSContext::createUndefined();
 }
 #endif
