@@ -59,6 +59,7 @@
 #include <boost/format.hpp>
 #include <boost/regex.hpp>
 
+#include <cmath>
 #include <ctime>
 #include <locale>
 #include <memory>
@@ -109,6 +110,7 @@ private:
 	std::wstring ConvertValueCellToString(const std::wstring &Value, boost::optional<int> format_type, std::wstring format_code);
 
 	int detect_format(std::wstring & format_code);
+	int detect_format_unguarded(std::wstring & format_code);
 	std::wstring convert_date_time(const std::wstring & sValue, std::wstring format_code, bool bDate = true, bool bTime = true);
 
 	std::locale loc_;
@@ -121,6 +123,7 @@ private:
 
 		int count_int = 0;
 		int count_float = 0;
+		double scale = 1.; // 1000 to the power of the commas after the last digit placeholder
 
 		std::wstring format_string;
 	};
@@ -240,6 +243,19 @@ static std::wstring replace_unwanted(boost::wsmatch const &  /*what*/)
 }
 int CSVWriter::Impl::detect_format(std::wstring & format_code)
 {
+	// A format code too complex for the regular expressions below makes boost stop with regex_error: write that
+	// cell as text instead of ending the whole file.
+	try
+	{
+		return detect_format_unguarded(format_code);
+	}
+	catch (const boost::regex_error&)
+	{
+		return SimpleTypes::Spreadsheet::celltypeStr;
+	}
+}
+int CSVWriter::Impl::detect_format_unguarded(std::wstring & format_code)
+{
 	if (format_code.empty()) return SimpleTypes::Spreadsheet::celltypeStr;
 
 	boost::wregex re_unwanted(L"([\"'])(.+?)\\1");
@@ -273,15 +289,23 @@ int CSVWriter::Impl::detect_format(std::wstring & format_code)
 	}
 	if (!format_code.empty()) //any
 	{
-		boost::wregex re1(L"([mMhHs{2,}S{2,}]+)");
-		boost::wregex re2(L"([mMdDy{2,}Y{2,}]+)");
+		// Count the date and time parts on a copy without bracket sections and escaped characters: the text of
+		// [$€-2], [$USD-409], [Red] or \h is not a part. The elapsed [h], [mm] and [ss] stay. Both become a blank,
+		// so that they still separate the parts, as in dd\.mm\.yyyy. A section ends before the next [, so that an
+		// unclosed [ does not scan to the end of the format code.
+		boost::wregex re_literal(L"\\[(?![hHmMsS]+\\])[^\\[\\]]*\\]|\\\\.");
+		std::wstring strDateTimeCode = boost::regex_replace(strFormatCode, re_literal, L" ");
 
-		std::wstring tmp = strFormatCode;
+		// A part is a run of letters only: the commas of #,##0 or #,##0,, are not one.
+		boost::wregex re1(L"([mMhHsS]+)");
+		boost::wregex re2(L"([mMdDyY]+)");
+
+		std::wstring tmp = strDateTimeCode;
 
 		std::list<std::wstring> result1;
 		bool b1 = boost::regex_split(std::back_inserter(result1), tmp, re1);
 
-		tmp = strFormatCode;
+		tmp = strDateTimeCode;
 		std::list<std::wstring> result2;
 		bool b2 = boost::regex_split(std::back_inserter(result2), tmp, re2);
 
@@ -1074,7 +1098,33 @@ std::wstring CSVWriter::Impl::ConvertValueCellToString(const std::wstring &value
 {
 	if (!format_code.empty())
 	{
-		format_code.erase(std::remove(format_code.begin(), format_code.end(), L'"'), format_code.end());//remove escape quotes from format
+		// Remove the quotes of quoted text. A comma inside them is text, not a thousands scaling comma: escape it
+		// (0",-" -> 0\,-), so that 7 with 0",-" is "7,-" and not "0-". Outside quoted text a backslash escapes the
+		// character after it, also a backslash: an escaped quote (\") does not start quoted text, its backslash
+		// stays and the quote goes, as before.
+		std::wstring unquoted;
+		bool bQuoted = false;
+		for (size_t i = 0; i < format_code.size(); ++i)
+		{
+			const wchar_t c = format_code[i];
+			if (!bQuoted && c == L'\\' && i + 1 < format_code.size())
+			{
+				unquoted += c;
+				if (format_code[i + 1] != L'"')
+					unquoted += format_code[i + 1];
+				++i;
+				continue;
+			}
+			if (c == L'"')
+			{
+				bQuoted = !bQuoted;
+				continue;
+			}
+			if (bQuoted && c == L',')
+				unquoted += L'\\';
+			unquoted += c;
+		}
+		format_code.swap(unquoted);
 		std::vector<std::wstring> format_codes;
 		boost::algorithm::split(format_codes, format_code, boost::algorithm::is_any_of(L";"), boost::algorithm::token_compress_on);
 
@@ -1114,6 +1164,7 @@ std::wstring CSVWriter::Impl::ConvertValueCellToString(const std::wstring &value
 
 				if (pFind->second.bPercent)
 					dValue *= 100.;
+				dValue /= pFind->second.scale;
 
 				bFloat = pFind->second.bFloat;
 			}
@@ -1172,6 +1223,12 @@ std::wstring CSVWriter::Impl::ConvertValueCellToString(const std::wstring &value
 					format_string += std::to_wstring(numberFormat.count_float);
 				}
 				std::wstring strEnd = format_code.substr(pos_end + 1);
+				// #,##0, shows thousands and #,##0,, millions: the commas scale the value and are not shown.
+				size_t count_scale = strEnd.find_first_not_of(L',');
+				if (count_scale == std::wstring::npos)
+					count_scale = strEnd.size();
+				numberFormat.scale = std::pow(1000., (double)count_scale);
+				strEnd.erase(0, count_scale);
 				XmlUtils::replace_all(strEnd, L"\\", L"");
 				
 				format_string += numberFormat.bFloat ? L"f" : L"ld";
@@ -1188,6 +1245,7 @@ std::wstring CSVWriter::Impl::ConvertValueCellToString(const std::wstring &value
 
 				if (numberFormat.bPercent)
 					dValue *= 100.;
+				dValue /= numberFormat.scale;
 				bFloat = numberFormat.bFloat;
 
 			}
@@ -1202,7 +1260,11 @@ std::wstring CSVWriter::Impl::ConvertValueCellToString(const std::wstring &value
 				}
 				else
 				{
-					_INT64 iValue = dValue;
+					// An integer format rounds half away from zero like Excel (2.5 -> 3, -2.5 -> -3); a cast would
+					// cut the fraction off. A value outside the 64-bit range keeps its stored text.
+					if (!std::isfinite(dValue) || std::fabs(dValue) >= 9.2e18)
+						return value;
+					_INT64 iValue = std::llround(dValue);
 					stream << boost::wformat(format_string) % iValue;
 				}
 
