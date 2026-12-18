@@ -55,10 +55,13 @@
 
 using namespace std;
 
+// zlib.h should be first because otherwise unzip.h or zip.h will include zlib-ng.h
+// we compile zlib-ng in compatible mode so it gives only zlib.h
+// zip.h and unzip.h come from our minizip
+#include <zlib.h>
 #include <unzip.h>    // minizip-ng compat
 #include <zip.h>      // minizip-ng compat
 #include "ioapibuf.h"
-#include <zlib.h>
 
 #define UNZ_ESCAPEPATHERROR (-200)
 
