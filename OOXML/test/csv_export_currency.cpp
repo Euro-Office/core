@@ -113,3 +113,13 @@ TEST(CsvExportCurrency, ScaledValuesRound)
 	EXPECT_EQ(cells["millions_round"], "2");
 	EXPECT_EQ(cells["integer_round"], "13");
 }
+
+// An escaped quote outside quoted text does not start quoted text: the scaling comma after it still scales.
+TEST(CsvExportCurrency, EscapedQuoteIsNotAQuote)
+{
+	std::string error;
+	std::map<std::string, std::string> cells = ExportNumbers(error);
+	ASSERT_TRUE(error.empty()) << error;
+
+	EXPECT_EQ(cells["escaped_quote"], "12");
+}
