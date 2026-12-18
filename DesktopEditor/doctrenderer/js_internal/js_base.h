@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #ifndef _CORE_EXT_JS_BASE_H_
 #define _CORE_EXT_JS_BASE_H_
 
@@ -235,11 +240,19 @@ namespace NSJSBase
 		virtual void SetExternalize(const bool& isExternalize = true);
 		virtual bool GetExternalize();
 
+		/**
+		 * True for an object the host created with CJSContext::createEmbedObject().
+		 * The host or the garbage collector frees it, FreeEmbedObject() of a script does not.
+		 */
+		bool IsHostObject();
+		void SetHostObject();
+
 	protected:
 		CJSEmbedObjectPrivateBase* embed_native_internal;
 		CJSEmbedObjectAdapterBase* m_pAdapter;
 
 		bool m_isExternalize;
+		bool m_isHostObject;
 
 		friend class CJSEmbedObjectPrivateBase;
 		friend class CJSEmbedObjectPrivate;

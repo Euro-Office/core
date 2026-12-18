@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #ifndef _CORE_EXT_JS_BASE_P_H_
 #define _CORE_EXT_JS_BASE_P_H_
 
@@ -107,5 +112,13 @@ public:
 		return oRegistrator;
 	}
 };
+
+namespace NSJSBase
+{
+	// Creates an embedded object of the registered class name for the host,
+	// also of a class that scripts may not create, and marks it as the host's
+	// (CJSEmbedObject::IsHostObject). Implemented by each engine.
+	JSSmart<CJSObject> CreateEmbedObjectForHost(const std::string& name);
+}
 
 #endif // _CORE_EXT_JS_BASE_P_H_
