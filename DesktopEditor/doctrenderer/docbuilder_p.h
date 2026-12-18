@@ -1034,7 +1034,16 @@ namespace NSDoctRenderer
 					}
 				}
 
-				this->m_pWorker->SaveFileWithChanges(type, m_sFileDir + L"/Editor2.bin", sJsonParams, isEnterContext);
+				// x2t converts Editor2.bin: one left from an earlier save must not
+				// stand in for this one when writing it fails.
+				std::wstring sEditor2 = m_sFileDir + L"/Editor2.bin";
+				NSFile::CFileBinary::Remove(sEditor2);
+				if (this->m_pWorker->SaveFileWithChanges(type, sEditor2, sJsonParams, isEnterContext))
+				{
+					NSFile::CFileBinary::Remove(sEditor2);
+					CV8RealTimeWorker::_LOGGING_ERROR_(L"error (save)", L"the document was not written");
+					return 1;
+				}
 				sFileBin = L"/Editor2.bin";
 			}
 
