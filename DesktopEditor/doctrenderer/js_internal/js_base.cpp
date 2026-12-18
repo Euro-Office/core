@@ -33,6 +33,7 @@ namespace NSJSBase {
 		m_pAdapter = nullptr;
 		m_isExternalize = false;
 		m_isHostObject = false;
+		m_isFreedByScript = false;
 	}
 
 	CJSEmbedObject::~CJSEmbedObject()
@@ -64,6 +65,16 @@ namespace NSJSBase {
 	void CJSEmbedObject::SetHostObject()
 	{
 		m_isHostObject = true;
+	}
+
+	bool CJSEmbedObject::IsFreedByScript()
+	{
+		return m_isFreedByScript;
+	}
+
+	void CJSEmbedObject::SetFreedByScript()
+	{
+		m_isFreedByScript = true;
 	}
 
 	CJSEmbedObjectAdapterBase* CJSEmbedObject::getAdapter()
