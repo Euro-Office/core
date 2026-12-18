@@ -34,6 +34,7 @@ CASES = [
     ('thousands_negative', '#,##0,', '-12500'),
     ('millions_round', '#,##0,,', '1500000'),
     ('integer_round', '#,##0', '12.7'),
+    ('escaped_quote', '\\"#,##0,', '12345'),          # an escaped quote does not start quoted text
 ]
 
 FORMATS = list(dict.fromkeys(fmt for _, fmt, _ in CASES))  # each format once, cases may share one
