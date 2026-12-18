@@ -5,8 +5,25 @@
 
 #include "CSvgParser.h"
 
+#include <cmath>
+
 #define SVG_FILE_WIDTH  300
 #define SVG_FILE_HEIGHT 150
+
+// A size the picture can be scaled to: positive and finite in both directions.
+static bool IsDrawableSize(const double& dWidth, const double& dHeight)
+{
+	return dWidth > 0. && dHeight > 0. && std::isfinite(dWidth) && std::isfinite(dHeight);
+}
+
+// The size of a picture that has none: the default size of an SVG.
+static void SetDefaultSize(double& dX, double& dY, double& dWidth, double& dHeight)
+{
+	dX      = 0.;
+	dY      = 0.;
+	dWidth  = SVG_FILE_WIDTH;
+	dHeight = SVG_FILE_HEIGHT;
+}
 
 CSvgFile::CSvgFile()
 	: m_pContainer(NULL), m_pFontManager(NULL)
@@ -45,7 +62,14 @@ bool CSvgFile::OpenFromFile(const std::wstring &wsFile)
 
 bool CSvgFile::GetBounds(double &dX, double &dY, double &dWidth, double &dHeight) const
 {
-	return CalculateFinalSize(true, dX, dY, dWidth, dHeight);
+	if (!CalculateFinalSize(true, dX, dY, dWidth, dHeight))
+		return false;
+
+	// A picture made only of <use> elements has no size here: as in Draw.
+	if (!IsDrawableSize(dWidth, dHeight))
+		SetDefaultSize(dX, dY, dWidth, dHeight);
+
+	return true;
 }
 
 const SVG::CSvgCalculator *CSvgFile::GetSvgCalculator() const
@@ -135,6 +159,16 @@ bool CSvgFile::Draw(IRenderer *pRenderer, double dX, double dY, double dWidth, d
 	if (!CalculateFinalSize(false, dFileX, dFileY, dFileWidth, dFileHeight))
 		return false;
 
+	// Content drawn only through <use> has no size of its own here, which
+	// gave a size of 0: the transform below then became infinite or NaN,
+	// and every curve was split to the deepest level when drawn. Such a
+	// picture takes the size of its viewBox, or the default size.
+	if (!IsDrawableSize(dFileWidth, dFileHeight))
+	{
+		if (!CalculateFinalSize(true, dFileX, dFileY, dFileWidth, dFileHeight) || !IsDrawableSize(dFileWidth, dFileHeight))
+			SetDefaultSize(dFileX, dFileY, dFileWidth, dFileHeight);
+	}
+
 	double oldTransform[6];
 
 	pRenderer->GetTransform(&oldTransform[0], &oldTransform[1], &oldTransform[2], &oldTransform[3], &oldTransform[4], &oldTransform[5]);
@@ -150,13 +184,23 @@ bool CSvgFile::Draw(IRenderer *pRenderer, double dX, double dY, double dWidth, d
 
 	const SVG::TRect oViewBox{m_pContainer->GetViewBox()};
 
-	if (!oViewBox.m_oWidth.Empty() && !oViewBox.m_oHeight.Empty())
+	const double dViewBoxWidth  = oViewBox.m_oWidth .Empty() ? 0. : oViewBox.m_oWidth .ToDouble(NSCSS::Pixel, SVG_FILE_WIDTH );
+	const double dViewBoxHeight = oViewBox.m_oHeight.Empty() ? 0. : oViewBox.m_oHeight.ToDouble(NSCSS::Pixel, SVG_FILE_HEIGHT);
+
+	if (IsDrawableSize(dViewBoxWidth, dViewBoxHeight))
 	{
-		dScaleX = dFileWidth  / oViewBox.m_oWidth .ToDouble(NSCSS::Pixel, SVG_FILE_WIDTH );
-		dScaleY = dFileHeight / oViewBox.m_oHeight.ToDouble(NSCSS::Pixel, SVG_FILE_HEIGHT);
+		dScaleX = dFileWidth  / dViewBoxWidth;
+		dScaleY = dFileHeight / dViewBoxHeight;
 
 		dTranslateX -= oViewBox.m_oX.ToDouble(NSCSS::Pixel) * dScaleX * dM11;
 		dTranslateY -= oViewBox.m_oY.ToDouble(NSCSS::Pixel) * dScaleY * dM22;
+	}
+
+	// Sizes far apart can still overflow: draw nothing with such a transform.
+	if (!std::isfinite(dM11 * dScaleX) || !std::isfinite(dM22 * dScaleY) || !std::isfinite(dTranslateX) || !std::isfinite(dTranslateY))
+	{
+		pRenderer->SetTransform(oldTransform[0], oldTransform[1], oldTransform[2], oldTransform[3], oldTransform[4], oldTransform[5]);
+		return false;
 	}
 
 	pRenderer->SetTransform(dM11 * dScaleX, 0, 0, dM22 * dScaleY, dTranslateX, dTranslateY);
