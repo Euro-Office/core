@@ -52,6 +52,11 @@ namespace oox {
 class oox_chart_series;
 typedef _CP_PTR(oox_chart_series) oox_series_ptr;
 
+// Styled data points (c:dPt) one chart writes at most, summed over all its series (Excel 97-2007 allowed 32,000
+// points per series). Each styled point may also bring a marker and a label of its own; the points after the budget
+// look like the rest of their series.
+const size_t c_nMaxChartStyledPoints = 32000;
+
 class oox_chart_series
 {
 public:
@@ -67,6 +72,9 @@ public:
 
 	bool						labelPosEnabled_;
 	oox_data_labels::label_position_group labelPosGroup_;
+	// Styled data points the chart may still write, shared by its series; set by the chart while it writes the
+	// series. Without it a series may write c_nMaxChartStyledPoints.
+	size_t*						styledPointBudget_;
 	_oox_chart_values			values_[5]; //cat, common, x, y, bubble, 
 
 	_oox_strRef					label_; //tx (Series Text) §21.2.2.215

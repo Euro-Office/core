@@ -119,8 +119,10 @@ size_t reference_cell_count(const std::wstring& formula)
 	return nCells;
 }
 
-// How many points the series can have: the longest value cache or referenced range (all its areas).
-// A reference that cannot be counted, or a series without values and references, allows the sheet maximum.
+// How many points the series can have: the longest of its values (categories, values, x, y, bubble sizes).
+// A value with a cache is as long as its cache, which is what the chart shows; a value without one is as long as
+// its referenced range (all its areas). A reference that cannot be counted, or a series without values and
+// references, allows the sheet maximum.
 size_t series_point_limit(const _oox_chart_values (&values)[5])
 {
 	size_t nLimit = 0;
@@ -128,8 +130,12 @@ size_t series_point_limit(const _oox_chart_values (&values)[5])
 	{
 		if (!values[i].present) continue;
 
-		nLimit = (std::max)(nLimit, (size_t)(std::max)(values[i].numRef_.num_cache_count, values[i].strRef_.str_cache_count));
-
+		const size_t nCache = (size_t)(std::max)((std::max)(values[i].numRef_.num_cache_count, values[i].strRef_.str_cache_count), 0);
+		if (nCache > 0)
+		{
+			nLimit = (std::max)(nLimit, nCache);
+			continue;
+		}
 		for (const std::wstring* formula : {&values[i].numRef_.formula, &values[i].strRef_.formula})
 		{
 			if (formula->empty()) continue;
@@ -178,6 +184,7 @@ oox_chart_series::oox_chart_series()
 	labelPosEnabled_		= true;
 	labelPosGroup_			= oox_data_labels::labelPosLine;
 	is3D_					= false;
+	styledPointBudget_		= nullptr;
 }
 void oox_chart_series::setName(const std::wstring &value)
 {
@@ -645,8 +652,13 @@ void oox_chart_series::oox_serialize_common(std::wostream & _Wostream)
 		// chart:repeated may count past the end of the series; points beyond its last value are not written.
 		const size_t nPointLimit = bEmpty_dPt ? 0 : series_point_limit(values_);
 
+		// The whole chart writes at most c_nMaxChartStyledPoints styled points; the points after that look like
+		// the rest of their series.
+		size_t nOwnBudget = c_nMaxChartStyledPoints;
+		size_t & nBudget = styledPointBudget_ ? *styledPointBudget_ : nOwnBudget;
+
 		size_t indPoint = 0;
-		for (size_t i = 0 ; !bEmpty_dPt && i < content_.points_.size() && indPoint < nPointLimit; i++)
+		for (size_t i = 0 ; !bEmpty_dPt && i < content_.points_.size() && indPoint < nPointLimit && nBudget > 0; i++)
 		{
 			if (false == content_.points_[i].bEnabled)
 			{
@@ -655,7 +667,8 @@ void oox_chart_series::oox_serialize_common(std::wostream & _Wostream)
 				indPoint += content_.points_[i].repeated_;
 				continue;
 			}
-			const size_t nRun = (std::min)((size_t)content_.points_[i].repeated_, nPointLimit - indPoint);
+			const size_t nRun = (std::min)((std::min)((size_t)content_.points_[i].repeated_, nPointLimit - indPoint), nBudget);
+			nBudget -= nRun;
 			for (size_t j = 0 ; j < nRun; j++)
 			{
 				CP_XML_NODE(L"c:dPt")
