@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // ODF chart -> DrawingML series: only data points that have a style of their own
-// become c:dPt (and their c:dLbl). A run of points without a style
-// (<chart:data-point chart:repeated="n"/>) looks like the rest of the series, so
-// writing one empty c:dPt and c:dLbl per point only makes the chart part larger:
-// a long data series turns into hundreds of thousands of empty elements.
+// become c:dPt, and only points that set their own label flags get a c:dLbl.
+// A run of points without a style (<chart:data-point chart:repeated="n"/>) looks
+// like the rest of the series, so writing one empty c:dPt and c:dLbl per point
+// only makes the chart part larger: a long data series turns into hundreds of
+// thousands of empty elements. The same holds for the c:dLbl of a point that only
+// has its own colour: it repeats the series flags.
 
 #include "gtest/gtest.h"
 
@@ -43,9 +45,10 @@ TEST(OdfToOoxmlChart, OnlyStyledDataPointsAreWritten)
 
 	EXPECT_EQ(1u, count_of(xml, L"<c:dPt>")) << xml;
 	EXPECT_NE(xml.find(L"<c:dPt><c:idx val=\"3\"/>"), std::wstring::npos) << xml;
-	EXPECT_NE(xml.find(L"<c:dLbl><c:idx val=\"3\"/>"), std::wstring::npos) << xml;
-	EXPECT_EQ(xml.find(L"<c:dLbl><c:idx val=\"0\"/>"), std::wstring::npos) << xml;
-	EXPECT_EQ(xml.find(L"<c:dLbl><c:idx val=\"5\"/>"), std::wstring::npos) << xml;
+	// The styled point sets no label flags, so it gets no c:dLbl. The series keeps its own
+	// c:dLbls, which shows no labels, as before.
+	EXPECT_EQ(0u, count_of(xml, L"<c:dLbl>")) << xml;
+	EXPECT_EQ(1u, count_of(xml, L"<c:dLbls>")) << xml;
 }
 
 // chart:repeated on a styled point may count past the end of the series; only
