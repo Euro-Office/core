@@ -165,6 +165,72 @@ bool point_label_flags(odf_reader::chart_format_properties_ptr & properties, oox
 
 	return nNumber || bText;
 }
+
+// One styled data point as c:dPt: its index, its fill and its marker. Its label is written with the series labels.
+void serialize_styled_point(std::wostream & _Wostream, odf_reader::chart::series::point & point, size_t index)
+{
+	CP_XML_WRITER(_Wostream)
+	{
+		CP_XML_NODE(L"c:dPt")
+		{
+			CP_XML_NODE(L"c:idx")
+			{
+				CP_XML_ATTR(L"val", index);
+			}
+			if (point.graphic_properties_ && point.fill_.type >= 0)
+			{
+				odf_reader::graphic_format_properties_ptr empty;
+				oox_chart_shape shape;
+				shape.set(empty, point.fill_);
+				shape.oox_serialize(CP_XML_STREAM());
+			}
+			_CP_OPT(int) intVal;
+			odf_reader::GetProperty(point.properties_, L"symbol-type", intVal);   //    noneSymbol,    autoSymbol,     namedSymbol
+
+			if (intVal)
+			{
+				int symbol = intVal.get();
+				if (symbol == 2)
+				{
+					odf_reader::GetProperty(point.properties_, L"symbol-name", intVal);   //    squares, stars...
+
+					if (intVal)	symbol = intVal.get();
+					else		symbol = 0;//turn it off
+				}
+				CP_XML_NODE(L"c:marker")
+				{
+					CP_XML_NODE(L"c:symbol")
+					{
+						switch (symbol)
+						{
+						case 11:	CP_XML_ATTR(L"val", L"star"); break;
+						case 10:	CP_XML_ATTR(L"val", L"circle"); break;
+						case 15:	CP_XML_ATTR(L"val", L"dash"); break;
+						case 3:		CP_XML_ATTR(L"val", L"diamond"); break;
+						case 14:	CP_XML_ATTR(L"val", L"dot"); break;
+						case 8:		CP_XML_ATTR(L"val", L"picture"); break;
+						case 13:	CP_XML_ATTR(L"val", L"plus"); break;
+						case 2:		CP_XML_ATTR(L"val", L"square"); break;
+						case 9:		CP_XML_ATTR(L"val", L"triangle"); break;
+						case 12:	CP_XML_ATTR(L"val", L"x"); break;
+						case 0:	//none
+						case 1:	//auto
+						default:
+							CP_XML_ATTR(L"val", L"none");
+						}
+					}
+					if (symbol > 0)
+					{
+						oox_chart_shape shape;
+
+						shape.set(point.graphic_properties_, point.fill_);
+						shape.oox_serialize(CP_XML_STREAM());
+					}
+				}
+			}
+		}
+	}
+}
 } // namespace
 
 oox_chart_series::oox_chart_series()
@@ -648,9 +714,8 @@ void oox_chart_series::oox_serialize_common(std::wostream & _Wostream)
 		// chart:repeated may count past the end of the series; points beyond its last value are not written.
 		const size_t nPointLimit = bEmpty_dPt ? 0 : series_point_limit(values_);
 
-		// The whole chart writes at most c_nMaxChartStyledPoints styled points and c_nMaxChartStyledLabelText
-		// characters of their label text properties; once either is spent, the points after that look like the
-		// rest of their series.
+		// The whole chart writes at most c_nMaxChartStyledPoints styled points and c_nMaxChartStyledPointText
+		// characters for them; once either is spent, the points after that look like the rest of their series.
 		oox_styled_point_budget ownBudget;
 		oox_styled_point_budget & budget = styledPointBudget_ ? *styledPointBudget_ : ownBudget;
 
@@ -664,92 +729,42 @@ void oox_chart_series::oox_serialize_common(std::wostream & _Wostream)
 				indPoint += content_.points_[i].repeated_;
 				continue;
 			}
-			// Every point of the run writes the same label text properties, if it gets a label.
-			size_t nLabelText = 0;
-			oox_data_labels::point_label runLabel;
-			if (content_.points_[i].text_properties_ && point_label_flags(content_.points_[i].properties_, runLabel))
-			{
-				std::wstringstream labelText;
-				oox_serialize_default_text(labelText, content_.points_[i].text_properties_);
-				nLabelText = labelText.str().size();
-			}
 			const size_t nWanted = (std::min)((size_t)content_.points_[i].repeated_, nPointLimit - indPoint);
+			if (0 == nWanted)
+				continue;
+			// Every point of the run writes as much as its first one (only the index grows): its c:dPt, and the
+			// c:txPr of its label if it gets one.
+			oox_data_labels::point_label runLabel;
+			const bool bLabel = point_label_flags(content_.points_[i].properties_, runLabel);
+			size_t nPointText = 0;
+			{
+				std::wstringstream pointText;
+				serialize_styled_point(pointText, content_.points_[i], indPoint);
+				if (bLabel)
+					oox_serialize_default_text(pointText, content_.points_[i].text_properties_);
+				nPointText = pointText.str().size();
+			}
 			size_t nRun = (std::min)(nWanted, budget.points);
-			if (nLabelText > 0)
-				nRun = (std::min)(nRun, budget.labelText / nLabelText);
+			if (nPointText > 0)
+				nRun = (std::min)(nRun, budget.text / nPointText);
 			budget.points -= nRun;
-			budget.labelText -= nRun * nLabelText;
+			budget.text -= nRun * nPointText;
 			if (nRun < nWanted)
 				budget.points = 0;	// a budget is spent: no more styled points in this chart
-			for (size_t j = 0 ; j < nRun; j++)
+			for (size_t j = 0 ; j < nRun; j++, indPoint++)
 			{
-				CP_XML_NODE(L"c:dPt")
+				serialize_styled_point(_Wostream, content_.points_[i], indPoint);
+
+				// A point that sets its own label flags gets a label of its own, also when its style has text
+				// properties; the flags it does not set are taken from the series. A point that only has its
+				// own colour gets none: its label would repeat the series flags.
+				if (bLabel)
 				{
-					CP_XML_NODE(L"c:idx")
-					{
-						CP_XML_ATTR(L"val", indPoint++);
-					}
-					if (content_.points_[i].graphic_properties_ && content_.points_[i].fill_.type >= 0)
-					{
-						odf_reader::graphic_format_properties_ptr empty;
-						shape.set(empty, content_.points_[i].fill_);
-						shape.oox_serialize(CP_XML_STREAM());
-					}
-					// A point that sets its own label flags gets a label of its own, also when its style has text
-					// properties; the flags it does not set are taken from the series. A point that only has its
-					// own colour gets none: its label would repeat the series flags.
-					oox_data_labels::point_label label;
-					if (point_label_flags(content_.points_[i].properties_, label))
-					{
-						if (!data_labels_) data_labels_ = oox_data_labels();
+					if (!data_labels_) data_labels_ = oox_data_labels();
 
-						label.text_properties = content_.points_[i].text_properties_;
-						data_labels_->add_dLbl((int)(indPoint - 1), label);
-					}
-					_CP_OPT(int) intVal;
-					odf_reader::GetProperty(content_.points_[i].properties_, L"symbol-type", intVal);   //    noneSymbol,    autoSymbol,     namedSymbol
-
-					if (intVal)
-					{
-						int symbol = intVal.get();
-						if (symbol == 2)
-						{
-							odf_reader::GetProperty(content_.points_[i].properties_, L"symbol-name", intVal);   //    squares, stars...
-
-							if (intVal)	symbol = intVal.get();
-							else		symbol = 0;//turn it off
-						}
-						CP_XML_NODE(L"c:marker")
-						{
-							CP_XML_NODE(L"c:symbol")
-							{
-								switch (symbol)
-								{
-								case 11:	CP_XML_ATTR(L"val", L"star"); break;
-								case 10:	CP_XML_ATTR(L"val", L"circle"); break;
-								case 15:	CP_XML_ATTR(L"val", L"dash"); break;
-								case 3:		CP_XML_ATTR(L"val", L"diamond"); break;
-								case 14:	CP_XML_ATTR(L"val", L"dot"); break;
-								case 8:		CP_XML_ATTR(L"val", L"picture"); break;
-								case 13:	CP_XML_ATTR(L"val", L"plus"); break;
-								case 2:		CP_XML_ATTR(L"val", L"square"); break;
-								case 9:		CP_XML_ATTR(L"val", L"triangle"); break;
-								case 12:	CP_XML_ATTR(L"val", L"x"); break;
-								case 0:	//none
-								case 1:	//auto
-								default:
-									CP_XML_ATTR(L"val", L"none");
-								}
-							}
-							if (symbol > 0)
-							{
-								oox_chart_shape shape;
-
-								shape.set(content_.points_[i].graphic_properties_, content_.points_[i].fill_);
-								shape.oox_serialize(CP_XML_STREAM());
-							}
-						}
-					}
+					oox_data_labels::point_label label = runLabel;
+					label.text_properties = content_.points_[i].text_properties_;
+					data_labels_->add_dLbl((int)indPoint, label);
 				}
 			}
 		}

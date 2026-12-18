@@ -15,6 +15,7 @@
 #include "OdfFile/Reader/Converter/oox_plot_area.h"
 #include "OdfFile/Reader/Converter/oox_chart_shape.h"
 #include "OdfFile/Reader/Format/style_chart_properties.h"
+#include "OdfFile/Reader/Format/style_graphic_properties.h"
 #include "OdfFile/Reader/Format/style_text_properties.h"
 #include "OdfFile/DataTypes/chartclass.h"
 
@@ -46,8 +47,8 @@ void add_styled_series(cpdoccore::oox::oox_chart& chart, int id, size_t n)
 	chart.series_.back()->content_.points_.back().bEnabled = true;
 }
 
-// A series of n values with one styled run over all of them; each point has text properties and, when
-// bLabel is set, a value label of its own.
+// A series of n values with one styled run over all of them; each point has a gradient fill of three stops, text
+// properties and, when bLabel is set, a value label of its own.
 void set_labelled_run(cpdoccore::oox::oox_chart_series& oSeries, size_t n, bool bLabel)
 {
 	using cpdoccore::odf_reader::chart::series;
@@ -62,14 +63,20 @@ void set_labelled_run(cpdoccore::oox::oox_chart_series& oSeries, size_t n, bool 
 		point.properties_->push_back(cpdoccore::odf_reader::_property(L"data-label-number", 1));
 	point.text_properties_ = boost::make_shared<cpdoccore::odf_reader::text_format_properties>();
 	point.text_properties_->fo_font_family_ = std::wstring(L"Liberation Sans");
+	point.graphic_properties_ = boost::make_shared<cpdoccore::odf_reader::graphic_format_properties>();
+	point.fill_.type = 3;
+	point.fill_.gradient = cpdoccore::oox::oox_gradient_fill::create();
+	for (const wchar_t* color : {L"FF0000", L"00FF00", L"0000FF"})
+		point.fill_.gradient->colors.push_back({0.0, color, boost::none});
 }
 
-// Characters of the c:txPr the label of the series' styled run writes.
-size_t label_text_size(const cpdoccore::oox::oox_chart_series& oSeries)
+// The first element <name>...</name> of xml, or an empty string.
+std::wstring first_element(const std::wstring& xml, const std::wstring& name)
 {
-	std::wstringstream oStream;
-	cpdoccore::oox::oox_serialize_default_text(oStream, oSeries.content_.points_.back().text_properties_);
-	return oStream.str().size();
+	const size_t begin = xml.find(L"<" + name + L">");
+	const size_t end = xml.find(L"</" + name + L">", begin);
+	if (begin == std::wstring::npos || end == std::wstring::npos) return L"";
+	return xml.substr(begin, end + name.size() + 3 - begin);
 }
 
 // c:dPt count of each c:ser in the order they are written.
@@ -320,18 +327,26 @@ TEST(OdfToOoxmlChart, AllSeriesOfAChartShareOneBudget)
 	EXPECT_EQ(cpdoccore::oox::c_nMaxChartStyledPoints, count_of(xml, L"<c:dPt>"));
 }
 
-// Each point label repeats the text properties of its point style; their characters count against the chart's
-// label text budget, so a long font name cannot make the chart part grow with every point. The styled points stop
-// when the budget cannot pay for the next label, and the chart writes no more styled points after that.
-TEST(OdfToOoxmlChart, PointLabelTextCountsAgainstTheChartBudget)
+// What a styled point writes (its c:dPt with fill and marker, and the c:txPr of its label) counts against the
+// chart's text budget, so a long font name or many gradient stops cannot make the chart part grow with every point.
+// The styled points stop when the budget cannot pay for the next point, and the chart writes no more styled points
+// after that. The cost of a point is taken from the output of a series with the full budget.
+TEST(OdfToOoxmlChart, StyledPointTextCountsAgainstTheChartBudget)
 {
+	cpdoccore::oox::oox_bar_series oFull;
+	set_labelled_run(oFull, 100, true);
+	std::wstringstream oFullStream;
+	oFull.oox_serialize(oFullStream);
+	const std::wstring full = oFullStream.str();
+	ASSERT_EQ(100u, count_of(full, L"<c:dPt>"));
+	const std::wstring point = first_element(full, L"c:dPt");
+	ASSERT_NE(point.find(L"<a:gs "), std::wstring::npos) << point;
+	const size_t nPoint = point.size() + first_element(first_element(full, L"c:dLbl"), L"c:txPr").size();
+
 	cpdoccore::oox::oox_bar_series oSeries;
 	set_labelled_run(oSeries, 100, true);
-	const size_t nLabelText = label_text_size(oSeries);
-	ASSERT_GT(nLabelText, 0u);
-
 	cpdoccore::oox::oox_styled_point_budget budget;
-	budget.labelText = 10 * nLabelText + nLabelText / 2;
+	budget.text = 10 * nPoint + nPoint / 2;
 	oSeries.styledPointBudget_ = &budget;
 
 	std::wstringstream oStream;
@@ -342,18 +357,24 @@ TEST(OdfToOoxmlChart, PointLabelTextCountsAgainstTheChartBudget)
 	EXPECT_EQ(10u, count_of(xml, L"<c:dLbl>"));
 	EXPECT_NE(xml.find(L"<c:dLbl><c:idx val=\"9\"/><c:txPr>"), std::wstring::npos);
 	EXPECT_EQ(xml.find(L"<c:dLbl><c:idx val=\"10\"/>"), std::wstring::npos);
-	EXPECT_EQ(nLabelText / 2, budget.labelText);
+	EXPECT_EQ(nPoint / 2, budget.text);
 	EXPECT_EQ(0u, budget.points);
 }
 
-// Text properties of a point that gets no label of its own are not written, so they cost nothing.
+// A point that gets no label of its own pays only for its c:dPt: its text properties are not written.
 TEST(OdfToOoxmlChart, PointTextWithoutALabelIsNotCharged)
 {
+	cpdoccore::oox::oox_bar_series oFull;
+	set_labelled_run(oFull, 100, false);
+	std::wstringstream oFullStream;
+	oFull.oox_serialize(oFullStream);
+	const size_t nPoint = first_element(oFullStream.str(), L"c:dPt").size();
+	ASSERT_GT(nPoint, 0u);
+
 	cpdoccore::oox::oox_bar_series oSeries;
 	set_labelled_run(oSeries, 100, false);
-
 	cpdoccore::oox::oox_styled_point_budget budget;
-	budget.labelText = 1;
+	budget.text = 100 * nPoint;
 	oSeries.styledPointBudget_ = &budget;
 
 	std::wstringstream oStream;
@@ -362,6 +383,6 @@ TEST(OdfToOoxmlChart, PointTextWithoutALabelIsNotCharged)
 
 	EXPECT_EQ(100u, count_of(xml, L"<c:dPt>"));
 	EXPECT_EQ(0u, count_of(xml, L"<c:dLbl>"));
-	EXPECT_EQ(1u, budget.labelText);
+	EXPECT_EQ(0u, budget.text);
 	EXPECT_EQ(cpdoccore::oox::c_nMaxChartStyledPoints - 100, budget.points);
 }
