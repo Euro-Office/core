@@ -117,9 +117,7 @@ Done:
       delimiters, control symbols, `\'hh` hex control tokens (the decimal-key quirk and
       the +1 shift for the 0x00–0x1E range), backslash-tab/CR/LF → `tab`/`par`, newline
       suppression inside text runs, control-byte skipping, the 5-byte error contract,
-      and read-buffer growth past the initial 5 MB (a 6 MB text run lexes whole). The
-      binary links the system `libstdc++` ahead of the converter chain (ICU
-      interposition, #173).
+      and read-buffer growth past the initial 5 MB (a 6 MB text run lexes whole).
 - [x] `OdfFile/Test/test_odf` — deps: OdfFormatLib (for `ConvertODF2OOXml`), kernel,
       graphics, UnicodeConverter; `OfficeFileFormatChecker2.cpp`, `pole.cpp` and
       `unicode_util.cpp` are compiled into the target (as `x2tTester` does). Owns its
