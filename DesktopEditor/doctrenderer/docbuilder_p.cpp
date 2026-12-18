@@ -52,6 +52,24 @@ void CV8RealTimeWorker::LoggingError(const std::wstring& strType, const std::wst
 
 using namespace NSJSBase;
 
+namespace
+{
+	// The native control of the context. The script may have put anything
+	// into "native" by now: only a native control counts, and with anything
+	// else the file is not opened or saved. oHolder keeps the object while
+	// the caller uses the control, also when the script drops "native" and
+	// the garbage collector runs in between.
+	NSNativeControl::CNativeControl* GetNativeControl(JSSmart<CJSObject> global, JSSmart<CJSObject>& oHolder)
+	{
+		JSSmart<CJSValue> value = global->get("native");
+		if (!value.is_init() || !value->isObject())
+			return nullptr;
+		oHolder = value->toObject();
+		CNativeControlEmbed* pEmbed = dynamic_cast<CNativeControlEmbed*>(oHolder->getNative());
+		return pEmbed ? pEmbed->m_pInternal : nullptr;
+	}
+}
+
 CV8RealTimeWorker::CV8RealTimeWorker(NSDoctRenderer::CDocBuilder* pBuilder, const NSDoctRenderer::DoctRendererEditorType& type, NSDoctRenderer::CDoctRendererConfig* config)
 {
 	m_nFileType = -1;
@@ -290,6 +308,7 @@ bool CV8RealTimeWorker::OpenFile(const std::wstring& sBasePath, const std::wstri
 		return false;
 
 	NSNativeControl::CNativeControl* pNative = nullptr;
+	JSSmart<CJSObject> oNativeHolder;
 	bool bIsBreak = false;
 
 	JSSmart<CJSObject> global_js = m_context->GetGlobal();
@@ -299,11 +318,11 @@ bool CV8RealTimeWorker::OpenFile(const std::wstring& sBasePath, const std::wstri
 	// GET_NATIVE_ENGINE
 	if (!bIsBreak)
 	{
-		JSSmart<CJSValue> js_result2 = global_js->get("native");
-		if (js_result2.is_init())
+		pNative = GetNativeControl(global_js, oNativeHolder);
+		if (pNative == nullptr)
 		{
-			JSSmart<CJSObject> objNative = js_result2->toObject();
-			pNative = (NSNativeControl::CNativeControl*)objNative->getNative()->getObject();
+			LoggingError(L"open", L"no native control");
+			bIsBreak = true;
 		}
 	}
 
@@ -406,6 +425,7 @@ bool CV8RealTimeWorker::SaveFileWithChanges(int type, const std::wstring& _path,
 	JSSmart<CJSTryCatch> try_catch = m_context->GetExceptions();
 
 	NSNativeControl::CNativeControl* pNative = nullptr;
+	JSSmart<CJSObject> oNativeHolder;
 
 	JSSmart<CJSObject> global_js = m_context->GetGlobal();
 	JSSmart<CJSValue> args[1];
@@ -413,16 +433,17 @@ bool CV8RealTimeWorker::SaveFileWithChanges(int type, const std::wstring& _path,
 
 	// GET_NATIVE_ENGINE
 	{
-		JSSmart<CJSValue> js_result2 = global_js->get("native");
-		if (js_result2.is_init())
-		{
-			JSSmart<CJSObject> objNative = js_result2->toObject();
-			pNative = (NSNativeControl::CNativeControl*)objNative->getNative()->getObject();
-		}
+		pNative = GetNativeControl(global_js, oNativeHolder);
 	}
 
+	// true is an error here, as Doct_renderer_SaveFile_ForBuilder returns it
 	if (pNative == nullptr)
-		return false;
+	{
+		LoggingError(L"save", L"no native control");
+		if (isEnterContext)
+			m_context->Exit();
+		return true;
+	}
 
 	bool bIsSilentMode = false;
 	if (_formatDst == NSDoctRenderer::DoctRendererFormat::PDF ||
