@@ -174,4 +174,7 @@ TEST(CsvExportTime, ElapsedTimeRounding)
 	// Half a second rounds up also when the stored value lands just below it (5.499999999999999 seconds).
 	EXPECT_EQ(cells["elapsed_half_second"], "0:00:06");
 	EXPECT_EQ(cells["elapsed_half_second_ss"], "15");
+	// [mm] and [ss] leave no hours for AM/PM.
+	EXPECT_EQ(cells["elapsed_minutes_am_pm"], "1080:00 AM");
+	EXPECT_EQ(cells["elapsed_seconds_am_pm"], "64800 AM");
 }

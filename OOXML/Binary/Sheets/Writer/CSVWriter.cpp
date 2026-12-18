@@ -670,6 +670,12 @@ std::wstring CSVWriter::Impl::convert_date_time(const std::wstring & sValue, std
 					else if (elapsed == 0)
 						elapsed = 12;
 				}
+				else if (elapsed_unit)
+				{
+					// [mm] and [ss] hold the whole duration and leave no hours: always AM, as in LibreOffice
+					sAferTime += L"AM";
+					hours = 12;
+				}
 				else
 				{
 					// 12-hour clock: 0:xx is 12:xx AM, 12:xx is 12:xx PM

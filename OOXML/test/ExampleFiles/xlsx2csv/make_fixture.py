@@ -59,6 +59,8 @@ CASES = [
     ('elapsed_am_pm', '[h]:mm AM/PM', '1.5'),                 # 36 hours
     ('elapsed_half_second', '[h]:mm:ss', '6.36574074074074E-5'),  # 5.5 s, 15 digits
     ('elapsed_half_second_ss', '[ss]', '1.67824074074074E-4'),  # 14.5 s, 15 digits
+    ('elapsed_minutes_am_pm', '[mm]:ss AM/PM', '0.75'),       # 1080 min
+    ('elapsed_seconds_am_pm', '[ss] AM/PM', '0.75'),          # 64800 s
 ]
 
 custom = []
