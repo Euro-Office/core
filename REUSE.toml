@@ -757,7 +757,6 @@ path = [
     "DesktopEditor/agg-2.4/*",
     "DesktopEditor/agg-2.4/font_freetype/**",
     "DesktopEditor/agg-2.4/font_win32_tt/**",
-    "DesktopEditor/agg-2.4/linux/**",
     "DesktopEditor/agg-2.4/src/**",
     "DesktopEditor/agg-2.4/svg/**",
     "DesktopEditor/agg-2.4/include/*",
@@ -783,16 +782,6 @@ path = [
     "DesktopEditor/doctrenderer/embed/v8/v8_ZipEmbed.cpp",
 ]
 SPDX-FileCopyrightText = ["Ascensio System SIA", "Euro-Office contributors"]
-SPDX-License-Identifier = "AGPL-3.0-only"
-
-# Files that can't hold our notice (.ps1, .hcl, .cfg, .m4, .spec, .iss, bake Dockerfiles): unchanged upstream
-[[annotations]]
-path = [
-    "Common/3dParty/v8/v8_xp/fix-depot_tools.ps1",
-    "Test/Applications/ParseExcelNumberFormatLocales/NumberFormatLocales/get_names_of_the_separators_from_the_systems.ps1",
-    "Test/Applications/ParseExcelNumberFormatLocales/NumberFormatLocales/run-Set_Culture_and_run-macros-data.ps1",
-]
-SPDX-FileCopyrightText = "Ascensio System SIA"
 SPDX-License-Identifier = "AGPL-3.0-only"
 
 # Files that can't hold our notice (.ps1, .hcl, .cfg, .m4, .spec, .iss, bake Dockerfiles): ours

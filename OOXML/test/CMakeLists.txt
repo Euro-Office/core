@@ -107,13 +107,12 @@ target_compile_definitions(ooxml_test PRIVATE
 # directly (X2tConverter.pri) and does not need this.
 target_link_libraries(ooxml_test PRIVATE PPTXFormatLib)
 
-# main.cpp/common.{h,cpp} include core headers with paths anchored at the
-# X2tConverter.pri location (e.g. "../../../OOXML/Base/Base.h",
-# "../../src/dylib/x2t.h"). In the qmake build those resolved against the .pri's
-# directory; reproduce that here by adding it as an include dir so the same
-# relative includes resolve under CMake.
+# main.cpp/common.{h,cpp} include core headers with paths anchored three levels
+# below the core root (e.g. "../../../OOXML/Base/Base.h", "../../src/dylib/x2t.h"),
+# where the old qmake X2tConverter.pri lived. X2tConverter/build/cmake sits at the
+# same depth, so adding it as an include dir keeps those relative includes working.
 target_include_directories(ooxml_test PRIVATE
-    "${CORE_ROOT_DIR}/X2tConverter/build/Qt"
+    "${CORE_ROOT_DIR}/X2tConverter/build/cmake"
 )
 
 # Stage the committed conversion fixtures in the working directory.

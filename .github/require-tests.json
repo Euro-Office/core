@@ -6,7 +6,7 @@
     "ignore": [
         "Common/3dParty/cryptopp/*", "DesktopEditor/agg-2.4/*",
         "DesktopEditor/cximage/*", "DesktopEditor/freetype-*",
-        "DesktopEditor/raster/Jp2/openjpeg/*", "DesktopEditor/raster/JBig2/*", "DesktopEditor/xml/mac/libxml2/*",
+        "DesktopEditor/raster/Jp2/openjpeg/*", "DesktopEditor/raster/JBig2/*",
         "PdfFile/lib/*", "PdfFile/Resources/CMap*",
         ".github/*", "*.md", "LICENSE*", "LICENSES/*", "REUSE.toml", ".gitignore", ".gitmodules"
     ]
