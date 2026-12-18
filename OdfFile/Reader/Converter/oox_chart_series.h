@@ -56,16 +56,17 @@ typedef _CP_PTR(oox_chart_series) oox_series_ptr;
 // points per series). Each styled point may also bring a marker and a label of its own; the points after the budget
 // look like the rest of their series.
 const size_t c_nMaxChartStyledPoints = 32000;
-// Characters of label text properties (c:txPr) the styled points of one chart write at most. A point label
-// repeats the text properties of its point style, so a long font name would otherwise be written once per point.
-// About 500 characters per point when all c_nMaxChartStyledPoints have a label; a usual c:txPr has about 250.
-const size_t c_nMaxChartStyledLabelText = 16000000;
+// Characters the styled points of one chart write at most: their c:dPt (fill, marker) and the c:txPr of their labels.
+// The size of a point grows with its style (a long font name, many gradient stops); this bounds the chart part for any
+// style. About 1,000 characters per point when all c_nMaxChartStyledPoints are written; a usual point with a label
+// writes about 500.
+const size_t c_nMaxChartStyledPointText = 32000000;
 
 // What the styled points of one chart may still write; shared by all its series.
 struct oox_styled_point_budget
 {
-	size_t points		= c_nMaxChartStyledPoints;
-	size_t labelText	= c_nMaxChartStyledLabelText;
+	size_t points	= c_nMaxChartStyledPoints;
+	size_t text		= c_nMaxChartStyledPointText;
 };
 
 class oox_chart_series
