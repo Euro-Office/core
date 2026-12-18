@@ -1083,7 +1083,22 @@ std::wstring CSVWriter::Impl::ConvertValueCellToString(const std::wstring &value
 {
 	if (!format_code.empty())
 	{
-		format_code.erase(std::remove(format_code.begin(), format_code.end(), L'"'), format_code.end());//remove escape quotes from format
+		// Remove the quotes of quoted text. A comma inside them is text, not a thousands scaling comma: escape it
+		// (0",-" -> 0\,-), so that 7 with 0",-" is "7,-" and not "0-".
+		std::wstring unquoted;
+		bool bQuoted = false;
+		for (wchar_t c : format_code)
+		{
+			if (c == L'"')
+			{
+				bQuoted = !bQuoted;
+				continue;
+			}
+			if (bQuoted && c == L',')
+				unquoted += L'\\';
+			unquoted += c;
+		}
+		format_code.swap(unquoted);
 		std::vector<std::wstring> format_codes;
 		boost::algorithm::split(format_codes, format_code, boost::algorithm::is_any_of(L";"), boost::algorithm::token_compress_on);
 
