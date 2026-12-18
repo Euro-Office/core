@@ -98,3 +98,18 @@ TEST(CsvExportCurrency, QuotedComma)
 	EXPECT_EQ(cells["quoted_comma_decimals"], "\"1.50,\"");
 	EXPECT_EQ(cells["quoted_comma_date"], "\"15,03,2023\"");
 }
+
+// A scaled value rounds half away from zero like the cell shows it: the scaling must not cut the fraction off.
+TEST(CsvExportCurrency, ScaledValuesRound)
+{
+	std::string error;
+	std::map<std::string, std::string> cells = ExportNumbers(error);
+	ASSERT_TRUE(error.empty()) << error;
+
+	EXPECT_EQ(cells["thousands_round"], "13");
+	EXPECT_EQ(cells["thousands_half"], "13");
+	EXPECT_EQ(cells["thousands_below_one"], "1");
+	EXPECT_EQ(cells["thousands_negative"], "-13");
+	EXPECT_EQ(cells["millions_round"], "2");
+	EXPECT_EQ(cells["integer_round"], "13");
+}
