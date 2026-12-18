@@ -486,11 +486,15 @@ TEST_F(CEngineTest, unknown_or_hidden_embedded_objects_are_undefined)
 	EXPECT_TRUE(run("CreateEmbedObject()")->isUndefined());
 }
 
-TEST_F(CEngineTest, free_embedded_object_destroys_native)
+TEST_F(CEngineTest, free_embedded_object_detaches_native)
 {
+	// A freed object is not deleted at once, as a method of it may still be
+	// running; no call reaches it any more. The garbage collector or the end
+	// of the context deletes it (every_native_object_is_destroyed_exactly_once).
 	int destroyed = CCountingEmbed::s_destroyed;
-	run("var o = CreateEmbedObject('CCountingEmbed'); FreeEmbedObject(o);");
-	EXPECT_EQ(CCountingEmbed::s_destroyed, destroyed + 1);
+	EXPECT_EQ(run("var o = CreateEmbedObject('CCountingEmbed'); o.add(1, 2)")->toInt32(), 3);
+	EXPECT_TRUE(run("FreeEmbedObject(o); o.add(1, 2)")->isUndefined());
+	EXPECT_EQ(CCountingEmbed::s_destroyed, destroyed);
 }
 
 TEST(CEmbedLifetimeTest, every_native_object_is_destroyed_exactly_once)
