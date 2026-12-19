@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "NvPicPr.h"
 
 namespace PPTX
@@ -129,10 +134,10 @@ namespace PPTX
 			cNvPr.toXmlWriter(pWriter);
 			cNvPicPr.toXmlWriter(pWriter);
 
-			if (pWriter->m_lDocType == XMLWRITER_DOC_TYPE_PPTX ||
-				pWriter->m_lDocType == XMLWRITER_DOC_TYPE_DOCX ||
-				pWriter->m_lDocType == XMLWRITER_DOC_TYPE_DOCX_GLOSSARY)
-					nvPr.toXmlWriter(pWriter);
+			// nvPr belongs to p:nvPicPr only: pic:nvPicPr (docx) has just cNvPr and cNvPicPr, and an empty pic:nvPr
+			// makes strict readers such as memoQ refuse the file
+			if (pWriter->m_lDocType == XMLWRITER_DOC_TYPE_PPTX)
+				nvPr.toXmlWriter(pWriter);
 
 			pWriter->EndNode(namespace_ + L":nvPicPr");
 		}
