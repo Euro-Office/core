@@ -22,4 +22,11 @@ function(add_libxml TARGET XML_ROOT_DIR ONLY_LIBXML)
 
     target_link_libraries( ${TARGET} PUBLIC LibXml2 )
 
+    # Keep our static libxml2 private to the library. Its symbols aren't
+    # versioned, so exporting them could make system libraries loaded in the
+    # same process (GTK's librsvg) use our copy instead of the system's.
+    if( LINUX )
+        target_link_options( ${TARGET} PRIVATE "LINKER:--exclude-libs,libxml2.a" )
+    endif()
+
 endfunction()
