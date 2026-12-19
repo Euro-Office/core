@@ -56,7 +56,7 @@ public:
     CFVO	cfvo;
     double	numDomain = 0;
 };
-typedef boost::shared_ptr<CFGradientInterpItem> CFGradientInterpItemPtr;
+using CFGradientInterpItemPtr = std::shared_ptr<CFGradientInterpItem>;
 
 
 struct CFGradientItem : public BiffStructure
@@ -73,7 +73,7 @@ public:
 	Xnum numGrange;
 	CFColor	color;
 };
-typedef boost::shared_ptr<CFGradientItem> CFGradientItemPtr;
+using CFGradientItemPtr = std::shared_ptr<CFGradientItem>;
 
 class CFGradient : public BiffStructure
 {
@@ -99,7 +99,7 @@ public:
 
 };
 
-typedef boost::shared_ptr<CFGradient> CFGradientPtr;
+using CFGradientPtr = std::shared_ptr<CFGradient>;
 
 } // namespace XLS
 

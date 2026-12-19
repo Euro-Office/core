@@ -42,7 +42,7 @@
 #include "../../../DesktopEditor/common/File.h"
 #include "../../../UnicodeConverter/UnicodeConverter.h"
 
-#include <boost/make_shared.hpp>
+#include <memory>
 #include <map>
 #include <locale>
 
@@ -573,12 +573,12 @@ namespace VBA
 
 			switch (Id)
 			{
-			case rt_MODULENAME:			NameRecord = boost::make_shared<MODULENAME>(stream); break;
-			case rt_MODULENAMEUNICODE:	NameUnicodeRecord = boost::make_shared<MODULENAMEUNICODE>(stream); break;
-			case rt_MODULESTREAMNAME:	StreamNameRecord = boost::make_shared<MODULESTREAMNAME>(stream); break;
-			case rt_MODULEDOCSTRING:	DocStringRecord = boost::make_shared<MODULEDOCSTRING>(stream); break;
-			case rt_MODULEOFFSET:		OffsetRecord = boost::make_shared<MODULEOFFSET>(stream); break;
-			case rt_MODULEHELPCONTEXT:	HelpContextRecord = boost::make_shared<MODULEHELPCONTEXT>(stream); break;
+			case rt_MODULENAME:		NameRecord = std::make_shared<MODULENAME>(stream); break;
+			case rt_MODULENAMEUNICODE:	NameUnicodeRecord = std::make_shared<MODULENAMEUNICODE>(stream); break;
+			case rt_MODULESTREAMNAME:	StreamNameRecord = std::make_shared<MODULESTREAMNAME>(stream); break;
+			case rt_MODULEDOCSTRING:	DocStringRecord = std::make_shared<MODULEDOCSTRING>(stream); break;
+			case rt_MODULEOFFSET:		OffsetRecord = std::make_shared<MODULEOFFSET>(stream); break;
+			case rt_MODULEHELPCONTEXT:	HelpContextRecord = std::make_shared<MODULEHELPCONTEXT>(stream); break;
 			case rt_MODULECOOKIE: { MODULECOOKIE Cookie(stream); } break;
 			case rt_MODULEREADONLY: { bReadOnly = true;  MODULEREADONLY ReadOnly(stream); } break;
 			case rt_MODULEPRIVATE: { bPrivate = true; MODULEPRIVATE Private(stream); } break;
@@ -831,7 +831,7 @@ namespace VBA
 		*stream >> Id;
 		if (Id == 0x0016)
 		{
-			NameRecordExtended = boost::make_shared<REFERENCENAME>(stream);
+			NameRecordExtended = std::make_shared<REFERENCENAME>(stream);
 			*stream >> Reserved3;
 		}
 
@@ -870,7 +870,7 @@ namespace VBA
 
 		for (_UINT32 i = 0; i < nCount; i++)
 		{
-			modules.push_back(boost::make_shared<MODULE>(stream));
+			modules.push_back(std::make_shared<MODULE>(stream));
 		}
 	}
 //----------------------------------------------------------------------------------
@@ -895,52 +895,52 @@ namespace VBA
 			{
 			case rt_PROJECTSYSKIND:
 			{
-				SysKindRecord = boost::make_shared<PROJECTSYSKIND>(stream);
+				SysKindRecord = std::make_shared<PROJECTSYSKIND>(stream);
 
 			}break;
 			case rt_PROJECTCODEPAGE:
 			{
-				CodePageRecord = boost::make_shared<PROJECTCODEPAGE>(stream);
+				CodePageRecord = std::make_shared<PROJECTCODEPAGE>(stream);
 			}break;
 			case rt_PROJECTCOMPATVERSION:
 			{
-				CompatVersionRecord = boost::make_shared<PROJECTCOMPATVERSION>(stream);
+				CompatVersionRecord = std::make_shared<PROJECTCOMPATVERSION>(stream);
 			}break;
 			case rt_PROJECTLCID:
 			{
-				LcidRecord = boost::make_shared<PROJECTLCID>(stream);
+				LcidRecord = std::make_shared<PROJECTLCID>(stream);
 			}break;
 			case rt_PROJECTLCIDINVOKE:
 			{
-				LcidInvokeRecord = boost::make_shared<PROJECTLCIDINVOKE>(stream);
+				LcidInvokeRecord = std::make_shared<PROJECTLCIDINVOKE>(stream);
 			}break;
 			case rt_PROJECTNAME:
 			{
-				NameRecord = boost::make_shared<PROJECTNAME>(stream);
+				NameRecord = std::make_shared<PROJECTNAME>(stream);
 			}break;
 			case rt_PROJECTDOCSTRING:
 			{
-				DocStringRecord = boost::make_shared<PROJECTDOCSTRING>(stream);
+				DocStringRecord = std::make_shared<PROJECTDOCSTRING>(stream);
 			}break;
 			case rt_PROJECTHELPFILEPATH:
 			{
-				HelpFilePathRecord = boost::make_shared<PROJECTHELPFILEPATH>(stream);
+				HelpFilePathRecord = std::make_shared<PROJECTHELPFILEPATH>(stream);
 			}break;
 			case rt_PROJECTHELPCONTEXT:
 			{
-				HelpContextRecord = boost::make_shared<PROJECTHELPCONTEXT>(stream);
+				HelpContextRecord = std::make_shared<PROJECTHELPCONTEXT>(stream);
 			}break;
 			case rt_PROJECTLIBFLAGS:
 			{
-				LibFlagsRecord = boost::make_shared<PROJECTLIBFLAGS>(stream);
+				LibFlagsRecord = std::make_shared<PROJECTLIBFLAGS>(stream);
 			}break;
 			case rt_PROJECTVERSION:
 			{
-				VersionRecord = boost::make_shared<PROJECTVERSION>(stream);
+				VersionRecord = std::make_shared<PROJECTVERSION>(stream);
 			}break;
 			case rt_PROJECTCONSTANTS:
 			{
-				ConstantsRecord = boost::make_shared<PROJECTCONSTANTS>(stream);
+				ConstantsRecord = std::make_shared<PROJECTCONSTANTS>(stream);
 			}break;
 			default://unknown .... skip					
 			{
@@ -968,7 +968,7 @@ namespace VBA
 			if (Id == rt_REFERENCENAME)
 			{
 				stream->RollBack(2);
-				ReferenceArray.push_back(boost::make_shared<REFERENCE>(stream));
+				ReferenceArray.push_back(std::make_shared<REFERENCE>(stream));
 			}
 			else if (Id == rt_PROJECTMODULES)
 			{//next union
@@ -1004,11 +1004,11 @@ namespace VBA
 
 			switch (Id)
 			{
-			case rt_REFERENCENAME:			NameRecord = boost::make_shared<REFERENCENAME>(stream); break;
-			case rt_REFERENCEORIGINAL:		ReferenceRecord = boost::make_shared<REFERENCEORIGINAL>(stream); break;
-			case rt_REFERENCECONTROL:		ReferenceRecord = boost::make_shared<REFERENCECONTROL>(stream); break;
-			case rt_REFERENCEREGISTERED:	ReferenceRecord = boost::make_shared<REFERENCEREGISTERED>(stream); break;
-			case rt_REFERENCEPROJECT:		ReferenceRecord = boost::make_shared<REFERENCEPROJECT>(stream); break;
+			case rt_REFERENCENAME:			NameRecord = std::make_shared<REFERENCENAME>(stream); break;
+			case rt_REFERENCEORIGINAL:		ReferenceRecord = std::make_shared<REFERENCEORIGINAL>(stream); break;
+			case rt_REFERENCECONTROL:		ReferenceRecord = std::make_shared<REFERENCECONTROL>(stream); break;
+			case rt_REFERENCEREGISTERED:		ReferenceRecord = std::make_shared<REFERENCEREGISTERED>(stream); break;
+			case rt_REFERENCEPROJECT:		ReferenceRecord = std::make_shared<REFERENCEPROJECT>(stream); break;
 			default://unknown .... skip					
 			{
 				_UINT32 SizeOf;
@@ -1033,7 +1033,7 @@ namespace VBA
 
 	//	if (proc.optional<PROJECTCOOKIE>())
 	//	{
-	//		ProjectCookieRecord = boost::make_shared<>(stream);
+	//		ProjectCookieRecord = std::make_shared<>(stream);
 	//		elements_.pop_back();
 	//	}
 

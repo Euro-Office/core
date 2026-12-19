@@ -42,7 +42,7 @@
 
 #include <vector>
 
-#include <boost/make_shared.hpp>
+#include <memory>
 
 #include "../../Common/Utils/simple_xml_writer.h"
 #include "oox_rels.h"
@@ -159,7 +159,7 @@ void xlsx_comments::serialize(std::wostream & wostream_)
 
 xlsx_comments_ptr xlsx_comments::create()
 {
-    return boost::make_shared<xlsx_comments>();
+    return std::make_shared<xlsx_comments>();
 }
 
 }

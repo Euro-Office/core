@@ -39,7 +39,7 @@
 #include <iostream>
 #include <memory.h>
 #include <map>
-#include <boost/make_shared.hpp>
+#include <memory>
 #include <vector>
 #include <boost/lexical_cast.hpp>
 #include <boost/unordered_map.hpp>
@@ -48,7 +48,6 @@
 #include <stdio.h>
 #include <stack>
 #include <list>
-#include <boost/shared_ptr.hpp>
 
 #if defined(_WIN32) || defined(_WIN64)
 #include <windows.h>

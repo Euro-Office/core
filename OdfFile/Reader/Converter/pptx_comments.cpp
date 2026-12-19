@@ -113,7 +113,7 @@ void pptx_serialize(std::wostream & _Wostream, pptx_comments & val)
 
 pptx_comments_ptr pptx_comments::create()
 {
-    return boost::make_shared<pptx_comments>();
+    return std::make_shared<pptx_comments>();
 }
 
 }

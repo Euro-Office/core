@@ -48,7 +48,7 @@ typedef BYTE *LPBYTE;
 namespace XLSB
 {
     class ExternalLinkStream;
-    typedef boost::shared_ptr<ExternalLinkStream>		ExternalLinkStreamPtr;
+    using ExternalLinkStreamPtr = std::shared_ptr<ExternalLinkStream>;
 
     class ExternalLinkStream: public XLS::CompositeObject
     {

@@ -36,7 +36,7 @@
 #include "table.h"
 #include "text_elements.h"
 
-#include <boost/make_shared.hpp>
+#include <memory>
 
 #include "serialize_elements.h"
 
@@ -338,7 +338,7 @@ void table_columns_no_group::add_child_element( xml::sax * Reader, const std::ws
 
 _CP_PTR(table_columns_no_group) table_columns_no_group::create()
 {
-    return boost::make_shared<table_columns_no_group>();
+    return std::make_shared<table_columns_no_group>();
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////////////
@@ -672,7 +672,7 @@ const wchar_t * table_rows_no_group::name = L"table-rows-no-group";
 
 _CP_PTR(table_rows_no_group) table_rows_no_group::create()
 {
-    return boost::make_shared<table_rows_no_group>();
+    return std::make_shared<table_rows_no_group>();
 }
 
 table_rows_no_group::table_rows_no_group() : was_header_(false)

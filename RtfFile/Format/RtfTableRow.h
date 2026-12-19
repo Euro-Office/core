@@ -48,4 +48,4 @@ public:
 	std::wstring RenderToRtf(RenderParameter oRenderParameter);
 	std::wstring RenderToOOX(RenderParameter oRenderParameter);
 };
-typedef boost::shared_ptr<RtfTableRow> RtfTableRowPtr;
+using RtfTableRowPtr = std::shared_ptr<RtfTableRow>;

@@ -50,7 +50,7 @@
 #include <boost/algorithm/string.hpp>
 #include <boost/algorithm/string/split.hpp>
 #include <boost/algorithm/string/classification.hpp>
-#include <boost/make_shared.hpp>
+#include <memory>
 
 #include <cwctype>
 
@@ -618,7 +618,7 @@ void ods_table_context::add_defined_expression(const std::wstring & name, const 
 
 void ods_table_context::start_table(office_element_ptr & elm)
 {
-	table_state_list_.push_back( boost::make_shared<ods_table_state>(&context_, elm) );
+	table_state_list_.push_back( std::make_shared<ods_table_state>(&context_, elm) );
 	
 	std::wstring style_name_new = L"ta" + boost::lexical_cast<std::wstring>(table_state_list_.size());
 

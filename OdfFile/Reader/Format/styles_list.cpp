@@ -87,12 +87,12 @@ text_list_style::text_list_style(const text_list_style& other)
 
 		if (style_number_ptr)
 		{
-			boost::shared_ptr<text_list_level_style_number> style_number = boost::make_shared<text_list_level_style_number>(*style_number_ptr);
+			std::shared_ptr<text_list_level_style_number> style_number = std::make_shared<text_list_level_style_number>(*style_number_ptr);
 			content_.push_back(style_number);
 		}
 		else if (style_bullet_ptr)
 		{
-			boost::shared_ptr<text_list_level_style_bullet> style_bullet = boost::make_shared<text_list_level_style_bullet>(*style_bullet_ptr);
+			std::shared_ptr<text_list_level_style_bullet> style_bullet = std::make_shared<text_list_level_style_bullet>(*style_bullet_ptr);
 			content_.push_back(style_bullet);
 		}
 	}

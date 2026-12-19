@@ -45,7 +45,7 @@ namespace XLSB
 {
 
     class SlicersStream;
-    typedef boost::shared_ptr<SlicersStream>		SlicersStreamPtr;
+    using SlicersStreamPtr = std::shared_ptr<SlicersStream>;
 
     class SlicersStream: public XLS::CompositeObject
     {

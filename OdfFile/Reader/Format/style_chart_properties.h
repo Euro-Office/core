@@ -66,7 +66,7 @@ namespace odf_reader {
 
 		odf_types::common_rotation_angle_attlist  common_rotation_angle_attlist_;
 	};
-	typedef boost::shared_ptr<chart_format_properties> chart_format_properties_ptr;
+	using chart_format_properties_ptr = std::shared_ptr<chart_format_properties>;
 
 	template <class T>
 	bool GetProperty(chart_format_properties_ptr & prop, const std::wstring Name, T & Val)

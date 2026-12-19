@@ -61,7 +61,7 @@ public:
 
 };
 
-typedef boost::shared_ptr<ContinueFrt12> ContinueFrt12Ptr;
+using ContinueFrt12Ptr = std::shared_ptr<ContinueFrt12>;
 
 } // namespace XLS
 

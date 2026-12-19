@@ -58,7 +58,7 @@ public:
 	}
 };
 
-typedef boost::shared_ptr<OperandPtg> OperandPtgPtr;
+using OperandPtgPtr = std::shared_ptr<OperandPtg>;
 
 } // namespace XLS
 

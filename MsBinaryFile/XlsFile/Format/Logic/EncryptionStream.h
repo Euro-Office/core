@@ -42,7 +42,7 @@
 namespace CRYPT
 {
 	class Decryptor;
-	typedef boost::shared_ptr<Decryptor> DecryptorPtr;
+	using DecryptorPtr = std::shared_ptr<Decryptor>;
 }
 namespace XLS
 {

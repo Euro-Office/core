@@ -75,7 +75,7 @@ void PtgArray::assemble(AssemblerStack& ptg_stack, PtgQueue& extra_data, bool fu
 
 	PtgExtraArrayPtr extra_array;
 
-	if(!extra_data.empty() && (extra_array = boost::dynamic_pointer_cast<PtgExtraArray>(extra_data.front())))
+	if(!extra_data.empty() && (extra_array = std::dynamic_pointer_cast<PtgExtraArray>(extra_data.front())))
 	{
 		array_string = L"{" + extra_array->toString() + L"}";
 		extra_data.pop();

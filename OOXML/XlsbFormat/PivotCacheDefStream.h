@@ -46,7 +46,7 @@ namespace XLSB
 {
 
     class PivotCacheDefStream;
-    typedef boost::shared_ptr<PivotCacheDefStream>		PivotCacheDefStreamPtr;
+    using PivotCacheDefStreamPtr = std::shared_ptr<PivotCacheDefStream>;
 
     class PivotCacheDefStream: public XLS::CompositeObject
     {

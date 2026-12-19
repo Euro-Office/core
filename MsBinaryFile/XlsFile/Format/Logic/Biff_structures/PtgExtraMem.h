@@ -62,7 +62,7 @@ private:
     std::vector<XLSB::UncheckedRfX> array_xlsb;
 };
 
-typedef boost::shared_ptr<PtgExtraMem> PtgExtraMemPtr;
+using PtgExtraMemPtr = std::shared_ptr<PtgExtraMem>;
 
 
 } // namespace XLS

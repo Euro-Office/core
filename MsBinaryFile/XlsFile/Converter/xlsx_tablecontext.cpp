@@ -35,7 +35,7 @@
 
 #include "xlsx_tablecontext.h"
 
-#include <boost/make_shared.hpp>
+#include <memory>
 #include "../../Common/Utils/simple_xml_writer.h"
 
 namespace oox {

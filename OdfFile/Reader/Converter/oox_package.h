@@ -105,7 +105,7 @@ private:
 };
 
 class simple_element;
-typedef boost::shared_ptr<simple_element> simple_element_ptr;
+using simple_element_ptr = std::shared_ptr<simple_element>;
 
 class simple_element : public element
 {
@@ -128,7 +128,7 @@ private:
 };
 //------------------------------------------------------------------------
 class rels_file;
-typedef boost::shared_ptr<rels_file> rels_file_ptr;
+using rels_file_ptr = std::shared_ptr<rels_file>;
 
 class rels_file : public element
 {

@@ -40,8 +40,7 @@
 #include <vector>
 
 #include <boost/noncopyable.hpp>
-#include <boost/shared_ptr.hpp>
-#include <boost/make_shared.hpp>
+#include <memory>
 
 namespace cpdoccore { 
 
@@ -58,13 +57,13 @@ namespace odf_reader
 	class	form_element;	
 
 	class	style_text_properties;
-	typedef boost::shared_ptr<style_text_properties> style_text_properties_ptr;
+	using style_text_properties_ptr = std::shared_ptr<style_text_properties>;
 
 	class	style_paragraph_properties;
-	typedef boost::shared_ptr<style_paragraph_properties> style_paragraph_properties_ptr;
+	using style_paragraph_properties_ptr = std::shared_ptr<style_paragraph_properties>;
 
 	class	office_element;
-	typedef boost::shared_ptr<office_element> office_element_ptr;
+	using office_element_ptr = std::shared_ptr<office_element>;
 };
 
 namespace oox 

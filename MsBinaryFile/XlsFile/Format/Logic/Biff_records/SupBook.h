@@ -68,7 +68,7 @@ public:
     bool						bPath = false;
 };
 
-typedef boost::shared_ptr<SupBook> SupBookPtr;
+using SupBookPtr = std::shared_ptr<SupBook>;
 
 } // namespace XLS
 

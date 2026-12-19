@@ -57,6 +57,6 @@ public:
 	_UINT32 iIcon = 0;
 };
 
-typedef boost::shared_ptr<AF12CellIcon> AF12CellIconPtr;
+using AF12CellIconPtr = std::shared_ptr<AF12CellIcon>;
 
 } // namespace XLS

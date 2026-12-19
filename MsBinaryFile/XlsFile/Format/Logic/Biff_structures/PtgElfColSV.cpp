@@ -55,7 +55,7 @@ void PtgElfColSV::assemble(AssemblerStack& ptg_stack, PtgQueue& extra_data, bool
 {
 	PtgExtraElfPtr range;
 	Log::message("PtgElfColSV found!!! PtgElfColSV found!!! PtgElfColSV found!!! PtgElfColSV found!!!");
-	if(extra_data.empty() && !(range = boost::dynamic_pointer_cast<PtgExtraElf>(extra_data.front())))
+	if(extra_data.empty() && !(range = std::dynamic_pointer_cast<PtgExtraElf>(extra_data.front())))
 	{
 		Log::error("PtgExtraElf must follow the corresponding PtgElfColS.");
 		ptg_stack.push(L"#REF!");

@@ -76,7 +76,7 @@ public:
 	std::vector<OfficeArtBStoreContainerFileBlock*> rgfb;
 };
 
-typedef boost::shared_ptr<OfficeArtBStoreContainer> OfficeArtBStoreContainerPtr;
+using OfficeArtBStoreContainerPtr = std::shared_ptr<OfficeArtBStoreContainer>;
 
 
 } // namespace XLS

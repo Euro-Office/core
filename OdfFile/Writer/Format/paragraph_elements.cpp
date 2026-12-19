@@ -92,7 +92,7 @@ void text_text::add_text(const std::wstring & Text)
 
 office_element_ptr text_text::create(const std::wstring & Text)
 {
-    return boost::make_shared<text_text>(Text);
+    return std::make_shared<text_text>(Text);
 }
 //----------------------------------------------------------------------------------
 // text:s
@@ -326,7 +326,7 @@ void text_span::add_text(const std::wstring & Text)
 	}
 	if (bSpace)
 	{
-		office_element_ptr elm = boost::make_shared<text_s>((unsigned int)Text.size());
+		office_element_ptr elm = std::make_shared<text_s>((unsigned int)Text.size());
 		content_.push_back( elm );
 	}
 	else

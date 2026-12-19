@@ -50,7 +50,7 @@
 #include "Writer/Format/anim_elements.h"
 #include "Writer/Format/draw_page.h"
 
-#include <boost/shared_ptr.hpp>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -108,13 +108,13 @@ bool xlsx_is_number_cell(const std::wstring& sheetXml, const std::wstring& ref);
 
 #define CH_DIR(x) FILE_SEPARATOR_STR + _T(x)
 
-boost::shared_ptr<cpdoccore::odf_reader::odf_document> ReadOdfDocument(const std::wstring& from, const std::wstring& temp, const std::wstring& tempUnpackedOdf);
-boost::shared_ptr<cpdoccore::oox::pptx_conversion_context> Convert(boost::shared_ptr<cpdoccore::odf_reader::odf_document> inputOdf, cpdoccore::oox::package::pptx_document* outputPptx);
+std::shared_ptr<cpdoccore::odf_reader::odf_document> ReadOdfDocument(const std::wstring& from, const std::wstring& temp, const std::wstring& tempUnpackedOdf);
+std::shared_ptr<cpdoccore::oox::pptx_conversion_context> Convert(std::shared_ptr<cpdoccore::odf_reader::odf_document> inputOdf, cpdoccore::oox::package::pptx_document* outputPptx);
 
 class ODP2OOX_AnimationEnvironment : public ::testing::Environment
 {
 public:
-	ODP2OOX_AnimationEnvironment(const std::wstring& exampleFilename, boost::shared_ptr<cpdoccore::odf_reader::odf_document>* doc, boost::shared_ptr<cpdoccore::oox::pptx_conversion_context>* context);
+	ODP2OOX_AnimationEnvironment(const std::wstring& exampleFilename, std::shared_ptr<cpdoccore::odf_reader::odf_document>* doc, std::shared_ptr<cpdoccore::oox::pptx_conversion_context>* context);
 	~ODP2OOX_AnimationEnvironment();
 
 	void SetUp() override;
@@ -126,16 +126,16 @@ private:
 	std::wstring sTemp;
 	std::wstring sTempUnpackedOdf;
 
-	boost::shared_ptr<cpdoccore::odf_reader::odf_document>* mDocument;
-	boost::shared_ptr<cpdoccore::oox::pptx_conversion_context>* mContext;
-	boost::shared_ptr<cpdoccore::oox::package::pptx_document> mOutput;
+	std::shared_ptr<cpdoccore::odf_reader::odf_document>* mDocument;
+	std::shared_ptr<cpdoccore::oox::pptx_conversion_context>* mContext;
+	std::shared_ptr<cpdoccore::oox::package::pptx_document> mOutput;
 };
 
 class OOX2ODP_AnimationEnvironment : public testing::Environment
 {
 public:
 	OOX2ODP_AnimationEnvironment(const std::wstring& exampleFilename, 
-		boost::shared_ptr<Oox2Odf::Converter>* converter,
+		std::shared_ptr<Oox2Odf::Converter>* converter,
 		cpdoccore::odf_writer::odp_conversion_context** context);
 
 	void SetUp() override;
@@ -147,7 +147,7 @@ private:
 	std::wstring mTemp;
 	std::wstring mTempUnpackedOox;
 
-	boost::shared_ptr<Oox2Odf::Converter>* mConverter;
+	std::shared_ptr<Oox2Odf::Converter>* mConverter;
 	cpdoccore::odf_writer::odp_conversion_context** mContext;
 };
 

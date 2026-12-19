@@ -87,7 +87,7 @@ public:
 	int _cy;
 };
 
-typedef boost::shared_ptr<OfficeArtClientAnchorSheet> OfficeArtClientAnchorSheetPtr;
+using OfficeArtClientAnchorSheetPtr = std::shared_ptr<OfficeArtClientAnchorSheet>;
 
 class OfficeArtChildAnchor : public OfficeArtRecord
 {
@@ -111,5 +111,5 @@ public:
 	int _cy;
 };
 
-typedef boost::shared_ptr<OfficeArtChildAnchor> OfficeArtChildAnchorPtr;
+using OfficeArtChildAnchorPtr = std::shared_ptr<OfficeArtChildAnchor>;
 } // namespace XLS

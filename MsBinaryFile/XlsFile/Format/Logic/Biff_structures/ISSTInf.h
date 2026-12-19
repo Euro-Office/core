@@ -57,7 +57,7 @@ public:
     _UINT16 cbOffset = 0;
 };
 
-typedef boost::shared_ptr<ISSTInf> ISSTInfPtr;
+using ISSTInfPtr = std::shared_ptr<ISSTInf>;
 
 } // namespace XLS
 

@@ -59,6 +59,6 @@ namespace XLSB
 
         ExternalReferenceType sbt;
     };
-    typedef boost::shared_ptr<DDEOLEITEM> DDEOLEITEMPtr;
+    using DDEOLEITEMPtr = std::shared_ptr<DDEOLEITEM>;
 } // namespace XLSB
 

@@ -84,7 +84,7 @@ protected:
 bool operator==(const CellRef& ref1, const CellRef& ref2);
 
 class CellRangeRef;
-typedef boost::shared_ptr<CellRangeRef> CellRangeRefPtr;
+using CellRangeRefPtr = std::shared_ptr<CellRangeRef>;
 
 #define DEFINE_NAME_CLASS(name) \
 class name ## _name \

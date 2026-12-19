@@ -55,7 +55,7 @@ public:
 	unsigned short id = 1;
 };
 
-typedef boost::shared_ptr<SheetId> SheetIdPtr;
+using SheetIdPtr = std::shared_ptr<SheetId>;
 
 } // namespace XLS
 

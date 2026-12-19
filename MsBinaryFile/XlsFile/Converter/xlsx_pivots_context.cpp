@@ -39,7 +39,7 @@
  */
 #include "xlsx_pivots_context.h"
 
-#include <boost/make_shared.hpp>
+#include <memory>
 #include "../../Common/Utils/simple_xml_writer.h"
 
 #include <map>

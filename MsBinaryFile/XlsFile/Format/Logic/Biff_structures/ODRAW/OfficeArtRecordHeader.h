@@ -66,7 +66,7 @@ public:
 	_UINT32	recLen = 0;
 };
 
-typedef boost::shared_ptr<OfficeArtRecordHeader> OfficeArtRecordHeaderPtr;
+using OfficeArtRecordHeaderPtr = std::shared_ptr<OfficeArtRecordHeader>;
 
 
 } // namespace ODRAW

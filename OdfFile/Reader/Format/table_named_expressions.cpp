@@ -40,7 +40,7 @@
 
 #include "table_named_expressions.h"
 
-#include <boost/make_shared.hpp>
+#include <memory>
 #include <xml/xmlchar.h>
 
 #include "serialize_elements.h"

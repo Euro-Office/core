@@ -131,7 +131,7 @@
             sResult += L"{\\sp{\\sn " + std::wstring(sName) + L"}{\\sv " + std::to_wstring( prop ) + L"}}";
 
 class RtfSection;
-typedef boost::shared_ptr<RtfSection> RtfSectionPtr;
+using RtfSectionPtr = std::shared_ptr<RtfSection>;
 
 class RtfFont : public IRenderableProperty
 {
@@ -423,7 +423,7 @@ public:
 //----------------------------------------------------------------------------------------------------------
 
 class RtfCharProperty;
-typedef boost::shared_ptr<RtfCharProperty> RtfCharPropertyPtr;
+using RtfCharPropertyPtr = std::shared_ptr<RtfCharProperty>;
 
 class RtfCharProperty: public IRenderableProperty
 {
@@ -606,7 +606,7 @@ public:
 };
 
 class RtfStyle;
-typedef boost::shared_ptr<RtfStyle> RtfStylePtr;
+using RtfStylePtr = std::shared_ptr<RtfStyle>;
 
 class RtfStyle: public IRenderableProperty
 {
@@ -855,7 +855,7 @@ public:
 };
 
 class RtfCellProperty;
-typedef boost::shared_ptr<RtfCellProperty>	RtfCellPropertyPtr;
+using RtfCellPropertyPtr = std::shared_ptr<RtfCellProperty>;
 
 class RtfCellProperty: public IRenderableProperty
 {	
@@ -952,7 +952,7 @@ public:
 };
 
 class RtfRowProperty;
-typedef boost::shared_ptr<RtfRowProperty>	RtfRowPropertyPtr;
+using RtfRowPropertyPtr = std::shared_ptr<RtfRowProperty>;
 
 class RtfRowProperty: public RtfTableProperty, public ItemContainer< RtfCellProperty >
 {
@@ -1011,7 +1011,7 @@ public:
 
 //----------------------------------------------------------------------------------------------------------
 class RtfParagraphProperty;
-typedef boost::shared_ptr<RtfParagraphProperty>		RtfParagraphPropertyPtr;
+using RtfParagraphPropertyPtr = std::shared_ptr<RtfParagraphProperty>;
 
 class RtfParagraphProperty: public IRenderableProperty
 {
@@ -1274,7 +1274,7 @@ public:
 
 //---------------------------------------------------------------------------------------
 class RtfTableStyle;
-typedef boost::shared_ptr<RtfTableStyle> RtfTableStylePtr;
+using RtfTableStylePtr = std::shared_ptr<RtfTableStyle>;
 
 class RtfTableStyle: public RtfParagraphStyle
 {
@@ -1307,26 +1307,26 @@ public:
     std::wstring RenderToOOX(RenderParameter oRenderParameter);
 };
 
-//typedef boost::shared_ptr<RtfTableStyleProperty>	RtfTableStylePropertyPtr;
-typedef boost::shared_ptr<RtfCharStyle>				RtfCharStylePtr;
-typedef boost::shared_ptr<RtfParagraphStyle>		RtfParagraphStylePtr;
-typedef boost::shared_ptr<RtfInformation>			RtfInformationPtr;
-typedef boost::shared_ptr<RtfTime>					RtfTimePtr;
-typedef boost::shared_ptr<RtfRowProperty>			RtfRowPropertyPtr;
-typedef boost::shared_ptr<RtfCellProperty>			RtfCellPropertyPtr;
-typedef boost::shared_ptr<RtfFrame>					RtfFramePtr;
-typedef boost::shared_ptr<RtfTableProperty>			RtfTablePropertyPtr;
-typedef boost::shared_ptr<RtfTab>					RtfTabPtr;
+//typedef std::shared_ptr<RtfTableStyleProperty>	RtfTableStylePropertyPtr;
+using RtfCharStylePtr = std::shared_ptr<RtfCharStyle>;
+using RtfParagraphStylePtr = std::shared_ptr<RtfParagraphStyle>;
+using RtfInformationPtr = std::shared_ptr<RtfInformation>;
+using RtfTimePtr = std::shared_ptr<RtfTime>;
+using RtfRowPropertyPtr = std::shared_ptr<RtfRowProperty>;
+using RtfCellPropertyPtr = std::shared_ptr<RtfCellProperty>;
+using RtfFramePtr = std::shared_ptr<RtfFrame>;
+using RtfTablePropertyPtr = std::shared_ptr<RtfTableProperty>;
+using RtfTabPtr = std::shared_ptr<RtfTab>;
 
-typedef boost::shared_ptr<RtfListOverrideProperty>	RtfListOverridePropertyPtr;
-typedef boost::shared_ptr<RtfListProperty>			RtfListPropertyPtr;
-typedef boost::shared_ptr<RtfListLevelProperty>		RtfListLevelPropertyPtr;
-typedef boost::shared_ptr<RtfBorder>				RtfBorderPtr;
-typedef boost::shared_ptr<RtfShadingTableStyle>		RtfShadingTableStylePtr;
-typedef boost::shared_ptr<RtfShadingRow>			RtfShadingRowPtr;
-typedef boost::shared_ptr<RtfShadingCell>			RtfShadingCellPtr;
-typedef boost::shared_ptr<RtfShadingChar>			RtfShadingCharPtr;
-typedef boost::shared_ptr<RtfShadingPar>			RtfShadingParPtr;
-typedef boost::shared_ptr<RtfShading>				RtfShadingPtr;
-typedef boost::shared_ptr<RtfColor>					RtfColorPtr;
-typedef boost::shared_ptr<RtfFont>					RtfFontPtr;
+using RtfListOverridePropertyPtr = std::shared_ptr<RtfListOverrideProperty>;
+using RtfListPropertyPtr = std::shared_ptr<RtfListProperty>;
+using RtfListLevelPropertyPtr = std::shared_ptr<RtfListLevelProperty>;
+using RtfBorderPtr = std::shared_ptr<RtfBorder>;
+using RtfShadingTableStylePtr = std::shared_ptr<RtfShadingTableStyle>;
+using RtfShadingRowPtr = std::shared_ptr<RtfShadingRow>;
+using RtfShadingCellPtr = std::shared_ptr<RtfShadingCell>;
+using RtfShadingCharPtr = std::shared_ptr<RtfShadingChar>;
+using RtfShadingParPtr = std::shared_ptr<RtfShadingPar>;
+using RtfShadingPtr = std::shared_ptr<RtfShading>;
+using RtfColorPtr = std::shared_ptr<RtfColor>;
+using RtfFontPtr = std::shared_ptr<RtfFont>;

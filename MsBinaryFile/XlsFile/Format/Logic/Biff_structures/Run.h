@@ -59,6 +59,6 @@ public:
 	FormatRun formatRun;
 };
 
-typedef boost::shared_ptr<Run> RunPtr;
+using RunPtr = std::shared_ptr<Run>;
 
 } // namespace XLS

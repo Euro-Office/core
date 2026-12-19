@@ -60,7 +60,7 @@ private:
 	unsigned short col;
 };
 
-typedef boost::shared_ptr<PtgTbl> PtgTblPtr;
+using PtgTblPtr = std::shared_ptr<PtgTbl>;
 
 } // namespace XLS
 

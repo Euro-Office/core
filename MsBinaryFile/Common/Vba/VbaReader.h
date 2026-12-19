@@ -35,10 +35,10 @@
 #pragma once
 
 #include <string>
-#include <boost/shared_ptr.hpp>
+#include <memory>
 
 class CVbaFile;
-typedef boost::shared_ptr<CVbaFile> CVbaFilePtr;
+using CVbaFilePtr = std::shared_ptr<CVbaFile>;
 
 class CVbaReader
 {

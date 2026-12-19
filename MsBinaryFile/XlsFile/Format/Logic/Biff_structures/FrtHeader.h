@@ -61,7 +61,7 @@ public:
 	FrtFlags				grbitFrt;
 };
 
-typedef boost::shared_ptr<FrtHeader> FrtHeaderPtr;
+using FrtHeaderPtr = std::shared_ptr<FrtHeader>;
 
 } // namespace XLS
 

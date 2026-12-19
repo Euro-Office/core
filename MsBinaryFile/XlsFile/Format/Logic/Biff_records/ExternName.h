@@ -75,7 +75,7 @@ public:
     bool		bOleVirtualPath = false;
 };
 
-typedef boost::shared_ptr<ExternName> ExternNamePtr;
+using ExternNamePtr = std::shared_ptr<ExternName>;
 
 } // namespace XLS
 

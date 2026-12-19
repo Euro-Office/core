@@ -260,7 +260,7 @@ public:
 
 	_CP_OPT(unsigned int)				outline_level_;
 };
-typedef boost::shared_ptr<paragraph_format_properties> paragraph_format_properties_ptr;
+using paragraph_format_properties_ptr = std::shared_ptr<paragraph_format_properties>;
 
 class style_paragraph_properties : public office_element_impl<style_paragraph_properties>
 {

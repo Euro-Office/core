@@ -41,10 +41,10 @@
 #include "RtfPicture.h"
 
 class RtfShape;
-typedef boost::shared_ptr<RtfShape> RtfShapePtr;
+using RtfShapePtr = std::shared_ptr<RtfShape>;
 
 class RtfOle;
-typedef boost::shared_ptr<RtfOle> RtfOlePtr;
+using RtfOlePtr = std::shared_ptr<RtfOle>;
 
 class RtfShape: public IRenderableProperty, public ItemContainer<RtfShapePtr>
 {

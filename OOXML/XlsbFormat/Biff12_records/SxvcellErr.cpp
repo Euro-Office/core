@@ -34,7 +34,7 @@
  */
 
 #include "SxvcellErr.h"
-#include <boost/make_shared.hpp>
+#include <memory>
 
 using namespace XLS;
 
@@ -59,7 +59,7 @@ namespace XLSB
         record >> FRTheader >> err;
 		if (record.checkFitReadSafe(1))
 		{
-			sxvcellextra = boost::make_shared<PCDISrvFmt>();
+			sxvcellextra = std::make_shared<PCDISrvFmt>();
 			record >> *sxvcellextra;
 		}
     }

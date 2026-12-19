@@ -48,7 +48,7 @@ typedef BYTE *LPBYTE;
 namespace XLSB
 {
     class PivotCacheRecordsStream;
-    typedef boost::shared_ptr<PivotCacheRecordsStream>		PivotCacheRecordsStreamPtr;
+    using PivotCacheRecordsStreamPtr = std::shared_ptr<PivotCacheRecordsStream>;
 
     class PivotCacheRecordsStream: public XLS::CompositeObject
     {

@@ -66,8 +66,8 @@ int RtfParagraph::AddItem( IDocumentElementPtr piRend )
 	{
 		if( m_aArray.size() > 0 && TYPE_RTF_CHAR == m_aArray[ m_aArray.size() - 1 ]->GetType() )//connecting two texts with the same properties
 		{
-            RtfCharPtr oCurChar = boost::static_pointer_cast<RtfChar,IDocumentElement>( piRend );
-            RtfCharPtr oPrevChar = boost::static_pointer_cast<RtfChar,IDocumentElement>( m_aArray[ m_aArray.size() - 1 ] );
+            RtfCharPtr oCurChar = std::static_pointer_cast<RtfChar,IDocumentElement>( piRend );
+            RtfCharPtr oPrevChar = std::static_pointer_cast<RtfChar,IDocumentElement>( m_aArray[ m_aArray.size() - 1 ] );
 			if( oCurChar->m_oProperty == oPrevChar->m_oProperty )
 			{
 				oPrevChar->AddText( oCurChar->GetText() );
