@@ -1364,6 +1364,10 @@ namespace PdfWriter
 		const char* sValue = (isYes ? m_sYesName.c_str() : "Off");
 		Add("AS", sValue);
 		Add("V", sValue);
+
+		// A radio group's value is the selected button's export value, kept on the group field.
+		if (isYes && m_pGroup)
+			m_pGroup->Add("V", sValue);
 	}	
 	//----------------------------------------------------------------------------------------
 	// CRadioGroupField
