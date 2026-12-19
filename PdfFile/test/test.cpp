@@ -51,6 +51,7 @@
 #include "../PdfWriter.h"
 #include "pdf_reader.h"
 #include "../../DesktopEditor/graphics/MetafileToRenderer.h"
+#include "../../DesktopEditor/graphics/commands/FormField.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -1310,4 +1311,156 @@ TEST_F(CPdfFileTest, RepeatedHatchFillsSharePattern)
 
 	EXPECT_EQ(2, CountInFile(wsPdf, "/PatternType 1"));
 	EXPECT_EQ(2, CountInFile(wsPdf, "/Subtype /Image"));
+}
+
+// What a PDF reader sees of a radio group
+struct CRadioGroupResult
+{
+	std::vector<std::string> arrOnStates; // the name of each button's "on" appearance
+	std::vector<std::string> arrStates;   // /AS of each button
+	std::string sValue;                   // /V of the group, empty if there is none
+};
+
+class CPdfRadioTest : public CPdfFileTest
+{
+protected:
+	// Writes a page with one radio group, given as the choice name of each
+	// button and whether it is selected, and reads it back
+	void WriteGroup(const std::vector<std::pair<std::wstring, bool>>& arrButtons, CRadioGroupResult& oResult)
+	{
+		const std::wstring wsFont = UTF8_TO_U(std::string(PDFFILE_TEST_TRUETYPE_FONT));
+		ASSERT_TRUE(NSFile::CFileBinary::Exists(wsFont)) << PDFFILE_TEST_TRUETYPE_FONT;
+
+		const std::wstring wsPdf = Path(L"radio.pdf");
+		std::unique_ptr<CPdfFile> pPdf = NewPdf();
+		pPdf->CreatePdf();
+		pPdf->NewPage();
+		pPdf->put_Width(c_oA4.dWidthMM);
+		pPdf->put_Height(c_oA4.dHeightMM);
+		// The symbol font isn't installed, so the buttons are drawn with this one
+		pPdf->put_FontPath(wsFont);
+		pPdf->put_FontSize(10);
+
+		double dX = 20;
+		for (const std::pair<std::wstring, bool>& oButton : arrButtons)
+		{
+			CFormFieldInfo oInfo;
+			oInfo.SetBounds(dX, 20, 5, 5);
+			oInfo.SetBaseLineOffset(4);
+			oInfo.SetKey(oButton.first);
+			oInfo.SetType(3); // checkbox or radio button
+			CFormFieldInfo::CCheckBoxFormPr* pPr = oInfo.GetCheckBoxFormPr();
+			pPr->SetChecked(oButton.second);
+			pPr->SetType(2);
+			pPr->SetCheckedSymbol(0x25C9);
+			pPr->SetCheckedFont(L"Segoe UI Symbol");
+			pPr->SetUncheckedSymbol(0x25CB);
+			pPr->SetUncheckedFont(L"Segoe UI Symbol");
+			pPr->SetGroupKey(L"kanal");
+			ASSERT_EQ(S_OK, pPdf->AdvancedCommand(&oInfo));
+			dX += 20;
+		}
+		ASSERT_EQ(0, pPdf->SaveToFile(wsPdf));
+
+		const std::vector<BYTE> arrData = ReadAll(wsPdf);
+		CPdfObjects oPdf(std::string(arrData.begin(), arrData.end()));
+		const CPdfValue& oAnnots = oPdf.Resolve(oPdf.Page()["/Annots"]);
+		ASSERT_EQ(arrButtons.size(), oAnnots.arrItems.size());
+
+		const int nGroup = oPdf.Resolve(oAnnots.arrItems[0])["/Parent"].nRef;
+		for (const CPdfValue& oRef : oAnnots.arrItems)
+		{
+			const CPdfValue& oButton = oPdf.Resolve(oRef);
+			ASSERT_EQ(CPdfValue::Ref, oButton["/Parent"].eType);
+			EXPECT_EQ(nGroup, oButton["/Parent"].nRef);
+			oResult.arrStates.push_back(oButton["/AS"].sText);
+
+			// The appearances are "Off" and one other state
+			const CPdfValue& oNormal = oPdf.Resolve(oPdf.Resolve(oButton["/AP"])["/N"]);
+			EXPECT_EQ(2u, oNormal.mDict.size());
+			EXPECT_EQ(1u, oNormal.mDict.count("/Off"));
+			for (const auto& oState : oNormal.mDict)
+			{
+				if (oState.first != "/Off")
+					oResult.arrOnStates.push_back(oState.first);
+			}
+		}
+		oResult.sValue = oPdf.Object(nGroup)["/V"].sText;
+	}
+};
+
+using CNames = std::vector<std::string>;
+
+// A radio button's form key is its choice name. It becomes the button's export
+// value (the name of its "on" appearance and of /AS when selected), and the
+// group's /V names the selected button, as ISO 32000-1, 12.7.4.2.4 asks.
+TEST_F(CPdfRadioTest, ButtonsKeepTheirChoiceNames)
+{
+	CRadioGroupResult oLast;
+	WriteGroup({ { L"brev", false }, { L"digital", true } }, oLast);
+	EXPECT_EQ((CNames{ "/brev", "/digital" }), oLast.arrOnStates);
+	EXPECT_EQ((CNames{ "/Off", "/digital" }), oLast.arrStates);
+	EXPECT_EQ("/digital", oLast.sValue);
+
+	// The unselected button after the selected one doesn't change the group's value
+	CRadioGroupResult oFirst;
+	WriteGroup({ { L"brev", true }, { L"digital", false } }, oFirst);
+	EXPECT_EQ((CNames{ "/brev", "/Off" }), oFirst.arrStates);
+	EXPECT_EQ("/brev", oFirst.sValue);
+
+	CRadioGroupResult oNone;
+	WriteGroup({ { L"brev", false }, { L"digital", false } }, oNone);
+	EXPECT_EQ((CNames{ "/Off", "/Off" }), oNone.arrStates);
+	EXPECT_EQ("", oNone.sValue);
+
+	CRadioGroupResult oEscaped;
+	WriteGroup({ { L"A/B #1", false }, { L"\u00E6\u00F8\u00E5", true } }, oEscaped);
+	EXPECT_EQ((CNames{ "/A#2FB#20#231", "/#C3#A6#C3#B8#C3#A5" }), oEscaped.arrOnStates);
+	EXPECT_EQ("/#C3#A6#C3#B8#C3#A5", oEscaped.sValue);
+}
+
+// "Off" names the unselected state, and a name has at most 127 bytes. A button
+// with another choice name gets a generated one, so it can still be selected.
+TEST_F(CPdfRadioTest, ButtonsWithoutUsableChoiceNameGetAnother)
+{
+	CRadioGroupResult oOff;
+	WriteGroup({ { L"On", false }, { L"Off", true } }, oOff);
+	EXPECT_EQ((CNames{ "/On", "/Unnamed2" }), oOff.arrOnStates);
+	EXPECT_EQ((CNames{ "/Off", "/Unnamed2" }), oOff.arrStates);
+	EXPECT_EQ("/Unnamed2", oOff.sValue);
+
+	// 127 bytes, 128 bytes, and 128 bytes in 64 letters
+	CRadioGroupResult oLong;
+	WriteGroup({ { std::wstring(127, L'A'), true }, { std::wstring(128, L'A'), false }, { std::wstring(64, L'\u00E6'), false } }, oLong);
+	EXPECT_EQ((CNames{ "/" + std::string(127, 'A'), "/Unnamed2", "/Unnamed3" }), oLong.arrOnStates);
+	EXPECT_EQ("/" + std::string(127, 'A'), oLong.sValue);
+
+	// The names the editors give buttons are kept, before and after a generated name
+	CRadioGroupResult oChoices;
+	WriteGroup({ { L"Choice2", false }, { L"Off", true }, { L"", false }, { L"Choice1", false }, { L"Choice3", false } }, oChoices);
+	EXPECT_EQ((CNames{ "/Choice2", "/Unnamed2", "/Unnamed3", "/Choice1", "/Choice3" }), oChoices.arrOnStates);
+	EXPECT_EQ("/Unnamed2", oChoices.sValue);
+
+	// Even a choice name like the generated ones doesn't give two buttons the same name
+	CRadioGroupResult oBefore;
+	WriteGroup({ { L"Unnamed2", false }, { L"", true } }, oBefore);
+	EXPECT_EQ((CNames{ "/Unnamed2", "/Unnamed3" }), oBefore.arrOnStates);
+	EXPECT_EQ("/Unnamed3", oBefore.sValue);
+
+	CRadioGroupResult oAfter;
+	WriteGroup({ { L"", true }, { L"Unnamed1", false } }, oAfter);
+	EXPECT_EQ((CNames{ "/Unnamed1", "/Unnamed2" }), oAfter.arrOnStates);
+	EXPECT_EQ((CNames{ "/Unnamed1", "/Off" }), oAfter.arrStates);
+
+	// The editors allow a choice name twice in a group, but only one of the buttons is selected
+	CRadioGroupResult oSame;
+	WriteGroup({ { L"mail", true }, { L"mail", false }, { L"mail", false } }, oSame);
+	EXPECT_EQ((CNames{ "/mail", "/Unnamed2", "/Unnamed3" }), oSame.arrOnStates);
+	EXPECT_EQ((CNames{ "/mail", "/Off", "/Off" }), oSame.arrStates);
+	EXPECT_EQ("/mail", oSame.sValue);
+
+	CRadioGroupResult oSameLast;
+	WriteGroup({ { L"mail", false }, { L"mail", true } }, oSameLast);
+	EXPECT_EQ((CNames{ "/Off", "/Unnamed2" }), oSameLast.arrStates);
+	EXPECT_EQ("/Unnamed2", oSameLast.sValue);
 }
