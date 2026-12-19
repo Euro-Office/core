@@ -51,6 +51,7 @@
 #include "../PdfWriter.h"
 #include "pdf_reader.h"
 #include "../../DesktopEditor/graphics/MetafileToRenderer.h"
+#include "../../DesktopEditor/graphics/commands/FormField.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -1310,4 +1311,70 @@ TEST_F(CPdfFileTest, RepeatedHatchFillsSharePattern)
 
 	EXPECT_EQ(2, CountInFile(wsPdf, "/PatternType 1"));
 	EXPECT_EQ(2, CountInFile(wsPdf, "/Subtype /Image"));
+}
+
+// A radio button's form key is its choice name. It becomes the button's export
+// value (the name of its "on" appearance and of /AS when selected), and the
+// group's /V names the selected button, as ISO 32000-1, 12.7.4.2.4 asks.
+TEST_F(CPdfFileTest, RadioButtonsKeepTheirChoiceNames)
+{
+	const std::wstring wsFont = UTF8_TO_U(std::string(PDFFILE_TEST_TRUETYPE_FONT));
+	ASSERT_TRUE(NSFile::CFileBinary::Exists(wsFont)) << PDFFILE_TEST_TRUETYPE_FONT;
+
+	const std::wstring wsPdf = Path(L"radio.pdf");
+	std::unique_ptr<CPdfFile> pPdf = NewPdf();
+	pPdf->CreatePdf();
+	pPdf->NewPage();
+	pPdf->put_Width(c_oA4.dWidthMM);
+	pPdf->put_Height(c_oA4.dHeightMM);
+	// The symbol font isn't installed, so the buttons are drawn with this one
+	pPdf->put_FontPath(wsFont);
+	pPdf->put_FontSize(10);
+
+	auto addRadio = [&](const std::wstring& wsChoice, bool bChecked, double dX) {
+		CFormFieldInfo oInfo;
+		oInfo.SetBounds(dX, 20, 5, 5);
+		oInfo.SetBaseLineOffset(4);
+		oInfo.SetKey(wsChoice);
+		oInfo.SetType(3); // checkbox or radio button
+		CFormFieldInfo::CCheckBoxFormPr* pPr = oInfo.GetCheckBoxFormPr();
+		pPr->SetChecked(bChecked);
+		pPr->SetType(2);
+		pPr->SetCheckedSymbol(0x25C9);
+		pPr->SetCheckedFont(L"Segoe UI Symbol");
+		pPr->SetUncheckedSymbol(0x25CB);
+		pPr->SetUncheckedFont(L"Segoe UI Symbol");
+		pPr->SetGroupKey(L"kanal");
+		EXPECT_EQ(S_OK, pPdf->AdvancedCommand(&oInfo));
+	};
+	addRadio(L"brev", false, 20);
+	addRadio(L"digital", true, 40);
+	ASSERT_EQ(0, pPdf->SaveToFile(wsPdf));
+
+	const std::vector<BYTE> arrData = ReadAll(wsPdf);
+	CPdfObjects oPdf(std::string(arrData.begin(), arrData.end()));
+	const CPdfValue& oAnnots = oPdf.Resolve(oPdf.Page()["/Annots"]);
+	ASSERT_EQ(2u, oAnnots.arrItems.size());
+
+	std::vector<std::string> arrOnStates;
+	for (const CPdfValue& oRef : oAnnots.arrItems)
+	{
+		const CPdfValue& oNormal = oPdf.Resolve(oPdf.Resolve(oPdf.Resolve(oRef)["/AP"])["/N"]);
+		for (const auto& oState : oNormal.mDict)
+		{
+			if (oState.first != "/Off")
+				arrOnStates.push_back(oState.first);
+		}
+	}
+	EXPECT_EQ((std::vector<std::string>{ "/brev", "/digital" }), arrOnStates);
+
+	const CPdfValue& oFirst  = oPdf.Resolve(oAnnots.arrItems[0]);
+	const CPdfValue& oSecond = oPdf.Resolve(oAnnots.arrItems[1]);
+	EXPECT_EQ("/Off", oFirst["/AS"].sText);
+	EXPECT_EQ("/digital", oSecond["/AS"].sText);
+
+	// Both buttons belong to the same group, which holds the selected value
+	ASSERT_EQ(CPdfValue::Ref, oSecond["/Parent"].eType);
+	EXPECT_EQ(oFirst["/Parent"].nRef, oSecond["/Parent"].nRef);
+	EXPECT_EQ("/digital", oPdf.Resolve(oSecond["/Parent"])["/V"].sText);
 }
