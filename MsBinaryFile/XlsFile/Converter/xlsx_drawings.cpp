@@ -36,7 +36,7 @@
 #include "xlsx_drawings.h"
 
 #include <boost/foreach.hpp>
-#include <boost/make_shared.hpp>
+#include <memory>
 #include <vector>
 
 #include "../../Common/Utils/simple_xml_writer.h"
@@ -137,7 +137,7 @@ void xlsx_drawings_rels::dump_rels(rels & Rels)
 
 xlsx_drawings_rels_ptr xlsx_drawings_rels::create()
 {
-    return boost::make_shared<xlsx_drawings_rels>();
+    return std::make_shared<xlsx_drawings_rels>();
 }
 
 }

@@ -43,7 +43,7 @@
 namespace oox {
 
 class xlsx_xml_worksheet;
-typedef boost::shared_ptr<xlsx_xml_worksheet> xlsx_xml_worksheet_ptr;
+using xlsx_xml_worksheet_ptr = std::shared_ptr<xlsx_xml_worksheet>;
 
 class xlsx_xml_worksheet: boost::noncopyable
 {

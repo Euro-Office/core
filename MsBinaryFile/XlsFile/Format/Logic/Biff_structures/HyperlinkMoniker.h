@@ -54,7 +54,7 @@ public:
 	static const XLS::ElementType	type = XLS::typeHyperlinkMoniker;
 
 	std::wstring  monikerClsid;
-	boost::shared_ptr<BiffStructure> data;
+	std::shared_ptr<BiffStructure> data;
 };
 
 } // namespace OSHARED

@@ -152,7 +152,7 @@ style_text_properties * style_content::get_style_text_properties() const
 style_text_properties* style_content::get_style_text_properties(bool create)
 {
 	if (!style_text_properties_ && create)
-		style_text_properties_ = boost::make_shared<style_text_properties>();
+		style_text_properties_ = std::make_shared<style_text_properties>();
 	return dynamic_cast<style_text_properties*>(style_text_properties_.get());
 }
 
@@ -183,7 +183,7 @@ style_section_properties * style_content::get_style_section_properties() const
 style_table_cell_properties * style_content::get_style_table_cell_properties(bool always)
 {
 	if (!style_table_cell_properties_ && always)
-		style_table_cell_properties_ = boost::make_shared<style_table_cell_properties>();
+		style_table_cell_properties_ = std::make_shared<style_table_cell_properties>();
 
 	return dynamic_cast<style_table_cell_properties *>(style_table_cell_properties_.get());
 }

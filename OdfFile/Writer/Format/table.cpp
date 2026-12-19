@@ -35,7 +35,7 @@
 
 #include "table.h"
 
-#include <boost/make_shared.hpp>
+#include <memory>
 
 #include <xml/xmlchar.h>
 #include <xml/attributes.h>
@@ -489,7 +489,7 @@ void table_columns_no_group::serialize(std::wostream & _Wostream)
 }
 _CP_PTR(table_columns_no_group) table_columns_no_group::create(odf_conversion_context * Context)
 {
-    return boost::make_shared<table_columns_no_group>(Context);
+    return std::make_shared<table_columns_no_group>(Context);
 }
 
 // table:table-column-group
@@ -786,7 +786,7 @@ const wchar_t * table_rows_no_group::name = L"table-rows-no-group";
 
 _CP_PTR(table_rows_no_group) table_rows_no_group::create(odf_conversion_context * Context)
 {
-    return boost::make_shared<table_rows_no_group>(Context);
+    return std::make_shared<table_rows_no_group>(Context);
 }
 
 table_rows_no_group::table_rows_no_group(odf_conversion_context * _Context) : was_header_(false)

@@ -66,7 +66,7 @@ public:
 	CFVO cfvoDB2;
 };
 
-typedef boost::shared_ptr<CFDatabar> CFDatabarPtr;
+using CFDatabarPtr = std::shared_ptr<CFDatabar>;
 
 } // namespace XLS
 

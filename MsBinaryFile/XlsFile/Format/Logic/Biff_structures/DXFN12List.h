@@ -63,6 +63,6 @@ public:
 	int			dxfId_ = 0;
 };
 
-typedef boost::shared_ptr<DXFN12List> DXFN12ListPtr;
+using DXFN12ListPtr = std::shared_ptr<DXFN12List>;
 
 } // namespace XLS

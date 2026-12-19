@@ -37,7 +37,7 @@
 #include <string>
 #include <vector>
 
-#include <boost/shared_ptr.hpp>
+#include <memory>
 
 namespace CRYPT_METHOD
 {
@@ -77,7 +77,7 @@ class Decryptor
 		virtual bool IsVerify() = 0;
 
 };
-typedef boost::shared_ptr<Decryptor> DecryptorPtr;
+using DecryptorPtr = std::shared_ptr<Decryptor>;
 
 struct _ecmaWriteProtectData
 {

@@ -67,7 +67,7 @@ public:
     XLUnicodeStringNoCch	stSslist;
 };
 
-typedef boost::shared_ptr<SortCond12> SortCond12Ptr;
+using SortCond12Ptr = std::shared_ptr<SortCond12>;
 
 } // namespace XLS
 

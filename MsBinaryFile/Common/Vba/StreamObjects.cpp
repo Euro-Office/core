@@ -36,7 +36,7 @@
 #include "StreamObjects.h"
 #include "VbaRecordType.h"
 
-#include <boost/make_shared.hpp>
+#include <memory>
 #include <boost/algorithm/string.hpp>
 
 namespace VBA
@@ -46,9 +46,9 @@ bool DirStreamObject::loadContent()
 {
 	if (!reader) return false;
 		
-	InformationRecord = boost::make_shared<PROJECTINFORMATION>(reader);
-	ReferencesRecord = boost::make_shared<PROJECTREFERENCES>(reader);
-	ModulesRecord = boost::make_shared<PROJECTMODULES>(reader);
+	InformationRecord = std::make_shared<PROJECTINFORMATION>(reader);
+	ReferencesRecord = std::make_shared<PROJECTREFERENCES>(reader);
+	ModulesRecord = std::make_shared<PROJECTMODULES>(reader);
 		
 	return (InformationRecord && ReferencesRecord && ModulesRecord);
 }
@@ -112,14 +112,14 @@ bool FormControlStream::loadContent()
 	
 	*reader >> MinorVersion >> MajorVersion >> cbForm;
 
-	Control = boost::make_shared<FormControl>(reader); 
+	Control = std::make_shared<FormControl>(reader);
 	
 	bool bSiteData = Control->BooleanProperties ? (!Control->BooleanProperties->FORM_FLAG_DONTSAVECLASSTABLE) : true;
-	SiteData = boost::make_shared<FormSiteData>(reader, bSiteData);
+	SiteData = std::make_shared<FormSiteData>(reader, bSiteData);
 
 	if ((Control->BooleanProperties) && (Control->BooleanProperties->FORM_FLAG_DESINKPERSISTED))
 	{
-		DesignExData = boost::make_shared<FormDesignExData>(reader);
+		DesignExData = std::make_shared<FormDesignExData>(reader);
 	}
 
 	return true;

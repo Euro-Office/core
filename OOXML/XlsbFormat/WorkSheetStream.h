@@ -46,7 +46,7 @@ namespace XLSB
 {
 
     class WorkSheetStream;
-    typedef boost::shared_ptr<WorkSheetStream>		WorkSheetStreamPtr;
+    using WorkSheetStreamPtr = std::shared_ptr<WorkSheetStream>;
 
     class WorkSheetStream: public XLS::CompositeObject
     {

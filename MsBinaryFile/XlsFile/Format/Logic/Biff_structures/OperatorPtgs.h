@@ -49,7 +49,7 @@ public:
 	virtual const bool isRightAssociative() const {return false;}; // Must be overridden for right associative operators
 };
 
-typedef boost::shared_ptr<OperatorPtg> OperatorPtgPtr;
+using OperatorPtgPtr = std::shared_ptr<OperatorPtg>;
 
 
 template<class T, unsigned short fixedPtgId, int priority>

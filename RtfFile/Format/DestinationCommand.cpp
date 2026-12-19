@@ -4273,7 +4273,7 @@ bool RtfParagraphPropDestination::ExecuteCommand(RtfDocument& oDocument, RtfRead
 				ITextItemPtr piCurContainer;
 				oParagraphReader.m_oParPropDest.m_oTextItems->GetItem( piCurContainer, 0 );
 				if ( nullptr != piCurContainer && TYPE_RTF_PARAGRAPH == piCurContainer->GetType() )
-					oReader.m_oState->m_oCurOldList.m_oText = boost::static_pointer_cast<RtfParagraph, ITextItem>( piCurContainer ) ;
+					oReader.m_oState->m_oCurOldList.m_oText = std::static_pointer_cast<RtfParagraph, ITextItem>( piCurContainer ) ;
 			}
 		}
 	}
@@ -5200,14 +5200,14 @@ void RtfStyleTableReader::RtfStyleReader::ExitReader(RtfDocument& oDocument, Rtf
 	{
 	case RtfStyle::stCharacter:
 	{
-		RtfCharStylePtr m_oCurCharStyle = boost::static_pointer_cast< RtfCharStyle, RtfStyle >( m_oCurStyle );
+		RtfCharStylePtr m_oCurCharStyle = std::static_pointer_cast< RtfCharStyle, RtfStyle >( m_oCurStyle );
 		m_oCurCharStyle->m_oCharProp = oReader.m_oState->m_oCharProp;
 		oDocument.m_oStyleTable.AddItem( m_oCurStyle );
 		break;
 	}
 	case RtfStyle::stParagraph:
 	{
-		RtfParagraphStylePtr m_oCurParStyle = boost::static_pointer_cast< RtfParagraphStyle, RtfStyle >( m_oCurStyle );
+		RtfParagraphStylePtr m_oCurParStyle = std::static_pointer_cast< RtfParagraphStyle, RtfStyle >( m_oCurStyle );
 		m_oCurParStyle->m_oCharProp = oReader.m_oState->m_oCharProp;
 		m_oCurParStyle->m_oParProp = oReader.m_oState->m_oParagraphProp;
 		oDocument.m_oStyleTable.AddItem( m_oCurStyle );
@@ -5215,7 +5215,7 @@ void RtfStyleTableReader::RtfStyleReader::ExitReader(RtfDocument& oDocument, Rtf
 	}
 	case RtfStyle::stTable:
 	{
-		RtfTableStylePtr m_oCurTableStyle = boost::static_pointer_cast< RtfTableStyle, RtfStyle >( m_oCurStyle );
+		RtfTableStylePtr m_oCurTableStyle = std::static_pointer_cast< RtfTableStyle, RtfStyle >( m_oCurStyle );
 		m_oCurTableStyle->m_oCharProp = oReader.m_oState->m_oCharProp;
 		m_oCurTableStyle->m_oParProp = oReader.m_oState->m_oParagraphProp;
 
@@ -5231,7 +5231,7 @@ void RtfStyleTableReader::RtfStyleReader::ExitReader(RtfDocument& oDocument, Rtf
 		{
 			if( oStyle->m_eType == RtfStyle::stTable )
 			{//determine what conditionalFormating this is
-				RtfTableStylePtr oStyleTable = boost::static_pointer_cast<RtfTableStyle, RtfStyle>(oStyle);
+				RtfTableStylePtr oStyleTable = std::static_pointer_cast<RtfTableStyle, RtfStyle>(oStyle);
 				if( 1 == m_oCurTableStyle->m_oParProp.m_bStyleFirstRow )
 					oStyleTable->m_oFirstRow = m_oCurTableStyle;
 				else if( 1 == m_oCurTableStyle->m_oParProp.m_bStyleLastRow )

@@ -120,4 +120,4 @@ public:
     std::wstring RenderToRtf(RenderParameter oRenderParameter);
     std::wstring RenderToOOX(RenderParameter oRenderParameter);
 };
-typedef boost::shared_ptr<RtfDocument> RtfDocumentPtr;
+using RtfDocumentPtr = std::shared_ptr<RtfDocument>;

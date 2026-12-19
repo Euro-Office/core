@@ -57,6 +57,6 @@ public:
 	_UINT16  ifnt;
 };
 
-typedef boost::shared_ptr<StrRun> StrRunPtr;
+using StrRunPtr = std::shared_ptr<StrRun>;
 
 } // namespace XLSB

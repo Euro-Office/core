@@ -60,7 +60,7 @@ namespace package
 {
 
 class element;
-typedef boost::shared_ptr<element>	element_ptr;
+using element_ptr = std::shared_ptr<element>;
 typedef std::vector<element_ptr>	element_ptr_array;
 
 class document;
@@ -101,7 +101,7 @@ private:
 
 
 class simple_element;
-typedef boost::shared_ptr<simple_element> simple_element_ptr;
+using simple_element_ptr = std::shared_ptr<simple_element>;
 class simple_element : public element
 {
 public:
@@ -121,7 +121,7 @@ private:
 };
 
 class rels_file;
-typedef boost::shared_ptr<rels_file> rels_file_ptr;
+using rels_file_ptr = std::shared_ptr<rels_file>;
 
 //------------------------------------------------------------------------
 class rels_file : public element

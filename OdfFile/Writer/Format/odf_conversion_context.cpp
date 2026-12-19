@@ -343,8 +343,8 @@ void odf_conversion_context::create_object(bool bAddContentExt)
 	if (obj)
 	{
 		obj->content_ext = bAddContentExt;
-		obj->style_context = boost::make_shared<odf_style_context>();
-		obj->settings_context = boost::make_shared<odf_settings_context>();
+		obj->style_context = std::make_shared<odf_style_context>();
+		obj->settings_context = std::make_shared<odf_settings_context>();
 
 		obj->name = get_next_name_object();
 
@@ -365,7 +365,7 @@ void odf_conversion_context::end_chart()
 }
 void odf_conversion_context::start_text_context()
 {
-	odf_text_context_ptr new_text_context_ = boost::shared_ptr<odf_text_context>(new odf_text_context(this, styles_context()));
+	odf_text_context_ptr new_text_context_ = std::shared_ptr<odf_text_context>(new odf_text_context(this, styles_context()));
 	if (!new_text_context_)return;
 
 	text_context_.push_back(new_text_context_);
@@ -379,7 +379,7 @@ void odf_conversion_context::end_text_context()
 }
 void odf_conversion_context::start_drawing_context()
 {
-	odf_drawing_context_ptr new_drawing_context_ = boost::shared_ptr<odf_drawing_context>(new odf_drawing_context(this));
+	odf_drawing_context_ptr new_drawing_context_ = std::shared_ptr<odf_drawing_context>(new odf_drawing_context(this));
 	if (!new_drawing_context_)return;
 
 	new_drawing_context_->set_styles_context(styles_context());

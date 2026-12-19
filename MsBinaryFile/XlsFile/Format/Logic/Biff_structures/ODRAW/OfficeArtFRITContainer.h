@@ -63,7 +63,7 @@ public:
 	std::vector<OfficeArtFRIT> rgfrit;
 };
 
-typedef boost::shared_ptr<OfficeArtFRITContainer> OfficeArtFRITContainerPtr;
+using OfficeArtFRITContainerPtr = std::shared_ptr<OfficeArtFRITContainer>;
 
 
 } // namespace XLS

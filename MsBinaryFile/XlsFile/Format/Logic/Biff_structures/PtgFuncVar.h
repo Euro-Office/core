@@ -79,7 +79,7 @@ private:
 	GlobalWorkbookInfoPtr global_info_;
 };
 
-typedef boost::shared_ptr<PtgFuncVar> PtgFuncVarPtr;
+using PtgFuncVarPtr = std::shared_ptr<PtgFuncVar>;
 
 
 } // namespace XLS

@@ -90,7 +90,7 @@ public:
 	unsigned char filter;
 };
 
-typedef boost::shared_ptr<OfficeArtMetafileHeader> OfficeArtMetafileHeaderPtr;
+using OfficeArtMetafileHeaderPtr = std::shared_ptr<OfficeArtMetafileHeader>;
 
 
 

@@ -194,7 +194,7 @@ public:
 	odf_types::common_border_attlist common_border_attlist_;
 
 };
-typedef boost::shared_ptr<text_format_properties> text_format_properties_ptr;
+using text_format_properties_ptr = std::shared_ptr<text_format_properties>;
 
 class style_text_properties : public office_element_impl<style_text_properties>
 {

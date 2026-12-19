@@ -63,7 +63,7 @@ public:
 	std::wstring	refBound;
 };
 
-typedef boost::shared_ptr<CondFmt> CondFmtPtr;
+using CondFmtPtr = std::shared_ptr<CondFmt>;
 
 } // namespace XLS
 

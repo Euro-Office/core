@@ -44,18 +44,18 @@
 #include "Writer/Converter/PptxConverter.h"
 #include "Writer/Format/office_elements.h"
 
-boost::shared_ptr<cpdoccore::odf_reader::odf_document> ReadOdfDocument(const std::wstring& from, const std::wstring& temp, const std::wstring& tempUnpackedOdf)
+std::shared_ptr<cpdoccore::odf_reader::odf_document> ReadOdfDocument(const std::wstring& from, const std::wstring& temp, const std::wstring& tempUnpackedOdf)
 {
 	COfficeUtils oCOfficeUtils(NULL);
 	if (S_OK == oCOfficeUtils.ExtractToDirectory(from, tempUnpackedOdf, NULL, 0))
-		return boost::make_shared<cpdoccore::odf_reader::odf_document>(tempUnpackedOdf, temp, L"");
+		return std::make_shared<cpdoccore::odf_reader::odf_document>(tempUnpackedOdf, temp, L"");
 	else
 		return nullptr;
 }
 
-boost::shared_ptr<cpdoccore::oox::pptx_conversion_context> Convert(boost::shared_ptr<cpdoccore::odf_reader::odf_document> inputOdf, cpdoccore::oox::package::pptx_document* outputPptx)
+std::shared_ptr<cpdoccore::oox::pptx_conversion_context> Convert(std::shared_ptr<cpdoccore::odf_reader::odf_document> inputOdf, cpdoccore::oox::package::pptx_document* outputPptx)
 {
-	boost::shared_ptr<cpdoccore::oox::pptx_conversion_context> conversionContext = boost::make_shared<cpdoccore::oox::pptx_conversion_context>(inputOdf.get());
+	std::shared_ptr<cpdoccore::oox::pptx_conversion_context> conversionContext = std::make_shared<cpdoccore::oox::pptx_conversion_context>(inputOdf.get());
 
 	conversionContext->set_output_document(outputPptx);
 	conversionContext->set_font_directory(L"");
@@ -65,7 +65,7 @@ boost::shared_ptr<cpdoccore::oox::pptx_conversion_context> Convert(boost::shared
 	return conversionContext;
 }
 
-ODP2OOX_AnimationEnvironment::ODP2OOX_AnimationEnvironment(const std::wstring& exampleFilename, boost::shared_ptr<cpdoccore::odf_reader::odf_document>* doc, boost::shared_ptr<cpdoccore::oox::pptx_conversion_context>* context)
+ODP2OOX_AnimationEnvironment::ODP2OOX_AnimationEnvironment(const std::wstring& exampleFilename, std::shared_ptr<cpdoccore::odf_reader::odf_document>* doc, std::shared_ptr<cpdoccore::oox::pptx_conversion_context>* context)
 	: testing::Environment()
 {
 	sExampleFilename = NSFile::GetFileName(exampleFilename);
@@ -92,7 +92,7 @@ void ODP2OOX_AnimationEnvironment::SetUp()
 	ASSERT_TRUE(*mDocument) << "Failed to read " << U_TO_UTF8(sFrom);
 	// The context keeps a pointer to the output document, so it has to live
 	// as long as the context the tests inspect.
-	mOutput = boost::make_shared<cpdoccore::oox::package::pptx_document>();
+	mOutput = std::make_shared<cpdoccore::oox::package::pptx_document>();
 	*mContext = Convert(*mDocument, mOutput.get());
 }
 
@@ -103,7 +103,7 @@ void ODP2OOX_AnimationEnvironment::TearDown()
 
 //////////////////////////////////////////////////////////////////////////
 
-OOX2ODP_AnimationEnvironment::OOX2ODP_AnimationEnvironment(const std::wstring& exampleFilename, boost::shared_ptr<Oox2Odf::Converter>* converter, cpdoccore::odf_writer::odp_conversion_context** context)
+OOX2ODP_AnimationEnvironment::OOX2ODP_AnimationEnvironment(const std::wstring& exampleFilename, std::shared_ptr<Oox2Odf::Converter>* converter, cpdoccore::odf_writer::odp_conversion_context** context)
 {
 	mExampleFilename = exampleFilename;
 	mConverter = converter;
@@ -122,7 +122,7 @@ void OOX2ODP_AnimationEnvironment::SetUp()
 	COfficeUtils oCOfficeUtils(NULL);
 	if (S_OK == oCOfficeUtils.ExtractToDirectory(mFrom, mTempUnpackedOox, NULL, 0))
 	{
-		*mConverter = boost::make_shared<Oox2Odf::Converter>(mTempUnpackedOox, _T("presentation"), L"", false, mTemp);
+		*mConverter = std::make_shared<Oox2Odf::Converter>(mTempUnpackedOox, _T("presentation"), L"", false, mTemp);
 
 		try
 		{

@@ -52,13 +52,13 @@ namespace oox {
 		memset(cropRect, 0, sizeof(double)*4);
 	}
 	
-	oox_bitmap_fill_ptr oox_bitmap_fill::create(){return boost::make_shared<oox_bitmap_fill>();}
+	oox_bitmap_fill_ptr oox_bitmap_fill::create(){return std::make_shared<oox_bitmap_fill>();}
 
-	oox_hatch_fill_ptr oox_hatch_fill::create(){return boost::make_shared<oox_hatch_fill>();}
+	oox_hatch_fill_ptr oox_hatch_fill::create(){return std::make_shared<oox_hatch_fill>();}
 	
-	oox_solid_fill_ptr oox_solid_fill::create(){return boost::make_shared<oox_solid_fill>();}
+	oox_solid_fill_ptr oox_solid_fill::create(){return std::make_shared<oox_solid_fill>();}
 	
-	oox_gradient_fill_ptr oox_gradient_fill::create(){return boost::make_shared<oox_gradient_fill>();}
+	oox_gradient_fill_ptr oox_gradient_fill::create(){return std::make_shared<oox_gradient_fill>();}
 
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////

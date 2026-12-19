@@ -167,8 +167,8 @@ docx_conversion_context::docx_conversion_context(odf_reader::odf_document * _odf
 	odf_document_				(_odf_document),
 	math_context_				(_odf_document->odf_context().fontContainer(), false)
 {
-	mediaitems_ = boost::make_shared<mediaitems>(odf_document_->get_folder());
-	chart_drawing_handle_ =  boost::make_shared<xlsx_drawing_context_handle>(mediaitems_);
+	mediaitems_ = std::make_shared<mediaitems>(odf_document_->get_folder());
+	chart_drawing_handle_ =  std::make_shared<xlsx_drawing_context_handle>(mediaitems_);
 	
 	streams_man_ = streams_man::create(temp_stream_);
 }
@@ -1820,14 +1820,14 @@ odf_reader::style_paragraph_properties_ptr docx_conversion_context::current_para
 	{
 		odf_reader::paragraph_format_properties properties = odf_reader::calc_paragraph_properties_content(styleInst);
 
-		cur = boost::make_shared<odf_reader::style_paragraph_properties>();
+		cur = std::make_shared<odf_reader::style_paragraph_properties>();
 		cur->content_.apply_from(properties);
 	}
 	return cur;
 }
 odf_reader::style_text_properties_ptr docx_conversion_context::current_text_properties()
 {
-    odf_reader::style_text_properties_ptr cur = boost::make_shared<odf_reader::style_text_properties>();
+    odf_reader::style_text_properties_ptr cur = std::make_shared<odf_reader::style_text_properties>();
 
 	for (size_t i = 0; i < state_.text_properties_stack_.size(); i++)
     {
@@ -1971,8 +1971,8 @@ static _CP_PTR(odf_reader::text_list_style) create_restarted_list_style(docx_con
 
 	odf_reader::text_list_style* curStyle = lists.list_style_by_name(curStyleName);
 
-	_CP_PTR(odf_reader::text_list_style) newStyle = curStyle ?	boost::make_shared<odf_reader::text_list_style>(*curStyle) : 
-																boost::make_shared<odf_reader::text_list_style>();
+	_CP_PTR(odf_reader::text_list_style) newStyle = curStyle ?	std::make_shared<odf_reader::text_list_style>(*curStyle) : 
+																std::make_shared<odf_reader::text_list_style>();
 
 	newStyle->attr_.style_name_ = newStyleName;
 
@@ -2525,7 +2525,7 @@ namespace
     {
         if (!elm) return;
         
-        boost::shared_ptr<std::wstringstream> newXml( new std::wstringstream() );
+        std::shared_ptr<std::wstringstream> newXml( new std::wstringstream() );
         Context.set_stream_man( streams_man::create(*newXml) );
         
 		elm->docx_convert(Context);

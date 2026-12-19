@@ -45,7 +45,7 @@ namespace XLS
 {
 
 class XFProp;
-typedef boost::shared_ptr<XFProp> XFPropPtr;
+using XFPropPtr = std::shared_ptr<XFProp>;
 
 class CFRecord;
 

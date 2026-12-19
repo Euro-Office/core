@@ -69,6 +69,6 @@ public:
 	std::list<CFRecordPtr>* recs;
 };
 
-typedef boost::shared_ptr<TxORuns> TxORunsPtr;
+using TxORunsPtr = std::shared_ptr<TxORuns>;
 
 } // namespace XLS

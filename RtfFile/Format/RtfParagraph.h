@@ -42,7 +42,7 @@
 #include "RtfChar.h"
 
 class RtfParagraph;
-typedef boost::shared_ptr<RtfParagraph> RtfParagraphPtr;
+using RtfParagraphPtr = std::shared_ptr<RtfParagraph>;
 
 class RtfOldList : IRenderableProperty
 {
@@ -75,7 +75,7 @@ public:
 	bool operator==( const RtfOldList& oOldList );
 };
 
-typedef boost::shared_ptr<RtfOldList> RtfOldListPtr;
+using RtfOldListPtr = std::shared_ptr<RtfOldList>;
 
 class RtfParagraph : public ITextItem, public ItemContainer< IDocumentElementPtr >
 {

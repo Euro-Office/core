@@ -40,7 +40,7 @@ namespace XLS
 {;
 
 class WorksheetSubstream;
-typedef boost::shared_ptr<WorksheetSubstream>	WorksheetSubstreamPtr;
+using WorksheetSubstreamPtr = std::shared_ptr<WorksheetSubstream>;
 
 class WorksheetSubstream: public CompositeObject, public CommonSubstream
 {

@@ -67,7 +67,7 @@ private:
 	Ftab_Cetab iftab;
 };
 
-typedef boost::shared_ptr<PtgFunc> PtgFuncPtr;
+using PtgFuncPtr = std::shared_ptr<PtgFunc>;
 
 } // namespace XLS
 

@@ -95,13 +95,13 @@ private:
 class BinaryStreamCacheWriter : public StreamCacheWriter
 {
 public:
-        BinaryStreamCacheWriter(boost::shared_ptr<NSBinPptxRW::CXlsbBinaryWriter> binaryStream, const GlobalWorkbookInfoPtr global_info);
+        BinaryStreamCacheWriter(std::shared_ptr<NSBinPptxRW::CXlsbBinaryWriter> binaryStream, const GlobalWorkbookInfoPtr global_info);
         ~BinaryStreamCacheWriter();
 		const size_t GetRecordPosition()override{return 0;}
 private:
 	const size_t writeToStream(const size_t num_of_records_min_necessary) override;
 
-	boost::shared_ptr<NSBinPptxRW::CXlsbBinaryWriter> binaryStream_;
+	std::shared_ptr<NSBinPptxRW::CXlsbBinaryWriter> binaryStream_;
 };
 
 } // namespace XLS

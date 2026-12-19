@@ -56,7 +56,7 @@ public:
     double				numValue = 0;
 };
 
-typedef boost::shared_ptr<CFVO> CFVOPtr;
+using CFVOPtr = std::shared_ptr<CFVO>;
 
 } // namespace XLS
 

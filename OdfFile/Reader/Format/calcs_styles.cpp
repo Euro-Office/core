@@ -47,7 +47,7 @@ text_format_properties_ptr calc_text_properties_content(const std::vector<const 
 {
 	if (textProps.empty()) return text_format_properties_ptr();
 
-	text_format_properties_ptr result = boost::make_shared<text_format_properties>();
+	text_format_properties_ptr result = std::make_shared<text_format_properties>();
  	
 	for (size_t i = 0; i < textProps.size(); i++)
     {
@@ -88,7 +88,7 @@ text_format_properties_ptr calc_text_properties_content(const std::vector<const 
 {
 	if (styleInstances.empty()) return text_format_properties_ptr();
 
-	text_format_properties_ptr result = boost::make_shared<text_format_properties>();
+	text_format_properties_ptr result = std::make_shared<text_format_properties>();
 
  	for (size_t i = 0; i < styleInstances.size(); i++)
     {
@@ -106,7 +106,7 @@ graphic_format_properties_ptr calc_graphic_properties_content(const std::vector<
 {
 	if (graphicProps.empty()) return graphic_format_properties_ptr();
 	
-	graphic_format_properties_ptr result = boost::make_shared<graphic_format_properties>();
+	graphic_format_properties_ptr result = std::make_shared<graphic_format_properties>();
 
  	for (size_t i = 0; i < graphicProps.size(); i++)
     {
@@ -138,7 +138,7 @@ graphic_format_properties_ptr calc_graphic_properties_content(const std::vector<
 {
 	if (styleInstances.empty()) return graphic_format_properties_ptr();
 
-	graphic_format_properties_ptr result = boost::make_shared<graphic_format_properties>();
+	graphic_format_properties_ptr result = std::make_shared<graphic_format_properties>();
 	
 	for (size_t i = 0; i < styleInstances.size(); i++)
 	{

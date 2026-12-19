@@ -129,8 +129,8 @@ void note_body::add_space(const std::wstring & Text)
 void note_body::docx_convert(oox::docx_conversion_context & Context)
 {
     oox::StreamsManPtr prev = Context.get_stream_man();
-    boost::shared_ptr<std::wstringstream> newXml( new std::wstringstream() );
-    Context.set_stream_man( boost::shared_ptr<oox::streams_man>( new oox::streams_man(*newXml) ) );
+    std::shared_ptr<std::wstringstream> newXml( new std::wstringstream() );
+    Context.set_stream_man( std::shared_ptr<oox::streams_man>( new oox::streams_man(*newXml) ) );
 
     Context.set_process_headers_footers(true);
 	Context.reset_context_state();

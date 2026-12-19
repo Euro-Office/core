@@ -113,7 +113,7 @@ void PtgNameX::assemble(AssemblerStack& ptg_stack, PtgQueue& extra_data, bool fu
 {
 	RevNamePtr tab_id;
 	
-	if(!extra_data.empty() && (tab_id = boost::dynamic_pointer_cast<RevName>(extra_data.front())))
+	if(!extra_data.empty() && (tab_id = std::dynamic_pointer_cast<RevName>(extra_data.front())))
 	{
 		Log::error("PtgNameX struct for revisions is not assemble.");
 		ptg_stack.push(L"#REF!");

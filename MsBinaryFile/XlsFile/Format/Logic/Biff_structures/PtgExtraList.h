@@ -65,7 +65,7 @@ public:
     XLSB::SxSu             columns;
 };
 
-typedef boost::shared_ptr<PtgExtraList> PtgExtraListPtr;
+using PtgExtraListPtr = std::shared_ptr<PtgExtraList>;
 
 
 } // namespace XLS

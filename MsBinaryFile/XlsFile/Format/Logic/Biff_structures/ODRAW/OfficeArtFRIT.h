@@ -61,7 +61,7 @@ public:
 	unsigned short fridOld;
 };
 
-typedef boost::shared_ptr<OfficeArtFRIT> OfficeArtFRITPtr;
+using OfficeArtFRITPtr = std::shared_ptr<OfficeArtFRIT>;
 
 
 } // namespace XLS

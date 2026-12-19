@@ -59,7 +59,7 @@ public:
     _UINT32 offset = 0;
 };
 
-typedef boost::shared_ptr<FilePointer> FilePointerPtr;
+using FilePointerPtr = std::shared_ptr<FilePointer>;
 
 } // namespace XLS
 

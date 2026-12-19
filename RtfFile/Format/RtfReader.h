@@ -48,7 +48,7 @@ class RtfReader
 {
 public: 
 	class ReaderState;
-	typedef boost::shared_ptr<ReaderState> ReaderStatePtr;
+	using ReaderStatePtr = std::shared_ptr<ReaderState>;
 
     RtfConvertationManager *m_convertationManager;
 	

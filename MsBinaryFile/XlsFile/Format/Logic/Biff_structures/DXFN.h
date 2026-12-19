@@ -112,7 +112,7 @@ public:
 	XFExtNoFRTPtr	xfext;
 };
 
-typedef boost::shared_ptr<DXFN> DXFNPtr;
+using DXFNPtr = std::shared_ptr<DXFN>;
 
 } // namespace XLS
 

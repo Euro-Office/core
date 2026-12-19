@@ -47,7 +47,7 @@ public:
 	static cpdoccore::odf_writer::odp_conversion_context* GetContext();
 
 private:
-	static boost::shared_ptr<Oox2Odf::Converter> mConverter;
+	static std::shared_ptr<Oox2Odf::Converter> mConverter;
 	static cpdoccore::odf_writer::odp_conversion_context* mContext;
 };
 
@@ -68,8 +68,8 @@ public:
 	static cpdoccore::oox::pptx_conversion_context& GetConversionContext();
 
 private:
-	static boost::shared_ptr<cpdoccore::odf_reader::odf_document>		sInputOdf;
-	static boost::shared_ptr<cpdoccore::oox::pptx_conversion_context>	sConverionContext;
+	static std::shared_ptr<cpdoccore::odf_reader::odf_document>		sInputOdf;
+	static std::shared_ptr<cpdoccore::oox::pptx_conversion_context>	sConverionContext;
 };
 
 class ODP2OOX_AnimationPlayAudioTest : public testing::Test
@@ -93,8 +93,8 @@ public:
 	static cpdoccore::oox::pptx_conversion_context& GetConversionContext();
 
 private:
-	static boost::shared_ptr<cpdoccore::odf_reader::odf_document>		sInputOdf;
-	static boost::shared_ptr<cpdoccore::oox::pptx_conversion_context>	sConverionContext;
+	static std::shared_ptr<cpdoccore::odf_reader::odf_document>		sInputOdf;
+	static std::shared_ptr<cpdoccore::oox::pptx_conversion_context>	sConverionContext;
 };
 
 class ODP2OOX_AnimationOpenDocumentTest : public testing::Test
@@ -118,8 +118,8 @@ public:
 	static cpdoccore::oox::pptx_conversion_context& GetConversionContext();
 
 private:
-	static boost::shared_ptr<cpdoccore::odf_reader::odf_document>		sInputOdf;
-	static boost::shared_ptr<cpdoccore::oox::pptx_conversion_context>	sConverionContext;
+	static std::shared_ptr<cpdoccore::odf_reader::odf_document>		sInputOdf;
+	static std::shared_ptr<cpdoccore::oox::pptx_conversion_context>	sConverionContext;
 };
 
 class ODP2OOX_AnimationRunProgramTest : public testing::Test
@@ -144,7 +144,7 @@ public:
 	static cpdoccore::odf_writer::odp_conversion_context* GetContext();
 
 private:
-	static boost::shared_ptr<Oox2Odf::Converter> mConverter;
+	static std::shared_ptr<Oox2Odf::Converter> mConverter;
 	static cpdoccore::odf_writer::odp_conversion_context* mContext;
 };
 
@@ -166,7 +166,7 @@ public:
 	static cpdoccore::odf_writer::odp_conversion_context* GetContext();
 
 private:
-	static boost::shared_ptr<Oox2Odf::Converter> mConverter;
+	static std::shared_ptr<Oox2Odf::Converter> mConverter;
 	static cpdoccore::odf_writer::odp_conversion_context* mContext;
 };
 
@@ -188,7 +188,7 @@ public:
 	static cpdoccore::odf_writer::odp_conversion_context* GetContext();
 
 private:
-	static boost::shared_ptr<Oox2Odf::Converter> mConverter;
+	static std::shared_ptr<Oox2Odf::Converter> mConverter;
 	static cpdoccore::odf_writer::odp_conversion_context* mContext;
 };
 
