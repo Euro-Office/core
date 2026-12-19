@@ -1305,8 +1305,10 @@ HRESULT CPdfWriter::AddFormField(NSFonts::IApplicationFonts* pAppFonts, CFormFie
 		{
 			bRadioButton = true;
 			PdfWriter::CRadioGroupField* pRadioGroup = m_pDocument->GetRadioGroupField(wsGroupName);
+			// A radio button's form key is its choice name: it becomes the button's export value.
+			std::wstring wsChoiceName = oInfo.GetKey();
 			if (pRadioGroup)
-				pField = pRadioGroup->CreateKid();
+				pField = pRadioGroup->CreateKid(wsChoiceName.c_str());
 		}
 		else
 		{
