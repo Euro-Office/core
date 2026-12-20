@@ -29,6 +29,7 @@ header_only_modules_needed = [ "any", "asio", "beast", "foreach", "format", "fun
 def fetch_and_patch():
     nc.create_workdir()
     print( "Clone Boost 1.83.0..." )
+    # Version: 1.83.0
     nc.shallow_checkout( nc.work_dir, "https://github.com/boostorg/boost.git", "564e2ac16907019696cdaba8a93e3588ec596062" )
 
     print( "Get boostdep..." )

@@ -26,7 +26,7 @@ nc.init_for_dep(
 def fetch():
     nc.create_workdir()
 
-    # v2.5.4
+    # Version: 2.5.4
     nc.shallow_checkout( nc.work_dir, "https://github.com/uclouvain/openjpeg.git", "6c4a29b00211eb0430fa0e5e890f1ce5c80f409f" )
 
     nc.create_work_dir_ok_marker()

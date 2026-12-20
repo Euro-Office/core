@@ -29,7 +29,7 @@ nlohmann_json_src = nc.work_dir / "nlohmann_json"
 def fetch_and_patch():
     nc.create_workdir()
 
-    # v3.12.0
+    # Version: 3.12.0
     nc.shallow_checkout( nlohmann_json_src, "https://github.com/nlohmann/json.git", "65ee68451d8eb2b5f3a30b410476ab83deb3289b" )
 
     nc.create_work_dir_ok_marker()

@@ -35,6 +35,7 @@ def cmake_build_args( cpu_count : int ) -> list[str]:
 def fetch_and_patch():
     nc.create_workdir()
 
+    # Version: 1.17.0
     nc.shallow_checkout( nc.work_dir, "https://github.com/google/googletest.git", "52eb8108c5bdec04579160ae17225d66034bd723" )
 
     nc.create_work_dir_ok_marker()
