@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "StyleExt.h"
 
 namespace XLS
@@ -56,7 +61,7 @@ BaseObjectPtr StyleExt::clone()
 
 void StyleExt::readFields(CFRecord& record)
 {
-	unsigned char flags;
+	unsigned char flags = 0;
 	record >> frtHeader >> flags;
 	
 	fBuiltIn	= GETBIT(flags, 0);

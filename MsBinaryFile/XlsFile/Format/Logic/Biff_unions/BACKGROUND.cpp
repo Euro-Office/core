@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "BACKGROUND.h"
 #include "../Biff_records/BkHim.h"
 #include "../Biff_records/Continue.h"
@@ -81,7 +86,7 @@ const bool BACKGROUND::saveContent(BinProcessor& proc)
     proc.mandatory(*m_BkHim);
     auto maxRecordSize = 8224;
     auto castedPtr = static_cast<BkHim*>(m_BkHim.get());
-    if(castedPtr->lcb > maxRecordSize)
+    if(castedPtr->lcb > static_cast<_UINT32>(maxRecordSize))
     {
         int remainedDataSize = castedPtr->lcb - maxRecordSize;
         size_t curDataPtr = maxRecordSize;

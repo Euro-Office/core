@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "RC4EncryptionHeader.h"
 
 namespace CRYPTO
@@ -59,7 +64,7 @@ void RC4EncryptionHeader::load(XLS::CFRecord& record)
 	{
 		crypt_data_aes.bAgile	= false;
 
-		unsigned short flags;
+		unsigned short flags = 0;
 		record >> flags;
 		
 		bool fCryptoAPI	= GETBIT(flags, 1);
@@ -67,7 +72,7 @@ void RC4EncryptionHeader::load(XLS::CFRecord& record)
 		bool fExternal	= GETBIT(flags, 3);
 		bool fAES		= GETBIT(flags, 4);
 
-		unsigned short Reserved3;
+		unsigned short Reserved3 = 0;
 		record >> Reserved3;
 
 		_UINT32 HeaderSize;		record >> HeaderSize;
@@ -91,7 +96,9 @@ void RC4EncryptionHeader::load(XLS::CFRecord& record)
 		int pos		= record.getRdPtr();
 		int size	= record.getDataSize();
 		if(pos + crypt_data_aes.saltSize > size)
+		{
 			return;
+		}
 		unsigned char *pDataRead = new unsigned char[crypt_data_aes.saltSize];		
 		memcpy(pDataRead, record.getCurData<unsigned char>(), crypt_data_aes.saltSize);
 		record.skipNunBytes(crypt_data_aes.saltSize);
@@ -109,7 +116,7 @@ void RC4EncryptionHeader::load(XLS::CFRecord& record)
 		if (pDataRead)
 		{
 			crypt_data_aes.encryptedVerifierInput = std::string((char*)pDataRead, 0x10);
-			delete pDataRead;
+			delete []pDataRead;
 		}
 
 		record >> crypt_data_aes.hashSize;

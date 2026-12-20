@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #include "ConnGrbitDbtOledb.h"
 
 namespace XLS
@@ -44,7 +49,7 @@ BiffStructurePtr ConnGrbitDbtOledb::clone()
 
 void ConnGrbitDbtOledb::load(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record 	>> flags;
 
 	dbost					= GETBITS(flags, 0, 2);

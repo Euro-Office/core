@@ -223,7 +223,7 @@ else()
             endif()
             set(THIRD_PARTY_ARGS
                 "--target=${ANDROID_3RD_PARTY_TARGET}"
-                "--only=apple,boost,brotli,cryptopp,freetype,harfbuzz,html,hyphen,icu,libjpeg-turbo,libxml2,md,openjpeg,openssl,nlohmann_json,sioxx,v8,zlib-ng,libpng,libtiff,libwebp,libde265,libaom,libheif,leptonica,jbig2enc,djvulibre"
+                "--only=apple,boost,brotli,cryptopp,freetype,harfbuzz,html,hyphen,icu,libjpeg-turbo,libxml2,md,openjpeg,openssl,nlohmann_json,sioxx,utf8cpp,v8,zlib-ng,libpng,libtiff,libwebp,libde265,libaom,libheif,leptonica,jbig2enc,djvulibre"
             )
             set(THIRD_PARTY_ENV
                 "ANDROID_NDK_ROOT=${ANDROID_NDK}"
@@ -434,10 +434,15 @@ else()
     get_filename_component(NLOHMANN_JSON_INSTALL_DIR_ABS "${NLOHMANN_JSON_INSTALL_DIR}" ABSOLUTE)
     list( APPEND CMAKE_PREFIX_PATH "${NLOHMANN_JSON_INSTALL_DIR_ABS}" )
 
+    # Setup utf8cpp (header-only; find_package(utf8cpp) provides utf8cpp::utf8cpp)
+    set(UTF8CPP_INSTALL_DIR "${EO_CORE_3RD_PARTY_INSTALL_DIR}/utf8cpp")
+    get_filename_component(UTF8CPP_INSTALL_DIR_ABS "${UTF8CPP_INSTALL_DIR}" ABSOLUTE)
+    list( APPEND CMAKE_PREFIX_PATH "${UTF8CPP_INSTALL_DIR_ABS}" )
+
     # On Android the NDK toolchain sets CMAKE_FIND_ROOT_PATH_MODE_PACKAGE=ONLY, so
     # find_dependency() inside sioxxConfig.cmake won't search CMAKE_PREFIX_PATH.
     if( ANDROID )
-        list( APPEND CMAKE_FIND_ROOT_PATH "${NLOHMANN_JSON_INSTALL_DIR_ABS}" "${OPENSSL_INSTALL_DIR_ABS}" )
+        list( APPEND CMAKE_FIND_ROOT_PATH "${NLOHMANN_JSON_INSTALL_DIR_ABS}" "${OPENSSL_INSTALL_DIR_ABS}" "${UTF8CPP_INSTALL_DIR_ABS}" )
     endif()
 
     # Setup sioxx

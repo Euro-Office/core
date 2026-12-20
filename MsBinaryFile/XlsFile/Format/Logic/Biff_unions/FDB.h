@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "../CompositeObject.h"
@@ -51,6 +56,7 @@ public:
 	virtual const bool loadContent(BinProcessor& proc);
 	virtual const bool saveContent(BinProcessor& proc);
 
+	using CompositeObject::serialize;
 	int serialize(std::wostream & strm, bool bSql, bool bDBB);
 	int serialize_record(std::wostream & strm); 
 

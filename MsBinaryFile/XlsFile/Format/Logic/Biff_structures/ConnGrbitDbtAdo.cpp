@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #include "ConnGrbitDbtAdo.h"
 
 namespace XLS
@@ -45,7 +50,7 @@ BiffStructurePtr ConnGrbitDbtAdo::clone()
 
 void ConnGrbitDbtAdo::load(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record 	>> flags;
 
 	fAdoRefreshable = GETBIT(flags, 1);

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "SXLI.h"
 
 namespace XLS
@@ -65,7 +70,7 @@ void SXLI::readFields(CFRecord& record)
 		}
 		SXLIItem item = {};
 		
-		unsigned short flags;
+		unsigned short flags = 0;
 
 		record >> item.cSic >> item.itmType >> item.isxviMac >> flags;
 		

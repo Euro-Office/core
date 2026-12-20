@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Window2.h"
 
 namespace XLS
@@ -80,7 +85,7 @@ void Window2::readFields(CFRecord& record)
 
     if (record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
-        _UINT16 flags;
+        _UINT16 flags = 0;
         record >> flags;
 
         fSelected		= GETBIT(flags, 9);
@@ -102,8 +107,8 @@ void Window2::readFields(CFRecord& record)
         fPaged			= GETBIT(flags, 10);
         fSLV			= GETBIT(flags, 11);
 
-        _UINT16		rwTop_2b;
-        _UINT16		colLeft_2b;
+        _UINT16		rwTop_2b = 0;
+        _UINT16		colLeft_2b = 0;
 
         record >> rwTop_2b >> colLeft_2b >> icvHdr;
 
@@ -126,8 +131,8 @@ void Window2::readFields(CFRecord& record)
     {
         if(_isChart)
         {
-            _UINT16 flags;
-            _UINT32 wScale_4b;
+            _UINT16 flags = 0;
+            _UINT32 wScale_4b = 0;
 
             record >> flags;
 
@@ -138,7 +143,7 @@ void Window2::readFields(CFRecord& record)
         }
         else
         {
-            _UINT16 flags;
+            _UINT16 flags = 0;
             record >> flags;
 
             fWnProt             = GETBIT(flags, 0);
@@ -157,7 +162,7 @@ void Window2::readFields(CFRecord& record)
 
             topLeftCell = CellRef(rwTop, colLeft, true, true).toString(true);
 
-            BYTE	icvHdr_1b;
+            BYTE	icvHdr_1b = 0;
             record >> icvHdr_1b;
             icvHdr = icvHdr_1b;
 

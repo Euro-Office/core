@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "CatLab.h"
 #include "../Biff_structures/FrtHeaderOld.h"
 
@@ -57,7 +62,7 @@ BaseObjectPtr CatLab::clone()
 void CatLab::readFields(CFRecord& record)
 {
 	FrtHeaderOld frtHeaderOld;
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> frtHeaderOld >> wOffset >> at >> flags;
 	cAutoCatLabelReal = GETBIT(flags, 0);
 	record.skipNunBytes(2); // reserved

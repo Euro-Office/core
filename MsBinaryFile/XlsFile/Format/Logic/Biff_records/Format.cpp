@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #include "Format.h"
 
 #include "../../../../../OOXML/Base/Unit.h"
@@ -65,7 +70,7 @@ void Format::readFields(CFRecord& record)
 	{
 		if (global_info->Version == 0x0400)
 		{
-			_UINT16 notUsed;
+			_UINT16 notUsed = 0;
 			record >> notUsed;
 		}
 		else

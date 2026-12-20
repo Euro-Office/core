@@ -46,7 +46,7 @@ namespace XLS
 {
 
 
-PIVOTADDL::PIVOTADDL() : current( &content), m_SXADDLCONDFMTS(NULL, -1), m_SXADDLSXFILTERS12(NULL, -1)
+PIVOTADDL::PIVOTADDL() : m_SXADDLCONDFMTS(NULL, -1), m_SXADDLSXFILTERS12(NULL, -1), current( &content)
 {
 	_sxAddl elm(NULL, 0);
 	current->push_back(elm);

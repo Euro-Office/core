@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Setup.h"
 #include "../Biff_structures/BIFF12/XLWideString.h"
 #include "../Biff_structures/BIFF12/RelID.h"
@@ -53,15 +58,15 @@ BaseObjectPtr Setup::clone()
 
 void Setup::readFields(CFRecord& record)
 {
-	_UINT16 flags;
+	_UINT16 flags = 0;
 
     if (record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
-        _UINT16 iPaperSize_2b;
-        _UINT16 iScale_2b;
-        _INT16 iPageStart_2b;
-        _UINT16 iFitWidth_2b;
-        _UINT16 iFitHeight_2b;
+        _UINT16 iPaperSize_2b = 0;
+        _UINT16 iScale_2b = 0;
+        _INT16 iPageStart_2b = 0;
+        _UINT16 iFitWidth_2b = 0;
+        _UINT16 iFitHeight_2b = 0;
 
         record >> iPaperSize_2b >> iScale_2b >> iPageStart_2b >> iFitWidth_2b >> iFitHeight_2b >> flags;
 
@@ -84,9 +89,9 @@ void Setup::readFields(CFRecord& record)
 
 		if (record.getGlobalWorkbookInfo()->Version > 0x0200)
 		{
-			_UINT16 iRes_2b;
-			_UINT16 iVRes_2b;
-			_UINT16 iCopies_2b;
+			_UINT16 iRes_2b = 0;
+			_UINT16 iVRes_2b = 0;
+			_UINT16 iCopies_2b = 0;
 			
 			record >> iRes_2b >> iVRes_2b >> numHdr >> numFtr >> iCopies_2b;
 
@@ -99,7 +104,7 @@ void Setup::readFields(CFRecord& record)
     {
         if(_isChart)
         {
-            _INT16 iPageStart_2b;
+            _INT16 iPageStart_2b = 0;
             record >> iPaperSize >> iRes >> iVRes >> iCopies >> iPageStart_2b >> flags;
 
             iPageStart = iPageStart_2b;

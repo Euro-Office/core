@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Selection.h"
 #include <boost/algorithm/string.hpp>
 
@@ -59,10 +64,10 @@ void Selection::readFields(CFRecord& record)
 {
     if (record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
-        _UINT16 cref;
+        _UINT16 cref = 0;
         R_RwU			rwAct_2b;
         ColU			colAct_2b;
-        _INT16			irefAct_2b;
+        _INT16			irefAct_2b = 0;
 
         record >> pnn >> rwAct_2b >> colAct_2b >> irefAct_2b >> cref;
 

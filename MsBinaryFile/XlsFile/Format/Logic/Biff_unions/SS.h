@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "../CompositeObject.h"
@@ -70,6 +75,7 @@ public:
 
 	void apply_crt_ss		(BaseObjectPtr crt_ss);
 
+	using CompositeObject::serialize;
 	int serialize			(std::wostream & _stream, int series_type, int indPt);
 	int serialize_default	(std::wostream & _stream, int series_type, int ind);
 	int serialize2			(std::wostream & _stream, int series_type);

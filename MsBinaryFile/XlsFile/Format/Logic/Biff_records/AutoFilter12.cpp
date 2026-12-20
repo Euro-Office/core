@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "AutoFilter12.h"
 #include "../Biff_structures/DXFN12List.h"
 
@@ -63,8 +68,8 @@ BaseObjectPtr AutoFilter12::clone()
 
 void AutoFilter12::readFields(CFRecord& record)
 {
-	_UINT16 flags;
-	_UINT32 unused2;
+	_UINT16 flags = 0;
+	_UINT32 unused2 = 0;
 	
 	record >> frtRefHeader >> iEntry >> fHideArrow >> ft >> cft >> cCriteria >> cDateGroupings >> flags >> unused2 >> idList;
 

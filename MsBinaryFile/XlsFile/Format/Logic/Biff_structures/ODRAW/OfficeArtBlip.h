@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "OfficeArtRecord.h"
@@ -78,7 +83,7 @@ public:
 		std::wstring result;
 		for(int i = 0; i < 16; i++)
 		{
-			unsigned char hex_data;
+			unsigned char hex_data = 0;
 			record >> hex_data;
 			result += STR::int2hex_wstr(hex_data, sizeof(hex_data));
 		}

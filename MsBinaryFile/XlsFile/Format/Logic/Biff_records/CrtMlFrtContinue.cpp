@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "CrtMlFrtContinue.h"
 
 namespace XLS
@@ -55,7 +60,6 @@ BaseObjectPtr CrtMlFrtContinue::clone()
 
 void CrtMlFrtContinue::readFields(CFRecord& record)
 {
-#pragma message("####################### CrtMlFrtContinue record is not implemented")
 	Log::error("CrtMlFrtContinue record is not implemented.");
 
 	record.skipNunBytes(record.getDataSize() - record.getRdPtr());

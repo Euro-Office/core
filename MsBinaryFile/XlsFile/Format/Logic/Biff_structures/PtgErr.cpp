@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "PtgErr.h"
 
 namespace XLS
@@ -44,7 +49,7 @@ PtgErr::PtgErr()
 }
 
 
-PtgErr::PtgErr(const std::wstring  str) : err(str),	OperandPtg(fixed_id)
+PtgErr::PtgErr(const std::wstring  str) : OperandPtg(fixed_id),	err(str)
 {
 }
 

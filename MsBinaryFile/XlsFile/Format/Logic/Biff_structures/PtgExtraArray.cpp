@@ -72,8 +72,8 @@ void PtgExtraArray::load(CFRecord& record)
     auto temprows = 0;
     if (record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
-        DColunByteU cols_xls;
-        DRw rows_xls;
+        DColunByteU cols_xls = 0;
+        DRw rows_xls = 0;
         record >> cols_xls >> rows_xls;
         cols = cols_xls;
         rows = rows_xls;
@@ -104,7 +104,7 @@ void PtgExtraArray::load(CFRecord& record)
 			array_.push_back(ser);
 			continue;
 		}
-		unsigned char rec_type;
+		unsigned char rec_type = 0;
 		record >> rec_type;
         if (record.getGlobalWorkbookInfo()->Version >= 0x0800)
         {

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "RecalcId.h"
 
 namespace XLS
@@ -55,7 +60,7 @@ BaseObjectPtr RecalcId::clone()
 
 void RecalcId::readFields(CFRecord& record)
 {
-	unsigned short rt;
+	unsigned short rt = 0;
 	record >> rt;
 	record.skipNunBytes(2); // reserved
 	record >> dwBuild;

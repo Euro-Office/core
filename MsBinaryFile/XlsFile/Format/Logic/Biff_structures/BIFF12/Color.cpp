@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Color.h"
 
 using namespace XLS;
@@ -55,7 +60,7 @@ namespace XLSB
 
     void Color::readFields(XLS::CFRecord& record)
     {
-        BYTE flags;
+        BYTE flags = 0;
         record >> flags;
 
         fValidRGB       = GETBIT(flags, 0);

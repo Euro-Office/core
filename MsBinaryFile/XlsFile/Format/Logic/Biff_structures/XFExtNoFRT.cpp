@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "XFExtNoFRT.h"
 #include "../../Binary/CFRecord.h"
 
@@ -61,7 +66,7 @@ void XFExtNoFRT::load(CFRecord& record)
 	if (record.isEOF()) return;
 
 	record.skipNunBytes(6); // reserved
-	unsigned short cexts;
+	unsigned short cexts = 0;
 	record >> cexts;
 	
 	for(unsigned short i = 0; i < cexts; ++i)

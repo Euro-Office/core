@@ -108,6 +108,7 @@ add_core_gtest(
             odt2docx_page_background_tile.cpp
             odt2docx_meta_template.cpp
             xlsx2ods_row_padding.cpp
+            xlsx2ods_time_style_builtin_minutes_seconds.cpp
             xlsx2ods_date_style_month_first.cpp
             xlsx2ods_date_style_single_field.cpp
             xlsx2ods_date_style_text_quotes.cpp
@@ -136,6 +137,7 @@ add_core_gtest(
             ods2xlsx_tab_color.cpp
             ods2xlsx_page_margins.cpp
             odt2docx_heading_spaces.cpp
+            odt2docx_caption_label.cpp
             odf2ooxml_white_space.cpp
             docx2odt_white_space.cpp
             ods2xlsx_hidden_header_footer.cpp
@@ -166,6 +168,7 @@ add_core_gtest(
             xlsx2ods_fit_to_pages.cpp
             ods2xlsx_styles_auto_data_style.cpp
             ods2xlsx_text_style_map.cpp
+            ods2xlsx_style_map_condition_blanks.cpp
             odt2docx_tracked_deleted_table.cpp
             pptx2odp_master_name.cpp
             xlsx2ods_chart_many_series.cpp

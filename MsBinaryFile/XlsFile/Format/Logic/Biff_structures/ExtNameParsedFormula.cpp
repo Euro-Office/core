@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "ExtNameParsedFormula.h"
 #include "ExtPtgRef3D.h"
 #include "ExtPtgArea3D.h"
@@ -61,10 +66,10 @@ BiffStructurePtr ExtNameParsedFormula::clone()
 
 void ExtNameParsedFormula::load(CFRecord& record) // Maybe this class shouldn't be a ParsedFormulas's derived?
 {
-    _UINT32 cb;
+    _UINT32 cb = 0;
     if (record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
-        unsigned short cb_2b;
+        unsigned short cb_2b = 0;
         record >> cb_2b;
         cb = cb_2b;
     }
@@ -74,7 +79,7 @@ void ExtNameParsedFormula::load(CFRecord& record) // Maybe this class shouldn't 
     }
 	if(cb && record.getDataSize() > record.getRdPtr())
 	{
-		unsigned char extPtg;
+		unsigned char extPtg = 0;
 		record >> extPtg;
 		switch(extPtg)
 		{

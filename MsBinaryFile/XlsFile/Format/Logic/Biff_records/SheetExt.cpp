@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "SheetExt.h"
 #include "../Biff_structures/FrtHeader.h"
 
@@ -62,7 +67,7 @@ void SheetExt::readFields(CFRecord& record)
 
 	record >> cb;
 	
-	_UINT32 flags;
+	_UINT32 flags = 0;
 	record >> flags;
 	
 	icvPlain = GETBITS(flags, 0, 6);

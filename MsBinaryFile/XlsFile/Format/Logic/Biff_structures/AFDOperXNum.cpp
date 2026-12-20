@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "AFDOperXNum.h"
 #include "Xnum.h"
 
@@ -46,7 +51,7 @@ BiffStructurePtr AFDOperXNum::clone()
 
 void AFDOperXNum::load(CFRecord& record)
 {
-	_UINT32 v1, v2;
+	_UINT32 v1 = 0, v2 = 0;
 	record >> v1 >> v2;
 
 	val = 0;

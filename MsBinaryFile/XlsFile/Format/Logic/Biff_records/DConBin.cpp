@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "DConBin.h"
 
 namespace XLS
@@ -56,8 +61,8 @@ BaseObjectPtr DConBin::clone()
 
 void DConBin::readFields(CFRecord& record)
 {
-	unsigned short reserved1;
-	unsigned char reserved2;
+	unsigned short reserved1 = 0;
+	unsigned char reserved2 = 0;
 	record >> nBuiltin >> reserved1 >> reserved2 >> cchFile;
 
 	if (cchFile > 0 && cchFile < 0xffff)

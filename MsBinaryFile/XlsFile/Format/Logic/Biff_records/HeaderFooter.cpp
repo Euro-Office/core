@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "HeaderFooter.h"
 #include "../Biff_structures/FrtHeader.h"
 
@@ -53,7 +58,7 @@ void HeaderFooter::readFields(CFRecord& record)
 	FrtHeader frtHeader(rt_HeaderFooter);
 	record >> frtHeader;
 	
-	unsigned short	flags;
+	unsigned short	flags = 0;
 	_GUID_			guid_num;
 	
 	record >> guid_num >> flags;

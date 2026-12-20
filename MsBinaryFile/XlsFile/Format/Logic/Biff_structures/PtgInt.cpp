@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "PtgInt.h"
 
 namespace XLS
@@ -63,7 +68,7 @@ void PtgInt::loadFields(CFRecord& record)
 {
 	if (record.checkFitReadSafe(2))
 	{
-		unsigned short tmp;
+		unsigned short tmp = 0;
 		record >> tmp;
 		value_ = tmp;
 	}

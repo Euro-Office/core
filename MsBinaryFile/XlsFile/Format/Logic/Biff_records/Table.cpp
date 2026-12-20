@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Table.h"
 
 namespace XLS
@@ -63,7 +68,7 @@ void Table::readFields(CFRecord& record)
         Col_NegativeOne colInpCol;
 
         record >> ref_;
-        _UINT16 flags;
+        _UINT16 flags = 0;
         record >> flags;
         fAlwaysCalc     = GETBIT(flags, 0);
         fRw             = GETBIT(flags, 2);
@@ -88,7 +93,7 @@ void Table::readFields(CFRecord& record)
         record >> rfx;
         record >> rwInput1 >> colInput1 >> rwInput2 >> colInput2;
 
-        BYTE flags;
+        BYTE flags = 0;
         record >> flags;
         fRw             = GETBIT(flags, 0);
         fTbl2           = GETBIT(flags, 1);

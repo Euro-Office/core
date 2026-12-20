@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "ExternSheet.h"
 #include "../Biff_structures/XTI.h"
 #include "../Biff_structures/BiffString.h"
@@ -60,8 +65,8 @@ void ExternSheet::readFields(CFRecord& record)
 {
 	if (record.getGlobalWorkbookInfo()->Version < 0x0600)
 	{
-		unsigned char type;
-		unsigned char size;
+		unsigned char type = 0;
+		unsigned char size = 0;
 
 		record >> size >> type;
 
@@ -76,7 +81,7 @@ void ExternSheet::readFields(CFRecord& record)
 	}
     else if (record.getGlobalWorkbookInfo()->Version < 0x0800)
 	{
-        _UINT16 cXTI_2b;
+        _UINT16 cXTI_2b = 0;
         record >> cXTI_2b;
         for(_UINT16 i = 0; i < cXTI_2b; ++i)
 		{
@@ -124,7 +129,7 @@ void ExternSheet::writeFields(CFRecord& record)
 	else
 	{
 		record << cXTI;
-		for (int i = 0; i < cXTI; ++i)
+		for (_UINT32 i = 0; i < cXTI; ++i)
 		{
 			record << *rgXTI[i];
 		}
