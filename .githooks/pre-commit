@@ -1,0 +1,114 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 Euro-Office contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Blocks a commit whose staged changes add a secret that applies to core:
+# a private key (SSH, PEM, PGP, PuTTY, OpenVPN), a key store file (Android
+# signing, PKCS#12 certificates), a GitHub token or a password. It uses only
+# tools that Git ships with, so nothing needs installing.
+#
+# Enable once per clone:  git config core.hooksPath .githooks
+#
+# Patterns adapted from gitleaks v8.30.1 (Copyright (c) 2019 Zachary Rice,
+# MIT) and pre-commit-hooks' detect-private-key (Copyright (c) 2014
+# pre-commit dev team: Anthony Sottile, Ken Struys, MIT).
+
+export LC_ALL=C
+unset GIT_DIFF_OPTS
+
+fail() {
+    echo "pre-commit: commit blocked, the secret check could not run ($1)." >&2
+    exit 1
+}
+
+tmp=$(mktemp -d) || fail "no temporary directory"
+trap 'rm -rf "$tmp"' EXIT
+trap 'exit 1' HUP INT TERM
+
+# Staged files, except deletions.
+git -c core.quotePath=false diff --cached --name-only --diff-filter=d \
+    > "$tmp/names" || fail "git diff failed"
+[ -s "$tmp/names" ] || exit 0
+
+# Private keys: whole staged files, so a key can't hide in an unchanged part
+# of a file or in binary content. Large commits search the whole index, to
+# stay within the command-line limit on Windows.
+# The markers are built here, so this file doesn't contain them itself.
+{
+    printf 'BEGIN %s PRIVATE KEY\n' RSA DSA EC OPENSSH ENCRYPTED
+    printf 'BEGIN PRIVATE %s\n' KEY
+    printf 'BEGIN PGP PRIVATE KEY %s\n' BLOCK
+    printf 'BEGIN SSH2 ENCRYPTED PRIVATE %s\n' KEY
+    printf 'BEGIN OpenVPN Static %s\n' 'key V1'
+    printf 'PuTTY-User-Key-File-%s\n' 2 3
+} > "$tmp/markers" || fail "no temporary file"
+count=$(wc -l < "$tmp/names")
+if [ $((count)) -le 500 ]; then
+    set --
+    while IFS= read -r name; do set -- "$@" "$name"; done < "$tmp/names"
+else
+    set -- .
+fi
+git --literal-pathspecs -c core.quotePath=false grep --cached -l -a -i -F \
+    -f "$tmp/markers" -- "$@" > "$tmp/keys"
+case $? in 0 | 1) ;; *) fail "git grep failed" ;; esac
+
+# Key store files are binary, so they are matched by name.
+grep -i -E '\.(jks|keystore|p12|pfx)"?$|keystore\.properties"?$' \
+    "$tmp/names" > "$tmp/stores"
+case $? in 0 | 1) ;; *) fail "grep failed" ;; esac
+
+# Tokens and passwords: added lines only, as "path<TAB>line<TAB>text".
+# The first word of each rule below is its label, with _ for spaces.
+git -c core.quotePath=false diff --cached --no-color --no-ext-diff \
+    --no-textconv --src-prefix=a/ --dst-prefix=b/ -U0 --diff-filter=d \
+    > "$tmp/diff" || fail "git diff failed"
+tr -d '\000' < "$tmp/diff" > "$tmp/diff.txt" || fail "tr failed"
+awk '
+    /^diff --git / { header = 1; next }
+    header && /^\+\+\+ / { file = substr($0, 7); sub(/\t$/, "", file); header = 0; next }
+    header { next }
+    /^@@ / { split($3, start, ","); line = substr(start[1], 2) + 0; next }
+    /^\+/ { print file "\t" line "\t" substr($0, 2); line++; next }
+    /^ / { line++ }
+' "$tmp/diff.txt" > "$tmp/added" || fail "awk failed"
+
+scan() {
+    while read -r rule regex; do
+        grep -E -e "$regex" "$tmp/added" > "$tmp/hits"
+        case $? in
+            0) awk -F '\t' -v rule="$rule" 'BEGIN { gsub(/_/, " ", rule) } { print $1 ":" $2 "\t" rule }' "$tmp/hits" ;;
+            1) ;;
+            *) return 2 ;;
+        esac
+    done <<'EOF'
+GitHub_token  ghp_[0-9A-Za-z]{36}
+GitHub_token  gho_[0-9A-Za-z]{36}
+GitHub_token  gh[us]_[0-9A-Za-z]{36}
+GitHub_token  ghr_[0-9A-Za-z]{36}
+GitHub_token  github_pat_[0-9A-Za-z_]{82}
+password      (S3_ACCESS_KEY|S3_SECRET_KEY|S3_SESSION_TOKEN)[A-Z_]*[]"']*([[:space:]]*[:=][[:space:]]*["']?|[[:space:]]+["'])[0-9A-Za-z+/=_-]{12,}([]"'[:space:];,)}]|$)
+password      (access_key|secret_key)[[:space:]]*[:=][[:space:]]*["'][0-9A-Za-z+/=_-]{12,}["']
+EOF
+}
+lines=$(scan) || fail "grep failed"
+
+# Findings as "location<TAB>label".
+{
+    awk 'NR == FNR { changed[$0] = 1; next }
+         $0 in changed { print $0 "\tprivate key (whole file)" }' "$tmp/names" "$tmp/keys"
+    awk '{ print $0 "\tkey store file" }' "$tmp/stores"
+    [ -z "$lines" ] || printf '%s\n' "$lines"
+} > "$tmp/found"
+[ -s "$tmp/found" ] || exit 0
+
+awk -F '\t' '
+    !seen[$0]++ { n++; where[n] = $1; what[n] = $2; if (length($1) > w) w = length($1) }
+    END {
+        if (w > 60) w = 60
+        printf "pre-commit: commit blocked, %d possible secret%s in the staged changes:\n", n, (n == 1 ? "" : "s")
+        for (i = 1; i <= n; i++) printf "  %-" w "s   %s\n", where[i], what[i]
+    }
+' "$tmp/found" >&2
+echo "Remove them, and revoke any that are real." >&2
+exit 1
