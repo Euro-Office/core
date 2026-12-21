@@ -5,16 +5,12 @@
 *.autosave
 *.a
 *.core
-*.moc
 *.o
 *.obj
 *.orig
 *.rej
 *.so
 *.so.*
-*_pch.h.cpp
-*_resource.rc
-*.qm
 .#*
 *.*#
 core
@@ -24,19 +20,12 @@ tags
 .directory
 *.debug
 Makefile*
-*.prl
 *.app
-moc_*.cpp
-ui_*.h
-qrc_*.cpp
 Thumbs.db
 *.res
 *.rc
-/.qmake.cache
-/.qmake.stash
 
-# qtcreator generated files
-*.pro.user*
+# Qt Creator generated files
 CMakeLists.txt.user*
 
 # xemacs temporary files
@@ -50,19 +39,6 @@ CMakeLists.txt.user*
 *.idb
 *.ilk
 *.pdb
-*.sln
-*.suo
-*.vcproj
-*vcproj.*.*.user
-*.ncb
-*.sdf
-*.opensdf
-*.vcxproj
-*vcxproj.*
-
-# MinGW generated files
-*.Debug
-*.Release
 
 # Python byte code
 *.pyc
