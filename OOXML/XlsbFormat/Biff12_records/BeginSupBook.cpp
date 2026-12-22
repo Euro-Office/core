@@ -63,6 +63,9 @@ namespace XLSB
     void BeginSupBook::readFields(XLS::CFRecord& record)
     {
         record >> sbt;
+        // A record too short for the link type leaves it unset; there is nothing more to read.
+        if (!sbt.value())
+            return;
         switch (sbt.value().get())
         {
             case ExternalReferenceType::WORKBOOK:

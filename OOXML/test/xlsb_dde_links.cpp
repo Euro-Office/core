@@ -16,6 +16,8 @@
 // The cached values themselves were never written: the writer compared the value type of <value t> with record ids,
 // so no type matched. Now each value is written as the record of its type (t defaults to "n"); a number or boolean
 // that cannot be read gives 0 or false, an unknown error text #N/A, and rows and cols are kept in the range of xlsb.
+// A BrtBeginSupBook too short for its link type left the type unset and the reader stopped the conversion when it
+// looked at it (in BrtBeginSupBook and in BrtSupNameBits of the items); now those records are read without it.
 
 #include "common.h"
 
@@ -28,6 +30,7 @@
 #include <unistd.h>
 #endif
 
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -163,6 +166,84 @@ namespace
 		link = ReadFileBytes(dir + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR L"externalLinks" FILE_SEPARATOR_STR
 							 L"externalLink1.xml");
 		ASSERT_FALSE(link.empty()) << "no external link after the round trip";
+#else
+		GTEST_SKIP() << "needs death tests";
+#endif
+	}
+
+	// `part` (the records of an xlsb part) with the data of every BrtBeginSupBook (record type 360) cut to its first
+	// `keep` bytes; "" if a record header cannot be read.
+	std::string ShortenBeginSupBook(const std::string& part, size_t keep)
+	{
+		std::string out;
+		size_t at = 0;
+		const auto number = [&](size_t bytes, uint32_t& value)
+		{
+			value = 0;
+			for (size_t i = 0; i < bytes; ++i)
+			{
+				if (at >= part.size())
+					return false;
+				const unsigned char c = static_cast<unsigned char>(part[at++]);
+				value |= static_cast<uint32_t>(c & 0x7F) << (7 * i);
+				if (!(c & 0x80))
+					return true;
+			}
+			return true;
+		};
+		while (at < part.size())
+		{
+			const size_t start = at;
+			uint32_t type = 0, size = 0;
+			if (!number(2, type))
+				return "";
+			const size_t typeEnd = at;
+			if (!number(4, size) || size > part.size() - at)
+				return "";
+			if (type != 360 || size <= keep)
+				out += part.substr(start, at - start + size);
+			else
+			{
+				out += part.substr(start, typeEnd - start);
+				out += static_cast<char>(keep); // keep < 128: a one-byte size
+				out += part.substr(at, keep);
+			}
+			at += size;
+		}
+		return out;
+	}
+
+	// xlsx -> xlsb, the BrtBeginSupBook of the external link cut to `keep` bytes, -> xlsx; each conversion in its own
+	// child. Fails when the conversion back to xlsx stops or loses the sheet.
+	void ThroughShortBeginSupBook(const std::string& linkElement, const std::string& linkRels, size_t keep)
+	{
+#if GTEST_HAS_DEATH_TEST && !defined(_WIN32)
+		std::wstring source;
+		ASSERT_TRUE(Source(linkElement, linkRels, source));
+		const std::wstring toXlsbDir = GetWorkDir();
+		const std::wstring xlsb = toXlsbDir + FILE_SEPARATOR_STR + L"source.xlsb";
+		ASSERT_NO_FATAL_FAILURE(ConvertInChild(source, xlsb, toXlsbDir));
+		std::wstring shortened; // xlsb content under an .xlsx name: the converter goes by the content
+		ASSERT_TRUE(TransformXlsxPart(xlsb, L"xl/externalLinks/externalLink1.bin",
+									  [keep](const std::string& part)
+									  {
+										  const std::string shortened = ShortenBeginSupBook(part, keep);
+										  if (shortened.empty())
+											  ADD_FAILURE() << "cannot read the records of the external link part";
+										  return shortened;
+									  },
+									  shortened));
+		const std::wstring toXlsxDir = GetWorkDir();
+		const std::wstring xlsx = toXlsxDir + FILE_SEPARATOR_STR + L"result.xlsx";
+		ASSERT_NO_FATAL_FAILURE(ConvertInChild(shortened, xlsx, toXlsxDir));
+		std::string error;
+		const std::wstring dir = GetWorkDir() + FILE_SEPARATOR_STR + L"unpacked";
+		ASSERT_TRUE(Unpack(xlsx, dir, error)) << error;
+		EXPECT_NE(std::string::npos,
+				  ReadFileBytes(dir + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR L"worksheets" FILE_SEPARATOR_STR
+								L"sheet1.xml")
+					  .find("<sheetData"))
+			<< "sheet lost";
 #else
 		GTEST_SKIP() << "needs death tests";
 #endif
@@ -358,4 +439,35 @@ TEST(XlsbDdeLinks, WritesValuesItCannotRead)
 	EXPECT_EQ("1", Attribute(attributes, "rows")) << link;
 	EXPECT_EQ("16384", Attribute(attributes, "cols")) << link;
 	EXPECT_EQ("n:2.5|n:0|n:0|n:0|n:0|b:1|e:#N/A", Values(link)) << link;
+}
+
+TEST(XlsbDdeLinks, ReadsDdeLinkWithShortBeginSupBook)
+{
+	// 0 bytes, then 1 byte of the 2-byte link type. The item's BrtSupNameBits is read without the type as well.
+	for (size_t keep : {0, 1})
+	{
+		SCOPED_TRACE(keep);
+		ASSERT_NO_FATAL_FAILURE(
+			ThroughShortBeginSupBook(kDdeLink + "<ddeItem name=\"R1C1\" advise=\"1\"/>" + kDdeLinkEnd, "", keep));
+		if (IsSkipped())
+			return;
+	}
+}
+
+TEST(XlsbDdeLinks, ReadsWorkbookLinkWithShortBeginSupBook)
+{
+	const std::string rels =
+		"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+		"<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+		"<Relationship Id=\"rId1\" Type=\"" +
+		kRelationships + "/externalLinkPath\" Target=\"file:///C:/b.xlsx\" TargetMode=\"External\"/></Relationships>";
+	const std::string book =
+		"<externalBook r:id=\"rId1\"><sheetNames><sheetName val=\"Data\"/></sheetNames></externalBook>";
+	for (size_t keep : {0, 1})
+	{
+		SCOPED_TRACE(keep);
+		ASSERT_NO_FATAL_FAILURE(ThroughShortBeginSupBook(book, rels, keep));
+		if (IsSkipped())
+			return;
+	}
 }
