@@ -236,6 +236,22 @@ TEST(XlsbDdeLinks, KeepsOleItemWithoutFlags)
 	EXPECT_TRUE(found) << "OLE item missing:\n" << link;
 }
 
+// A DDE item without a name (CT_DdeItem: name defaults to "0") before another item.
+TEST(XlsbDdeLinks, KeepsDdeItemWithoutName)
+{
+	std::string link;
+	ASSERT_NO_FATAL_FAILURE(
+		ThroughXlsb(kDdeLink + "<ddeItem advise=\"1\"/><ddeItem name=\"R2C2\"/>" + kDdeLinkEnd, "", link));
+	if (IsSkipped())
+		return;
+	bool found = false;
+	const std::string attributes = ItemAttributes(link, "ddeItem", "0", found);
+	ASSERT_TRUE(found) << "DDE item without a name missing:\n" << link;
+	EXPECT_EQ("1", Attribute(attributes, "advise")) << link;
+	ItemAttributes(link, "ddeItem", "R2C2", found);
+	EXPECT_TRUE(found) << "DDE item after it missing:\n" << link;
+}
+
 TEST(XlsbDdeLinks, ConvertsSizedValues)
 {
 	std::string link;

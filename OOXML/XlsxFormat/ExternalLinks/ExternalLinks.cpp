@@ -1333,12 +1333,10 @@ namespace Spreadsheet
 		XLSB::DDEOLEITEMPtr ptr(new XLSB::DDEOLEITEM(type));
 		if (m_oDdeValues.IsInit())
 				ptr->m_DDEOLEITEMVALUES = m_oDdeValues->toBin();
-		if(m_oName.IsInit())
-		{
-			ptr->m_BrtSupNameStart = XLS::BaseObjectPtr{new XLSB::SupNameStart};
-			auto ptrSupNameStart = static_cast<XLSB::SupNameStart*>(ptr->m_BrtSupNameStart.get());
-			ptrSupNameStart->name = m_oName.get();
-		}
+		// DDEOLEITEM needs BrtSupNameStart; the name defaults to "0" as in CT_DdeItem.
+		ptr->m_BrtSupNameStart = XLS::BaseObjectPtr{new XLSB::SupNameStart};
+		auto ptrSupNameStart = static_cast<XLSB::SupNameStart*>(ptr->m_BrtSupNameStart.get());
+		ptrSupNameStart->name = m_oName.IsInit() ? m_oName.get() : L"0";
 		// DDEOLEITEM needs BrtSupNameBits; the flags default to false as in CT_DdeItem.
 		ptr->m_BrtSupNameBits = XLS::BaseObjectPtr{new XLSB::SupNameBits(type)};
 		auto ptrSupNameBits = static_cast<XLSB::SupNameBits*>(ptr->m_BrtSupNameBits.get());
@@ -1591,12 +1589,10 @@ namespace Spreadsheet
 	{
 		XLSB::ExternalReferenceType type;
 		XLSB::DDEOLEITEMPtr coleItem(new XLSB::DDEOLEITEM(type));
-		if(m_oName.IsInit())
-		{
-			coleItem->m_BrtSupNameStart = XLS::BaseObjectPtr{new XLSB::SupNameStart};
-			auto castedName = static_cast<XLSB::SupNameStart*>(coleItem->m_BrtSupNameStart.get());
-			castedName->name = m_oName.get();
-		}
+		// DDEOLEITEM needs BrtSupNameStart; CT_OleItem requires a name, an item without one keeps an empty name.
+		coleItem->m_BrtSupNameStart = XLS::BaseObjectPtr{new XLSB::SupNameStart};
+		auto castedName = static_cast<XLSB::SupNameStart*>(coleItem->m_BrtSupNameStart.get());
+		castedName->name = m_oName.IsInit() ? m_oName.get() : L"";
 		// DDEOLEITEM needs BrtSupNameBits; the flags default to false as in CT_OleItem.
 		coleItem->m_BrtSupNameBits = XLS::BaseObjectPtr{new XLSB::SupNameBits(type)};
 		auto ptrSupNameBits = static_cast<XLSB::SupNameBits*>(coleItem->m_BrtSupNameBits.get());
