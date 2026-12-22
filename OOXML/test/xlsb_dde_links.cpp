@@ -1,0 +1,202 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Euro-Office contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// DDE and OLE links (<ddeLink>, <oleLink> in an external link part) saved as XLSB and read back. The xlsb reader tried
+// the external workbook grammar first on every link; a failed read does not rewind, so on a DDE or OLE link it used up
+// the records of the first item and every item of the link was lost. Now the link type in BrtBeginSupBook picks the
+// grammar.
+
+#include "common.h"
+
+#include "../../DesktopEditor/common/Directory.h"
+#include "../../OfficeUtils/src/OfficeUtils.h"
+
+#include <gtest/gtest.h>
+
+#if !defined(_WIN32)
+#include <unistd.h>
+#endif
+
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <regex>
+#include <string>
+
+namespace
+{
+	const std::wstring kSimple =
+		L"ExampleFiles" FILE_SEPARATOR_STR L"xlsx2xlsb" FILE_SEPARATOR_STR L"simple1.xlsx";
+	const std::string kRelationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+	const std::string kDdeLink = "<ddeLink ddeService=\"Excel\" ddeTopic=\"C:\\a.xls\"><ddeItems>";
+	const std::string kDdeLinkEnd = "</ddeItems></ddeLink>";
+	// An OLE link needs the relationship of its r:id.
+	const std::string kOleLink = "<oleLink r:id=\"rId1\" progId=\"Excel.Sheet.12\"><oleItems>";
+	const std::string kOleLinkEnd = "</oleItems></oleLink>";
+	const std::string kOleRels =
+		"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+		"<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+		"<Relationship Id=\"rId1\" Type=\"" +
+		kRelationships + "/oleObject\" Target=\"file:///C:/a.xlsx\" TargetMode=\"External\"/></Relationships>";
+
+	bool Replace(std::string& text, const std::string& what, const std::string& with)
+	{
+		const size_t at = text.find(what);
+		if (at == std::string::npos)
+			return false;
+		text.replace(at, what.size(), with);
+		return true;
+	}
+
+	bool WriteText(const std::wstring& path, const std::string& text)
+	{
+		std::filesystem::create_directories(std::filesystem::path(path).parent_path());
+		std::ofstream out(std::filesystem::path(path), std::ios::binary | std::ios::trunc);
+		out << text;
+		return static_cast<bool>(out);
+	}
+
+	// simple1.xlsx with one external link part whose content is `linkElement` (a <ddeLink> or an <oleLink>);
+	// `linkRels`, when not empty, becomes the relationships part of the external link.
+	bool Source(const std::string& linkElement, const std::string& linkRels, std::wstring& source)
+	{
+		const std::wstring dir = GetWorkDir();
+		const std::wstring pkg = dir + FILE_SEPARATOR_STR + L"pkg";
+		std::string error;
+		if (!Unpack(kSimple, pkg, error))
+		{
+			ADD_FAILURE() << error;
+			return false;
+		}
+		const std::wstring workbookPath = pkg + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR L"workbook.xml";
+		const std::wstring relsPath =
+			pkg + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR L"_rels" FILE_SEPARATOR_STR L"workbook.xml.rels";
+		const std::wstring typesPath = pkg + FILE_SEPARATOR_STR L"[Content_Types].xml";
+		std::string workbook = ReadFileBytes(workbookPath);
+		std::string rels = ReadFileBytes(relsPath);
+		std::string types = ReadFileBytes(typesPath);
+		if (!Replace(workbook, "</sheets>",
+					 "</sheets><externalReferences><externalReference r:id=\"rId9\"/></externalReferences>") ||
+			!Replace(rels, "</Relationships>",
+					 "<Relationship Id=\"rId9\" Type=\"" + kRelationships +
+						 "/externalLink\" Target=\"externalLinks/externalLink1.xml\"/></Relationships>") ||
+			!Replace(types, "</Types>",
+					 "<Override PartName=\"/xl/externalLinks/externalLink1.xml\" ContentType=\"application/"
+					 "vnd.openxmlformats-officedocument.spreadsheetml.externalLink+xml\"/></Types>"))
+		{
+			ADD_FAILURE() << "simple1.xlsx changed: cannot add the external link";
+			return false;
+		}
+		const std::string link =
+			"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+			"<externalLink xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"" +
+			kRelationships + "\">" + linkElement + "</externalLink>";
+		const std::wstring links = pkg + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR L"externalLinks";
+		if (!WriteText(workbookPath, workbook) || !WriteText(relsPath, rels) || !WriteText(typesPath, types) ||
+			!WriteText(links + FILE_SEPARATOR_STR L"externalLink1.xml", link) ||
+			(!linkRels.empty() && !WriteText(links + FILE_SEPARATOR_STR L"_rels" FILE_SEPARATOR_STR
+											 L"externalLink1.xml.rels",
+											 linkRels)))
+		{
+			ADD_FAILURE() << "cannot write the edited package";
+			return false;
+		}
+		source = dir + FILE_SEPARATOR_STR L"source.xlsx";
+		COfficeUtils zip(NULL);
+		if (S_OK != zip.CompressFileOrDirectory(pkg, source))
+		{
+			ADD_FAILURE() << "cannot zip the edited package";
+			return false;
+		}
+		return true;
+	}
+
+#if GTEST_HAS_DEATH_TEST && !defined(_WIN32)
+	// One conversion in a death-test child with a time limit, so a conversion that stops abnormally fails only this
+	// test, not the whole suite. The child also keeps this process clean: the converter keeps data of a conversion in
+	// static members that are never cleared (e.g. GlobalWorkbookInfo::arXti_External_static), and a conversion that
+	// followed another one in the same process lost the external link part.
+	void ConvertInChild(const std::wstring& from, const std::wstring& to, const std::wstring& workDir)
+	{
+		ASSERT_EXIT(
+			{
+				alarm(30);
+				std::string childError;
+				const bool converted = ConvertTo(from, to, workDir, childError);
+				if (!converted)
+					fprintf(stderr, "%s\n", childError.c_str());
+				_exit(converted ? 0 : 1);
+			},
+			::testing::ExitedWithCode(0), "");
+	}
+#endif
+
+	// xlsx -> xlsb -> xlsx, each leg in its own child; the text of the external link part read back.
+	void ThroughXlsb(const std::string& linkElement, const std::string& linkRels, std::string& link)
+	{
+#if GTEST_HAS_DEATH_TEST && !defined(_WIN32)
+		std::wstring source;
+		ASSERT_TRUE(Source(linkElement, linkRels, source));
+		const std::wstring toXlsbDir = GetWorkDir();
+		const std::wstring xlsb = toXlsbDir + FILE_SEPARATOR_STR + L"source.xlsb";
+		ASSERT_NO_FATAL_FAILURE(ConvertInChild(source, xlsb, toXlsbDir));
+		const std::wstring toXlsxDir = GetWorkDir();
+		const std::wstring xlsx = toXlsxDir + FILE_SEPARATOR_STR + L"result.xlsx";
+		ASSERT_NO_FATAL_FAILURE(ConvertInChild(xlsb, xlsx, toXlsxDir));
+		std::string error;
+		const std::wstring dir = GetWorkDir() + FILE_SEPARATOR_STR + L"unpacked";
+		ASSERT_TRUE(Unpack(xlsx, dir, error)) << error;
+		link = ReadFileBytes(dir + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR L"externalLinks" FILE_SEPARATOR_STR
+							 L"externalLink1.xml");
+		ASSERT_FALSE(link.empty()) << "no external link after the round trip";
+#else
+		GTEST_SKIP() << "needs death tests";
+#endif
+	}
+
+	// The attributes of the first <element> named `name`; `found` tells whether there is one.
+	std::string ItemAttributes(const std::string& link, const std::string& element, const std::string& name,
+							   bool& found)
+	{
+		const std::regex re("<" + element + " ([^>]*\\bname=\"" + name + "\"[^>]*)>");
+		std::smatch m;
+		found = std::regex_search(link, m, re);
+		return found ? m[1].str() : "";
+	}
+
+	std::string Attribute(const std::string& attributes, const std::string& name)
+	{
+		std::smatch m;
+		if (std::regex_search(attributes, m, std::regex("\\b" + name + "=\"([^\"]*)\"")))
+			return m[1].str();
+		return "";
+	}
+}
+
+TEST(XlsbDdeLinks, KeepsDdeItem)
+{
+	std::string link;
+	ASSERT_NO_FATAL_FAILURE(ThroughXlsb(kDdeLink + "<ddeItem name=\"R1C1\" advise=\"1\"/>" + kDdeLinkEnd, "", link));
+	if (IsSkipped())
+		return;
+	bool found = false;
+	const std::string attributes = ItemAttributes(link, "ddeItem", "R1C1", found);
+	ASSERT_TRUE(found) << "DDE item missing:\n" << link;
+	EXPECT_EQ("1", Attribute(attributes, "advise")) << link;
+}
+
+TEST(XlsbDdeLinks, KeepsOleItem)
+{
+	std::string link;
+	ASSERT_NO_FATAL_FAILURE(
+		ThroughXlsb(kOleLink + "<oleItem name=\"Sheet1!R1C1\" advise=\"1\"/>" + kOleLinkEnd, kOleRels, link));
+	if (IsSkipped())
+		return;
+	bool found = false;
+	const std::string attributes = ItemAttributes(link, "oleItem", "Sheet1!R1C1", found);
+	ASSERT_TRUE(found) << "OLE item missing:\n" << link;
+	EXPECT_EQ("1", Attribute(attributes, "advise")) << link;
+}
