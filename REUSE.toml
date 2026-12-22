@@ -736,6 +736,7 @@ path = [
     "OOXML/test/ExampleFiles/xlsx2bin/richvalue-fallback.xlsx",
     "OOXML/test/ExampleFiles/docxflat/no_body.xml",
     "OOXML/test/ExampleFiles/docxflat/no_styles.xml",
+    "OOXML/test/ExampleFiles/xlsx2csv/integer_formats.xlsx",
     "OOXML/test/ExampleFiles/docxflat/version_with_compat.xml",
     "OOXML/test/ExampleFiles/docxflat/version_with_compatibility_mode.xml",
     "OOXML/test/ExampleFiles/docxflat/version_without_compat.xml",

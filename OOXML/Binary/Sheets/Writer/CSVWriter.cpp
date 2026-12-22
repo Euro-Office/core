@@ -1202,7 +1202,11 @@ std::wstring CSVWriter::Impl::ConvertValueCellToString(const std::wstring &value
 				}
 				else
 				{
-					_INT64 iValue = dValue;
+					// An integer format rounds half away from zero like Excel (2.5 -> 3, -2.5 -> -3); a cast would
+					// cut the fraction off. A value outside the 64-bit range keeps its stored text.
+					if (!std::isfinite(dValue) || std::fabs(dValue) >= 9.2e18)
+						return value;
+					_INT64 iValue = std::llround(dValue);
 					stream << boost::wformat(format_string) % iValue;
 				}
 
