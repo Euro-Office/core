@@ -1,0 +1,190 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Euro-Office contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+// Number cells of an external workbook (<externalBook>...<cell t="n"><v>value</v></cell>) whose value is empty, has
+// no number or is outside the range of double. The xlsb writer read the value with std::stod, which threw for these
+// values (also for 5e-324, a valid double too small for a normal one) and stopped the conversion with no output. Now
+// such a value gives 0, a tiny value keeps its value and an empty value gives an empty cell; the editor already
+// opened these files.
+
+#include "common.h"
+
+#include "../../DesktopEditor/common/Directory.h"
+#include "../../OfficeUtils/src/OfficeUtils.h"
+
+#include <gtest/gtest.h>
+
+#if !defined(_WIN32)
+#include <unistd.h>
+#endif
+
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <regex>
+#include <string>
+
+namespace
+{
+	const std::wstring kSimple =
+		L"ExampleFiles" FILE_SEPARATOR_STR L"xlsx2xlsb" FILE_SEPARATOR_STR L"simple1.xlsx";
+	const std::string kRelationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+
+	// A1 is a number; B1 has no number, C1 is empty, E1 and F1 are outside the range of double, D1 is the smallest
+	// double (each stopped the conversion before).
+	const std::string kCells = "<row r=\"1\">"
+							   "<cell r=\"A1\" t=\"n\"><v>2.5</v></cell>"
+							   "<cell r=\"B1\" t=\"n\"><v>x</v></cell>"
+							   "<cell r=\"C1\" t=\"n\"><v></v></cell>"
+							   "<cell r=\"D1\" t=\"n\"><v>5e-324</v></cell>"
+							   "<cell r=\"E1\" t=\"n\"><v>1e-400</v></cell>"
+							   "<cell r=\"F1\" t=\"n\"><v>1e999</v></cell>"
+							   "</row>";
+
+	bool Replace(std::string& text, const std::string& what, const std::string& with)
+	{
+		const size_t at = text.find(what);
+		if (at == std::string::npos)
+			return false;
+		text.replace(at, what.size(), with);
+		return true;
+	}
+
+	bool WriteText(const std::wstring& path, const std::string& text)
+	{
+		std::filesystem::create_directories(std::filesystem::path(path).parent_path());
+		std::ofstream out(std::filesystem::path(path), std::ios::binary | std::ios::trunc);
+		out << text;
+		return static_cast<bool>(out);
+	}
+
+	// simple1.xlsx with an external workbook link whose cached sheet holds kCells.
+	bool Source(std::wstring& source)
+	{
+		const std::wstring dir = GetWorkDir();
+		const std::wstring pkg = dir + FILE_SEPARATOR_STR + L"pkg";
+		std::string error;
+		if (!Unpack(kSimple, pkg, error))
+		{
+			ADD_FAILURE() << error;
+			return false;
+		}
+		const std::wstring workbookPath = pkg + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR L"workbook.xml";
+		const std::wstring relsPath =
+			pkg + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR L"_rels" FILE_SEPARATOR_STR L"workbook.xml.rels";
+		const std::wstring typesPath = pkg + FILE_SEPARATOR_STR L"[Content_Types].xml";
+		std::string workbook = ReadFileBytes(workbookPath);
+		std::string rels = ReadFileBytes(relsPath);
+		std::string types = ReadFileBytes(typesPath);
+		if (!Replace(workbook, "</sheets>",
+					 "</sheets><externalReferences><externalReference r:id=\"rId9\"/></externalReferences>") ||
+			!Replace(rels, "</Relationships>",
+					 "<Relationship Id=\"rId9\" Type=\"" + kRelationships +
+						 "/externalLink\" Target=\"externalLinks/externalLink1.xml\"/></Relationships>") ||
+			!Replace(types, "</Types>",
+					 "<Override PartName=\"/xl/externalLinks/externalLink1.xml\" ContentType=\"application/"
+					 "vnd.openxmlformats-officedocument.spreadsheetml.externalLink+xml\"/></Types>"))
+		{
+			ADD_FAILURE() << "simple1.xlsx changed: cannot add the external link";
+			return false;
+		}
+		const std::string link =
+			"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+			"<externalLink xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"" +
+			kRelationships +
+			"\"><externalBook r:id=\"rId1\"><sheetNames><sheetName val=\"S\"/></sheetNames><sheetDataSet>"
+			"<sheetData sheetId=\"0\">" +
+			kCells + "</sheetData></sheetDataSet></externalBook></externalLink>";
+		const std::string linkRels =
+			"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+			"<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+			"<Relationship Id=\"rId1\" Type=\"" +
+			kRelationships + "/externalLinkPath\" Target=\"other.xlsx\" TargetMode=\"External\"/></Relationships>";
+		const std::wstring links = pkg + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR L"externalLinks";
+		if (!WriteText(workbookPath, workbook) || !WriteText(relsPath, rels) || !WriteText(typesPath, types) ||
+			!WriteText(links + FILE_SEPARATOR_STR L"externalLink1.xml", link) ||
+			!WriteText(links + FILE_SEPARATOR_STR L"_rels" FILE_SEPARATOR_STR L"externalLink1.xml.rels", linkRels))
+		{
+			ADD_FAILURE() << "cannot write the edited package";
+			return false;
+		}
+		source = dir + FILE_SEPARATOR_STR L"source.xlsx";
+		COfficeUtils zip(NULL);
+		if (S_OK != zip.CompressFileOrDirectory(pkg, source))
+		{
+			ADD_FAILURE() << "cannot zip the edited package";
+			return false;
+		}
+		return true;
+	}
+
+	// xlsx -> xlsb -> xlsx; the text of the external link part read back. The xlsx -> xlsb leg runs in a death-test
+	// child with a time limit: it aborted on these cells, which must fail this test, not the whole suite.
+	void ThroughXlsb(std::string& link)
+	{
+#if GTEST_HAS_DEATH_TEST && !defined(_WIN32)
+		std::wstring source;
+		ASSERT_TRUE(Source(source));
+		const std::wstring toXlsbDir = GetWorkDir();
+		const std::wstring xlsb = toXlsbDir + FILE_SEPARATOR_STR + L"source.xlsb";
+		ASSERT_EXIT(
+			{
+				alarm(30);
+				std::string childError;
+				_exit(ConvertTo(source, xlsb, toXlsbDir, childError) ? 0 : 1);
+			},
+			::testing::ExitedWithCode(0), "");
+		const std::wstring toXlsxDir = GetWorkDir();
+		const std::wstring xlsx = toXlsxDir + FILE_SEPARATOR_STR + L"result.xlsx";
+		std::string error;
+		ASSERT_TRUE(ConvertTo(xlsb, xlsx, toXlsxDir, error)) << error;
+		const std::wstring dir = GetWorkDir() + FILE_SEPARATOR_STR + L"unpacked";
+		ASSERT_TRUE(Unpack(xlsx, dir, error)) << error;
+		link = ReadFileBytes(dir + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR L"externalLinks" FILE_SEPARATOR_STR
+							 L"externalLink1.xml");
+		ASSERT_FALSE(link.empty()) << "no external link after the round trip";
+#else
+		GTEST_SKIP() << "needs death tests";
+#endif
+	}
+
+	// The <v> text of the external cell `ref`; `found` tells whether the cell exists at all.
+	std::string Value(const std::string& link, const std::string& ref, bool& found)
+	{
+		const std::regex re("<cell r=\"" + ref + "\"([^>]*?)(/>|>([\\s\\S]*?)</cell>)");
+		std::smatch m;
+		found = std::regex_search(link, m, re);
+		if (!found)
+			return "";
+		const std::string body = m[3].str();
+		std::smatch v;
+		if (std::regex_search(body, v, std::regex("<v[^>]*>([^<]*)</v>")))
+			return v[1].str();
+		return "";
+	}
+
+	void ExpectNumber(const std::string& link, const std::string& ref, double expected)
+	{
+		bool found = false;
+		const std::string value = Value(link, ref, found);
+		ASSERT_TRUE(found) << ref << " missing:\n" << link;
+		ASSERT_FALSE(value.empty()) << ref << " has no value";
+		EXPECT_EQ(expected, std::strtod(value.c_str(), nullptr)) << ref << " = " << value;
+	}
+}
+
+TEST(XlsxExternalCellNumber, ConvertsInvalidNumbersToXlsb)
+{
+	std::string link;
+	ASSERT_NO_FATAL_FAILURE(ThroughXlsb(link));
+	if (IsSkipped())
+		return;
+	ExpectNumber(link, "A1", 2.5);
+	ExpectNumber(link, "B1", 0);
+	bool found = false;
+	EXPECT_TRUE(Value(link, "C1", found).empty()) << "C1 should have no value:\n" << link;
+	ExpectNumber(link, "D1", std::strtod("5e-324", nullptr));
+	ExpectNumber(link, "E1", 0);
+	ExpectNumber(link, "F1", 0);
+}

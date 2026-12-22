@@ -62,6 +62,7 @@ set(_ooxml_test_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_mixed_protected_ranges.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsx_protected_range_title.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/vml_shape_size.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsx_external_cell_number.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/csv_export_integer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/vml_fill_relationship_id.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_workbook_protection.cpp

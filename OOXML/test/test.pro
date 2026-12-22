@@ -72,6 +72,7 @@ SOURCES += main.cpp\
            xlsb_sort_conditions.cpp\
            xlsb_default_row_height.cpp\
            vml_shape_size.cpp\
+           xlsx_external_cell_number.cpp\
            vml_fill_relationship_id.cpp\
            xlsb_workbook_flags.cpp\
            xlsb_array_constant.cpp\

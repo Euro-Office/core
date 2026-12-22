@@ -76,6 +76,9 @@
 #include "../../../MsBinaryFile/XlsFile/Format/Logic/Biff_structures/BIFF12/CellRef.h"
 #include "../../../MsBinaryFile/XlsFile/Format/Logic/Biff_structures/ExtPtgErr.h"
 #include "../../Binary/XlsbFormat/FileTypes_SpreadsheetBin.h"
+#include <cerrno>
+#include <cmath>
+#include <cwchar>
 #include <string>
 
 namespace OOX
@@ -371,6 +374,20 @@ namespace Spreadsheet
 		toXML(writer);
 		return writer.GetData().c_str();
 	}
+	// The value of a number cell (t="n") of an external workbook. Read like std::stod (leading blanks, the number up to
+	// the first other character), but a value without a number or outside the range of double gives 0 instead of
+	// throwing; LibreOffice also reads a value without a number as 0. A value too small for a normal double keeps what
+	// wcstod returns (5e-324 stays 5e-324, 1e-400 gives 0): std::stod threw for those too.
+	static double ExternalCellNumber(const std::wstring& value)
+	{
+		const wchar_t* begin = value.c_str();
+		wchar_t* end = nullptr;
+		errno = 0;
+		const double number = std::wcstod(begin, &end);
+		if (end == begin || (errno == ERANGE && std::fabs(number) == HUGE_VAL))
+			return 0;
+		return number;
+	}
 	XLS::BaseObjectPtr CExternalCell::toBin()
 	{
 		
@@ -422,9 +439,17 @@ namespace Spreadsheet
 			}
 			case SimpleTypes::Spreadsheet::celltypeNumber:
 			{
+				if (m_oValue->m_sText.empty())
+				{
+					// <v></v>: an empty cell, as for a cell without <v>.
+					auto blank(new XLSB::ExternCellBlank);
+					blank->col = valuePtr->m_Col;
+					valuePtr->m_source = XLS::BaseObjectPtr{blank};
+					break;
+				}
 				auto doubleVal(new XLSB::ExternCellReal);
 				doubleVal->col = valuePtr->m_Col;
-				doubleVal->value.data.value = std::stod(m_oValue->m_sText);
+				doubleVal->value.data.value = ExternalCellNumber(m_oValue->m_sText);
 				valuePtr->m_source = XLS::BaseObjectPtr{doubleVal};
 				break;
 			}
