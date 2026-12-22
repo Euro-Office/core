@@ -76,6 +76,8 @@
 #include "../../../MsBinaryFile/XlsFile/Format/Logic/Biff_structures/BIFF12/CellRef.h"
 #include "../../../MsBinaryFile/XlsFile/Format/Logic/Biff_structures/ExtPtgErr.h"
 #include "../../Binary/XlsbFormat/FileTypes_SpreadsheetBin.h"
+#include <algorithm>
+#include <exception>
 #include <string>
 
 namespace OOX
@@ -1017,74 +1019,70 @@ namespace Spreadsheet
 		toXML(writer);
 		return writer.GetData().c_str();
 	}
+	// The <val> of a cached DDE value of type t="n": a value without a number or outside the range of double gives 0
+	// instead of stopping the conversion.
+	static double DdeValueNumber(const std::wstring& value)
+	{
+		try
+		{
+			return std::stod(value);
+		}
+		catch (const std::exception&)
+		{
+			return 0;
+		}
+	}
+	// The error code (BErr) of a cached DDE value of type t="e"; an unknown error text gives #N/A.
+	static unsigned char DdeValueError(const std::wstring& value)
+	{
+		if (value == L"#NULL!") return 0x00;
+		if (value == L"#DIV/0!") return 0x07;
+		if (value == L"#VALUE!") return 0x0F;
+		if (value == L"#REF!") return 0x17;
+		if (value == L"#NAME?") return 0x1D;
+		if (value == L"#NUM!") return 0x24;
+		if (value == L"#GETTING_DATA") return 0x2B;
+		return 0x2A;
+	}
 	XLS::BaseObjectPtr CDdeValue::toBin()
 	{
 		XLSB::DDEOLEITEMVALUEPtr ptr(new XLSB::DDEOLEITEMVALUE);
-		if(!m_oType.IsInit())
-			return ptr;
-		auto type = m_oType->GetValue();
-		switch(type)
+		// CT_DdeValue holds one <val>; t defaults to "n".
+		const std::wstring value = (!m_arrItems.empty() && m_arrItems.front()) ? m_arrItems.front()->m_sText : L"";
+		const auto type = m_oType.IsInit() ? m_oType->GetValue() : SimpleTypes::Spreadsheet::ddevaluetypeN;
+		switch (type)
 		{
-			case XLSB::rt_SupNameNum:
-				{
-					ptr->m_source = XLS::BaseObjectPtr{new XLSB::SupNameNum};
-					if(!m_arrItems.empty())
-					{
-						auto castedSource = reinterpret_cast<XLSB::SupNameNum*>(ptr->m_source.get());
-						castedSource->value.data.value = std::stod(m_arrItems.back()->m_sText);
-						m_arrItems.pop_back();
-					}
-				}
-				break;
-				case XLSB::rt_SupNameBool:
-				{
-                    ptr->m_source = XLS::BaseObjectPtr{new XLSB::SupNameBool};
-					if(!m_arrItems.empty())
-					{
-						auto castedSource = reinterpret_cast<XLSB::SupNameBool*>(ptr->m_source.get());
-                        castedSource->value = std::stoi(m_arrItems.back()->m_sText);
-						m_arrItems.pop_back();
-					}
-
-				}
-				break;
-				case XLSB::rt_SupNameErr:
-				{
-                    ptr->m_source = XLS::BaseObjectPtr{new XLSB::SupNameErr};
-					if(!m_arrItems.empty())
-					{
-						auto castedSource = reinterpret_cast<XLSB::SupNameErr*>(ptr->m_source.get());
-                        auto error = m_arrItems.back()->m_sText.c_str();
-
-						if(error == L"#NULL!"){ castedSource->value = 0x00;}
-						else if(error == L"#DIV/0!"){castedSource->value = 0x07;}
-						else if(error == L"#VALUE!"){ castedSource->value = 0x0F;}
-						else if(error == L"#REF!"){ castedSource->value = 0x17;}
-						else if(error == L"#NAME?"){ castedSource->value = 0x1D;}
-						else if(error == L"#NUM!"){castedSource->value = 0x24;}
-						else if(error == L"#N/A"){castedSource->value = 0x2A;}
-						else if(error == L"#GETTING_DATA"){castedSource->value = 0x2B;}
-
-						m_arrItems.pop_back();
-					}
-				}
-				break;
-				case XLSB::rt_SupNameSt:
-				{
-					ptr->m_source = XLS::BaseObjectPtr{new XLSB::SupNameSt};
-					if(!m_arrItems.empty())
-					{
-						auto castedSource = reinterpret_cast<XLSB::SupNameSt*>(ptr->m_source.get());
-						castedSource->value = m_arrItems.back()->m_sText;
-						m_arrItems.pop_back();
-					}
-				}
-				break;
-				case XLSB::rt_SupNameNil:
-				{
-					ptr->m_source = XLS::BaseObjectPtr{new XLSB::SupNameNil};
-				}
-				break;
+		case SimpleTypes::Spreadsheet::ddevaluetypeN:
+		{
+			auto source = new XLSB::SupNameNum;
+			source->value.data.value = DdeValueNumber(value);
+			ptr->m_source = XLS::BaseObjectPtr{source};
+		}
+		break;
+		case SimpleTypes::Spreadsheet::ddevaluetypeB:
+		{
+			auto source = new XLSB::SupNameBool;
+			source->value = static_cast<unsigned char>(value == L"1" || value == L"true");
+			ptr->m_source = XLS::BaseObjectPtr{source};
+		}
+		break;
+		case SimpleTypes::Spreadsheet::ddevaluetypeE:
+		{
+			auto source = new XLSB::SupNameErr;
+			source->value = DdeValueError(value);
+			ptr->m_source = XLS::BaseObjectPtr{source};
+		}
+		break;
+		case SimpleTypes::Spreadsheet::ddevaluetypeStr:
+		{
+			auto source = new XLSB::SupNameSt;
+			source->value = value;
+			ptr->m_source = XLS::BaseObjectPtr{source};
+		}
+		break;
+		default:
+			ptr->m_source = XLS::BaseObjectPtr{new XLSB::SupNameNil};
+			break;
 		}
 		return ptr;
 	}
@@ -1253,8 +1251,11 @@ namespace Spreadsheet
 		// BrtSupNameValueStart starts every DDEOLEITEMVALUES; rows and cols default to 1 as in CT_DdeValues.
 		auto castedPtr = new XLSB::SupNameValueStart;
 		ptr->m_BrtSupNameValueStart = XLS::BaseObjectPtr(castedPtr);
-		castedPtr->cRw = m_oRows.IsInit() ? m_oRows->GetValue() : 1;
-		castedPtr->cCol = m_oCols.IsInit() ? m_oCols->GetValue() : 1;
+		// MS-XLSB allows 1 to 1048576 rows and 1 to 16384 columns.
+		const unsigned int rows = m_oRows.IsInit() ? m_oRows->GetValue() : 1;
+		const unsigned int cols = m_oCols.IsInit() ? m_oCols->GetValue() : 1;
+		castedPtr->cRw = static_cast<_INT32>((std::min)((std::max)(rows, 1u), 1048576u));
+		castedPtr->cCol = static_cast<_INT32>((std::min)((std::max)(cols, 1u), 16384u));
 		for (auto &item : m_arrItems)
 				ptr->m_arDDEOLEITEMVALUE.push_back(item->toBin());
        return ptr;

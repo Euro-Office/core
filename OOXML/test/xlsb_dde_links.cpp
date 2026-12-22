@@ -13,6 +13,9 @@
 // through a null pointer and the conversion stopped; otherwise the values were lost when the file was read again. Now
 // these records are always written, with the schema defaults (name "0" for a DDE item, flags false, rows and cols 1)
 // for what the item does not set.
+// The cached values themselves were never written: the writer compared the value type of <value t> with record ids,
+// so no type matched. Now each value is written as the record of its type (t defaults to "n"); a number or boolean
+// that cannot be read gives 0 or false, an unknown error text #N/A, and rows and cols are kept in the range of xlsb.
 
 #include "common.h"
 
@@ -184,6 +187,24 @@ namespace
 		return found ? m[1].str() : "";
 	}
 
+	// The cached values of the DDE item "R1C1" as "type:value" joined by "|", e.g. "n:1.5|str:abc|nil:".
+	std::string Values(const std::string& link)
+	{
+		std::smatch m;
+		if (!std::regex_search(link, m, std::regex("<ddeItem [^>]*name=\"R1C1\"[^>]*>\\s*<values[^>]*>(.*?)</values>")))
+			return "";
+		const std::string inner = m[1].str();
+		const std::regex value("<value(?: t=\"([^\"]*)\")?\\s*(?:/>|>\\s*(?:<val[^>]*>([^<]*)</val>)?\\s*</value>)");
+		std::string result;
+		for (std::sregex_iterator it(inner.begin(), inner.end(), value), end; it != end; ++it)
+		{
+			if (!result.empty())
+				result += "|";
+			result += (*it)[1].str() + ":" + (*it)[2].str();
+		}
+		return result;
+	}
+
 	std::string Attribute(const std::string& attributes, const std::string& name)
 	{
 		std::smatch m;
@@ -272,6 +293,7 @@ TEST(XlsbDdeLinks, ConvertsSizedValues)
 	ASSERT_TRUE(found) << "DDE item or its values missing:\n" << link;
 	EXPECT_EQ("2", Attribute(attributes, "rows")) << link;
 	EXPECT_EQ("1", Attribute(attributes, "cols")) << link;
+	EXPECT_EQ("n:1.5|n:2.5", Values(link)) << link;
 }
 
 TEST(XlsbDdeLinks, KeepsValuesWithoutSize)
@@ -289,4 +311,44 @@ TEST(XlsbDdeLinks, KeepsValuesWithoutSize)
 	ASSERT_TRUE(found) << "DDE item or its values missing:\n" << link;
 	EXPECT_EQ("1", Attribute(attributes, "rows")) << link;
 	EXPECT_EQ("1", Attribute(attributes, "cols")) << link;
+	EXPECT_EQ("n:1.5", Values(link)) << link;
+}
+
+TEST(XlsbDdeLinks, KeepsValuesOfEveryType)
+{
+	std::string link;
+	ASSERT_NO_FATAL_FAILURE(ThroughXlsb(kDdeLink +
+											"<ddeItem name=\"R1C1\" advise=\"1\"><values rows=\"1\" cols=\"6\">"
+											"<value t=\"n\"><val>3</val></value><value t=\"b\"><val>1</val></value>"
+											"<value t=\"e\"><val>#REF!</val></value><value t=\"e\"><val>#N/A</val></value>"
+											"<value t=\"str\"><val>abc</val></value><value t=\"nil\"/>"
+											"</values></ddeItem>" +
+											kDdeLinkEnd,
+										"", link));
+	if (IsSkipped())
+		return;
+	EXPECT_EQ("n:3|b:1|e:#REF!|e:#N/A|str:abc|nil:", Values(link)) << link;
+}
+
+TEST(XlsbDdeLinks, WritesValuesItCannotRead)
+{
+	// No t: a number. Text that is no number gives 0, "true" a true boolean, an unknown error text #N/A; rows and
+	// cols outside the range of xlsb are clamped.
+	std::string link;
+	ASSERT_NO_FATAL_FAILURE(ThroughXlsb(kDdeLink +
+											"<ddeItem name=\"R1C1\" advise=\"1\"><values rows=\"0\" cols=\"99999\">"
+											"<value><val>2.5</val></value><value t=\"n\"><val>x</val></value>"
+											"<value t=\"n\"><val>1e999</val></value><value t=\"b\"><val>true</val></value>"
+											"<value t=\"e\"><val>#OOPS</val></value>"
+											"</values></ddeItem>" +
+											kDdeLinkEnd,
+										"", link));
+	if (IsSkipped())
+		return;
+	bool found = false;
+	const std::string attributes = ValuesAttributes(link, found);
+	ASSERT_TRUE(found) << "DDE item or its values missing:\n" << link;
+	EXPECT_EQ("1", Attribute(attributes, "rows")) << link;
+	EXPECT_EQ("16384", Attribute(attributes, "cols")) << link;
+	EXPECT_EQ("n:2.5|n:0|n:0|b:1|e:#N/A", Values(link)) << link;
 }
