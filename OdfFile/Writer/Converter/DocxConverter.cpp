@@ -4853,6 +4853,15 @@ void DocxConverter::convert(OOX::CStyle	*oox_style)
 //-------------------------------------------------------------------------------------------------------------------------
 	if (style_name == L"Hyperlink")
 	{
+		// A DOCX opened from an ODT that x2t saved has "Internet link" already: it was made from this "Hyperlink" then.
+		// Making it again would add one more copy on each save. (This is the end of the function: return skips only that.)
+		OOX::CStyles* styles = docx_document ? docx_document->m_oMain.styles : (docx_flat_document ? docx_flat_document->m_pStyles.GetPointer() : nullptr);
+		for (size_t i = 0; styles && i < styles->m_arrStyle.size(); i++)
+		{
+			OOX::CStyle* style = styles->m_arrStyle[i];
+			if (style && style->m_oName.IsInit() && style->m_oName->m_sVal.IsInit() && *style->m_oName->m_sVal == L"Internet link")
+				return;
+		}
 		odt_context->styles_context()->create_style(L"Internet_20_link", family, false, true, -1); 
 		//odt_context->styles_context()->last_state()->set_parent_style_name(oox_name_id);
 		odt_context->styles_context()->last_state()->set_display_name(L"Internet link");
