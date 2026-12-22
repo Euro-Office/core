@@ -1250,11 +1250,11 @@ namespace Spreadsheet
 	XLS::BaseObjectPtr CDdeValues::toBin()
 	{
 		XLSB::DDEOLEITEMVALUESPtr ptr(new XLSB::DDEOLEITEMVALUES);
-		auto castedPtr = static_cast<XLSB::SupNameValueStart*>(ptr->m_BrtSupNameValueStart.get());
-		if(m_oRows.IsInit())
-			castedPtr->cRw = m_oRows->GetValue();
-		if(m_oCols.IsInit())
-		castedPtr->cCol = m_oCols->GetValue();
+		// BrtSupNameValueStart starts every DDEOLEITEMVALUES; rows and cols default to 1 as in CT_DdeValues.
+		auto castedPtr = new XLSB::SupNameValueStart;
+		ptr->m_BrtSupNameValueStart = XLS::BaseObjectPtr(castedPtr);
+		castedPtr->cRw = m_oRows.IsInit() ? m_oRows->GetValue() : 1;
+		castedPtr->cCol = m_oCols.IsInit() ? m_oCols->GetValue() : 1;
 		for (auto &item : m_arrItems)
 				ptr->m_arDDEOLEITEMVALUE.push_back(item->toBin());
        return ptr;
@@ -1339,24 +1339,13 @@ namespace Spreadsheet
 			auto ptrSupNameStart = static_cast<XLSB::SupNameStart*>(ptr->m_BrtSupNameStart.get());
 			ptrSupNameStart->name = m_oName.get();
 		}
-		if(m_oOle.IsInit() || m_oAdvise.IsInit() || m_oPreferPic.IsInit())
-		{
-			ptr->m_BrtSupNameBits = XLS::BaseObjectPtr{new XLSB::SupNameBits(type)};
-			auto ptrSupNameBits = static_cast<XLSB::SupNameBits*>(ptr->m_BrtSupNameBits.get());
-			ptrSupNameBits->sbt = 0x0001;
-			if(m_oOle.IsInit())
-			{
-				ptrSupNameBits->contentsDDE.fOLE = m_oOle->ToBool();
-			}
-			if(m_oAdvise.IsInit())
-			{
-				ptrSupNameBits->contentsDDE.fWantAdvise  = m_oAdvise->ToBool();
-			}
-			if(m_oPreferPic.IsInit())
-			{
-				ptrSupNameBits->contentsDDE.fWantPict = m_oPreferPic->ToBool();
-			}
-		}
+		// DDEOLEITEM needs BrtSupNameBits; the flags default to false as in CT_DdeItem.
+		ptr->m_BrtSupNameBits = XLS::BaseObjectPtr{new XLSB::SupNameBits(type)};
+		auto ptrSupNameBits = static_cast<XLSB::SupNameBits*>(ptr->m_BrtSupNameBits.get());
+		ptrSupNameBits->sbt = 0x0001;
+		ptrSupNameBits->contentsDDE.fOLE = m_oOle.IsInit() && m_oOle->ToBool();
+		ptrSupNameBits->contentsDDE.fWantAdvise = m_oAdvise.IsInit() && m_oAdvise->ToBool();
+		ptrSupNameBits->contentsDDE.fWantPict = m_oPreferPic.IsInit() && m_oPreferPic->ToBool();
 		return ptr;
 	}
 	void CDdeItem::fromBin(XLS::BaseObjectPtr& obj)
@@ -1608,18 +1597,13 @@ namespace Spreadsheet
 			auto castedName = static_cast<XLSB::SupNameStart*>(coleItem->m_BrtSupNameStart.get());
 			castedName->name = m_oName.get();
 		}
-		if(m_oIcon.IsInit() || m_oAdvise.IsInit() || m_oPreferPic.IsInit())
-		{
-			coleItem->m_BrtSupNameBits = XLS::BaseObjectPtr{new XLSB::SupNameBits(type)};
-			auto ptrSupNameBits = static_cast<XLSB::SupNameBits*>(coleItem->m_BrtSupNameBits.get());
-			ptrSupNameBits->sbt = 0x0002;
-			if(m_oIcon.IsInit())
-				ptrSupNameBits->contentsOLE.fIcon = m_oIcon->ToBool();
-			if(m_oAdvise.IsInit())
-				ptrSupNameBits->contentsOLE.fWantAdvise = m_oAdvise->ToBool();
-			if(m_oPreferPic.IsInit())
-				ptrSupNameBits->contentsOLE.fWantPict = m_oPreferPic->ToBool();
-		}
+		// DDEOLEITEM needs BrtSupNameBits; the flags default to false as in CT_OleItem.
+		coleItem->m_BrtSupNameBits = XLS::BaseObjectPtr{new XLSB::SupNameBits(type)};
+		auto ptrSupNameBits = static_cast<XLSB::SupNameBits*>(coleItem->m_BrtSupNameBits.get());
+		ptrSupNameBits->sbt = 0x0002;
+		ptrSupNameBits->contentsOLE.fIcon = m_oIcon.IsInit() && m_oIcon->ToBool();
+		ptrSupNameBits->contentsOLE.fWantAdvise = m_oAdvise.IsInit() && m_oAdvise->ToBool();
+		ptrSupNameBits->contentsOLE.fWantPict = m_oPreferPic.IsInit() && m_oPreferPic->ToBool();
 		return coleItem;
 	}
 	void COleItem::fromBin(XLS::BaseObjectPtr& obj)

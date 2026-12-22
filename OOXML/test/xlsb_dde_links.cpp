@@ -7,6 +7,10 @@
 // the external workbook grammar first on every link; a failed read does not rewind, so on a DDE or OLE link it used up
 // the records of the first item and every item of the link was lost. Now the link type in BrtBeginSupBook picks the
 // grammar.
+// The xlsb writer left out records the items need: BrtSupNameBits of a DDE or OLE item with none of its flags set, and
+// BrtSupNameValueStart of the cached values of a DDE item. With rows or cols on <values> it wrote them through a null
+// pointer and the conversion stopped; otherwise the item was lost when the file was read again. Now both records are
+// always written, with the schema defaults (flags false, rows and cols 1) for what the item does not set.
 
 #include "common.h"
 
@@ -167,6 +171,15 @@ namespace
 		return found ? m[1].str() : "";
 	}
 
+	// The attributes of the <values> element of the DDE item "R1C1"; `found` tells whether the item has one.
+	std::string ValuesAttributes(const std::string& link, bool& found)
+	{
+		const std::regex re("<ddeItem [^>]*name=\"R1C1\"[^>]*>\\s*<values([^>]*)>");
+		std::smatch m;
+		found = std::regex_search(link, m, re);
+		return found ? m[1].str() : "";
+	}
+
 	std::string Attribute(const std::string& attributes, const std::string& name)
 	{
 		std::smatch m;
@@ -199,4 +212,61 @@ TEST(XlsbDdeLinks, KeepsOleItem)
 	const std::string attributes = ItemAttributes(link, "oleItem", "Sheet1!R1C1", found);
 	ASSERT_TRUE(found) << "OLE item missing:\n" << link;
 	EXPECT_EQ("1", Attribute(attributes, "advise")) << link;
+}
+
+TEST(XlsbDdeLinks, KeepsDdeItemWithoutFlags)
+{
+	std::string link;
+	ASSERT_NO_FATAL_FAILURE(ThroughXlsb(kDdeLink + "<ddeItem name=\"R1C1\"/>" + kDdeLinkEnd, "", link));
+	if (IsSkipped())
+		return;
+	bool found = false;
+	ItemAttributes(link, "ddeItem", "R1C1", found);
+	EXPECT_TRUE(found) << "DDE item missing:\n" << link;
+}
+
+TEST(XlsbDdeLinks, KeepsOleItemWithoutFlags)
+{
+	std::string link;
+	ASSERT_NO_FATAL_FAILURE(ThroughXlsb(kOleLink + "<oleItem name=\"Sheet1!R1C1\"/>" + kOleLinkEnd, kOleRels, link));
+	if (IsSkipped())
+		return;
+	bool found = false;
+	ItemAttributes(link, "oleItem", "Sheet1!R1C1", found);
+	EXPECT_TRUE(found) << "OLE item missing:\n" << link;
+}
+
+TEST(XlsbDdeLinks, ConvertsSizedValues)
+{
+	std::string link;
+	ASSERT_NO_FATAL_FAILURE(ThroughXlsb(kDdeLink +
+											"<ddeItem name=\"R1C1\" advise=\"1\"><values rows=\"2\" cols=\"1\">"
+											"<value t=\"n\"><val>1.5</val></value><value t=\"n\"><val>2.5</val></value>"
+											"</values></ddeItem>" +
+											kDdeLinkEnd,
+										"", link));
+	if (IsSkipped())
+		return;
+	bool found = false;
+	const std::string attributes = ValuesAttributes(link, found);
+	ASSERT_TRUE(found) << "DDE item or its values missing:\n" << link;
+	EXPECT_EQ("2", Attribute(attributes, "rows")) << link;
+	EXPECT_EQ("1", Attribute(attributes, "cols")) << link;
+}
+
+TEST(XlsbDdeLinks, KeepsValuesWithoutSize)
+{
+	std::string link;
+	ASSERT_NO_FATAL_FAILURE(ThroughXlsb(kDdeLink +
+											"<ddeItem name=\"R1C1\" advise=\"1\"><values>"
+											"<value t=\"n\"><val>1.5</val></value></values></ddeItem>" +
+											kDdeLinkEnd,
+										"", link));
+	if (IsSkipped())
+		return;
+	bool found = false;
+	const std::string attributes = ValuesAttributes(link, found);
+	ASSERT_TRUE(found) << "DDE item or its values missing:\n" << link;
+	EXPECT_EQ("1", Attribute(attributes, "rows")) << link;
+	EXPECT_EQ("1", Attribute(attributes, "cols")) << link;
 }
