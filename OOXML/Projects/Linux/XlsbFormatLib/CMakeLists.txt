@@ -2165,6 +2165,18 @@ target_precompile_headers(XlsbFormatLib PRIVATE
     precompiled.h
 )
 
+# About a thousand small sources that include the same headers: compile them in
+# groups. The .pro file builds the release library from xlsb_format_logic.cpp,
+# one group with all of them.
+set_target_properties(XlsbFormatLib PROPERTIES
+    UNITY_BUILD ON
+    UNITY_BUILD_BATCH_SIZE 64
+)
+
+if( MSVC )
+    target_compile_options( XlsbFormatLib PRIVATE /bigobj )
+endif()
+
 target_link_libraries(XlsbFormatLib PRIVATE 
     Boost::system
     Boost::filesystem
