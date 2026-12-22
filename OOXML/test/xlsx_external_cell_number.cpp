@@ -184,6 +184,7 @@ TEST(XlsxExternalCellNumber, ConvertsInvalidNumbersToXlsb)
 	ExpectNumber(link, "B1", 0);
 	bool found = false;
 	EXPECT_TRUE(Value(link, "C1", found).empty()) << "C1 should have no value:\n" << link;
+	EXPECT_TRUE(found) << "C1 missing:\n" << link;
 	ExpectNumber(link, "D1", std::strtod("5e-324", nullptr));
 	ExpectNumber(link, "E1", 0);
 	ExpectNumber(link, "F1", 0);
