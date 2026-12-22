@@ -9263,11 +9263,14 @@ NSBinPptxRW::CDrawingConverter* pOfficeDrawingConverter, const std::wstring& sXM
 			return AVS_FILEUTILS_ERROR_CONVERT;
         }
 
-        if (fileType == BinXlsxRW::c_oFileTypes::XLSB)
+        // For JSON output x2t has already converted an XLSB file to an XLSX folder, which the branch above reads
+        // as plain XLSX while fileType still says XLSB: only an XLSB reader has binary parts to prepare
+        OOX::Spreadsheet::CXlsb* pXlsb = dynamic_cast<OOX::Spreadsheet::CXlsb*>(pXlsx);
+        if (fileType == BinXlsxRW::c_oFileTypes::XLSB && pXlsb)
         {
-            dynamic_cast<OOX::Spreadsheet::CXlsb*>(pXlsx)->PrepareSi();
-            dynamic_cast<OOX::Spreadsheet::CXlsb*>(pXlsx)->PrepareTableFormula();
-            dynamic_cast<OOX::Spreadsheet::CXlsb*>(pXlsx)->ReadSheetData();
+            pXlsb->PrepareSi();
+            pXlsb->PrepareTableFormula();
+            pXlsb->ReadSheetData();
         }
 	}
 
