@@ -662,7 +662,8 @@ TEST_F(CPdfNoResourcesTest, SplitPages)
 	ExpectPages(*pPart, { c_oBlueA4 });
 }
 
-// The merged pages are edited through their own document
+// Merging copies each page through the same loop as SplitPages. The merged pages are
+// already registered for editing, so EditPage on one of them only selects it
 TEST_F(CPdfNoResourcesTest, MergePagesAndEdit)
 {
 	std::wstring wsFile = WriteSource();
