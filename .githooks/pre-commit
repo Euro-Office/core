@@ -6,7 +6,7 @@
 # it downloads on the first commit (pinned version, SHA-256 checked, cached
 # per machine), and basic checks of its own that work without gitleaks:
 # private keys (SSH, PEM, PGP, PuTTY), key store files (Android signing,
-# PKCS#12 certificates), GitHub tokens and passwords.
+# PKCS#12 certificates), GitHub tokens and the build cache's access keys.
 #
 # Enable once per clone:  git config core.hooksPath .githooks
 #
@@ -80,7 +80,7 @@ if [ $((count)) -le 500 ]; then
 else
     set -- .
 fi
-git --literal-pathspecs -c core.quotePath=false grep --cached -l -a -i -F \
+git --literal-pathspecs -c core.quotePath=false grep --no-color --cached -l -a -i -F \
     -f "$tmp/markers" -- "$@" > "$tmp/keys"
 case $? in 0 | 1) ;; *) fail "git grep failed" ;; esac
 
@@ -89,9 +89,9 @@ grep -i -E '\.(jks|keystore|p12|pfx)"?$|keystore\.properties"?$' \
     "$tmp/names" > "$tmp/stores"
 case $? in 0 | 1) ;; *) fail "grep failed" ;; esac
 
-# Tokens and passwords: added lines only, as "path<TAB>line<TAB>text".
+# Tokens and access keys: added lines only, as "path<TAB>line<TAB>text".
 # The first word of each rule below is its label, with _ for spaces.
-git -c core.quotePath=false diff --cached --no-color --no-ext-diff \
+git -c core.quotePath=false diff --cached --text --no-color --no-ext-diff \
     --no-textconv --src-prefix=a/ --dst-prefix=b/ -U0 --diff-filter=d \
     > "$tmp/diff" || fail "git diff failed"
 tr -d '\000' < "$tmp/diff" > "$tmp/diff.txt" || fail "tr failed"
