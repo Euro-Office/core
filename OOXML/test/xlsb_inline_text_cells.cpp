@@ -6,7 +6,8 @@
 // xlsb writer uses it for inline string cells and for text cells without a formula. The cached text of a formula is a
 // BrtFmlaString record and stays the value of a t="str" cell.
 // Reading such a file lost the text: the editor got no text at all, and xlsb -> xlsx wrote it as
-// <c t="inlineStr"><v>text</v></c>, which has no inline string.
+// <c t="inlineStr"><v>text</v></c>, which has no inline string. The editor also got the cached text of the formula as
+// the number 0.
 
 #include "common.h"
 
@@ -134,8 +135,7 @@ namespace
 		EXPECT_EQ(expected, text) << ref;
 	}
 
-	// `cachedText`: also expect the cached text of the formula in E1 (the editor path does not keep it yet).
-	void ExpectCells(const std::string& sheet, const std::string& sharedStrings, bool cachedText)
+	void ExpectCells(const std::string& sheet, const std::string& sharedStrings)
 	{
 		ExpectText(sheet, sharedStrings, "A1", "inline text");
 		ExpectText(sheet, sharedStrings, "B1", "plain text");
@@ -143,12 +143,11 @@ namespace
 		std::smatch m;
 		ASSERT_TRUE(std::regex_search(sheet, m, std::regex("<c r=\"D1\"[^>]*><v>([^<]*)</v>"))) << sheet;
 		EXPECT_EQ("7", m[1].str());
-		// E1 stays a formula cell whose text is the cached value, not an inline string.
+		// E1 stays a formula cell whose cached text is its value, not an inline string.
 		ASSERT_TRUE(std::regex_search(sheet, m, std::regex("<c r=\"E1\"([^>]*)>([\\s\\S]*?)</c>"))) << sheet;
 		EXPECT_NE(std::string::npos, m[1].str().find("t=\"str\"")) << m[0].str();
 		EXPECT_NE(std::string::npos, m[2].str().find("<f")) << m[0].str();
-		if (cachedText)
-			EXPECT_NE(std::string::npos, m[2].str().find("<v>ab</v>")) << m[0].str();
+		EXPECT_NE(std::string::npos, m[2].str().find("<v>ab</v>")) << m[0].str();
 	}
 
 	// kCells -> xlsb; checks that the xlsb holds the text cells as BrtCellSt (record type 6) and E1 as BrtFmlaString (8).
@@ -185,7 +184,7 @@ TEST(XlsbInlineTextCells, KeepsTextInXlsx)
 	ASSERT_TRUE(ConvertTo(xlsb, xlsx, dir, error)) << error;
 	std::string sheet, sharedStrings;
 	ASSERT_NO_FATAL_FAILURE(ReadXlsx(xlsx, sheet, sharedStrings));
-	ExpectCells(sheet, sharedStrings, true);
+	ExpectCells(sheet, sharedStrings);
 	EXPECT_EQ(std::string::npos, sheet.find("t=\"inlineStr\"><v>")) << sheet;
 }
 
@@ -204,5 +203,5 @@ TEST(XlsbInlineTextCells, KeepsTextInEditor)
 		<< "Editor.bin -> xlsx";
 	std::string sheet, sharedStrings;
 	ASSERT_NO_FATAL_FAILURE(ReadXlsx(back, sheet, sharedStrings));
-	ExpectCells(sheet, sharedStrings, false);
+	ExpectCells(sheet, sharedStrings);
 }
