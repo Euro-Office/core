@@ -56,6 +56,7 @@
 #include "../Format/style_text_properties.h"
 #include "../Format/style_table_properties.h"
 #include "../Format/style_graphic_properties.h"
+#include "../Format/styles_list.h"
 
 #include "docx_package.h"
 #include "xlsx_package.h"
@@ -1361,11 +1362,39 @@ void docx_conversion_context::process_styles()
 
 		bool haveNormalStyle = false;
 
+		// Names of the text styles that list levels point to (text:style-name). Such a style sets how the level's bullet
+		// or number looks (font, colour, size). x2t makes one per level when it saves an ODT, and also writes its
+		// properties in the level, which numbering.xml gets. The loop below skips these styles; the skip says why.
+		std::set<std::wstring> level_style_names;
+		odf_reader::list_style_container::instances_array & arListStyles = context.listStyleContainer().instances();
+		for (size_t i = 0; i < arListStyles.size(); i++)
+		{
+			for (odf_reader::office_element_ptr & level : arListStyles[i]->get_text_list_style()->content_)
+			{
+				_CP_OPT(std::wstring) level_style_name;
+				if (odf_reader::text_list_level_style_bullet * bullet = dynamic_cast<odf_reader::text_list_level_style_bullet*>(level.get()))
+					level_style_name = bullet->bullet_attr_.text_style_name_;
+				else if (odf_reader::text_list_level_style_number * number = dynamic_cast<odf_reader::text_list_level_style_number*>(level.get()))
+					level_style_name = number->number_attr_.text_style_name_;
+				// An empty name would match the text family's default-style, whose name is empty.
+				if (level_style_name && !level_style_name->empty())
+					level_style_names.insert(*level_style_name);
+			}
+		}
+
 		for (size_t i = 0; i < arStyles.size(); i++)
 		{
 			// A named style of class "default" (the default style of the DOCX this ODT was saved from) already is the
 			// default style of its family: writing the default-style too would add one more copy on each save.
 			if (arStyles[i]->is_default() && named_defaults.count(arStyles[i]->type()))
+				continue;
+			// Skip a list level's text style (see level_style_names): x2t also wrote its properties in the level, which
+			// process_list_styles() puts in numbering.xml. Written here too, it would become a DOCX character style, and
+			// the next save would turn that copy into one more named ODT style, next to the one x2t makes again for the
+			// level: each editing session would add one per level (#607). A style with a display name ("Bullet
+			// Symbols", or one also used in the text) is one the user sees, so it is still written.
+			if (arStyles[i]->type() == odf_types::style_family::Text && arStyles[i]->display_name().empty() &&
+				level_style_names.count(arStyles[i]->name()))
 				continue;
 
             if (false == arStyles[i]->is_automatic() && 
