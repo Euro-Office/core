@@ -1927,7 +1927,7 @@ namespace Spreadsheet
 					if (ptr != nullptr)
 					{
 						auto ptr1 = static_cast<XLSB::BeginSupBook*>(ptr->m_BrtBeginSupBook.get());
-						// No link type (BrtBeginSupBook too short for it): the link is left out, as without the record.
+						// No link type (BrtBeginSupBook too short for it): the link stays empty, as without the record.
 						if (ptr1 != nullptr && ptr1->sbt.value())
 						{
 							switch (ptr1->sbt.value().get())

@@ -214,7 +214,7 @@ namespace
 	}
 
 	// xlsx -> xlsb, the BrtBeginSupBook of the external link cut to `keep` bytes, -> xlsx; each conversion in its own
-	// child. Fails when the conversion back to xlsx stops or loses the sheet.
+	// child. Fails when the conversion back to xlsx stops, loses the sheet or keeps the link (it has no type).
 	void ThroughShortBeginSupBook(const std::string& linkElement, const std::string& linkRels, size_t keep)
 	{
 #if GTEST_HAS_DEATH_TEST && !defined(_WIN32)
@@ -244,6 +244,12 @@ namespace
 								L"sheet1.xml")
 					  .find("<sheetData"))
 			<< "sheet lost";
+		// The link without a type comes back empty: the part is there, the workbook keeps its reference to it.
+		const std::string link = ReadFileBytes(dir + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR L"externalLinks"
+											   FILE_SEPARATOR_STR L"externalLink1.xml");
+		EXPECT_NE(std::string::npos, link.find("<externalLink")) << "external link part lost";
+		EXPECT_EQ(std::string::npos, link.find("<ddeLink")) << link;
+		EXPECT_EQ(std::string::npos, link.find("<externalBook")) << link;
 #else
 		GTEST_SKIP() << "needs death tests";
 #endif
