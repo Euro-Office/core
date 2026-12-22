@@ -1129,7 +1129,9 @@ void CSVWriter::Impl::WriteCell(OOX::Spreadsheet::CCell *pCell)
 	std::wstring sCellValue;
 	boost::optional<int> format_type;
 
-	if (pCell->m_oType.IsInit())
+	// t="n" says no more than a cell without t: the value is a number. Whether it is shown as a date or a time depends on
+	// its number format, so the type stays open here, as for a cell without t.
+	if (pCell->m_oType.IsInit() && pCell->m_oType->GetValue() != SimpleTypes::Spreadsheet::celltypeNumber)
 		format_type = (int)pCell->m_oType->GetValue();
 
 	//if (pCell->m_oCacheValue.IsInit())

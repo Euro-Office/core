@@ -6,13 +6,15 @@
 One sheet, one row per case: column A holds the case name, column B a time
 value with the number format of the case. Values are written with 17
 significant digits, as Excel writes them, unless the case says otherwise.
+A fourth field 'n' writes t="n" on the value cell, as openpyxl does on every
+number cell; the other cells have no t, as Excel writes them.
 """
 import os
 import sys
 import zipfile
 from xml.sax.saxutils import escape, quoteattr
 
-# (case name, number format: built-in id or custom code, value)
+# (case name, number format: built-in id or custom code, value[, cell type])
 CASES = [
     ('ampm_noon', 18, '0.52083333333333337'),         # 12:30
     ('ampm_midnight', 18, '2.0833333333333332E-2'),   # 00:30
@@ -61,15 +63,23 @@ CASES = [
     ('elapsed_half_second_ss', '[ss]', '1.67824074074074E-4'),  # 14.5 s, 15 digits
     ('elapsed_minutes_am_pm', '[mm]:ss AM/PM', '0.75'),       # 1080 min
     ('elapsed_seconds_am_pm', '[ss] AM/PM', '0.75'),          # 64800 s
+    ('typed_date', 'dd-mm-yyyy', '46376', 'n'),               # 2026-12-20
+    ('typed_date_iso', 'yyyy-mm-dd', '46376', 'n'),
+    ('typed_date_time', 'dd-mm-yyyy hh:mm', '46376.604166666664', 'n'),  # 14:30
+    ('typed_time', 'hh:mm', '0.5', 'n'),
+    ('typed_elapsed', '[h]:mm', '1.5', 'n'),
+    ('typed_number', '0.00', '1.5', 'n'),
 ]
 
 custom = []
-for _, fmt, _ in CASES:
+for case in CASES:
+    fmt = case[1]
     if isinstance(fmt, str) and fmt not in custom:
         custom.append(fmt)
 ids = {fmt: 164 + i for i, fmt in enumerate(custom)}
 xfs = []
-for _, fmt, _ in CASES:
+for case in CASES:
+    fmt = case[1]
     num = ids[fmt] if isinstance(fmt, str) else fmt
     if num not in xfs:
         xfs.append(num)
@@ -87,9 +97,10 @@ STYLES = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
     len(xfs) + 1, ''.join('<xf numFmtId="%d" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' % n
                           for n in xfs))
 
-ROWS = ''.join('<row r="%d"><c r="A%d" t="inlineStr"><is><t>%s</t></is></c><c r="B%d" s="%d"><v>%s</v></c></row>'
-               % (r, r, escape(name), r, xfs.index(ids[fmt] if isinstance(fmt, str) else fmt) + 1, value)
-               for r, (name, fmt, value) in enumerate(CASES, 1))
+ROWS = ''.join('<row r="%d"><c r="A%d" t="inlineStr"><is><t>%s</t></is></c><c r="B%d" s="%d"%s><v>%s</v></c></row>'
+               % (r, r, escape(case[0]), r, xfs.index(ids[case[1]] if isinstance(case[1], str) else case[1]) + 1,
+                  ' t="%s"' % case[3] if len(case) > 3 else '', case[2])
+               for r, case in enumerate(CASES, 1))
 SHEET = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>%s</sheetData></worksheet>'
          % ROWS)

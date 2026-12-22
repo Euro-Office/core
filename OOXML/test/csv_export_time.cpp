@@ -8,6 +8,7 @@
 
 #include "common.h"
 
+#include "../../Common/OfficeFileFormats.h"
 #include "../../DesktopEditor/common/File.h"
 
 #include <gtest/gtest.h>
@@ -40,6 +41,33 @@ namespace
 			size_t comma = line.find(',');
 			if (comma != std::string::npos)
 				cells[line.substr(0, comma)] = line.substr(comma + 1);
+		}
+		return cells;
+	}
+
+	// The same cells through the mail merge export (JSON, one ["name","value"] array per row), which reads the xlsx
+	// cells as they are, with their t attribute.
+	std::map<std::string, std::string> ExportMailMerge(std::string& error)
+	{
+		std::map<std::string, std::string> cells;
+		std::wstring source = L"ExampleFiles" FILE_SEPARATOR_STR L"xlsx2csv" FILE_SEPARATOR_STR L"time_formats.xlsx";
+		std::wstring workDir = GetWorkDir();
+		std::wstring json = workDir + FILE_SEPARATOR_STR + L"time_formats.json";
+		int code = ConvertFile(CreateParamsFile(source, json, workDir, 0, AVS_OFFICESTUDIO_FILE_OTHER_JSON));
+		if (code != 0 || !NSFile::CFileBinary::Exists(json))
+		{
+			error = "x2t returned " + std::to_string(code) + " converting time_formats.xlsx to JSON";
+			return cells;
+		}
+
+		std::string text = ReadFileBytes(json);
+		for (size_t start = text.find("[\""); start != std::string::npos; start = text.find("[\"", start + 1))
+		{
+			size_t comma = text.find("\",\"", start);
+			size_t end = comma == std::string::npos ? std::string::npos : text.find("\"]", comma);
+			if (end == std::string::npos)
+				break;
+			cells[text.substr(start + 2, comma - start - 2)] = text.substr(comma + 3, end - comma - 3);
 		}
 		return cells;
 	}
@@ -177,4 +205,30 @@ TEST(CsvExportTime, ElapsedTimeRounding)
 	// [mm] and [ss] leave no hours for AM/PM.
 	EXPECT_EQ(cells["elapsed_minutes_am_pm"], "1080:00 AM");
 	EXPECT_EQ(cells["elapsed_seconds_am_pm"], "64800 AM");
+}
+
+// t="n" on a number cell (openpyxl writes it on every number) changes nothing: a custom date or time format still
+// writes the date or time, in the mail merge export too, not the serial number with the format text around it
+// ("46376d-mm-yyyy"). The CSV export gives the same text.
+TEST(CsvExportTime, NumberTypedCell)
+{
+	std::string error;
+	std::map<std::string, std::string> merge = ExportMailMerge(error);
+	ASSERT_TRUE(error.empty()) << error;
+	std::map<std::string, std::string> csv = ExportTimes(error);
+	ASSERT_TRUE(error.empty()) << error;
+
+	const std::map<std::string, std::string> expected = {
+		{"typed_date", "20-12-2026"},
+		{"typed_date_iso", "2026-12-20"},
+		{"typed_date_time", "20-12-2026 14:30"},
+		{"typed_time", "12:00"},
+		{"typed_elapsed", "36:00"},
+		{"typed_number", "1.50"},
+	};
+	for (const auto& cell : expected)
+	{
+		EXPECT_EQ(merge[cell.first], cell.second) << cell.first << " (mail merge)";
+		EXPECT_EQ(csv[cell.first], cell.second) << cell.first << " (CSV)";
+	}
 }
