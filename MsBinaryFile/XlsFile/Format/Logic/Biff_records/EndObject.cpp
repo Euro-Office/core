@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "EndObject.h"
 #include "../Biff_structures/FrtHeaderOld.h"
 
@@ -58,7 +63,7 @@ void EndObject::readFields(CFRecord& record)
 {
 	FrtHeaderOld rt;
 	record >> rt;
-	unsigned short unused1, unused2, unused3;
+	unsigned short unused1 = 0, unused2 = 0, unused3 = 0;
 	record >> iObjectKind >> unused1 >> unused2 >> unused3;
 }
 

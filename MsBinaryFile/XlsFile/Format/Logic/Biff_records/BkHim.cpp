@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "BkHim.h"
 
 namespace XLS
@@ -99,10 +104,12 @@ void BkHim::writeFields(CFRecord& record)
     auto maxRecordSize = 8224;
     if(pData)
     {
-        if(lcb < maxRecordSize)
+        if(lcb < static_cast<_UINT32>(maxRecordSize))
         {
-            for(auto i = 0; i < lcb; i++)
+            for(_UINT32 i = 0; i < lcb; i++)
+            {
                 record << pData[i];
+            }
         }
         else
         {

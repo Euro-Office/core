@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "FactoidType.h"
 
 namespace OSHARED
@@ -47,7 +52,7 @@ XLS::BiffStructurePtr FactoidType::clone()
 
 void FactoidType::load(XLS::CFRecord& record)
 {
-	_UINT32 cbFactoid;
+	_UINT32 cbFactoid = 0;
 	record >> cbFactoid >> id >> rgbUri >> rgbTag >> rgbDownLoadURL;
 }
 

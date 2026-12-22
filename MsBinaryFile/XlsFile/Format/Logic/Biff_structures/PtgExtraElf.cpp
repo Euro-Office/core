@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "PtgExtraElf.h"
 #include "CellRangeRef.h"
 
@@ -58,7 +63,7 @@ BiffStructurePtr PtgExtraElf::clone()
 
 void PtgExtraElf::load(CFRecord& record)
 {
-	_UINT32 flags;
+	_UINT32 flags = 0;
 	record >> flags;
 	
 	_UINT32 count = flags & 0x3fffffff;

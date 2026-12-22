@@ -91,6 +91,21 @@ std::vector<std::wstring> malformed_xml_parts(const std::wstring& packageDir);
 // The bytes of one file of a converted package, empty if it has none
 std::string read_package_file(const std::wstring& package, const std::wstring& path);
 
+// Number format lookups for one cell ("A1") of a converted XLSX: sheetXml is the
+// text of xl/worksheets/sheetN.xml, stylesXml the text of xl/styles.xml.
+
+// The numFmtId of a cell: its s attribute -> the xf in cellXfs ("0" when the
+// cell or its xf has none; "<no cellXfs>" or "<no xf>" when styles.xml lacks it).
+std::wstring xlsx_cell_numfmt_id(const std::wstring& sheetXml, const std::wstring& stylesXml, const std::wstring& ref);
+
+// The format of a cell: its numFmtId -> formatCode ("General" for 0,
+// "built-in <id>" for an id without a numFmt).
+std::wstring xlsx_cell_format(const std::wstring& sheetXml, const std::wstring& stylesXml, const std::wstring& ref);
+
+// Whether a cell is written as a number (no t attribute or t="n"), so that its
+// number format applies.
+bool xlsx_is_number_cell(const std::wstring& sheetXml, const std::wstring& ref);
+
 #define CH_DIR(x) FILE_SEPARATOR_STR + _T(x)
 
 boost::shared_ptr<cpdoccore::odf_reader::odf_document> ReadOdfDocument(const std::wstring& from, const std::wstring& temp, const std::wstring& tempUnpackedOdf);

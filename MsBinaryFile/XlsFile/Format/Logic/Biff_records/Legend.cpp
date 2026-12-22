@@ -62,7 +62,7 @@ BaseObjectPtr Legend::clone()
 
 void Legend::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> x >> y >> dx >> dy;
 	record.skipNunBytes(1); // unused
 	record >> wSpace >> flags;
@@ -159,11 +159,11 @@ int Legend::serialize(std::wostream & _stream, int size)
 					CP_XML_NODE(L"c:xMode")	{CP_XML_ATTR(L"val", L"edge");}
 					CP_XML_NODE(L"c:yMode")	{CP_XML_ATTR(L"val", L"edge");}
 					
-					if (fAutoPosX == false)	CP_XML_NODE(L"c:x")		{CP_XML_ATTR(L"val", x / 4000.);}
-					if (fAutoPosY == false)	CP_XML_NODE(L"c:y")		{CP_XML_ATTR(L"val", y / 4000.);}
+					if (fAutoPosX == false)	{ CP_XML_NODE(L"c:x")		{CP_XML_ATTR(L"val", x / 4000.);} }
+					if (fAutoPosY == false)	{ CP_XML_NODE(L"c:y")		{CP_XML_ATTR(L"val", y / 4000.);} }
 
-					if (fAutoPosX == false)	CP_XML_NODE(L"c:w")		{CP_XML_ATTR(L"val", (dx )/ 4000. /*+ 0.01*/);}
-					if (fAutoPosY == false) CP_XML_NODE(L"c:h")		{CP_XML_ATTR(L"val", (dy )/ 4000. /*+ 0.01*/);}
+					if (fAutoPosX == false)	{ CP_XML_NODE(L"c:w")		{CP_XML_ATTR(L"val", (dx )/ 4000. /*+ 0.01*/);} }
+					if (fAutoPosY == false) { CP_XML_NODE(L"c:h")		{CP_XML_ATTR(L"val", (dy )/ 4000. /*+ 0.01*/);} }
 				}
 			}
 			CP_XML_NODE(L"c:overlay") {CP_XML_ATTR(L"val", 1);}

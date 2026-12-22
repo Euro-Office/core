@@ -19,6 +19,16 @@ SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
+path = "OdfFile/Test/test_odf/ExampleFiles/number_cell_style_precedence.ods"
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
+path = "OdfFile/Test/test_odf/ExampleFiles/number_cell_type_mismatch.ods"
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
 path = "OdfFile/Test/number_formats/currency.ods"
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
@@ -48,6 +58,11 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
 path = "OdfFile/Test/test_odf/ExampleFiles/cell_ruby.ods"
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
+path = "OdfFile/Test/test_odf/ExampleFiles/number_style_map_condition_blanks.ods"
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
 
@@ -112,8 +127,11 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/content_control_value_newline.docx",
     "OdfFile/Test/test_odf/ExampleFiles/date_style_month_first.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/date_style_single_field.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/date_style_text_quotes.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/date_style_time_parts.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/time_field_case.docx",
     "OdfFile/Test/test_odf/ExampleFiles/time_field_minutes.docx",
+    "OdfFile/Test/test_odf/ExampleFiles/time_style_builtin_minutes_seconds.xlsx",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
@@ -121,6 +139,7 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 [[annotations]]
 path = [
     "OdfFile/Test/test_odf/ExampleFiles/cell_inline_strings.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/cell_time_only_serials.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/list_label_followed_by.docx",
     "OdfFile/Test/test_odf/ExampleFiles/cell_type_d_date.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/cell_type_d_datetime.xlsx",
@@ -182,6 +201,8 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 path = [
     "OdfFile/Test/test_odf/ExampleFiles/field_bookmark_ref_ampersand.odt",
     "OdfFile/Test/test_odf/ExampleFiles/row_custom_format_height.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/default_row_height.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/default_row_height_custom.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/field_drop_down_ampersand.odt",
     "OdfFile/Test/test_odf/ExampleFiles/field_expression_ampersand.odt",
     "OdfFile/Test/test_odf/ExampleFiles/field_sequence_ref_ampersand.odt",
@@ -444,6 +465,7 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 [[annotations]]
 path = [
     "OdfFile/Test/test_odf/ExampleFiles/chart_bar_two_series.ods",
+    "OdfFile/Test/test_odf/ExampleFiles/chart_bar_two_series.odp",
     "OdfFile/Test/test_odf/ExampleFiles/chart_pie_one_series.ods",
     "OdfFile/Test/test_odf/ExampleFiles/chart_ring_one_series.ods",
 ]
@@ -522,6 +544,11 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
 path = "OdfFile/Test/test_odf/ExampleFiles/sheet_print_area_names.ods"
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
+path = "OdfFile/Test/test_odf/ExampleFiles/sheet_rows_after_empty_run.ods"
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
 
@@ -605,6 +632,17 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/embedded_text_object_repeated.odt",
     "OdfFile/Test/test_odf/ExampleFiles/embedded_text_object_nested_many.odt",
     "OdfFile/Test/test_odf/ExampleFiles/embedded_text_object_repeated_budget.odt",
+]
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
+path = [
+    "OdfFile/Test/test_odf/ExampleFiles/svm_image.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/svm_relative_map_mode.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/svm_crafted_map_mode.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/svm_crafted_bitmap.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/svm_many_colours.odt",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
@@ -796,6 +834,11 @@ SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
+path = "OdfFile/Test/test_odf/ExampleFiles/cell_datetime_serial_seconds.xlsx"
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
 path = [
     "OdfFile/Test/test_odf/ExampleFiles/default_cell_style_with_font.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/default_cell_style_without_font.xlsx",
@@ -818,7 +861,7 @@ SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
-path = "OdfFile/Test/test_odf/ExampleFiles/rotate_range.odp"
+path = ["OdfFile/Test/test_odf/ExampleFiles/rotate_range.odp", "OdfFile/Test/test_odf/ExampleFiles/slide_link.fodp"]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
 
@@ -848,6 +891,16 @@ SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
+path = "OdfFile/Test/test_odf/ExampleFiles/sheet_print_area_duplicates.ods"
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
+path = "OdfFile/Test/test_odf/ExampleFiles/scoped_named_ranges.ods"
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
 path = "Test/BinaryFormat/roundtrip/expected/**"
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
@@ -859,5 +912,10 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
 path = "OdfFile/Test/test_odf/ExampleFiles/background_objects_visible.odp"
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
+path = "OdfFile/Test/test_odf/ExampleFiles/caption_label_text.odt"
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"

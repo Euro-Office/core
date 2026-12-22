@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Sort.h"
 
 namespace XLS
@@ -55,7 +60,7 @@ BaseObjectPtr Sort::clone()
 
 void Sort::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	
 	fCol		= GETBIT(flags, 0);
@@ -66,9 +71,9 @@ void Sort::readFields(CFRecord& record)
 	iOrder		= GETBITS(flags, 5, 9);
 	fAltMethod	= GETBIT(flags, 10);
 
-	unsigned char cchKey1;
-	unsigned char cchKey2;
-	unsigned char cchKey3;
+	unsigned char cchKey1 = 0;
+	unsigned char cchKey2 = 0;
+	unsigned char cchKey3 = 0;
 	record >> cchKey1 >> cchKey2 >> cchKey3;
 
 	if (record.getGlobalWorkbookInfo()->Version >= 0x0600)

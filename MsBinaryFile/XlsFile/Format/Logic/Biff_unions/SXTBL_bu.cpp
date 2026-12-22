@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "SXTBL.h"
 #include "DREF.h"
 
@@ -96,23 +101,21 @@ const bool SXTBL::loadContent(BinProcessor& proc)
 	m_SXTbl = elements_.back();
 	elements_.pop_back();
 
-	int count =0;
-	
-	count  = proc.repeated<DREF>(0, 0);
+	proc.repeated<DREF>(0, 0);
 	while(!elements_.empty())
 	{
 		m_arDREF.push_back(elements_.front()); 
 		elements_.pop_front();
 	}
 
-	count  = proc.repeated<SxTbpg>(0, 0);
+	proc.repeated<SxTbpg>(0, 0);
 	while(!elements_.empty())
 	{
 		m_arSxTbpg.push_back(elements_.front()); 
 		elements_.pop_front();
 	}	
 
-	count = proc.repeated<Parenthesis_SXTBL_1>(0, 0);
+	proc.repeated<Parenthesis_SXTBL_1>(0, 0);
 	while(!elements_.empty())
 	{
 		SXTBRGIITM* item = dynamic_cast<SXTBRGIITM*>(elements_.front().get());

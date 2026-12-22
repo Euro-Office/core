@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "xlsx_complex_number_format.h"
 #include "../../../OOXML/Base/Unit.h"
 
@@ -58,10 +63,15 @@ public:
 
     void add_format(std::wstring const & condition, std::wstring const & format)
     {
-        std::wstring c = XmlUtils::GetLower(condition);
-
-        XmlUtils::replace_all( c, L" ", L"");
-        XmlUtils::replace_all( c, L"\t", L"");
+        // The condition without blanks, in one pass: replace_all moved the rest of the string for every blank it removed,
+        // which took minutes for a condition with millions of spaces.
+        std::wstring c;
+        c.reserve(condition.size());
+        for (wchar_t ch : XmlUtils::GetLower(condition))
+        {
+            if (ch != L' ' && ch != L'\t')
+                c += ch;
+        }
 
         if (L"" == c)
         {

@@ -323,6 +323,9 @@ public:
     draw_object_attlist					draw_object_attlist_;
     odf_types::common_xlink_attlist		xlink_attlist_;
 
+	// Only a document embedded in the element (office:document). A document the href names is read
+	// for each conversion of the object and released after it: a chart document with a large local
+	// table takes hundreds of MB, and the element lives until the whole document is converted.
 	odf_document_ptr					odf_document_;
 
     office_element_ptr_array			content_; //for case group with object 

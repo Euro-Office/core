@@ -85,8 +85,8 @@ void CF12::readFields(CFRecord& record)
 	record >> frtRefHeader;
 	record >> ct >> cp;
 	
-	unsigned short cce1;
-	unsigned short cce2;
+	unsigned short cce1 = 0;
+	unsigned short cce2 = 0;
 	
 	record >> cce1 >> cce2;
 	record >> dxf;
@@ -95,13 +95,13 @@ void CF12::readFields(CFRecord& record)
 	rgce2.load(record, cce2);
 	fmlaActive.load(record);
 	
-	unsigned char flags;
+	unsigned char flags = 0;
 	record >> flags;
 	fStopIfTrue = GETBIT(flags, 1);
 	
     record >> ipriority >> icfTemplate;
 	
-	unsigned char cbTemplateParm;
+	unsigned char cbTemplateParm = 0;
 	
 	record >> cbTemplateParm;
 	record >> rgbTemplateParms;
@@ -225,7 +225,7 @@ void CF12::writeFields(CFRecord& record)
 	if(dxf.dxfn != nullptr)
 	{
 		//todo dxf conversion from global info
-		if(dxfId_ >= 0 && global_info->arrUserDxfs.size() > dxfId_)
+		if(dxfId_ >= 0 && global_info->arrUserDxfs.size() > static_cast<size_t>(dxfId_))
 		{
 			OOX::Spreadsheet::CDxf dxfObj;
 			XmlUtils::CXmlLiteReader oReader;

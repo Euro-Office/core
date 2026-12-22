@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "BiffStructure.h"
@@ -52,6 +57,7 @@ public:
 	virtual void load(CFRecord& record);
     virtual void save(CFRecord& record);
 
+	using BiffStructure::serialize;
 	int serialize(std::wostream & stream, const std::wstring &sNode);
 
 	static const ElementType type = typeFullColorExt;

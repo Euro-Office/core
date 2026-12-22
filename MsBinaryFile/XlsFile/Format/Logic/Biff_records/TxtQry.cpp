@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "TxtQry.h"
 
 namespace XLS
@@ -58,8 +63,8 @@ BaseObjectPtr TxtQry::clone()
 
 void TxtQry::readFields(CFRecord& record)
 {
-	unsigned short reserved, flags1, unused1;
-	unsigned char unused2, flags2;
+	unsigned short reserved = 0, flags1 = 0, unused1 = 0;
+	unsigned char unused2 = 0, flags2 = 0;
 
 	record >> rt >> reserved >> flags1 >> unused1 >> rowStartAt >> flags2 >> chCustom >> unused2 >> itwf >> chDecimal >> chThousSep;
 

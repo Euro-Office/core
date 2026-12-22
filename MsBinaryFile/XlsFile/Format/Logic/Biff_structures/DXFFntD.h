@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "BiffStructure.h"
@@ -59,7 +64,8 @@ public:
 	virtual void load(CFRecord& record);
     virtual void save(CFRecord& record);
 
-	int serialize(std::wostream & stream, bool extOnly = false);
+	int serialize(std::wostream & stream) override { return serialize(stream, false); }
+	int serialize(std::wostream & stream, bool extOnly);
 
     XLUnicodeStringNoCch stFontName;
 

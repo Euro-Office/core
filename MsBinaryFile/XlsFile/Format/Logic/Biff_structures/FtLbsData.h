@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "BiffStructure.h"
@@ -56,7 +61,9 @@ public:
 
 	static const ElementType type = typeFtLbsData;
 
+	using BiffStructure::load;
 	virtual void load(CFRecord& record, const unsigned short ot);
+	using BiffStructure::save;
 	virtual void save(CFRecord& record, const unsigned short ot);
 
 	virtual void load(CFRecord& record){}

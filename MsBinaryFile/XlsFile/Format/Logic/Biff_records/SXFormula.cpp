@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "SXFormula.h"
 
 namespace XLS
@@ -54,7 +59,7 @@ BaseObjectPtr SXFormula::clone()
 
 void SXFormula::readFields(CFRecord& record)
 {
-	unsigned short reserved;
+	unsigned short reserved = 0;
 
 	record >> reserved >> ifdb;
 }

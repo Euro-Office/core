@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "DBQueryExt.h"
 #include "../Biff_structures/ConnGrbitDbtWeb.h"
 #include "../Biff_structures/ConnGrbitDbtOledb.h"
@@ -58,7 +63,7 @@ BaseObjectPtr DBQueryExt::clone()
 
 void DBQueryExt::readFields(CFRecord& record)
 {
-	unsigned short	flags1, flags2;
+	unsigned short	flags1 = 0, flags2 = 0;
 	record >> frtHeaderOld >> dbt >> flags1;		
 	
 	fMaintain			= GETBIT(flags1, 0);
@@ -98,7 +103,7 @@ void DBQueryExt::readFields(CFRecord& record)
 		rgPbt.push_back(val1);
 	}
 
-	char val2;
+	char val2 = 0;
 	for (unsigned short i = 0; i < cstFuture; i++)
 	{
 		record >> val2;

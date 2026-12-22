@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "SXVDTEx.h"
 
 namespace XLS
@@ -55,7 +60,7 @@ BaseObjectPtr SXVDTEx::clone()
 
 void SXVDTEx::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> frtHeaderOld >> flags >> isxth >> isxtl >> csxvi;
 
 	for (_INT32 i = 0; i < csxvi; i++)

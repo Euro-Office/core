@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "BiffRecord.h"
@@ -45,6 +50,7 @@ class IXFCellMulBlankSpecial : public BiffStructure
 public:
 	BiffStructurePtr clone();
 
+	using BiffStructure::load;
 	virtual void load(CFRecord& record, const size_t num_cells);
 //-----------------------------
 	virtual void load(CFRecord& record) {};

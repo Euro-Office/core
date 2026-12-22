@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "TableStyles.h"
 #include "../Biff_structures/BIFF12/XLWideString.h"
 
@@ -56,8 +61,8 @@ void TableStyles::readFields(CFRecord& record)
 {	
     if(record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
-        _UINT16 cchDefTableStyle;
-        _UINT16 cchDefPivotStyle;
+        _UINT16 cchDefTableStyle = 0;
+        _UINT16 cchDefPivotStyle = 0;
         record >> frtHeader >> cts >> cchDefTableStyle >> cchDefPivotStyle;
 
         LPWideStringNoCch	rgchDefTableStyle_;

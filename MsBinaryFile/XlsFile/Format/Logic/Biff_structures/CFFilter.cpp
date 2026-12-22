@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "CFFilter.h"
 #include "../../../../Common/Utils/simple_xml_writer.h"
 
@@ -49,7 +54,7 @@ void CFFilter::load(CFRecord& record)
 {
 	record.skipNunBytes(3); // unused
 	
-	unsigned char flags;
+	unsigned char flags = 0;
 	record >> flags;
 
 	fTop = GETBIT(flags, 0);

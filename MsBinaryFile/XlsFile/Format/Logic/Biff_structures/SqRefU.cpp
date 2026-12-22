@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "SqRefU.h"
 #include "CellRangeRef.h"
 #include <boost/algorithm/string.hpp>
@@ -49,14 +54,14 @@ BiffStructurePtr SqRefU::clone()
 
 void SqRefU::load(CFRecord& record)
 {
-	unsigned short cref;
+	unsigned short cref = 0;
 	record >> cref;
 	
 	for (size_t i = 0; i < cref ; ++i)
 	{
 		Ref8U ref8;
 		record >> ref8;
-		strValue += std::wstring (ref8.toString(false).c_str()) + ((i == cref - 1) ? L"" : L" ");
+		strValue += std::wstring (ref8.toString(false).c_str()) + ((i == static_cast<size_t>(cref - 1)) ? L"" : L" ");
 	}
 }
 void SqRefU::save(CFRecord& record)

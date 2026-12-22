@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #include "DConnConnectionOleDb.h"
 #include "BiffString.h"
 #include "../Biff_records/SXStreamID.h"
@@ -58,7 +63,7 @@ void DConnConnectionOleDb::load(CFRecord& record)
 	
 	for (unsigned short i = 0; i < cOleDb; i++)
 	{
-		unsigned short val;
+		unsigned short val = 0;
 		record >> val;
 		rgIOleDbValid.push_back(val);
 	}

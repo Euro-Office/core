@@ -57,6 +57,9 @@ INCLUDEPATH += \
 
 ADD_DEPENDENCY(UnicodeConverter, kernel, graphics, PdfFile, DjVuFile, ooxmlsignature)
 
-SOURCES += test.cpp
+SOURCES += test.cpp \
+	pdf_reader.cpp
+
+HEADERS += pdf_reader.h
 
 DESTDIR = $$PWD/build

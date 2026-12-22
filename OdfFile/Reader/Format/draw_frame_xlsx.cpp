@@ -359,16 +359,17 @@ void draw_object::xlsx_convert(oox::xlsx_conversion_context & Context)
 		std::wstring href = xlink_attlist_.href_.get_value_or(L"");
 		std::wstring tempPath = Context.root()->get_temp_folder();
 
-		if (!odf_document_ && false == href.empty())
+		odf_document_ptr document = odf_document_;
+		if (!document && false == href.empty())
 		{			
 			if (href[0] == L'#') href = href.substr(1);
 				
 			std::wstring folderPath = Context.root()->get_folder();
 			const std::wstring objectPath = object_document_path(href, folderPath);
 			if (!objectPath.empty() && Context.get_mediaitems()->is_internal_path(href, folderPath))
-				odf_document_ = odf_document_ptr(new odf_document(objectPath, tempPath, L""));
+				document = odf_document_ptr(new odf_document(objectPath, tempPath, L""));
 		}
-		office_element *contentSubDoc = odf_document_ ? odf_document_->get_impl()->get_content() : NULL;
+		office_element *contentSubDoc = document ? document->get_impl()->get_content() : NULL;
 		if (!contentSubDoc)
 		{
 			//here is a different xml format (not Open Office)
@@ -377,7 +378,7 @@ void draw_object::xlsx_convert(oox::xlsx_conversion_context & Context)
 		}		
 		object_odf_context objectBuild(href);
 		
-		process_build_object process_build_object_(objectBuild, odf_document_.get());
+		process_build_object process_build_object_(objectBuild, document.get());
 		contentSubDoc->accept(process_build_object_); 
 //---------------------------------------------------------------------------------------------------------------------
 		if (objectBuild.object_type_ == 1) //diagram
@@ -391,7 +392,7 @@ void draw_object::xlsx_convert(oox::xlsx_conversion_context & Context)
 		{
 			Context.get_drawing_context().set_use_image_replacement();
 
-			std::wstring href_new = office_convert( odf_document_, 1);
+			std::wstring href_new = office_convert( document, 1);
 			
 			if (!href_new.empty())
 			{

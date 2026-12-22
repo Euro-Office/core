@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "SqRef.h"
 
 namespace XLS
@@ -47,7 +52,7 @@ BiffStructurePtr SqRef::clone()
 
 void SqRef::load(CFRecord& record)
 {
-	unsigned short cref;
+	unsigned short cref = 0;
 	record >> cref;
 	for(int i = 0; i < cref; ++i)
 	{

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "FrtFontList.h"
 
 namespace XLS
@@ -45,7 +50,7 @@ BaseObjectPtr FrtFontList::clone()
 
 void FrtFontList::readFields(CFRecord& record)
 {
-	unsigned char reserved;
+	unsigned char reserved = 0;
 	record >> frtHeaderOld >> verExcel >> reserved >> cFont;
 
 	FrtFontInfo val;

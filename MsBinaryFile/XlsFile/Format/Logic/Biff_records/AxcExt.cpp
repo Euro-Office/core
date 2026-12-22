@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "AxcExt.h"
 
 namespace XLS
@@ -56,7 +61,7 @@ BaseObjectPtr AxcExt::clone()
 
 void AxcExt::readFields(CFRecord& record)
 {
-	unsigned char flags, reserved;
+	unsigned char flags = 0, reserved = 0;
 	record >> catMin >> catMax >> catMajor >> duMajor >> catMinor >> duMinor >> duBase >> catCrossDate >> flags >> reserved;
 
 	fAutoMin	= GETBIT(flags, 0);

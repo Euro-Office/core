@@ -86,6 +86,8 @@ add_core_gtest(
             odt2docx_header_footer_spacing.cpp
             ods2xlsx_percentage_text.cpp
             odt2docx_first_page_style_in_list.cpp
+            ods2xlsx_cell_style_precedence.cpp
+            ods2xlsx_cell_type_number_format.cpp
             odt2docx_links.cpp
             odt2docx_list_indent.cpp
             odp2pptx_line_height.cpp
@@ -106,8 +108,10 @@ add_core_gtest(
             odt2docx_page_background_tile.cpp
             odt2docx_meta_template.cpp
             xlsx2ods_row_padding.cpp
+            xlsx2ods_time_style_builtin_minutes_seconds.cpp
             xlsx2ods_date_style_month_first.cpp
             xlsx2ods_date_style_single_field.cpp
+            xlsx2ods_date_style_text_quotes.cpp
             chart_subtitle.cpp
             xlsx2ods_empty_cells.cpp
             odf_text_meta.cpp
@@ -126,12 +130,14 @@ add_core_gtest(
             odt2docx_page_background_transparent.cpp
             ods2xlsx_trailing_cell_style.cpp
             ods2xlsx_print_area_names.cpp
+            ods2xlsx_rows_after_empty_run.cpp
             ods2xlsx_header_footer_ampersand.cpp
             ods2xlsx_fit_to_page.cpp
             ods2xlsx_page_order.cpp
             ods2xlsx_tab_color.cpp
             ods2xlsx_page_margins.cpp
             odt2docx_heading_spaces.cpp
+            odt2docx_caption_label.cpp
             odf2ooxml_white_space.cpp
             docx2odt_white_space.cpp
             ods2xlsx_hidden_header_footer.cpp
@@ -162,6 +168,7 @@ add_core_gtest(
             xlsx2ods_fit_to_pages.cpp
             ods2xlsx_styles_auto_data_style.cpp
             ods2xlsx_text_style_map.cpp
+            ods2xlsx_style_map_condition_blanks.cpp
             odt2docx_tracked_deleted_table.cpp
             pptx2odp_master_name.cpp
             xlsx2ods_chart_many_series.cpp
@@ -173,8 +180,13 @@ add_core_gtest(
             xlsx2ods_pivot_tables.cpp
             xlsx2ods_column_width.cpp
             odt2docx_page_background_first_style.cpp
+            ods2xlsx_print_area_duplicates.cpp
+            ods2xlsx_scoped_named_ranges.cpp
             odt2docx_embedded_text_object.cpp
             xlsx2ods_time_style_am_pm.cpp
+            odt2docx_svm_image.cpp
+            odt2docx_svm_relative_map_mode.cpp
+            odf2ooxml_object_document_released.cpp
             ${CORE_ROOT_DIR}/Common/OfficeFileFormatChecker2.cpp
     WORKING_DIRECTORY "${_test_odf_run_dir}"
 )
