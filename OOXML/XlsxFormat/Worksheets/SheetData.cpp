@@ -2551,6 +2551,27 @@ namespace OOX
 				}
 			}
 		}
+		// BrtCellSt is the text of a cell without a formula, like <is> in xlsx: keep it as rich text, where the xlsx writer,
+		// the shared strings and the editor look for the text of an inline string cell. BrtFmlaString is the cached text
+		// of a formula and stays the value.
+		static void SetXlsbCellText(CCell& oCell, bool bInline, const std::wstring& sText)
+		{
+			oCell.m_oType.Init();
+			if (bInline)
+			{
+				oCell.m_oType->SetValue(SimpleTypes::Spreadsheet::celltypeInlineStr);
+				oCell.m_oRichText.Init();
+				CText* pText = new CText();
+				pText->m_sText = sText;
+				oCell.m_oRichText->m_arrItems.push_back(pText);
+			}
+			else
+			{
+				oCell.m_oType->SetValue(SimpleTypes::Spreadsheet::celltypeStr);
+				oCell.m_oValue.Init();
+				oCell.m_oValue->m_sText = sText;
+			}
+		}
 		void CCell::fromXLSB (NSBinPptxRW::CBinaryFileReader& oStream, _UINT16 nType, _UINT32 nRow)
 		{
 			LONG nEnd = oStream.XlsbReadRecordLength() + oStream.GetPos();
@@ -2608,10 +2629,7 @@ namespace OOX
 			}
             else if (XLSB::rt_CellSt == nType || XLSB::rt_FmlaString == nType)
 			{
-				m_oType.Init();
-                m_oType->SetValue(XLSB::rt_CellSt == nType ? SimpleTypes::Spreadsheet::celltypeInlineStr : SimpleTypes::Spreadsheet::celltypeStr);
-				m_oValue.Init();
-				m_oValue->m_sText = oStream.GetString2();
+				SetXlsbCellText(*this, XLSB::rt_CellSt == nType, oStream.GetString2());
 			}
             else if (XLSB::rt_CellIsst == nType)
 			{
@@ -2640,6 +2658,7 @@ namespace OOX
 				{
 					m_oType.reset(nullptr);
 					m_oValue.reset(nullptr);
+					m_oRichText.reset(nullptr);
 				}
 			}
 			if(0 != (nFlags & 0x2000))
@@ -4043,10 +4062,7 @@ namespace OOX
                                     std::wstring pSt = L"";
                                     if(!(XLSB::rt_CellSt == nType ? static_cast<XLSB::CellSt*>(pSource)->value.value() : static_cast<XLSB::FmlaString*>(pSource)->value.value()).empty())
                                          pSt = XLSB::rt_CellSt == nType ? static_cast<XLSB::CellSt*>(pSource)->value.value() : static_cast<XLSB::FmlaString*>(pSource)->value.value();
-                                    m_oType.Init();
-                                    m_oType->SetValue(XLSB::rt_CellSt == nType ? SimpleTypes::Spreadsheet::celltypeInlineStr : SimpleTypes::Spreadsheet::celltypeStr);
-                                    m_oValue.Init();
-                                    m_oValue->m_sText = pSt;
+                                    SetXlsbCellText(*this, XLSB::rt_CellSt == nType, pSt);
                                 }
                                break;
                             default: break;
@@ -4162,13 +4178,9 @@ namespace OOX
                 case XLSB::rt_FmlaString:
                 case XLSB::rt_CellSt:
                 {
-                    m_oType.Init();
-                    m_oType->SetValue(XLSB::rt_CellSt == typeId ? SimpleTypes::Spreadsheet::celltypeInlineStr : SimpleTypes::Spreadsheet::celltypeStr);
-                    m_oValue.Init();
-
                     XLSB::XLWideString wstr;
                     *record >> wstr;
-                    m_oValue->m_sText = wstr;
+                    SetXlsbCellText(*this, XLSB::rt_CellSt == typeId, wstr);
                     break;
                 }
                 case XLSB::rt_FmlaBool:

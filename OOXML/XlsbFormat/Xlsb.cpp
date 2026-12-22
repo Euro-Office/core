@@ -340,6 +340,33 @@ void OOX::Spreadsheet::CXlsb::ReadSheetData()
         //reader.reset();
     }
 }
+// The editor binary takes the text of a cell from the shared strings only (CCell::AfterRead and CXlsx::PrepareWorksheet
+// move <is> there for xlsx). The text of a BrtCellSt cell is read as an inline string: move it there too.
+void OOX::Spreadsheet::CXlsb::PrepareInlineStr()
+{
+    for (auto worksheet : m_arWorksheets)
+    {
+        if (!worksheet || !worksheet->m_oSheetData.IsInit())
+            continue;
+        for (auto row : worksheet->m_oSheetData->m_arrItems)
+        {
+            if (!row)
+                continue;
+            for (auto cell : row->m_arrItems)
+            {
+                if (!cell || !cell->m_oType.IsInit() || !cell->m_oRichText.IsInit() ||
+                    SimpleTypes::Spreadsheet::celltypeInlineStr != cell->m_oType->GetValue())
+                    continue;
+                if (!m_pSharedStrings)
+                    CreateSharedStrings();
+                const int nIndex = m_pSharedStrings->AddSi(cell->m_oRichText.GetPointerEmptyNullable());
+                cell->m_oValue.Init();
+                cell->m_oValue->m_sText = std::to_wstring(nIndex);
+                cell->m_oType->SetValue(SimpleTypes::Spreadsheet::celltypeSharedString);
+            }
+        }
+    }
+}
 void OOX::Spreadsheet::CXlsb::SetPropForWriteSheet(const std::wstring &sPath, OOX::CContentTypes& oContentTypes)
 {
     m_sPath          = sPath + L"/xl";
