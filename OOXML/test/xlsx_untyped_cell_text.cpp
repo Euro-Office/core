@@ -6,9 +6,11 @@
 // a cell and took a value for an integer when every character, cut to 8 bits, was a digit. That let letters such as
 // U+0130 (İ), U+0433 (г) or U+0633 (س) pass as '0'..'9': std::stoi then threw and the conversion stopped, or it
 // parsed the leading digits of "10б" and stored 10. Only the ASCII digits count now; other text stays text.
+// The xls writer used the same check and aborted the same way.
 
 #include "common.h"
 
+#include "../../src/dylib/x2t.h"
 #include "../../Common/OfficeFileFormats.h"
 #include "../../DesktopEditor/common/Directory.h"
 
@@ -165,6 +167,45 @@ namespace
 #endif
 	}
 
+	// Convert in command-line mode, the only mode that writes XLS (as in xls_export.cpp): X2T_Convert(3, {"", from,
+	// to}) detects the formats from the file extensions.
+	int ConvertCmdLine(const std::wstring& from, const std::wstring& to)
+	{
+#if defined(_WIN32) || defined(_WIN64)
+		x2tchar* args[3] = {(x2tchar*)L"", (x2tchar*)from.c_str(), (x2tchar*)to.c_str()};
+		return X2T_Convert(3, args);
+#else
+		std::string nfrom = std::filesystem::path(from).string();
+		std::string nto = std::filesystem::path(to).string();
+		x2tchar* args[3] = {(x2tchar*)"", (x2tchar*)nfrom.c_str(), (x2tchar*)nto.c_str()};
+		return X2T_Convert(3, args);
+#endif
+	}
+
+	// xlsx (simple1.xlsx with `row` as its sheet data) -> xls -> xlsx, the xlsx -> xls leg in a death-test child as
+	// in ThroughXlsb.
+	void ThroughXls(const std::string& row, Sheet& result)
+	{
+#if GTEST_HAS_DEATH_TEST && !defined(_WIN32)
+		std::wstring source;
+		ASSERT_TRUE(EditXlsxPart(kSimple, kSheetXml, "<sheetData>[\\s\\S]*</sheetData>|<sheetData/>", row, source));
+		const std::wstring workDir = GetWorkDir();
+		const std::wstring xls = workDir + FILE_SEPARATOR_STR + L"source.xls";
+		ASSERT_EXIT(
+			{
+				alarm(30);
+				_exit(ConvertCmdLine(source, xls) == 0 ? 0 : 1);
+			},
+			::testing::ExitedWithCode(0), "");
+		const std::wstring xlsx = workDir + FILE_SEPARATOR_STR + L"result.xlsx";
+		const int code = ConvertCmdLine(xls, xlsx);
+		ASSERT_EQ(0, code) << "reading the XLS back: x2t returned " << code;
+		ASSERT_TRUE(Read(xlsx, result));
+#else
+		GTEST_SKIP() << "needs death tests";
+#endif
+	}
+
 	// A number cell with the value `expected`.
 	void ExpectNumber(const Sheet& sheet, const std::string& ref, double expected)
 	{
@@ -210,4 +251,17 @@ TEST(XlsxUntypedCellText, KeepsTextThatStartsWithDigitsInXlsb)
 	ExpectText(sheet, "C1", "10x");
 	ExpectNumber(sheet, "D1", 123);
 	ExpectNumber(sheet, "E1", 1234567890);
+}
+
+// The xls writer does not keep text cells that are not shared strings (also not t="str" cells without a formula, the
+// same without this fix), so only the end of the abort, the formula and the number are checked here.
+TEST(XlsxUntypedCellText, ConvertsLettersThatLookLikeDigitsToXls)
+{
+	Sheet sheet;
+	ASSERT_NO_FATAL_FAILURE(ThroughXls(LettersRow(), sheet));
+	if (IsSkipped())
+		return;
+	ASSERT_TRUE(sheet.Get("D1").found) << "D1 missing:\n" << sheet.sheet;
+	EXPECT_TRUE(sheet.Get("D1").formula) << "D1 lost its formula";
+	ExpectNumber(sheet, "E1", 7);
 }
