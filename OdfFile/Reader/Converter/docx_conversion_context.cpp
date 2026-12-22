@@ -40,6 +40,7 @@
 
 #include <algorithm>
 #include <map>
+#include <set>
 #include <iostream>
 
 #include <xml/utils.h>
@@ -1306,10 +1307,14 @@ void docx_conversion_context::process_styles()
 
         // add all styles to the map
 		odf_reader::styles_container::instances_array &arStyles = styles.instances();
+		std::set<odf_types::style_family::type> named_defaults;
 		for (size_t i = 0; i < arStyles.size(); i++)
         {
 			if (!arStyles[i]) continue;
             styles_map_.get(arStyles[i]->name(), arStyles[i]->type());
+			// The families that have a named style of class "default": their default-style is not written as a style below.
+			if (!arStyles[i]->is_automatic() && !arStyles[i]->is_default() && arStyles[i]->style_class() == L"default")
+				named_defaults.insert(arStyles[i]->type());
         }
 
         _Wostream << L"<w:docDefaults>";
@@ -1358,6 +1363,11 @@ void docx_conversion_context::process_styles()
 
 		for (size_t i = 0; i < arStyles.size(); i++)
 		{
+			// A named style of class "default" (the default style of the DOCX this ODT was saved from) already is the
+			// default style of its family: writing the default-style too would add one more copy on each save.
+			if (arStyles[i]->is_default() && named_defaults.count(arStyles[i]->type()))
+				continue;
+
             if (false == arStyles[i]->is_automatic() && 
 					(arStyles[i]->type() == odf_types::style_family::Paragraph ||
 					 arStyles[i]->type() == odf_types::style_family::Text))
