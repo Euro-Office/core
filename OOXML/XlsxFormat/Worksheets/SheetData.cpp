@@ -2693,7 +2693,9 @@ namespace OOX
 				{
 					if(value == L"TRUE" || value == L"FALSE")
 						cellType = SimpleTypes::Spreadsheet::celltypeBool;
-					else if(std::all_of(value.begin(), value.end(), [](const char c) { return std::isdigit(c); }) && value.size() <= 10 && value.size() > 0)
+					// Only the ASCII digits 0-9: a wchar_t cut to char would let e.g. U+0433 (Cyrillic) pass as '3'.
+					else if(std::all_of(value.begin(), value.end(), [](const wchar_t c) { return c >= L'0' && c <= L'9'; })
+						&& value.size() <= 10 && value.size() > 0)
 					{
 						if(value.size() < 10 )
 						{
