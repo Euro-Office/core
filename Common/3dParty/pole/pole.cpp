@@ -51,6 +51,7 @@
 #include <queue>
 #include <limits>
 #include <map>
+#include <set>
 
 #include <cstring>
 
@@ -61,6 +62,7 @@
 // enable to activate debugging output
 // #define POLE_DEBUG
 #define CACHEBUFSIZE 4096 //a presumably reasonable size for the read cache
+#define MAXSTORAGEDEPTH 512 //storages nested deeper than this are not listed by GetAllStreams
 
 
 namespace POLE
@@ -904,17 +906,32 @@ DirEntry* DirTree::entry( const std::wstring& name, bool create, int64 bigBlockS
    return entry( index );
 }
 
-// helper function: recursively find siblings of index
+// helper function: find siblings of index, in order (prev, entry, next).
+// The links come from the file: a damaged one can chain the entries into a
+// cycle, so each entry is taken once. The walk keeps its own stack because
+// the tree may be a plain list as long as the directory.
 void dirtree_find_siblings( DirTree* dirtree, std::vector<uint64>& result, 
   uint64 index )
 {
-    DirEntry* e = dirtree->entry( index );
-    if (!e) return;
-    if (e->prev != DirTree::End)
-        dirtree_find_siblings(dirtree, result, e->prev);
-    result.push_back(index);
-    if (e->next != DirTree::End)
-        dirtree_find_siblings(dirtree, result, e->next);
+    std::set<uint64> visited;
+    std::vector<uint64> pending;
+
+    while (true)
+    {
+        DirEntry* e = dirtree->entry( index );
+        if (e && visited.insert( index ).second)
+        {
+            pending.push_back( index );
+            index = e->prev;
+            continue;
+        }
+        if (pending.empty()) break;
+
+        const uint64 current = pending.back();
+        pending.pop_back();
+        result.push_back( current );
+        index = dirtree->entry( current )->next;
+    }
 }
 
 std::vector<uint64> DirTree::children( uint64 index )
@@ -931,22 +948,22 @@ std::vector<uint64> DirTree::children( uint64 index )
 uint64 dirtree_find_sibling( DirTree* dirtree, uint64 index, const std::wstring& name, uint64& closest ) {
 
     uint64 count = dirtree->entryCount();
-    DirEntry* e = dirtree->entry( index );
-    if (!e || !e->valid) return 0;
-    int cval = e->compare(name);
-    if (cval == 0)
-        return index;
-    if (cval > 0)
+    // a search path is never longer than the directory, unless its links form a cycle
+    for (uint64 step = 0; step < count; step++)
     {
-        if (e->prev > 0 && e->prev < count)
-            return dirtree_find_sibling( dirtree, e->prev, name, closest );
+        DirEntry* e = dirtree->entry( index );
+        if (!e || !e->valid) return 0;
+        int cval = e->compare(name);
+        if (cval == 0)
+            return index;
+        uint64 link = (cval > 0) ? e->prev : e->next;
+        if (link == 0 || link >= count)
+        {
+            closest = index;
+            return 0;
+        }
+        index = link;
     }
-    else
-    {
-        if (e->next > 0 && e->next < count)
-            return dirtree_find_sibling( dirtree, e->next, name, closest );
-    }
-    closest = index;
     return 0;
 }
 
@@ -2400,26 +2417,29 @@ void Storage::GetStats(uint64 *pEntries, uint64 *pUnusedEntries,
 }
 
 // recursively collect stream names
-void CollectStreams( std::list<std::wstring>& result, DirTree* tree, DirEntry* parent, const std::wstring& path )
+// visited holds the entries already taken: the links come from the file, and in a damaged one
+// they can lead back to an entry seen before (closed Entry chain)
+void CollectStreams( std::list<std::wstring>& result, DirTree* tree, DirEntry* parent, const std::wstring& path,
+  std::set<DirEntry*>& visited, int depth )
 {
+  if ( depth > MAXSTORAGEDEPTH ) return;
+
   DirEntry* c = tree->entry( parent->child );
   std::queue<DirEntry*> queue;
-  if ( c ) queue.push( c );
+  if ( c && visited.insert( c ).second ) queue.push( c );
 
   while ( !queue.empty() ) 
   {
     DirEntry* e = queue.front();
     queue.pop();
     if ( e->dir )
-      CollectStreams( result, tree, e, path + e->name + L"/" );
+      CollectStreams( result, tree, e, path + e->name + L"/", visited, depth + 1 );
     else
       result.push_back( path + e->name );
     DirEntry* p = tree->entry( e->prev );
-    if ( p ) queue.push( p );
+    if ( p && visited.insert( p ).second ) queue.push( p );
     DirEntry* n = tree->entry( e->next );
-    if ( n ) queue.push( n );
-    // not testing if p or n have already been processed; potential infinite loop in case of closed Entry chain
-    // it seems not to happen, though
+    if ( n && visited.insert( n ).second ) queue.push( n );
   }
 }
 
@@ -2427,7 +2447,12 @@ std::list<std::wstring> Storage::GetAllStreams( const std::wstring& storageName 
 {
   std::list<std::wstring> vresult;
   DirEntry* e = io->dirtree->entry( storageName, false );
-  if ( e && e->dir ) CollectStreams( vresult, io->dirtree, e, storageName );
+  if ( e && e->dir )
+  {
+    std::set<DirEntry*> visited;
+    visited.insert( e );
+    CollectStreams( vresult, io->dirtree, e, storageName, visited, 0 );
+  }
   return vresult;
 }
 
