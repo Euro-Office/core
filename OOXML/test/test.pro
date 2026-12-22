@@ -56,6 +56,7 @@ SOURCES += main.cpp\
            xlsb_data_bar_priority.cpp\
            checkbox.cpp\
            xlsb_pivot_field_without_items.cpp\
+           xlsb_typed_number_cells.cpp\
            richvalue.cpp\
            xlsb_cfvo_formula.cpp\
            conversion.cpp\

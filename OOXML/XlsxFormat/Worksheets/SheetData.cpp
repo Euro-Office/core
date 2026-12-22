@@ -2796,6 +2796,11 @@ namespace OOX
 				if(m_oValue.IsInit())
 					m_oType->SetValue(processCellType(m_oValue.get().m_sText, isReal, realCache));
 			}
+			else if(m_oType->GetValue() == SimpleTypes::Spreadsheet::celltypeNumber && m_oValue.IsInit())
+			{
+				// t="n" says the type but the value still has to be read; the type stays a number either way
+				processCellType(m_oValue.get().m_sText, isReal, realCache);
+			}
 			switch (m_oType->GetValue())
 			{
 				case SimpleTypes::Spreadsheet::celltypeNumber:
@@ -3528,6 +3533,11 @@ namespace OOX
                 m_oType->SetValue(SimpleTypes::Spreadsheet::celltypeStr);
 				if(m_oValue.IsInit())
 					m_oType->SetValue(processCellType(m_oValue.get().m_sText, isReal, realCache));
+            }
+            else if(m_oType->GetValue() == SimpleTypes::Spreadsheet::celltypeNumber && m_oValue.IsInit())
+            {
+                // t="n" says the type but the value still has to be read; the type stays a number either way
+                processCellType(m_oValue.get().m_sText, isReal, realCache);
             }
             auto cellType = m_oType->GetValue();
             //cell master record
