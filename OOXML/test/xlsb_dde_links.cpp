@@ -318,27 +318,34 @@ TEST(XlsbDdeLinks, KeepsValuesOfEveryType)
 {
 	std::string link;
 	ASSERT_NO_FATAL_FAILURE(ThroughXlsb(kDdeLink +
-											"<ddeItem name=\"R1C1\" advise=\"1\"><values rows=\"1\" cols=\"6\">"
+											"<ddeItem name=\"R1C1\" advise=\"1\"><values rows=\"1\" cols=\"13\">"
 											"<value t=\"n\"><val>3</val></value><value t=\"b\"><val>1</val></value>"
-											"<value t=\"e\"><val>#REF!</val></value><value t=\"e\"><val>#N/A</val></value>"
+											"<value t=\"b\"><val>0</val></value>"
+											"<value t=\"e\"><val>#NULL!</val></value><value t=\"e\"><val>#DIV/0!</val></value>"
+											"<value t=\"e\"><val>#VALUE!</val></value><value t=\"e\"><val>#REF!</val></value>"
+											"<value t=\"e\"><val>#NAME?</val></value><value t=\"e\"><val>#NUM!</val></value>"
+											"<value t=\"e\"><val>#N/A</val></value><value t=\"e\"><val>#GETTING_DATA</val></value>"
 											"<value t=\"str\"><val>abc</val></value><value t=\"nil\"/>"
 											"</values></ddeItem>" +
 											kDdeLinkEnd,
 										"", link));
 	if (IsSkipped())
 		return;
-	EXPECT_EQ("n:3|b:1|e:#REF!|e:#N/A|str:abc|nil:", Values(link)) << link;
+	EXPECT_EQ("n:3|b:1|b:0|e:#NULL!|e:#DIV/0!|e:#VALUE!|e:#REF!|e:#NAME?|e:#NUM!|e:#N/A|e:#GETTING_DATA|str:abc|nil:",
+			  Values(link))
+		<< link;
 }
 
 TEST(XlsbDdeLinks, WritesValuesItCannotRead)
 {
-	// No t: a number. Text that is no number gives 0, "true" a true boolean, an unknown error text #N/A; rows and
-	// cols outside the range of xlsb are clamped.
+	// No t: a number. Text that is no number, a number out of range, "inf" and "nan" give 0, "true" a true boolean,
+	// an unknown error text #N/A; rows and cols outside the range of xlsb are clamped.
 	std::string link;
 	ASSERT_NO_FATAL_FAILURE(ThroughXlsb(kDdeLink +
 											"<ddeItem name=\"R1C1\" advise=\"1\"><values rows=\"0\" cols=\"99999\">"
 											"<value><val>2.5</val></value><value t=\"n\"><val>x</val></value>"
-											"<value t=\"n\"><val>1e999</val></value><value t=\"b\"><val>true</val></value>"
+											"<value t=\"n\"><val>1e999</val></value><value t=\"n\"><val>inf</val></value>"
+											"<value t=\"n\"><val>nan</val></value><value t=\"b\"><val>true</val></value>"
 											"<value t=\"e\"><val>#OOPS</val></value>"
 											"</values></ddeItem>" +
 											kDdeLinkEnd,
@@ -350,5 +357,5 @@ TEST(XlsbDdeLinks, WritesValuesItCannotRead)
 	ASSERT_TRUE(found) << "DDE item or its values missing:\n" << link;
 	EXPECT_EQ("1", Attribute(attributes, "rows")) << link;
 	EXPECT_EQ("16384", Attribute(attributes, "cols")) << link;
-	EXPECT_EQ("n:2.5|n:0|n:0|b:1|e:#N/A", Values(link)) << link;
+	EXPECT_EQ("n:2.5|n:0|n:0|n:0|n:0|b:1|e:#N/A", Values(link)) << link;
 }

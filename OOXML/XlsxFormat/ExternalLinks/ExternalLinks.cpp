@@ -77,6 +77,7 @@
 #include "../../../MsBinaryFile/XlsFile/Format/Logic/Biff_structures/ExtPtgErr.h"
 #include "../../Binary/XlsbFormat/FileTypes_SpreadsheetBin.h"
 #include <algorithm>
+#include <cmath>
 #include <exception>
 #include <string>
 
@@ -1019,13 +1020,14 @@ namespace Spreadsheet
 		toXML(writer);
 		return writer.GetData().c_str();
 	}
-	// The <val> of a cached DDE value of type t="n": a value without a number or outside the range of double gives 0
-	// instead of stopping the conversion.
+	// The <val> of a cached DDE value of type t="n": a value without a number, outside the range of double, or an
+	// infinite or NaN value ("inf", "nan") gives 0 instead of stopping the conversion or writing a number xlsb cannot hold.
 	static double DdeValueNumber(const std::wstring& value)
 	{
 		try
 		{
-			return std::stod(value);
+			const double number = std::stod(value);
+			return std::isfinite(number) ? number : 0;
 		}
 		catch (const std::exception&)
 		{
