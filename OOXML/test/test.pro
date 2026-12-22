@@ -90,6 +90,7 @@ SOURCES += main.cpp\
            xml_reader_input.cpp\
            xml_reader_encoding.cpp\
            sheetdata_scanner.cpp\
+           odt_style_growth.cpp\
 
 HEADERS += common.h filled_heap.h workbook_facts.h
 
