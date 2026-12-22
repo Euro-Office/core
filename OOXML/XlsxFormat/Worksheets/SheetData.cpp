@@ -2728,6 +2728,18 @@ namespace OOX
 				}
 			return cellType;
 		}
+		// Reads the value of a cell typed as a number (t="n"). Only text that is a finite number as a whole is read;
+		// anything else leaves the cell at 0.
+		static void readNumberCellValue(const std::wstring &value, bool &isReal, double &realCache)
+		{
+			wchar_t *tail = nullptr;
+			const double tempVal = std::wcstod(value.c_str(), &tail);
+			if(tail != value.c_str() && *tail == L'\0' && std::isfinite(tempVal))
+			{
+				realCache = tempVal;
+				isReal = true;
+			}
+		}
 		XLS::BaseObjectPtr CCell::toBin(sharedFormula &sharedFormulas)
 		{
 			std::vector<XLS::CellRangeRef> shared_formulas_locations_ref;
@@ -2798,8 +2810,8 @@ namespace OOX
 			}
 			else if(m_oType->GetValue() == SimpleTypes::Spreadsheet::celltypeNumber && m_oValue.IsInit())
 			{
-				// t="n" says the type but the value still has to be read; the type stays a number either way
-				processCellType(m_oValue.get().m_sText, isReal, realCache);
+				// t="n" says the type but the value still has to be read
+				readNumberCellValue(m_oValue.get().m_sText, isReal, realCache);
 			}
 			switch (m_oType->GetValue())
 			{
@@ -3536,8 +3548,8 @@ namespace OOX
             }
             else if(m_oType->GetValue() == SimpleTypes::Spreadsheet::celltypeNumber && m_oValue.IsInit())
             {
-                // t="n" says the type but the value still has to be read; the type stays a number either way
-                processCellType(m_oValue.get().m_sText, isReal, realCache);
+                // t="n" says the type but the value still has to be read
+                readNumberCellValue(m_oValue.get().m_sText, isReal, realCache);
             }
             auto cellType = m_oType->GetValue();
             //cell master record

@@ -119,16 +119,25 @@ TEST(XlsbTypedNumberCells, KeepsTheCachedResultOfTypedFormulaCells)
 	EXPECT_DOUBLE_EQ(Number(sheet, "C1"), 3);
 }
 
-// A t="n" cell whose text is not a number stays a number cell with the value 0, as before.
+// A t="n" cell whose text is not a finite number stays a number cell with the value 0, as before: plain text, a value
+// out of the double range, infinity and a non-ASCII letter (U+0131).
 TEST(XlsbTypedNumberCells, KeepsAnUnreadableValueAtZero)
 {
 	const std::string sheet = SheetAfterXlsb(
 		"<row r=\"1\">"
 		"<c r=\"A1\" t=\"n\"><v>abc</v></c>"
 		"<c r=\"B1\" t=\"n\"><v>8</v></c>"
+		"<c r=\"C1\" t=\"n\"><v>1E+400</v></c>"
+		"<c r=\"D1\" t=\"n\"><v>INF</v></c>"
+		"<c r=\"E1\" t=\"n\"><v>\xC4\xB1</v></c>"
+		"<c r=\"F1\" t=\"n\"><v>9</v></c>"
 		"</row>");
 	ASSERT_FALSE(sheet.empty());
 
 	EXPECT_DOUBLE_EQ(Number(sheet, "A1"), 0);
 	EXPECT_DOUBLE_EQ(Number(sheet, "B1"), 8);
+	EXPECT_DOUBLE_EQ(Number(sheet, "C1"), 0);
+	EXPECT_DOUBLE_EQ(Number(sheet, "D1"), 0);
+	EXPECT_DOUBLE_EQ(Number(sheet, "E1"), 0);
+	EXPECT_DOUBLE_EQ(Number(sheet, "F1"), 9);
 }
