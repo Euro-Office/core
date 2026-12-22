@@ -940,6 +940,7 @@ namespace SimpleTypes
 
 	CColorType::CColorType()
 	{
+		m_eValue = colortypeNone;
 		SetRGB();
 
 		std::wstringstream sstream;
