@@ -2099,10 +2099,11 @@ bool CPdfEditor::EditPage(int _nPageIndex, bool bSet, bool bActualPos)
 				pPage->Add("Rotate", pOPage->getRotate());
 			if (!bResources)
 			{
+				// A page may have no resources, not even inherited ones: it keeps the empty dictionary
 				Dict* pResources = pOPage->getResourceDict();
 				PdfWriter::CResourcesDict* pDict = pDoc->CreateResourcesDict(true, false);
 				pPage->Add("Resources", pDict);
-				for (int nIndex = 0; nIndex < pResources->getLength(); ++nIndex)
+				for (int nIndex = 0; pResources && nIndex < pResources->getLength(); ++nIndex)
 				{
 					Object oRes;
 					char* chKey2 = pResources->getKey(nIndex);
@@ -2304,10 +2305,11 @@ bool CPdfEditor::EditPage(int _nPageIndex, bool bSet, bool bActualPos)
 
 		if (!bResources)
 		{
+			// A page may have no resources, not even inherited ones: it keeps the empty dictionary
 			Dict* pResources = pOPage->getResourceDict();
 			PdfWriter::CResourcesDict* pDict = pDoc->CreateResourcesDict(true, false);
 			pPage->Add("Resources", pDict);
-			for (int nIndex = 0; nIndex < pResources->getLength(); ++nIndex)
+			for (int nIndex = 0; pResources && nIndex < pResources->getLength(); ++nIndex)
 			{
 				Object oRes;
 				char* chKey2 = pResources->getKey(nIndex);
@@ -2533,10 +2535,11 @@ bool CPdfEditor::SplitPages(const int* arrPageIndex, unsigned int unLength, PDFD
 				pPage->Add("Rotate", pOPage->getRotate());
 			if (!bResources)
 			{
+				// A page may have no resources, not even inherited ones: it keeps the empty dictionary
 				Dict* pResources = pOPage->getResourceDict();
 				PdfWriter::CResourcesDict* pDict = pDoc->CreateResourcesDict(true, false);
 				pPage->Add("Resources", pDict);
-				for (int nIndex = 0; nIndex < pResources->getLength(); ++nIndex)
+				for (int nIndex = 0; pResources && nIndex < pResources->getLength(); ++nIndex)
 				{
 					Object oRes;
 					char* chKey2 = pResources->getKey(nIndex);
@@ -3180,10 +3183,11 @@ bool CPdfEditor::PrintPages(const std::vector<bool>& arrPages, int nFlag)
 				pPage->Add("Rotate", pOPage->getRotate());
 			if (!bResources)
 			{
+				// A page may have no resources, not even inherited ones: it keeps the empty dictionary
 				Dict* pResources = pOPage->getResourceDict();
 				PdfWriter::CResourcesDict* pDict = pDoc->CreateResourcesDict(true, false);
 				pPage->Add("Resources", pDict);
-				for (int nIndex = 0; nIndex < pResources->getLength(); ++nIndex)
+				for (int nIndex = 0; pResources && nIndex < pResources->getLength(); ++nIndex)
 				{
 					Object oRes;
 					char* chKey2 = pResources->getKey(nIndex);
