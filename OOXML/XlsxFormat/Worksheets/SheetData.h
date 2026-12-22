@@ -257,7 +257,8 @@ namespace OOX
 
 			void fromXLSB (NSBinPptxRW::CBinaryFileReader& oStream, _UINT16 nType, _UINT32 nRow);
             void fromBin(XLS::BaseObjectPtr& obj);
-            bool fromBin(XLS::StreamCacheReaderPtr& reader);
+            // nShortCol: the column of a BrtShort* cell record, which has none (the column after the previous cell of the row)
+            bool fromBin(XLS::StreamCacheReaderPtr& reader, _UINT32 nShortCol);
 			XLS::BaseObjectPtr toBin(sharedFormula &sharedFormulas);
 			void toXLS(XLS::BaseObjectPtr cellPtr);
             void toBin(XLS::StreamCacheWriterPtr& writer);
@@ -280,7 +281,7 @@ namespace OOX
 			void ReadAttributes(XmlUtils::CXmlLiteReader& oReader);
             void ReadAttributes(XLS::BaseObjectPtr& obj);
             void ReadTableBinPart(XLS::StreamCacheReaderPtr& reader);
-            void ReadCellInfo(XLS::CFRecordPtr& record);
+            void ReadCellInfo(XLS::CFRecordPtr& record, bool bColumn = true);
             void WriteCellInfo(XLS::CFRecordPtr& record);
             void ReadValue(XLS::CFRecordPtr& record, XLS::CFRecordType::TypeId typeId);
             void ReadComment(XmlUtils::CXmlLiteReader& oReader, CCommentItem* pComment);

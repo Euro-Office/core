@@ -3790,7 +3790,7 @@ namespace OOX
         {
             ReadAttributes(obj);
         }
-        bool CCell::fromBin(XLS::StreamCacheReaderPtr& reader)
+        bool CCell::fromBin(XLS::StreamCacheReaderPtr& reader, _UINT32 nShortCol)
         {
             auto recordType = reader->getNextRecordType();
             if(recordType == XLSB::rt_Table)
@@ -3828,6 +3828,15 @@ namespace OOX
                 ReadValue(cellRecord, recordType);
                 m_oFormula.Init();
                 m_oFormula->fromBin(reader, cellRecord);
+            }
+            else if(recordType >= XLSB::rt_ShortBlank && recordType <= XLSB::rt_ShortIsst)
+            {
+                // record types 12 to 18 (SheetJS names them BrtShortBlank .. BrtShortIsst; not in MS-XLSB): the cell
+                // record 11 numbers lower without the column; the cell is the one after the previous cell of the row
+                auto cellRecord = reader->getNextRecord(recordType);
+                m_oCol = nShortCol;
+                ReadCellInfo(cellRecord, false);
+                ReadValue(cellRecord, static_cast<XLS::CFRecordType::TypeId>(recordType - XLSB::rt_ShortBlank + XLSB::rt_CellBlank));
             }
             else
                 return false;
@@ -4114,8 +4123,9 @@ namespace OOX
                 m_oFormula->m_oR2 = static_cast<std::wstring >(CellRef(rwInput2, colInput2, true, true));
             }
         }
-        void CCell::ReadCellInfo(XLS::CFRecordPtr& record)
+        void CCell::ReadCellInfo(XLS::CFRecordPtr& record, bool bColumn)
         {
+            if(bColumn)
             {
                 _INT32 col;
                 *record >> col;
@@ -4659,12 +4669,17 @@ namespace OOX
                 auto rowHeaderRecord = reader->getNextRecord(XLSB::rt_RowHdr);
                 ReadAttributes(rowHeaderRecord);
             }
+            // the column after the previous cell record, for a BrtShort* record (a skipped blank cell counts); a short
+            // record first in a row has no previous cell and goes to column A (writers start a row with a long record)
+            _UINT32 nNextCol = 0;
             while(1)
             {
                 CCell *pCell = new CCell(m_pMainDocument);
 				pCell->m_oRow = m_oR->GetValue()-1;
-                if(pCell->fromBin(reader))
+                if(pCell->fromBin(reader, nNextCol))
                 {
+                    if(pCell->m_oCol.IsInit())
+                        nNextCol = pCell->m_oCol.get() + 1;
                     //trying to squeeze empty cells
                     if(!compressCell(pCell))
                         m_arrItems.push_back(pCell);
