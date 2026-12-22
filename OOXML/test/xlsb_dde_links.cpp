@@ -7,10 +7,12 @@
 // the external workbook grammar first on every link; a failed read does not rewind, so on a DDE or OLE link it used up
 // the records of the first item and every item of the link was lost. Now the link type in BrtBeginSupBook picks the
 // grammar.
-// The xlsb writer left out records the items need: BrtSupNameBits of a DDE or OLE item with none of its flags set, and
-// BrtSupNameValueStart of the cached values of a DDE item. With rows or cols on <values> it wrote them through a null
-// pointer and the conversion stopped; otherwise the item was lost when the file was read again. Now both records are
-// always written, with the schema defaults (flags false, rows and cols 1) for what the item does not set.
+// The xlsb writer left out records the items need: BrtSupNameStart of an item without a name and BrtSupNameBits of an
+// item with none of its flags set (the item was lost when the file was read again, and with it every later item of
+// the link), and BrtSupNameValueStart of the cached values of a DDE item. With rows or cols on <values> it wrote them
+// through a null pointer and the conversion stopped; otherwise the values were lost when the file was read again. Now
+// these records are always written, with the schema defaults (name "0" for a DDE item, flags false, rows and cols 1)
+// for what the item does not set.
 
 #include "common.h"
 
@@ -123,6 +125,8 @@ namespace
 	// test, not the whole suite. The child also keeps this process clean: the converter keeps data of a conversion in
 	// static members that are never cleared (e.g. GlobalWorkbookInfo::arXti_External_static), and a conversion that
 	// followed another one in the same process lost the external link part.
+	// Needs the default "fast" death-test style: under "threadsafe" the child re-runs the test from its start with new
+	// work folders and skips the earlier legs, so the file of the previous leg is not there.
 	void ConvertInChild(const std::wstring& from, const std::wstring& to, const std::wstring& workDir)
 	{
 		ASSERT_EXIT(
