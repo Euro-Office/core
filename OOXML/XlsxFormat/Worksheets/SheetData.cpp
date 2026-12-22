@@ -3790,7 +3790,7 @@ namespace OOX
         {
             ReadAttributes(obj);
         }
-        bool CCell::fromBin(XLS::StreamCacheReaderPtr& reader, _UINT32 nShortCol)
+        bool CCell::fromBin(XLS::StreamCacheReaderPtr& reader, _INT64& nNextCol)
         {
             auto recordType = reader->getNextRecordType();
             if(recordType == XLSB::rt_Table)
@@ -3801,30 +3801,36 @@ namespace OOX
             if(recordType == XLSB::rt_CellMeta)
             {
                 auto metaRecord = reader->getNextRecord(XLSB::rt_CellMeta);
-                _INT32 metavalue;
-                *metaRecord >> metavalue;
-                m_oCellMetadata = metavalue;
+                _INT32 metavalue = 0;
+                if(metaRecord->loadAnyData(metavalue))
+                    m_oCellMetadata = metavalue;
                 recordType = reader->getNextRecordType();
             }
             if(recordType == XLSB::rt_ValueMeta)
             {
                 auto metaRecord = reader->getNextRecord(XLSB::rt_ValueMeta);
-                _INT32 metavalue;
-                *metaRecord >> metavalue;
-                m_oValueMetadata = metavalue;
+                _INT32 metavalue = 0;
+                if(metaRecord->loadAnyData(metavalue))
+                    m_oValueMetadata = metavalue;
                 recordType = reader->getNextRecordType();
             }
+            // the column of the record: read from a long record, the one after the previous cell record of the row for
+            // a short record. A long record too short for its column keeps the previous record's column.
+            _INT64 nCol = nNextCol - 1;
+            // false when the record is too short for its column and flags: the record is still read to its end (and a
+            // formula's records after it), but the cell is left without a column, which CRow::fromBin drops
+            bool bCell = true;
             if(recordType >= XLSB::rt_CellBlank && recordType <= XLSB::rt_CellIsst)
             {
                 auto cellRecord = reader->getNextRecord(recordType);
-                ReadCellInfo(cellRecord);
+                bCell = ReadCellInfo(cellRecord, nCol);
                 ReadValue(cellRecord, recordType);
 
             }
             else if(recordType >= XLSB::rt_FmlaString && recordType <= XLSB::rt_FmlaError)
             {
                 auto cellRecord = reader->getNextRecord(recordType);
-                ReadCellInfo(cellRecord);
+                bCell = ReadCellInfo(cellRecord, nCol);
                 ReadValue(cellRecord, recordType);
                 m_oFormula.Init();
                 m_oFormula->fromBin(reader, cellRecord);
@@ -3834,12 +3840,17 @@ namespace OOX
                 // record types 12 to 18 (SheetJS names them BrtShortBlank .. BrtShortIsst; not in MS-XLSB): the cell
                 // record 11 numbers lower without the column; the cell is the one after the previous cell of the row
                 auto cellRecord = reader->getNextRecord(recordType);
-                m_oCol = nShortCol;
-                ReadCellInfo(cellRecord, false);
+                nCol = nNextCol;
+                bCell = ReadCellInfo(cellRecord, nCol, false);
                 ReadValue(cellRecord, static_cast<XLS::CFRecordType::TypeId>(recordType - XLSB::rt_ShortBlank + XLSB::rt_CellBlank));
             }
             else
                 return false;
+            // a column outside the 16384 columns of a sheet leaves the cell out too; the next short record still follows
+            // the record's column, as in LibreOffice (after a negative column it can be outside the sheet as well)
+            if(bCell && 0 <= nCol && nCol <= 16383)
+                m_oCol = static_cast<_UINT32>(nCol);
+            nNextCol = nCol < 16384 ? nCol + 1 : 16384;
             recordType = reader->getNextRecordType();
             if(recordType == XLSB::rt_FRTBegin)
             {
@@ -4123,20 +4134,24 @@ namespace OOX
                 m_oFormula->m_oR2 = static_cast<std::wstring >(CellRef(rwInput2, colInput2, true, true));
             }
         }
-        void CCell::ReadCellInfo(XLS::CFRecordPtr& record, bool bColumn)
+        // reads the column of a long record into nCol and the flags; false when the record is too short for them
+        bool CCell::ReadCellInfo(XLS::CFRecordPtr& record, _INT64& nCol, bool bColumn)
         {
             if(bColumn)
             {
-                _INT32 col;
-                *record >> col;
-                m_oCol = col;
+                _INT32 col = 0;
+                if(!record->loadAnyData(col))
+                    return false;
+                nCol = col;
             }
-            _UINT32 flags;
-            *record >> flags;
+            _UINT32 flags = 0;
+            if(!record->loadAnyData(flags))
+                return false;
             if(GETBITS(flags, 0, 23))
                 m_oStyle   = GETBITS(flags, 0, 23);
             if(GETBIT(flags, 24))
                 m_oShowPhonetic = true;
+            return true;
         }
         void CCell::WriteCellInfo(XLS::CFRecordPtr& record)
         {
@@ -4157,31 +4172,35 @@ namespace OOX
             {
                 case XLSB::rt_CellBlank:
                     break;
+                // a value the record is too short for is left out (the cell stays without a value), never taken from
+                // an earlier cell
                 case XLSB::rt_CellRk:
                 {
+                    XLS::RkNumber number = {};
+                    if(!record->loadAnyData(number))
+                        break;
                     m_oValue.Init();
-                    XLS::RkNumber number;
-                    *record >> number;
                     m_oValue->m_sText = number.value();
                     break;
                 }
                 case XLSB::rt_FmlaNum:
                 case XLSB::rt_CellReal:
                 {
+                    double number = 0.;
+                    if(!record->loadAnyData(number))
+                        break;
                     m_oValue.Init();
-                    XLS::Xnum number;
-                    *record >> number;
-                    m_oValue->m_sText = OOX::Spreadsheet::SpreadsheetCommon::WriteDouble(number.data.value);
+                    m_oValue->m_sText = OOX::Spreadsheet::SpreadsheetCommon::WriteDouble(number);
                     break;
                 }
                 case XLSB::rt_CellIsst:
                 {
+                    _UINT32 number = 0;
+                    if(!record->loadAnyData(number))
+                        break;
                     m_oType.Init();
                     m_oType->SetValue(SimpleTypes::Spreadsheet::celltypeSharedString);
                     m_oValue.Init();
-
-                    _UINT32 number;
-                    *record >> number;
                     m_oValue->m_sText = std::to_wstring(number);
                     break;
                 }
@@ -4196,19 +4215,21 @@ namespace OOX
                 case XLSB::rt_FmlaBool:
                 case XLSB::rt_CellBool:
                 {
+                    BYTE value = 0;
+                    if(!record->loadAnyData(value))
+                        break;
                     m_oType.Init();
                     m_oType->SetValue(SimpleTypes::Spreadsheet::celltypeBool);
                     m_oValue.Init();
-                    BYTE value;
-                    *record >> value;
                     m_oValue->m_sText = value ? L"1" : L"0";
                     break;
                 }
                 case XLSB::rt_FmlaError:
                 case XLSB::rt_CellError:
                 {
-                    BYTE errCode;
-                     *record >> errCode;
+                    BYTE errCode = 0;
+                    if(!record->loadAnyData(errCode))
+                        break;
                     m_oType.Init();
                     m_oType->SetValue(SimpleTypes::Spreadsheet::celltypeError);
                     m_oValue.Init();
@@ -4671,15 +4692,19 @@ namespace OOX
             }
             // the column after the previous cell record, for a BrtShort* record (a skipped blank cell counts); a short
             // record first in a row has no previous cell and goes to column A (writers start a row with a long record)
-            _UINT32 nNextCol = 0;
+            _INT64 nNextCol = 0;
             while(1)
             {
                 CCell *pCell = new CCell(m_pMainDocument);
 				pCell->m_oRow = m_oR->GetValue()-1;
                 if(pCell->fromBin(reader, nNextCol))
                 {
-                    if(pCell->m_oCol.IsInit())
-                        nNextCol = pCell->m_oCol.get() + 1;
+                    // a cell record without a usable column (see CCell::fromBin) is dropped
+                    if(!pCell->m_oCol.IsInit())
+                    {
+                        delete pCell;
+                        continue;
+                    }
                     //trying to squeeze empty cells
                     if(!compressCell(pCell))
                         m_arrItems.push_back(pCell);
