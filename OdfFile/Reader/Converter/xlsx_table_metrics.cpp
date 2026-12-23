@@ -201,9 +201,9 @@ public:
 				}
 				else
 				{
-					int step = (int)std::ceil(-pos / r.length);
-					if (step < 1)		step = 1;
-					if (step > cells)	step = cells;
+					// Clamp before the conversion: rounding can put the quotient above cells, which may be INT_MAX
+					const double steps = std::ceil(-pos / r.length);
+					const int step = steps >= cells ? cells : (steps < 1 ? 1 : (int)steps);
 
 					pos += step * r.length;
 					offset -= step;
