@@ -94,7 +94,8 @@ namespace
 		return "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
 			   "<externalLink xmlns=\"" + kMain + "\" xmlns:r=\"" + kRelationships +
 			   "\"><externalBook r:id=\"rId1\"><sheetNames>" + sheetNames + "</sheetNames>" +
-			   (definedNames.empty() ? "" : "<definedNames>" + definedNames + "</definedNames>") + "<sheetDataSet><sheetData sheetId=\"0\"><row r=\"2\"><cell r=\"B2\" t=\"n\"><v>7</v>"
+			   (definedNames.empty() ? "" : "<definedNames>" + definedNames + "</definedNames>") +
+			   "<sheetDataSet><sheetData sheetId=\"0\"><row r=\"2\"><cell r=\"B2\" t=\"n\"><v>7</v>"
 			   "</cell></row></sheetData></sheetDataSet></externalBook></externalLink>";
 	}
 
