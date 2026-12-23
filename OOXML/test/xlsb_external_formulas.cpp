@@ -10,6 +10,7 @@
 
 #include "../../DesktopEditor/common/File.h"
 
+#include "../../Common/OfficeFileFormats.h"
 #include "../../OfficeUtils/src/OfficeUtils.h"
 
 #include <gtest/gtest.h>
@@ -155,15 +156,27 @@ namespace
 	}
 
 	// xlsx -> xlsb -> xlsx: the unpacked xlsb and the text of every worksheet part of the result (found through the
-	// relationships: the writer numbers parts per process, so names differ between tests of this binary).
-	void ThroughXlsb(std::wstring& xlsbDir, std::string& worksheets)
+	// relationships: the writer numbers parts per process, so names differ between tests of this binary). With
+	// `editor`, the xlsb is saved the way the editor saves it: xlsx -> Editor.bin -> xlsb.
+	void ThroughXlsb(std::wstring& xlsbDir, std::string& worksheets, const bool editor = false)
 	{
 		std::wstring source;
 		ASSERT_TRUE(Source(source));
 		std::string error;
 		const std::wstring toXlsbDir = GetWorkDir();
 		const std::wstring xlsb = toXlsbDir + FILE_SEPARATOR_STR + L"source.xlsb";
-		ASSERT_TRUE(ConvertTo(source, xlsb, toXlsbDir, error)) << error;
+		if (editor)
+		{
+			const std::wstring bin = GetWorkDir() + FILE_SEPARATOR_STR + L"Editor.bin";
+			ASSERT_EQ(0, ConvertFile(CreateParamsFile(source, bin, GetWorkDir(), 0,
+													  AVS_OFFICESTUDIO_FILE_CANVAS_SPREADSHEET)))
+				<< "xlsx -> Editor.bin";
+			ASSERT_EQ(0, ConvertFile(CreateParamsFile(bin, xlsb, toXlsbDir, AVS_OFFICESTUDIO_FILE_CANVAS_SPREADSHEET,
+													  AVS_OFFICESTUDIO_FILE_SPREADSHEET_XLSB)))
+				<< "Editor.bin -> xlsb";
+		}
+		else
+			ASSERT_TRUE(ConvertTo(source, xlsb, toXlsbDir, error)) << error;
 		xlsbDir = GetWorkDir() + FILE_SEPARATOR_STR + L"xlsb";
 		ASSERT_TRUE(Unpack(xlsb, xlsbDir, error)) << error;
 
@@ -269,4 +282,27 @@ TEST(XlsbExternalFormulas, BookNIsSupN)
 	EXPECT_TRUE(has(2, 0, 0)) << "[2]Prices";
 	for (const auto& xti : xtis)
 		EXPECT_LT(std::get<0>(xti), 3) << "an XTI points past the SUP records";
+}
+
+// The editor keeps the links in Editor.bin. Saved as xlsb they were written as xml parts, which the xlsb reader
+// does not read as links: a reference into book 1 came back as rId1!$B$2.
+TEST(XlsbExternalFormulas, EditorSavesTheLinksAsBinaryParts)
+{
+	std::wstring xlsbDir;
+	std::string worksheets;
+	ASSERT_NO_FATAL_FAILURE(ThroughXlsb(xlsbDir, worksheets, true));
+
+	const std::wstring relsDir = xlsbDir + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR L"_rels";
+	const std::string rels = ReadFileBytes(relsDir + FILE_SEPARATOR_STR L"workbook.bin.rels");
+	const std::regex link("Type=\"[^\"]*/externalLink\"[^>]*Target=\"([^\"]+)\"");
+	std::vector<std::string> targets;
+	for (std::sregex_iterator it(rels.begin(), rels.end(), link), end; it != end; ++it)
+		targets.push_back((*it)[1].str());
+	ASSERT_EQ(2u, targets.size()) << rels;
+	for (const std::string& target : targets)
+		EXPECT_TRUE(std::regex_match(target, std::regex("externalLinks/externalLink\\d+\\.bin"))) << target;
+
+	for (const std::string& formula : kFormulas)
+		EXPECT_NE(std::string::npos, worksheets.find("<f>" + formula + "</f>"))
+			<< formula << " lost after the round trip:\n" << worksheets;
 }

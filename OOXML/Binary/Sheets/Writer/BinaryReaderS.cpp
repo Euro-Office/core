@@ -3149,6 +3149,9 @@ int BinaryWorkbookTableReader::ReadExternalReferences(BYTE type, long length, vo
 	if (c_oSerWorkbookTypes::ExternalReference == type)
 	{
 		OOX::Spreadsheet::CExternalLink *extLink = new OOX::Spreadsheet::CExternalLink(nullptr);
+		// Saved as xlsb, the link is a binary part like the connections and the pivot caches.
+		if (m_pXlsb)
+			extLink->OOX::File::m_pMainDocument = m_pXlsb;
 		READ1_DEF(length, res, this->ReadExternalReference, extLink);
 
 		smart_ptr<OOX::File> oCurFile(extLink);
