@@ -24,6 +24,12 @@ namespace
 	// C2 RectEndPastColumns at 0.5 cm / 0.1 cm, end cell L4 at -1 cm / 0.1 cm (end in a column after the last one)
 	// sheet_negative_cell_offset_no_columns.ods: no table:table-column, B2 RectNoColumns at -1 cm / 0.1 cm, 1 x 1 cm,
 	// C2 RectEndNoColumns at 0.5 cm / 0.1 cm, end cell D4 at -1 cm / 0.1 cm
+	// sheet_negative_cell_offset_hidden_rows.ods: columns A..D 2 cm wide, rows 1..9 0.5 cm high, rows 3 and 7..9 hidden:
+	// C4 RectOverHidden and C8 RectInHiddenEnd at 0.5 cm / -0.2 cm, 1 x 1 cm; C5 RectEndPastVisible at 0.5 cm / 0.1 cm,
+	// end cell C6 (the last visible row), end offset 1.5 cm / 1 cm; D9 RectEndFarBelow at 0.5 cm / 0.1 cm,
+	// end cell D2000000 (below the last row of an XLSX sheet), end offset 1 cm / 0.1 cm
+	// sheet_negative_cell_offset_no_row_heights.ods: columns A..D 2 cm wide, 5 rows without a style (standard height):
+	// C3 RectNoRowHeights at 0.5 cm / -0.2 cm, 1 x 1 cm
 	std::wstring drawing_xml(const std::wstring& file)
 	{
 		const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/" + file);
@@ -173,4 +179,63 @@ TEST(OdsToXlsxNegativeCellOffset, EndCellInSheetWithoutColumns)
 	ASSERT_FALSE(anchor.empty());
 	EXPECT_EQ(value(anchor, L"to", L"row"), 3);
 	EXPECT_NEAR(value(anchor, L"to", L"rowOff"), 0.1 * emu_per_cm, tolerance);
+}
+
+TEST(OdsToXlsxNegativeCellOffset, EndAfterHiddenRowsAtTheEnd)
+{
+	const std::wstring xml = drawing_xml(L"sheet_negative_cell_offset_hidden_rows.ods");
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+	EXPECT_TRUE(is_well_formed(xml));
+
+	// The shape sits in row 8, one of the hidden rows 7 to 9 at the end of the sheet: the start goes back to row 6,
+	// the last visible one
+	const std::wstring anchor = anchor_of(xml, L"RectInHiddenEnd");
+	ASSERT_FALSE(anchor.empty());
+	expect_position(anchor, L"from", 2, 0.5, 5, 0.3);
+
+	// The end is after the hidden rows, which have no height: the row after them
+	expect_position(anchor, L"to", 2, 1.5, 9, 0.0);
+}
+
+TEST(OdsToXlsxNegativeCellOffset, EndPastTheLastVisibleRow)
+{
+	const std::wstring xml = drawing_xml(L"sheet_negative_cell_offset_hidden_rows.ods");
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+	EXPECT_TRUE(is_well_formed(xml));
+
+	// The end cell C6 is the last visible row, and its end offset of 1 cm reaches past its 0.5 cm into the hidden rows 7
+	// to 9 at the end of the sheet, which have no height: the end is at the bottom of row 6 (the top of row 7), not at
+	// the top of row 6
+	const std::wstring anchor = anchor_of(xml, L"RectEndPastVisible");
+	ASSERT_FALSE(anchor.empty());
+	expect_position(anchor, L"from", 2, 0.5, 4, 0.1);
+	expect_position(anchor, L"to", 2, 1.5, 6, 0.0);
+}
+
+TEST(OdsToXlsxNegativeCellOffset, EndCellBelowTheSheetAfterHiddenRows)
+{
+	const std::wstring xml = drawing_xml(L"sheet_negative_cell_offset_hidden_rows.ods");
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+	EXPECT_TRUE(is_well_formed(xml));
+
+	// The end cell D2000000 lies after the hidden rows at the end of the sheet and below its last row (1048576): the
+	// end stays in that last row, not in row 2000000
+	const std::wstring anchor = anchor_of(xml, L"RectEndFarBelow");
+	ASSERT_FALSE(anchor.empty());
+	expect_position(anchor, L"to", 3, 1.0, 1048575, 0.0);
+}
+
+TEST(OdsToXlsxNegativeCellOffset, SheetWithoutRowHeights)
+{
+	const std::wstring xml = drawing_xml(L"sheet_negative_cell_offset_no_row_heights.ods");
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+	EXPECT_TRUE(is_well_formed(xml));
+
+	// No table:table-row has a style, so no row has a height: the rows count with the standard height of LibreOffice,
+	// 12.8 pt. The start goes back from row 2 into row 1, the end lies 1 cm further down in row 3
+	const double row_cm = 12.8 / 72 * 2.54;
+	const std::wstring anchor = anchor_of(xml, L"RectNoRowHeights");
+	ASSERT_FALSE(anchor.empty());
+	expect_position(anchor, L"from", 2, 0.5, 1, row_cm - 0.2);
+	expect_position(anchor, L"to", 2, 1.5, 3, row_cm - 0.2 + 1.0 - 2 * row_cm);
 }

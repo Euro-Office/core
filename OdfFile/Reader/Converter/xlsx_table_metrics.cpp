@@ -246,13 +246,22 @@ public:
 			
 			region const & last_r	= region_[region_.size() - 1];
             const int last_cell	= last_r.start_cell + last_r.count;
-           
+
+			if (!(last_r.length > 0))
+			{
+				// The cells at the end have no size (hidden rows, rows of height 0): all of them are at the end of
+				// the last cell with a size. Take the first of them that is not before the given one, at most the
+				// last cell of the sheet.
+				int cell = 0;
+				for (size_t j = region_.size(); j > 0 && !(region_[j - 1].length > 0); j--)
+					cell = region_[j - 1].start_cell;
+				if (offset > cell)
+					cell = offset;
+				return std::pair<int, double>(cell < max_cell_ ? cell : max_cell_, 0);
+			}
+
 			const double last_pos	= last_r.start_pos + last_r.count * last_r.length;
             double diff = pos + skip_length - last_r.start_pos - (last_r.count * last_r.length);
-           
-            // Hidden rows and rows of height 0 have no size to measure the position in: keep it in the cell it names
-            if (!(last_r.length > 0))
-                return std::pair<int, double>(offset < 0 ? 0 : (offset < max_cell_ ? offset : max_cell_), 0);
 
             return search_tail(last_cell, diff, last_r.length);
         }
