@@ -43,6 +43,7 @@
 
 #include <iostream>
 #include <sstream>
+#include <stdexcept>
 #include <boost/algorithm/string.hpp>
 
 namespace cpdoccore { namespace odf_types { 
@@ -275,7 +276,7 @@ std::wostream & operator<< (std::wostream & _Wostream, const vector3D & _vector3
 }
 vector3D vector3D::parse(const std::wstring & Str)
 {
-	if (Str.length() < 8) return vector3D();
+	if (Str.length() < 2) return vector3D();
 
 	std::wstring vsp = Str.substr(1, Str.length() - 2);
 	
@@ -286,7 +287,14 @@ vector3D vector3D::parse(const std::wstring & Str)
 
 	if (coord.size() != 3) return vector3D();
  
-    return vector3D(std::stod(coord[0]), std::stod(coord[1]), std::stod(coord[2]));
+	try
+	{
+		return vector3D(std::stod(coord[0]), std::stod(coord[1]), std::stod(coord[2]));
+	}
+	catch (const std::exception&) // std::invalid_argument, std::out_of_range
+	{
+		return vector3D();
+	}
 }
 
 

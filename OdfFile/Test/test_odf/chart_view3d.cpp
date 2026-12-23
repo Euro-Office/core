@@ -72,3 +72,38 @@ TEST(OdfToOoxmlChartView3D, BarChartRightAngledAxes)
 	EXPECT_NE(view.find(L"<c:rotX val=\"16\"/>"), std::wstring::npos) << std::string(view.begin(), view.end());
 	EXPECT_NE(view.find(L"<c:rotY val=\"19\"/>"), std::wstring::npos) << std::string(view.begin(), view.end());
 }
+
+TEST(OdfToOoxmlChartView3D, MatrixWithoutSpaceAndShortCameraVector)
+{
+	// "matrix(" without a space, and dr3d:vup="(0 1 0)": a vector of 7 characters must be read,
+	// otherwise the camera is dropped and the view becomes rotX 5, rotY 355
+	const std::wstring xml = convert_chart_part(L"ExampleFiles/chart_line_3d_short_camera.ods");
+	ASSERT_FALSE(xml.empty()) << "conversion failed or xl/charts/chart1.xml is missing";
+	const std::wstring view = view3d(xml);
+	ASSERT_FALSE(view.empty()) << "no c:view3D";
+	EXPECT_NE(view.find(L"<c:rotX val=\"15\"/>"), std::wstring::npos) << std::string(view.begin(), view.end());
+	EXPECT_NE(view.find(L"<c:rotY val=\"20\"/>"), std::wstring::npos) << std::string(view.begin(), view.end());
+	EXPECT_NE(view.find(L"<c:perspective val=\"30\"/>"), std::wstring::npos) << std::string(view.begin(), view.end());
+}
+
+TEST(OdfToOoxmlChartView3D, NonFiniteMatrixAndCameraDistance)
+{
+	// "nan" in dr3d:transform and dr3d:vrp: angles fall back to 0, the camera to the far end (perspective 0)
+	const std::wstring xml = convert_chart_part(L"ExampleFiles/chart_line_3d_nan_matrix.ods");
+	ASSERT_FALSE(xml.empty()) << "conversion failed or xl/charts/chart1.xml is missing";
+	const std::wstring view = view3d(xml);
+	ASSERT_FALSE(view.empty()) << "no c:view3D";
+	EXPECT_NE(view.find(L"<c:rotX val=\"0\"/>"), std::wstring::npos) << std::string(view.begin(), view.end());
+	EXPECT_NE(view.find(L"<c:rotY val=\"0\"/>"), std::wstring::npos) << std::string(view.begin(), view.end());
+	EXPECT_NE(view.find(L"<c:perspective val=\"0\"/>"), std::wstring::npos) << std::string(view.begin(), view.end());
+}
+
+TEST(OdfToOoxmlChartView3D, MalformedTransformAndCameraDistance)
+{
+	// dr3d:transform="matrix (1 2 3" and dr3d:vrp="( a b c )": the chart converts without c:view3D,
+	// the rest of the document is not lost
+	const std::wstring xml = convert_chart_part(L"ExampleFiles/chart_line_3d_malformed.ods");
+	ASSERT_FALSE(xml.empty()) << "conversion failed or xl/charts/chart1.xml is missing";
+	EXPECT_NE(xml.find(L"<c:line3DChart>"), std::wstring::npos);
+	EXPECT_EQ(xml.find(L"<c:view3D>"), std::wstring::npos);
+}

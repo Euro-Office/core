@@ -109,9 +109,13 @@ namespace cpdoccore {
 
 				if (!x || !y || !z) return false;
 
-				res[0] = *x; res[1] = *y; res[2] = *z;
+				double v[3] = { *x, *y, *z };
 
-				return normalize ? normalize_vector(res) : true;
+				if (normalize && !normalize_vector(v)) return false; //keep the default of the caller
+
+				res[0] = v[0]; res[1] = v[1]; res[2] = v[2];
+
+				return true;
 			}
 			//perspective [0..100] to camera distance (length dr3d:vrp)[7500..200000]
 			int camera_distance_to_perspective(double distance)
@@ -125,7 +129,8 @@ namespace cpdoccore {
 				double a = 100. * max_distance * min_distance / (max_distance - min_distance);
 				double b = -a / max_distance;
 
-				return (int)floor(2. * (a / distance + b) + 0.5);
+				//as LibreOffice: the perspective is rounded to an integer, then doubled
+				return 2 * (int)floor(a / distance + b + 0.5);
 			}
 		}
 		oox_plot_area::oox_plot_area() : no_used_local_tables_(false)
