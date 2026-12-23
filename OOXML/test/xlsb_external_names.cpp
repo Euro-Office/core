@@ -54,12 +54,13 @@ namespace
 	}
 
 	// Names whose refersTo is a cell or range of the external workbook, in the forms Excel writes: a block, a relative
-	// cell, a quoted sheet name, a sheet name in other case.
+	// cell, a quoted sheet name, a sheet name in other case, a range with rows above 32768.
 	const std::string kRefNames = "<definedNames>"
 								  "<definedName name=\"Block\" refersTo=\"=Data!$A$1:$B$2\"/>"
 								  "<definedName name=\"Near\" refersTo=\"=Other!B4\"/>"
 								  "<definedName name=\"Spaced\" refersTo=\"='My Data'!$D$5\"/>"
 								  "<definedName name=\"Lower\" refersTo=\"=data!$C$4\"/>"
+								  "<definedName name=\"High\" refersTo=\"=Data!$A$40000:$B$65536\"/>"
 								  "</definedNames>";
 
 	// simple1.xlsx with an external workbook link: sheets Data, Other and My Data, the names `names`, Data!C3 = 7
@@ -190,6 +191,7 @@ TEST(XlsbExternalNames, KeepsReferencesOfTheExternalWorkbook)
 		{"Near", "=Other!B4"},
 		{"Spaced", "=&apos;My Data&apos;!$D$5"},
 		{"Lower", "=Data!$C$4"},
+		{"High", "=Data!$A$40000:$B$65536"},
 	};
 	for (const auto& name : expected)
 	{

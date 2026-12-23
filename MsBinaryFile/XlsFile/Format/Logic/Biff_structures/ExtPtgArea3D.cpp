@@ -61,6 +61,10 @@ void ExtPtgArea3D::load(CFRecord& record)
 	global_info = record.getGlobalWorkbookInfo();
 
 	record >> iTabs >> area;
+	// The rows of an RgceAreaSmall are RwShort, unsigned 16 bit. RgceAreaRel reads them signed (it is shared with the
+	// XLS ptgs), which would turn row 32769 and above into negative rows.
+	area.rowFirst = static_cast<unsigned short>(area.rowFirst);
+	area.rowLast = static_cast<unsigned short>(area.rowLast);
 }
 
 void ExtPtgArea3D::save(CFRecord& record)
