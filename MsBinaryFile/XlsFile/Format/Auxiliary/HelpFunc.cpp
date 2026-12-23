@@ -765,6 +765,28 @@ unsigned short AddExternalXti(const int book, const std::wstring& sheet)
 	return newXti.iSup;
 }
 
+unsigned short AddDeletedSheetXti()
+{
+	// No sheet name can contain '[', so sheetsnames2ixti never returns this XTI for a sheet of this workbook.
+	static const std::wstring link = L"[#REF]";
+	auto& xtis = XLS::GlobalWorkbookInfo::arXti_External_static;
+	auto pos = std::find_if(xtis.cbegin(), xtis.cend(), [&](const XLS::GlobalWorkbookInfo::_xti& i) {
+		return i.extBook == 0 && i.itabFirst == -1 && i.link == link;
+	});
+	if (pos != xtis.cend())
+		return pos->iSup;
+	if (xtis.size() >= 0xFFFF)
+		return 0xFFFF;
+
+	XLS::GlobalWorkbookInfo::_xti newXti;
+	newXti.iSup = xtis.size();
+	newXti.itabFirst = -1;
+	newXti.itabLast = -1;
+	newXti.link = link;
+	xtis.push_back(newXti);
+	return newXti.iSup;
+}
+
  unsigned int AddDefinedName(const std::wstring& name)
  {
 	XLS::GlobalWorkbookInfo::arDefineNames_static.push_back(name);

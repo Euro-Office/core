@@ -105,6 +105,8 @@ bool isColumn(const std::wstring& columnName, _UINT32 listIndex, _UINT16& indexC
 unsigned short AddMultysheetXti(const std::wstring& name, const _INT32& firstIxti, const _INT32& secondIxti);
 // The XTI index of sheet `sheet` of external book `book` (one-based, the [n] of a formula); adds the XTI if needed.
 unsigned short AddExternalXti(const int book, const std::wstring& sheet);
+// The XTI index of a reference to a deleted sheet of this workbook (#REF!B2: itabFirst -1); adds the XTI if needed.
+unsigned short AddDeletedSheetXti();
 unsigned int AddDefinedName(const std::wstring& name);
 }
 

@@ -55,6 +55,13 @@ namespace
 	// workbook.
 	const std::string kBookZero = "'[0]'!$B$2";
 
+	// J5, K5: references to a deleted sheet, as Excel writes them and as the reader now reads a missing sheet or book.
+	// The writer took #REF! as an error operand and the cell after it as a second operand, with no operator between.
+	const std::string kDeletedSheet[] = {
+		"#REF!$C$3",
+		"SUM(#REF!A1:B2)",
+	};
+
 	const unsigned kBrtSupBookSrc = 355;
 	const unsigned kBrtSupSelf = 357;
 	const unsigned kBrtExternSheet = 362;
@@ -122,6 +129,8 @@ namespace
 		for (const std::string& formula : kMissing)
 			row += std::string("<c r=\"") + column++ + "5\"><f>" + formula + "</f><v>0</v></c>";
 		for (const std::string& formula : {kMissingError, kBookZero})
+			row += std::string("<c r=\"") + column++ + "5\"><f>" + formula + "</f><v>0</v></c>";
+		for (const std::string& formula : kDeletedSheet)
 			row += std::string("<c r=\"") + column++ + "5\"><f>" + formula + "</f><v>0</v></c>";
 		row += "</row>";
 
@@ -358,6 +367,15 @@ TEST(XlsbExternalFormulas, BookZeroIsNotThisWorkbook)
 	EXPECT_EQ(std::string::npos, formula.find("Second")) << kBookZero << " -> " << formula;
 	EXPECT_EQ(std::string::npos, formula.find("\xD0\x9B")) << kBookZero << " -> " << formula; // the first sheet, Л...
 	EXPECT_NE("$B$2", formula) << kBookZero;
+}
+
+TEST(XlsbExternalFormulas, DeletedSheetReferenceKeepsItsCell)
+{
+	std::wstring xlsbDir;
+	std::string worksheets;
+	ASSERT_NO_FATAL_FAILURE(ThroughXlsb(xlsbDir, worksheets));
+	EXPECT_EQ(kDeletedSheet[0], FormulaOf(worksheets, "J5")) << worksheets;
+	EXPECT_EQ(kDeletedSheet[1], FormulaOf(worksheets, "K5")) << worksheets;
 }
 
 // The editor keeps the links in Editor.bin. Saved as xlsb they were written as xml parts, which the xlsb reader

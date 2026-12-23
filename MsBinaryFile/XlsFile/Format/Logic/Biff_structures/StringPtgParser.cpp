@@ -300,7 +300,23 @@ const bool StringPtgParser::parseToPtgs(const std::wstring& assembled_formula, R
             }
             else if(SyntaxPtg::extract_PtgRefErr(it, itEnd)) // Sequence is important (in pair with PtgErr)
             {
-                rgce.addPtg(found_operand = OperandPtgPtr(new PtgRefErr(OperandPtg::ptg_REFERENCE))); // Checked with SIN(val) - OK
+                // #REF!B2 or #REF!A1:B2 is a reference to a deleted sheet: a 3D reference through an XTI with
+                // itabFirst -1, as Excel writes it. A plain PtgRefErr followed by the cell would be two operands.
+                const bool isArea = SyntaxPtg::extract_PtgArea(it, itEnd, operand_str);
+                const bool isRef = !isArea && SyntaxPtg::extract_PtgRef(it, itEnd, operand_str);
+                ixti = (isArea || isRef) ? XMLSTUFF::AddDeletedSheetXti() : 0xFFFF;
+                if(isArea && 0xFFFF != ixti)
+                {
+                    rgce.addPtg(found_operand = OperandPtgPtr(new PtgArea3d(ixti, operand_str, OperandPtg::ptg_REFERENCE, rgce.getLocation())));
+                }
+                else if(isRef && 0xFFFF != ixti)
+                {
+                    rgce.addPtg(found_operand = OperandPtgPtr(new PtgRef3d(ixti, operand_str, OperandPtg::ptg_REFERENCE, rgce.getLocation())));
+                }
+                else
+                {
+                    rgce.addPtg(found_operand = OperandPtgPtr(new PtgRefErr(OperandPtg::ptg_REFERENCE))); // Checked with SIN(val) - OK
+                }
             }
             else if(SyntaxPtg::extract_PtgErr(it, itEnd, operand_str)) // Sequence is important (in pair with PtgRefErr)
             {
