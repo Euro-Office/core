@@ -570,7 +570,7 @@ namespace NSCSS
 
 		if (oItem != m_mUsedStyles.cend() && (arSelectors.back().m_wsId.empty() || !HaveStylesById(arSelectors.back().m_wsId)))
 		{
-			arSelectors.back().SetCompiledStyle(new CCompiledStyle(oItem->second));
+			arSelectors.back().SetCompiledStyle(oItem->second);
 			return true;
 		}
 
