@@ -51,8 +51,8 @@ namespace
 	// H5: an error reference into the missing sheet. Read back it is #REF! once, not #REF!#REF!.
 	const std::string kMissingError = "[1]Missing!#REF!";
 
-	// I5: book 0 is no book. It matched the internal XTIs (book 0, no sheet name) and read back as a sheet of this
-	// workbook.
+	// I5: book 0 with no sheet name. In OOXML [0] is this workbook, but without a sheet the reference names no cell.
+	// It matched the internal XTIs (book 0, no sheet name) and read back as a sheet of this workbook; now it is #NAME?.
 	const std::string kBookZero = "'[0]'!$B$2";
 
 	// J5, K5: references to a deleted sheet, as Excel writes them and as the reader now reads a missing sheet or book.
@@ -367,6 +367,7 @@ TEST(XlsbExternalFormulas, BookZeroIsNotThisWorkbook)
 	EXPECT_EQ(std::string::npos, formula.find("Second")) << kBookZero << " -> " << formula;
 	EXPECT_EQ(std::string::npos, formula.find("\xD0\x9B")) << kBookZero << " -> " << formula; // the first sheet, Л...
 	EXPECT_NE("$B$2", formula) << kBookZero;
+	EXPECT_EQ("#NAME?", formula) << kBookZero;
 }
 
 TEST(XlsbExternalFormulas, DeletedSheetReferenceKeepsItsCell)
