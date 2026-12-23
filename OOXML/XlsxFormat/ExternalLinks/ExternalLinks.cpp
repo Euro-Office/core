@@ -414,12 +414,10 @@ namespace Spreadsheet
 			valuePtr->m_source = XLS::BaseObjectPtr{blanc};
 			return objectPtr;
 		}
-		if(!m_oType.IsInit())
-		{
-			m_oType.Init();
-			m_oType->SetValue(SimpleTypes::Spreadsheet::celltypeStr);
-		}
-		switch(m_oType->GetValue())
+		// t is optional and defaults to n (CT_ExternalCell); Excel writes cached numbers without it.
+		const SimpleTypes::Spreadsheet::ECellTypeType type =
+			m_oType.IsInit() ? m_oType->GetValue() : SimpleTypes::Spreadsheet::celltypeNumber;
+		switch(type)
 		{
 			case SimpleTypes::Spreadsheet::celltypeStr:
 			{

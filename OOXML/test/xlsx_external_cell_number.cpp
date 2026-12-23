@@ -6,7 +6,8 @@
 // no number or is outside the range of double. The xlsb writer read the value with std::stod, which threw for these
 // values (also for 5e-324, a valid double too small for a normal one) and stopped the conversion with no output. Now
 // such a value gives 0, a tiny value keeps its value and an empty value gives an empty cell; the editor already
-// opened these files.
+// opened these files. A cell without t is a number too (t defaults to n, Excel leaves it out for numbers), but the
+// xlsb writer wrote it as text.
 
 #include "common.h"
 
@@ -42,6 +43,12 @@ namespace
 							   "<cell r=\"F1\" t=\"n\"><v>1e999</v></cell>"
 							   "</row>";
 
+	// Cached numbers as Excel writes them: no t attribute.
+	const std::string kUntypedCells = "<row r=\"1\">"
+									  "<cell r=\"A1\"><v>42</v></cell>"
+									  "<cell r=\"B1\"><v>-0.125</v></cell>"
+									  "</row>";
+
 	bool Replace(std::string& text, const std::string& what, const std::string& with)
 	{
 		const size_t at = text.find(what);
@@ -59,8 +66,8 @@ namespace
 		return static_cast<bool>(out);
 	}
 
-	// simple1.xlsx with an external workbook link whose cached sheet holds kCells.
-	bool Source(std::wstring& source)
+	// simple1.xlsx with an external workbook link whose cached sheet holds `cells`.
+	bool Source(std::wstring& source, const std::string& cells)
 	{
 		const std::wstring dir = GetWorkDir();
 		const std::wstring pkg = dir + FILE_SEPARATOR_STR + L"pkg";
@@ -95,7 +102,7 @@ namespace
 			kRelationships +
 			"\"><externalBook r:id=\"rId1\"><sheetNames><sheetName val=\"S\"/></sheetNames><sheetDataSet>"
 			"<sheetData sheetId=\"0\">" +
-			kCells + "</sheetData></sheetDataSet></externalBook></externalLink>";
+			cells + "</sheetData></sheetDataSet></externalBook></externalLink>";
 		const std::string linkRels =
 			"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
 			"<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
@@ -119,15 +126,19 @@ namespace
 		return true;
 	}
 
-	// xlsx -> xlsb -> xlsx; the text of the external link part read back. The xlsx -> xlsb leg runs in a death-test
-	// child with a time limit: it aborted on these cells, which must fail this test, not the whole suite.
-	void ThroughXlsb(std::string& link)
+	// xlsx -> xlsb -> xlsx; the text of the external link part read back. Each leg runs in its own death-test child with
+	// a time limit: the xlsx -> xlsb leg aborted on these cells, which must fail this test, not the whole suite, and the
+	// XLSB code keeps process-wide tables (external sheet references) that an earlier conversion in the same process
+	// would leave behind for the next one.
+	void ThroughXlsb(std::string& link, const std::string& cells = kCells)
 	{
 #if GTEST_HAS_DEATH_TEST && !defined(_WIN32)
 		std::wstring source;
-		ASSERT_TRUE(Source(source));
+		ASSERT_TRUE(Source(source, cells));
 		const std::wstring toXlsbDir = GetWorkDir();
 		const std::wstring xlsb = toXlsbDir + FILE_SEPARATOR_STR + L"source.xlsb";
+		const std::wstring toXlsxDir = GetWorkDir();
+		const std::wstring xlsx = toXlsxDir + FILE_SEPARATOR_STR + L"result.xlsx";
 		ASSERT_EXIT(
 			{
 				alarm(30);
@@ -135,10 +146,14 @@ namespace
 				_exit(ConvertTo(source, xlsb, toXlsbDir, childError) ? 0 : 1);
 			},
 			::testing::ExitedWithCode(0), "");
-		const std::wstring toXlsxDir = GetWorkDir();
-		const std::wstring xlsx = toXlsxDir + FILE_SEPARATOR_STR + L"result.xlsx";
+		ASSERT_EXIT(
+			{
+				alarm(30);
+				std::string childError;
+				_exit(ConvertTo(xlsb, xlsx, toXlsxDir, childError) ? 0 : 1);
+			},
+			::testing::ExitedWithCode(0), "");
 		std::string error;
-		ASSERT_TRUE(ConvertTo(xlsb, xlsx, toXlsxDir, error)) << error;
 		const std::wstring dir = GetWorkDir() + FILE_SEPARATOR_STR + L"unpacked";
 		ASSERT_TRUE(Unpack(xlsx, dir, error)) << error;
 		link = ReadFileBytes(dir + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR L"externalLinks" FILE_SEPARATOR_STR
@@ -149,14 +164,17 @@ namespace
 #endif
 	}
 
-	// The <v> text of the external cell `ref`; `found` tells whether the cell exists at all.
-	std::string Value(const std::string& link, const std::string& ref, bool& found)
+	// The <v> text of the external cell `ref`; `found` tells whether the cell exists at all, `attributes` gets the
+	// attributes of its <cell> element.
+	std::string Value(const std::string& link, const std::string& ref, bool& found, std::string* attributes = nullptr)
 	{
 		const std::regex re("<cell r=\"" + ref + "\"([^>]*?)(/>|>([\\s\\S]*?)</cell>)");
 		std::smatch m;
 		found = std::regex_search(link, m, re);
 		if (!found)
 			return "";
+		if (attributes)
+			*attributes = m[1].str();
 		const std::string body = m[3].str();
 		std::smatch v;
 		if (std::regex_search(body, v, std::regex("<v[^>]*>([^<]*)</v>")))
@@ -171,6 +189,18 @@ namespace
 		ASSERT_TRUE(found) << ref << " missing:\n" << link;
 		ASSERT_FALSE(value.empty()) << ref << " has no value";
 		EXPECT_EQ(expected, std::strtod(value.c_str(), nullptr)) << ref << " = " << value;
+	}
+
+	// The cell holds `expected` as a number: t is n or left out.
+	void ExpectTypedNumber(const std::string& link, const std::string& ref, double expected)
+	{
+		ExpectNumber(link, ref, expected);
+		bool found = false;
+		std::string attributes;
+		Value(link, ref, found, &attributes);
+		std::smatch t;
+		if (std::regex_search(attributes, t, std::regex("\\bt=\"([^\"]*)\"")))
+			EXPECT_EQ("n", t[1].str()) << ref << " is not a number:\n" << link;
 	}
 }
 
@@ -188,4 +218,14 @@ TEST(XlsxExternalCellNumber, ConvertsInvalidNumbersToXlsb)
 	ExpectNumber(link, "D1", std::strtod("5e-324", nullptr));
 	ExpectNumber(link, "E1", 0);
 	ExpectNumber(link, "F1", 0);
+}
+
+TEST(XlsxExternalCellNumber, KeepsNumbersWithoutTypeInXlsb)
+{
+	std::string link;
+	ASSERT_NO_FATAL_FAILURE(ThroughXlsb(link, kUntypedCells));
+	if (IsSkipped())
+		return;
+	ExpectTypedNumber(link, "A1", 42);
+	ExpectTypedNumber(link, "B1", -0.125);
 }
