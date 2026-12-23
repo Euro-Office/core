@@ -163,9 +163,9 @@ namespace
 		std::string error;
 		const std::wstring dir = GetWorkDir() + FILE_SEPARATOR_STR + L"unpacked";
 		ASSERT_TRUE(Unpack(xlsx, dir, error)) << error;
-		// The part is found through its relationship: the writer numbers parts with a process-wide counter
-		// (IFileContainer::m_mapEnumeratedGlobal) that a child inherits, so after an earlier conversion in this test
-		// binary the part is not externalLink1.xml.
+		// The part is found through its relationship: parts are numbered with a process-wide counter
+		// (IFileContainer::m_mapEnumeratedGlobal) that a child inherits and that the xlsb conversions never reset, so
+		// after an earlier conversion in this test binary the part is not externalLink1.xml.
 		const std::wstring xl = dir + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR;
 		const std::string rels = ReadFileBytes(xl + L"_rels" FILE_SEPARATOR_STR L"workbook.xml.rels");
 		std::smatch m;
@@ -214,7 +214,9 @@ namespace
 		Value(link, ref, found, &attributes);
 		std::smatch t;
 		if (std::regex_search(attributes, t, std::regex("\\bt=\"([^\"]*)\"")))
+		{
 			EXPECT_EQ("n", t[1].str()) << ref << " is not a number:\n" << link;
+		}
 	}
 }
 
