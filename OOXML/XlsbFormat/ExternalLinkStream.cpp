@@ -106,7 +106,12 @@ void ExternalLinkStream::UpdateXti(XLS::GlobalWorkbookInfo* global_info_, const 
        if(global_info_->arXti_External[i].link == rId)
        {
            auto & xti = global_info_->arXti_External[i];
-           if (xti.itabFirst >= 0)
+           if (-1 == xti.itabFirst)
+           {
+               // A sheet the external book does not have.
+               xti.link = L"#REF";
+           }
+           else if (xti.itabFirst >= 0)
            {
                // The book number goes inside the quotes of a sheet name that needs them: '[1]My Data'!A1.
                const std::wstring book = std::wstring(L"[") + std::to_wstring(xti.iSup) + std::wstring(L"]");

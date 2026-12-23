@@ -845,7 +845,7 @@ void GlobalsSubstream::UpdateXti()
 			{
 				val_1.link = L"[" + std::to_wstring(index_book->nExternIndex) + L"]";
 			}	
-			if (xti->itabFirst >= 0 /*|| itabLast >= 0*/)
+			if (xti->itabFirst >= 0 || -1 == xti->itabFirst) // -1: a sheet that is gone, #REF!
 			{
 				if (info->rgst.empty() && index_book->nExternIndex < 0)
 				{

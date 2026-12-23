@@ -516,7 +516,7 @@ void WorkBookStream::UpdateXti(XLS::GlobalWorkbookInfo* global_info_)
                 val_1.itabFirst = xti->itabFirst;
                 val_1.itabLast  = xti->itabLast;
             }
-            else if (xti->itabFirst >= 0 /*|| itabLast >= 0*/)
+            else if (xti->itabFirst >= 0 || -1 == xti->itabFirst) // -1: a sheet that is gone, #REF!
             {
                 std::wstring strRange;
                 if(-1 == xti->itabFirst)

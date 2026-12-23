@@ -41,6 +41,13 @@ namespace
 		"Second!C4",
 	};
 
+	// Also in row 5, after kFormulas: a sheet that book 1 does not have, and a book this workbook does not link to.
+	// Both are #REF! in the xlsb (itabFirst -1), and must read back as #REF!, not as a cell of this workbook.
+	const std::string kMissing[] = {
+		"[1]Missing!$B$2",
+		"[3]Data!$B$2",
+	};
+
 	const unsigned kBrtSupBookSrc = 355;
 	const unsigned kBrtSupSelf = 357;
 	const unsigned kBrtExternSheet = 362;
@@ -104,6 +111,8 @@ namespace
 		std::string row = "<row r=\"5\">";
 		char column = 'A';
 		for (const std::string& formula : kFormulas)
+			row += std::string("<c r=\"") + column++ + "5\"><f>" + formula + "</f><v>0</v></c>";
+		for (const std::string& formula : kMissing)
 			row += std::string("<c r=\"") + column++ + "5\"><f>" + formula + "</f><v>0</v></c>";
 		row += "</row>";
 
@@ -282,6 +291,32 @@ TEST(XlsbExternalFormulas, BookNIsSupN)
 	EXPECT_TRUE(has(2, 0, 0)) << "[2]Prices";
 	for (const auto& xti : xtis)
 		EXPECT_LT(std::get<0>(xti), 3) << "an XTI points past the SUP records";
+}
+
+// A missing sheet or book is written as an XTI with itabFirst -1. The reader skipped -1: the missing book came back
+// as $B$2 (a cell of this workbook), the missing sheet as rId1!$B$2.
+TEST(XlsbExternalFormulas, MissingSheetOrBookReadsBackAsRef)
+{
+	std::wstring xlsbDir;
+	std::string worksheets;
+	ASSERT_NO_FATAL_FAILURE(ThroughXlsb(xlsbDir, worksheets));
+	const std::string workbook = ReadFileBytes(xlsbDir + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR L"workbook.bin");
+	std::vector<unsigned> sups;
+	std::vector<std::tuple<int32_t, int32_t, int32_t>> xtis;
+	ASSERT_TRUE(Externals(workbook, sups, xtis)) << "workbook.bin is cut short";
+	const auto has = [&](int32_t sup, int32_t first, int32_t last) {
+		return std::find(xtis.begin(), xtis.end(), std::make_tuple(sup, first, last)) != xtis.end();
+	};
+	EXPECT_TRUE(has(1, -1, -1)) << "[1]Missing";
+	EXPECT_TRUE(has(0, -1, -1)) << "[3]Data";
+
+	size_t refs = 0;
+	for (size_t at = worksheets.find("<f>#REF!$B$2</f>"); at != std::string::npos;
+		 at = worksheets.find("<f>#REF!$B$2</f>", at + 1))
+		++refs;
+	EXPECT_EQ(2u, refs) << worksheets;
+	EXPECT_EQ(std::string::npos, worksheets.find("<f>$B$2</f>")) << worksheets;
+	EXPECT_EQ(std::string::npos, worksheets.find("<f>rId")) << worksheets;
 }
 
 // The editor keeps the links in Editor.bin. Saved as xlsb they were written as xml parts, which the xlsb reader
