@@ -160,6 +160,8 @@ TEST(XlsbExternalNames, KeepsTheLinkAndTheNames)
 	const std::string rate = NameAttributes(link, "Rate", found);
 	EXPECT_TRUE(found) << "Rate missing:\n" << link;
 	EXPECT_EQ(std::string::npos, rate.find("sheetId")) << "Rate has workbook scope: " << rate;
+	// Only that a formula is still there: its text is not written to XLSB yet (formulas of external names become #NAME?).
+	EXPECT_NE(std::string::npos, rate.find("refersTo=\"")) << "Rate has a formula: " << rate;
 
 	const std::string tax = NameAttributes(link, "Tax", found);
 	EXPECT_TRUE(found) << "Tax missing:\n" << link;

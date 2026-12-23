@@ -201,7 +201,7 @@ namespace Spreadsheet
 
 		// An external name always has all three records (BrtSupNameStart BrtSupNameFmla BrtSupNameBits): a name
 		// without refersTo gets an empty formula (not defined in the external workbook), a name without sheetId
-		// workbook scope. The reader drops a name that lacks one of them, and with it the whole link.
+		// workbook scope. The reader drops a name that lacks one of them, and the whole link when another name follows.
 		auto nameStart(new XLSB::SupNameStart);
 		if(m_oName.IsInit())
 			nameStart->name = m_oName.get();
