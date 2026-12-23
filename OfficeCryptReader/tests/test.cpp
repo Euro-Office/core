@@ -171,6 +171,46 @@ TEST(CEcmaAgileTest, RoundTrip)
 	EXPECT_TRUE(oDecryptor.CheckDataIntegrity(arPackage.data(), (int)arPackage.size()));
 }
 
+TEST(CEcmaAgileTest, DecryptsSha384Package)
+{
+	_ecmaCryptData oData = AgileReferenceData();
+	oData.hashAlgorithm = oData.dataHashAlgorithm = CRYPT_METHOD::SHA384;
+	oData.hashSize = oData.dataHashSize = 48;
+	oData.saltValue = Str(c_arSha384Salt);
+	oData.dataSaltValue = Str(c_arSha384DataSalt);
+	oData.encryptedKeyValue = Str(c_arSha384EncryptedKeyValue);
+	oData.encryptedVerifierInput = Str(c_arSha384EncryptedVerifierInput);
+	oData.encryptedVerifierValue = Str(c_arSha384EncryptedVerifierValue);
+	oData.encryptedHmacKey = Str(c_arSha384EncryptedHmacKey);
+	oData.encryptedHmacValue = Str(c_arSha384EncryptedHmacValue);
+
+	ECMADecryptor oDecryptor;
+	oDecryptor.SetCryptData(oData);
+	ASSERT_TRUE(oDecryptor.SetPassword(c_sPassword));
+
+	std::vector<unsigned char> arPackage(std::begin(c_arSha384EncryptedPackage), std::end(c_arSha384EncryptedPackage));
+	EXPECT_EQ(LcgBytes(100, 1), DecryptPackage(oDecryptor, arPackage));
+	EXPECT_TRUE(oDecryptor.CheckDataIntegrity(arPackage.data(), (int)arPackage.size()));
+}
+
+// msoffcrypto-tool cannot write SHA-224 with AES-256, so this one only round trips
+TEST(CEcmaAgileTest, RoundTripSha224)
+{
+	_ecmaCryptData oData;
+	oData.cipherAlgorithm = oData.dataCipherAlgorithm = CRYPT_METHOD::AES_CBC;
+	oData.hashAlgorithm = oData.dataHashAlgorithm = CRYPT_METHOD::SHA224;
+	oData.keySize = oData.dataKeySize = 16;
+	oData.hashSize = oData.dataHashSize = 28;
+
+	const std::vector<unsigned char> arPlain = LcgBytes(100, 5);
+	std::vector<unsigned char> arPackage = EncryptPackage(oData, arPlain);
+
+	ECMADecryptor oDecryptor;
+	oDecryptor.SetCryptData(oData);
+	ASSERT_TRUE(oDecryptor.SetPassword(c_sPassword));
+	EXPECT_EQ(arPlain, DecryptPackage(oDecryptor, arPackage));
+}
+
 // ECMA-376 standard encryption (Office 2007), as ECMACryptFile sets it up
 
 TEST(CEcmaStandardTest, RoundTripAesAndRc4)
