@@ -741,13 +741,15 @@ unsigned short sheetsnames2ixti(std::wstring name)
 
 unsigned short AddExternalXti(const int book, const std::wstring& sheet)
 {
+	if (book < 1)
+		return 0xFFFF;
 	auto& xtis = XLS::GlobalWorkbookInfo::arXti_External_static;
 	auto pos = std::find_if(xtis.cbegin(), xtis.cend(), [&](const XLS::GlobalWorkbookInfo::_xti& i) {
 		return i.extBook == book && i.extSheet == sheet;
 	});
 	if (pos != xtis.cend())
 		return pos->iSup;
-	if (book < 1 || xtis.size() >= 0xFFFF)
+	if (xtis.size() >= 0xFFFF)
 		return 0xFFFF;
 
 	// iSup is the XTI index on the write path; the SUP index and the sheet index follow in CWorkbook::WriteXtiRefs,

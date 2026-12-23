@@ -729,7 +729,8 @@ const bool SyntaxPtg::extract_3D_part(std::wstring::const_iterator& first, std::
     static boost::wregex reg_sheet(L"^([^:]+):(.*)$");
     static boost::wregex reg_quoted(L"^'((''|[^]['\\/*?])*)'!");
     // A sheet of an external workbook, [n]Sheet! or '[n]Sheet name'!, followed by a cell, an area or #REF!.
-    static const std::wstring ref_follows(L"(?=\\$?[A-Za-z]+\\$?\\d|\\$?[A-Za-z]+:\\$?[A-Za-z]|\\$?\\d+:\\$?\\d|#REF!)");
+    static const std::wstring ref_follows(
+        L"(?=\\$?[A-Za-z]+\\$?\\d|\\$?[A-Za-z]+:\\$?[A-Za-z]|\\$?\\d+:\\$?\\d|#REF!)");
     static boost::wregex reg_external(L"^\\[(\\d{1,5})\\]([\\w[:Unicode:]][[:Unicode:]\\w\\d.]*)!" + ref_follows);
     static boost::wregex reg_external_quoted(L"^'\\[(\\d{1,5})\\]((''|[^]['\\/*?])*)'!" + ref_follows);
     boost::match_results<std::wstring::const_iterator> results;
