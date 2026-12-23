@@ -51,6 +51,10 @@ namespace
 	// H5: an error reference into the missing sheet. Read back it is #REF! once, not #REF!#REF!.
 	const std::string kMissingError = "[1]Missing!#REF!";
 
+	// I5: book 0 is no book. It matched the internal XTIs (book 0, no sheet name) and read back as a sheet of this
+	// workbook.
+	const std::string kBookZero = "'[0]'!$B$2";
+
 	const unsigned kBrtSupBookSrc = 355;
 	const unsigned kBrtSupSelf = 357;
 	const unsigned kBrtExternSheet = 362;
@@ -117,7 +121,7 @@ namespace
 			row += std::string("<c r=\"") + column++ + "5\"><f>" + formula + "</f><v>0</v></c>";
 		for (const std::string& formula : kMissing)
 			row += std::string("<c r=\"") + column++ + "5\"><f>" + formula + "</f><v>0</v></c>";
-		for (const std::string& formula : {kMissingError})
+		for (const std::string& formula : {kMissingError, kBookZero})
 			row += std::string("<c r=\"") + column++ + "5\"><f>" + formula + "</f><v>0</v></c>";
 		row += "</row>";
 
@@ -299,7 +303,7 @@ TEST(XlsbExternalFormulas, BookNIsSupN)
 }
 
 // A missing sheet or book is written as an XTI with itabFirst -1. The reader skipped -1: the missing book came back
-// as $B$2 (a cell of this workbook), the missing sheet as rId1!$B$2.
+// as $B$2 (a cell of this workbook), the missing sheet as rId2!$B$2.
 TEST(XlsbExternalFormulas, MissingSheetOrBookReadsBackAsRef)
 {
 	std::wstring xlsbDir;
@@ -343,6 +347,17 @@ TEST(XlsbExternalFormulas, ErrorReferenceToMissingSheetReadsBackAsOneRef)
 	std::string worksheets;
 	ASSERT_NO_FATAL_FAILURE(ThroughXlsb(xlsbDir, worksheets));
 	EXPECT_EQ("#REF!", FormulaOf(worksheets, "H5")) << kMissingError << "\n" << worksheets;
+}
+
+TEST(XlsbExternalFormulas, BookZeroIsNotThisWorkbook)
+{
+	std::wstring xlsbDir;
+	std::string worksheets;
+	ASSERT_NO_FATAL_FAILURE(ThroughXlsb(xlsbDir, worksheets));
+	const std::string formula = FormulaOf(worksheets, "I5");
+	EXPECT_EQ(std::string::npos, formula.find("Second")) << kBookZero << " -> " << formula;
+	EXPECT_EQ(std::string::npos, formula.find("\xD0\x9B")) << kBookZero << " -> " << formula; // the first sheet, Л...
+	EXPECT_NE("$B$2", formula) << kBookZero;
 }
 
 // The editor keeps the links in Editor.bin. Saved as xlsb they were written as xml parts, which the xlsb reader
