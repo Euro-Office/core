@@ -7,7 +7,8 @@
 // like the rest of the series, so writing one empty c:dPt and c:dLbl per point
 // only makes the chart part larger: a long data series turns into hundreds of
 // thousands of empty elements. The same holds for the c:dLbl of a point that only
-// has its own colour: it repeats the series flags.
+// has its own colour: it repeats the series flags. A point with text properties on
+// a series that shows labels gets a c:dLbl, so its label keeps its font.
 
 #include "gtest/gtest.h"
 
@@ -385,4 +386,30 @@ TEST(OdfToOoxmlChart, PointTextWithoutALabelIsNotCharged)
 	EXPECT_EQ(0u, count_of(xml, L"<c:dLbl>"));
 	EXPECT_EQ(0u, budget.text);
 	EXPECT_EQ(cpdoccore::oox::c_nMaxChartStyledPoints - 100, budget.points);
+}
+
+// A point whose style has text properties but no label flags keeps its label font when the series shows labels:
+// it gets a c:dLbl with its c:txPr and the series flags, and its c:txPr counts against the chart budget.
+TEST(OdfToOoxmlChart, PointTextGetsALabelWhenTheSeriesShowsLabels)
+{
+	cpdoccore::oox::oox_bar_series oSeries;
+	oSeries.content_.properties_ = boost::make_shared<cpdoccore::odf_reader::chart_format_properties>();
+	oSeries.content_.properties_->push_back(cpdoccore::odf_reader::_property(L"data-label-number", 1));
+	oSeries.parse_properties();
+	set_labelled_run(oSeries, 3, false);
+	cpdoccore::oox::oox_styled_point_budget budget;
+	const size_t nText = budget.text;
+	oSeries.styledPointBudget_ = &budget;
+
+	std::wstringstream oStream;
+	oSeries.oox_serialize(oStream);
+	const std::wstring xml = oStream.str();
+
+	EXPECT_EQ(3u, count_of(xml, L"<c:dPt>")) << xml;
+	ASSERT_EQ(3u, count_of(xml, L"<c:dLbl>")) << xml;
+	const std::wstring label = first_element(xml, L"c:dLbl");
+	EXPECT_NE(label.find(L"<c:dLbl><c:idx val=\"0\"/><c:txPr>"), std::wstring::npos) << label;
+	EXPECT_NE(label.find(L"Liberation Sans"), std::wstring::npos) << label;
+	EXPECT_NE(label.find(L"<c:showVal val=\"1\"/>"), std::wstring::npos) << label;
+	EXPECT_EQ(3 * (first_element(xml, L"c:dPt").size() + first_element(label, L"c:txPr").size()), nText - budget.text);
 }
