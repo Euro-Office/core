@@ -320,6 +320,7 @@ TEST(XlsxExternalCellNumber, WritesDateSerialsAsNumbersInXlsx)
 	EXPECT_EQ("2023-03-15T00:00:00", Value(link, "C1", found, &attributes)) << "C1 lost its value:\n" << link;
 	EXPECT_TRUE(found) << "C1 missing:\n" << link;
 	EXPECT_NE(std::string::npos, attributes.find("t=\"d\"")) << "C1 is no longer a date:\n" << link;
-	Value(link, "D1", found);
+	EXPECT_TRUE(Value(link, "D1", found, &attributes).empty()) << "D1 should have no value:\n" << link;
 	EXPECT_TRUE(found) << "D1 missing:\n" << link;
+	EXPECT_NE(std::string::npos, attributes.find("t=\"d\"")) << "D1 is no longer a date:\n" << link;
 }
