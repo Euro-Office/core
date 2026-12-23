@@ -413,3 +413,27 @@ TEST(OdfToOoxmlChart, PointTextGetsALabelWhenTheSeriesShowsLabels)
 	EXPECT_NE(label.find(L"<c:showVal val=\"1\"/>"), std::wstring::npos) << label;
 	EXPECT_EQ(3 * (first_element(xml, L"c:dPt").size() + first_element(label, L"c:txPr").size()), nText - budget.text);
 }
+
+// A point that only has its own colour gets no label of its own, also when the series shows labels: its label would
+// repeat the series flags. It pays only for its c:dPt.
+TEST(OdfToOoxmlChart, ColourOnlyPointGetsNoLabelWhenTheSeriesShowsLabels)
+{
+	cpdoccore::oox::oox_bar_series oSeries;
+	oSeries.content_.properties_ = boost::make_shared<cpdoccore::odf_reader::chart_format_properties>();
+	oSeries.content_.properties_->push_back(cpdoccore::odf_reader::_property(L"data-label-number", 1));
+	oSeries.parse_properties();
+	set_labelled_run(oSeries, 3, false);
+	oSeries.content_.points_.back().text_properties_.reset();
+	cpdoccore::oox::oox_styled_point_budget budget;
+	const size_t nText = budget.text;
+	oSeries.styledPointBudget_ = &budget;
+
+	std::wstringstream oStream;
+	oSeries.oox_serialize(oStream);
+	const std::wstring xml = oStream.str();
+
+	EXPECT_EQ(3u, count_of(xml, L"<c:dPt>")) << xml;
+	EXPECT_EQ(0u, count_of(xml, L"<c:dLbl>")) << xml;
+	EXPECT_NE(xml.find(L"<c:showVal val=\"1\"/>"), std::wstring::npos) << xml;
+	EXPECT_EQ(3 * first_element(xml, L"c:dPt").size(), nText - budget.text);
+}
