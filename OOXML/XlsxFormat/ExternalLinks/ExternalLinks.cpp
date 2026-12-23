@@ -199,28 +199,29 @@ namespace Spreadsheet
 		auto ptr(new XLSB::EXTERNNAME(type));
 		XLS::BaseObjectPtr objectPtr(ptr);
 
+		// An external name always has all three records (BrtSupNameStart BrtSupNameFmla BrtSupNameBits): a name
+		// without refersTo gets an empty formula (not defined in the external workbook), a name without sheetId
+		// workbook scope. The reader drops a name that lacks one of them, and with it the whole link.
+		auto nameStart(new XLSB::SupNameStart);
 		if(m_oName.IsInit())
-		{
-			auto nameStart(new XLSB::SupNameStart);
 			nameStart->name = m_oName.get();
-			ptr->m_BrtSupNameStart = XLS::BaseObjectPtr{nameStart};
-		}
+		ptr->m_BrtSupNameStart = XLS::BaseObjectPtr{nameStart};
+
+		auto nameFmla(new XLSB::SupNameFmla);
+		ptr->m_BrtSupNameFmla = XLS::BaseObjectPtr{nameFmla};
 		if(m_oRefersTo.IsInit())
 		{
-			auto nameFmla(new XLSB::SupNameFmla);
-			ptr->m_BrtSupNameFmla = XLS::BaseObjectPtr{nameFmla};
 			if(m_oRefersTo.get() == L"#REF!")
 				m_oRefersTo = L"#N/A";
 			nameFmla->fmla = m_oRefersTo.get();
 		}
-		if(m_oSheetId.IsInit())
-		{
-			auto supBits(new XLSB::SupNameBits(type));
-			ptr->m_BrtSupNameBits = XLS::BaseObjectPtr{supBits};
-			supBits->sbt = 0x0000;
-			supBits->contentsExtName.iSheet = m_oSheetId->GetValue()+1;
-			supBits->contentsExtName.fBuiltIn = false;
-		}
+
+		auto supBits(new XLSB::SupNameBits(type));
+		ptr->m_BrtSupNameBits = XLS::BaseObjectPtr{supBits};
+		supBits->sbt = 0x0000;
+		// iSheet: 0 = workbook scope, otherwise the one-based index of the sheet in the link's sheet names.
+		supBits->contentsExtName.iSheet = m_oSheetId.IsInit() ? m_oSheetId->GetValue() + 1 : 0;
+		supBits->contentsExtName.fBuiltIn = false;
 		return objectPtr;
 	}
 	void CExternalDefinedName::ReadAttributes(XLS::BaseObjectPtr& obj)
@@ -244,9 +245,10 @@ namespace Spreadsheet
 			}
 
 			auto ptrSupNameBits = static_cast<XLSB::SupNameBits*>(ptr->m_BrtSupNameBits.get());
-			if (ptrSupNameBits != nullptr)
+			// iSheet 0 = workbook scope (no sheetId); otherwise one-based, sheetId is zero-based.
+			if (ptrSupNameBits != nullptr && ptrSupNameBits->contentsExtName.iSheet > 0)
 			{
-				m_oSheetId = ptrSupNameBits->contentsExtName.iSheet;
+				m_oSheetId = ptrSupNameBits->contentsExtName.iSheet - 1;
 			}
 
 		}
