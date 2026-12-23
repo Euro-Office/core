@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #ifndef _CORE_EXT_JS_BASE_H_
 #define _CORE_EXT_JS_BASE_H_
 
@@ -742,11 +747,11 @@ namespace NSJSBase
  * 1. Make sure that your class is inherit CJSEmbedObject class.
  * 2. Override `getObject()` method and write its implementation if needed.
  * 3. Use macro `DECLARE_EMBED_METHODS` in the `public` section of your class declaration.
- * 4. Include "doctrenderer/js_internal/js_base_embed.pri" in your .pro file.
- * 5. Add a line `ADD_FILES_FOR_EMBEDDED_CLASS_HEADER(YourClassHeader.h)` to your .pro file.
- * 6. Run the script "doctrenderer/embed/embed.py" with the name of your class header as an argument for generating some necessary files for embedding.
+ * 4. Run the script "doctrenderer/embed/embed.py" with the name of your class header as an argument for generating some necessary files for embedding.
  *	  If you're going to embed a class for doctrenderer library, then also specify `--internal` (or just `-i`) option.
- * 7. In C++ code call `CJSContext::Embed<YourClassName>()`.
+ * 5. Add your class header and the generated `embed/v8/v8_YourClassHeader.cpp` (and `embed/jsc/jsc_YourClassHeader.mm`
+ *    on Apple) to your CMake target, as DesktopEditor/doctrenderer/CMakeLists.txt does for its own embedded classes.
+ * 6. In C++ code call `CJSContext::Embed<YourClassName>()`.
  *
  * Then you can call `CreateEmbedOjbect('YourClassName')` in JS code or `CJSContext::createEmbedObject('YourClassName')` in C++ code
  * to get a JS object-wrapper for the embedded class.

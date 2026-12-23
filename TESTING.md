@@ -344,9 +344,9 @@ Blocked / need extra work (build targets intentionally not created yet):
 
 _(none)_
 
-### Deferred: non-gtest qmake `.pro` tools
+### Removed: non-gtest qmake `.pro` tools
 
-The remaining ~37 `.pro` "tests" are interactive/GUI tools (SVG dumpers, viewers, manual
-testers) — they don't assert and can't run headless, so they are **not** CTest candidates.
-They can optionally be given build-only CMake targets later; until then build them with
-qmake (`qmake <tool>.pro && make`) against a qmake build of core.
+The ~37 remaining qmake `.pro` "tests" were interactive/GUI tools (SVG dumpers, viewers,
+manual testers) that didn't assert and couldn't run headless. Nothing built them once qmake
+was dropped, so they were deleted together with the other qmake, Visual Studio and Xcode
+project files. They are still in git history if one is ever worth reviving as a CMake target.

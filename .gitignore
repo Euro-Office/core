@@ -1,17 +1,11 @@
 build/
-**/core_build
 **/Release
 **/Debug
 *.user
-*.ncb
-*.suo
 .idea
 .svn
 .DS_Store
-.qmake.stash
 Thumbs.db
-*.xcuserstate
-*.xcuserdatad
 **/Makefile.*
 **/Makefile
 *.7z
@@ -29,26 +23,17 @@ Thumbs.db
 !CMakeLists.txt
 *.log
 
-*.ipch
-*.ipch
-*.ipch
-
 *.db-wal
 
 *.db-shm
 
 *.db
 
-*.opendb
-
 .vs
 .vscode
-*_resource.rc
 
 .qtc_clangd
 Common/3dParty/openssl/openssl/
-
-msvc_make.bat
 
 third_party/
 __pycache__/
