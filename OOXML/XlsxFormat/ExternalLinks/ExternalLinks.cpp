@@ -357,8 +357,8 @@ namespace Spreadsheet
 			}
 		}
 	}
-	// The value of a cached date (t="d") that is a whole finite number: the editor writes the serial number of the date
-	// there, not an ISO 8601 date.
+	// True when the whole value of a cached date (t="d") is a finite number, with or without a fraction: the editor
+	// writes the serial number of the date there (the fraction is the time of day), not an ISO 8601 date.
 	static bool ExternalDateSerial(const std::wstring& text, double& number)
 	{
 		const wchar_t* begin = text.c_str();
