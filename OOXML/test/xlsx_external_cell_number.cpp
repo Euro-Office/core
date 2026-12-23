@@ -12,6 +12,7 @@
 #include "common.h"
 
 #include "../../DesktopEditor/common/Directory.h"
+#include "../../DesktopEditor/common/File.h"
 #include "../../OfficeUtils/src/OfficeUtils.h"
 
 #include <gtest/gtest.h>
@@ -128,9 +129,8 @@ namespace
 	}
 
 	// xlsx -> xlsb -> xlsx; the text of the external link part read back. Each leg runs in its own death-test child
-	// with a time limit: the xlsx -> xlsb leg aborted on these cells, which must fail this test, not the whole suite,
-	// and the XLSB code keeps process-wide tables (external sheet references) that an earlier conversion in the same
-	// process would leave behind for the next one. A failing leg prints the conversion error.
+	// with a time limit: the xlsx -> xlsb leg aborted on these cells, which must fail this test, not the whole suite.
+	// A failing leg prints the conversion error.
 	void ThroughXlsb(std::string& link, const std::string& cells = kCells)
 	{
 #if GTEST_HAS_DEATH_TEST && !defined(_WIN32)
@@ -163,9 +163,16 @@ namespace
 		std::string error;
 		const std::wstring dir = GetWorkDir() + FILE_SEPARATOR_STR + L"unpacked";
 		ASSERT_TRUE(Unpack(xlsx, dir, error)) << error;
-		link = ReadFileBytes(dir + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR L"externalLinks" FILE_SEPARATOR_STR
-							 L"externalLink1.xml");
-		ASSERT_FALSE(link.empty()) << "no external link after the round trip";
+		// The part is found through its relationship: the writer numbers parts with a process-wide counter
+		// (IFileContainer::m_mapEnumeratedGlobal) that a child inherits, so after an earlier conversion in this test
+		// binary the part is not externalLink1.xml.
+		const std::wstring xl = dir + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR;
+		const std::string rels = ReadFileBytes(xl + L"_rels" FILE_SEPARATOR_STR L"workbook.xml.rels");
+		std::smatch m;
+		ASSERT_TRUE(std::regex_search(rels, m, std::regex("Type=\"[^\"]*/externalLink\"[^>]*Target=\"([^\"]+)\"")))
+			<< "no external link relationship after the round trip:\n" << rels;
+		link = ReadFileBytes(xl + UTF8_TO_U(m[1].str()));
+		ASSERT_FALSE(link.empty()) << "no external link part " << m[1].str() << " after the round trip";
 #else
 		GTEST_SKIP() << "needs death tests";
 #endif
