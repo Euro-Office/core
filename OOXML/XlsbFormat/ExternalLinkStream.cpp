@@ -118,13 +118,23 @@ void ExternalLinkStream::UpdateXti(XLS::GlobalWorkbookInfo* global_info_, const 
         }
     }
 
+    // Every XTI of this link points at the list of the first one: the names are kept once per link, not once per XTI.
+    std::vector<std::wstring>* linkNames = nullptr;
     for (size_t i = 0; i < global_info_->arXti_External.size(); i++)
     {
        if(global_info_->arXti_External[i].link == rId)
        {
            auto & xti = global_info_->arXti_External[i];
            if (xti.pNames)
-               *xti.pNames = names;
+           {
+               if (!linkNames)
+               {
+                   *xti.pNames = std::move(names);
+                   linkNames = xti.pNames;
+               }
+               else
+                   xti.pNames = linkNames;
+           }
            if (-2 == xti.itabFirst)
            {
                // The book itself, for a workbook-level name: [1]!Rate.
