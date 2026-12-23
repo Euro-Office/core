@@ -97,6 +97,8 @@ void PtgRefErr3d::assemble(AssemblerStack& ptg_stack, PtgQueue& extra_data, bool
     if (ixti != 0xffff && global_info->arXti_External.size() > ixti)
 	{
 		std::wstring link = global_info->arXti_External[ixti].link;
+		if (link == L"#REF")
+			link.clear(); // a missing sheet: #REF! once, not #REF!#REF!
 		if (!link.empty()) 
 			link += L"!";
 		

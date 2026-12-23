@@ -48,6 +48,9 @@ namespace
 		"[3]Data!$B$2",
 	};
 
+	// H5: an error reference into the missing sheet. Read back it is #REF! once, not #REF!#REF!.
+	const std::string kMissingError = "[1]Missing!#REF!";
+
 	const unsigned kBrtSupBookSrc = 355;
 	const unsigned kBrtSupSelf = 357;
 	const unsigned kBrtExternSheet = 362;
@@ -113,6 +116,8 @@ namespace
 		for (const std::string& formula : kFormulas)
 			row += std::string("<c r=\"") + column++ + "5\"><f>" + formula + "</f><v>0</v></c>";
 		for (const std::string& formula : kMissing)
+			row += std::string("<c r=\"") + column++ + "5\"><f>" + formula + "</f><v>0</v></c>";
+		for (const std::string& formula : {kMissingError})
 			row += std::string("<c r=\"") + column++ + "5\"><f>" + formula + "</f><v>0</v></c>";
 		row += "</row>";
 
@@ -317,6 +322,27 @@ TEST(XlsbExternalFormulas, MissingSheetOrBookReadsBackAsRef)
 	EXPECT_EQ(2u, refs) << worksheets;
 	EXPECT_EQ(std::string::npos, worksheets.find("<f>$B$2</f>")) << worksheets;
 	EXPECT_EQ(std::string::npos, worksheets.find("<f>rId")) << worksheets;
+}
+
+// The formula of cell <ref> in the worksheets, or "" when the cell has none.
+static std::string FormulaOf(const std::string& worksheets, const std::string& ref)
+{
+	const size_t cell = worksheets.find("<c r=\"" + ref + "\"");
+	if (cell == std::string::npos)
+		return "";
+	const size_t end = worksheets.find("</c>", cell);
+	const size_t f = worksheets.find("<f>", cell);
+	if (f == std::string::npos || f > end)
+		return "";
+	return worksheets.substr(f + 3, worksheets.find("</f>", f) - f - 3);
+}
+
+TEST(XlsbExternalFormulas, ErrorReferenceToMissingSheetReadsBackAsOneRef)
+{
+	std::wstring xlsbDir;
+	std::string worksheets;
+	ASSERT_NO_FATAL_FAILURE(ThroughXlsb(xlsbDir, worksheets));
+	EXPECT_EQ("#REF!", FormulaOf(worksheets, "H5")) << kMissingError << "\n" << worksheets;
 }
 
 // The editor keeps the links in Editor.bin. Saved as xlsb they were written as xml parts, which the xlsb reader
