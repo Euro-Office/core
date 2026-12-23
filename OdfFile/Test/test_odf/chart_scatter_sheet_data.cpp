@@ -3,8 +3,10 @@
 
 // ODS scatter chart -> DrawingML c:scatterChart. The fixture's chart object has
 // no local table (MS Office writes ODS charts this way): its two series take
-// their x values (Sheet1 A2:A5) and y values (B2:B5, C2:C5) from the sheet
-// only. Without c:xVal and c:yVal the chart shows no data at all.
+// their x values (Sheet1 A2:A5 and D2:D5, each series its own chart:domain) and
+// y values (B2:B5, C2:C5) from the sheet only. Without c:xVal and c:yVal the
+// chart shows no data at all; with the first series' x range for both, the
+// second series is drawn at the wrong x positions.
 
 #include "gtest/gtest.h"
 
@@ -39,7 +41,8 @@ TEST(OdfToOoxmlChartScatter, SeriesWithoutLocalTableKeepTheirSheetRanges)
 	ASSERT_NE(xml.find(L"<c:scatterChart>"), std::wstring::npos);
 	EXPECT_EQ(count(xml, L"<c:ser>"), 2u);
 
-	EXPECT_EQ(count(xml, L"<c:xVal><c:numRef><c:f>Sheet1!$A$2:$A$5</c:f>"), 2u);
+	EXPECT_EQ(count(xml, L"<c:xVal><c:numRef><c:f>Sheet1!$A$2:$A$5</c:f>"), 1u);
+	EXPECT_EQ(count(xml, L"<c:xVal><c:numRef><c:f>Sheet1!$D$2:$D$5</c:f>"), 1u);
 	EXPECT_EQ(count(xml, L"<c:yVal><c:numRef><c:f>Sheet1!$B$2:$B$5</c:f>"), 1u);
 	EXPECT_EQ(count(xml, L"<c:yVal><c:numRef><c:f>Sheet1!$C$2:$C$5</c:f>"), 1u);
 }

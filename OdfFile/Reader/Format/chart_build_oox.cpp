@@ -500,7 +500,12 @@ void object_odf_context::oox_convert(oox::oox_chart_context & chart_context)
 		std::vector<std::wstring>		cat_cash;
 		std::vector<std::wstring>		label_cash;
 
-		calc_cache_series (domain_cell_range_adress_,			domain_cash);
+		// A scatter series takes its x values from its own first chart:domain; the chart-wide one is the
+		// first domain of the whole chart. Bubble series keep the chart-wide domains.
+		const std::wstring & x_range = (series_[i].class_ != chart_class::bubble && false == series_[i].domain_cell_range_address_.empty())
+			? series_[i].domain_cell_range_address_ : domain_cell_range_adress_;
+
+		calc_cache_series (x_range,								domain_cash);
 		calc_cache_series (series_[i].cell_range_address_,		cell_cash);
 		calc_cache_series (series_[i].label_cell_address_,		label_cash);
 		
@@ -564,10 +569,10 @@ void object_odf_context::oox_convert(oox::oox_chart_context & chart_context)
 				// A chart object without a local table (as MS Office writes ODS charts) has no cached
 				// values: its ranges still point at the sheet and must be written.
 				if (false == domain_cash.empty() || false == cash_values.empty() ||
-					(!bPivotChart_ && false == domain_cell_range_adress_.empty()))
+					(!bPivotChart_ && false == x_range.empty()))
 				{
 					if (!bPivotChart_)
-						current->set_formula_series(2, domain_cell_range_adress_, formatCode, bLinkData.get_value_or(strAxisType ? false : true));
+						current->set_formula_series(2, x_range, formatCode, bLinkData.get_value_or(strAxisType ? false : true));
 					current->set_values_series (2, domain_cash);		
 				}
 				//y
@@ -1078,6 +1083,9 @@ void process_build_object::visit(chart_series& val)
 
 void process_build_object::visit(chart_domain& val)
 {
+	if (false == object_odf_context_.series_.empty() && object_odf_context_.series_.back().domain_cell_range_address_.empty())
+		object_odf_context_.series_.back().domain_cell_range_address_ = val.table_cell_range_address_.get_value_or(L"");
+
 	if (object_odf_context_.domain_cell_range_adress_.empty())	
 		object_odf_context_.domain_cell_range_adress_	= val.table_cell_range_address_.get_value_or(L"");
 	else
