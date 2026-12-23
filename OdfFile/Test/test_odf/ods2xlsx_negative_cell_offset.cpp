@@ -239,3 +239,16 @@ TEST(OdsToXlsxNegativeCellOffset, SheetWithoutRowHeights)
 	expect_position(anchor, L"from", 2, 0.5, 1, row_cm - 0.2);
 	expect_position(anchor, L"to", 2, 1.5, 3, row_cm - 0.2 + 1.0 - 2 * row_cm);
 }
+
+TEST(OdsToXlsxNegativeCellOffset, BackOverAHiddenRow)
+{
+	const std::wstring xml = drawing_xml(L"sheet_negative_cell_offset_hidden_rows.ods");
+	ASSERT_FALSE(xml.empty()) << "ODS -> XLSX conversion failed";
+
+	// The shape is in row 4 at -0.2 cm. Row 3 is hidden and has no height, so the start goes back over it into
+	// row 2, 0.3 cm below its top; the end is 1 cm further down, in row 5
+	const std::wstring anchor = anchor_of(xml, L"RectOverHidden");
+	ASSERT_FALSE(anchor.empty());
+	expect_position(anchor, L"from", 2, 0.5, 1, 0.3);
+	expect_position(anchor, L"to", 2, 1.5, 4, 0.3);
+}
