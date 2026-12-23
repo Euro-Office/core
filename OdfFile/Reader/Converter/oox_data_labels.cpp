@@ -120,6 +120,11 @@ bool oox_data_labels::get_general_dLbls_status() const
 	return set_genereal_dLbls;
 }
 
+bool oox_data_labels::shows_labels() const
+{
+	return showVal_ || showPercent_ || showCatName_ || showSerName_ || showBubbleSize_;
+}
+
 void oox_data_labels::add_dLbl(int ind, const point_label & label)
 {
 	dLbls_.insert(std::make_pair(ind, label));

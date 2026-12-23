@@ -735,7 +735,11 @@ void oox_chart_series::oox_serialize_common(std::wostream & _Wostream)
 			// Every point of the run writes as much as its first one (only the index grows): its c:dPt, and the
 			// c:txPr of its label if it gets one.
 			oox_data_labels::point_label runLabel;
-			const bool bLabel = point_label_flags(content_.points_[i].properties_, runLabel);
+			bool bLabel = point_label_flags(content_.points_[i].properties_, runLabel);
+			// A point whose style sets no label flags but has text properties keeps its label font when the series
+			// shows labels: it gets a label of its own that takes every flag from the series.
+			if (!bLabel && content_.points_[i].text_properties_ && data_labels_ && data_labels_->shows_labels())
+				bLabel = true;
 			size_t nPointText = 0;
 			{
 				std::wstringstream pointText;
@@ -756,8 +760,9 @@ void oox_chart_series::oox_serialize_common(std::wostream & _Wostream)
 				serialize_styled_point(_Wostream, content_.points_[i], indPoint);
 
 				// A point that sets its own label flags gets a label of its own, also when its style has text
-				// properties; the flags it does not set are taken from the series. A point that only has its
-				// own colour gets none: its label would repeat the series flags.
+				// properties; the flags it does not set are taken from the series. So does a point with text
+				// properties on a series that shows labels. A point that only has its own colour gets none: its
+				// label would repeat the series flags.
 				if (bLabel)
 				{
 					if (!data_labels_) data_labels_ = oox_data_labels();

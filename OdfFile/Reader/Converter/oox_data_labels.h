@@ -105,6 +105,9 @@ public:
 
 	bool get_general_dLbls_status() const;
 
+	// True when the series shows a label for its points (value, percentage, category, series name or bubble size).
+	bool shows_labels() const;
+
    
 private:
 
