@@ -63,6 +63,24 @@ void ExtPtgArea3D::load(CFRecord& record)
 	record >> iTabs >> area;
 }
 
+void ExtPtgArea3D::save(CFRecord& record)
+{
+	// extPtg, iTabs (ExtSheetPair), area (RgceAreaSmall: two 2-byte rows, two ColRelShort), as load reads them.
+	unsigned char extPtg = 0x3B;
+	unsigned short rwFirst = static_cast<unsigned short>(area.rowFirst);
+	unsigned short rwLast = static_cast<unsigned short>(area.rowLast);
+	unsigned short colFirst = 0;
+	unsigned short colLast = 0;
+	SETBITS(colFirst, 0, 13, area.columnFirst);
+	SETBIT(colFirst, 14, area.columnFirstRelative);
+	SETBIT(colFirst, 15, area.rowFirstRelative);
+	SETBITS(colLast, 0, 13, area.columnLast);
+	SETBIT(colLast, 14, area.columnLastRelative);
+	SETBIT(colLast, 15, area.rowLastRelative);
+
+	record << extPtg << iTabs.itabFirst << iTabs.itabLast << rwFirst << rwLast << colFirst << colLast;
+}
+
 
 void ExtPtgArea3D::assemble(AssemblerStack& ptg_stack, PtgQueue& extra_data, bool full_ref)
 {

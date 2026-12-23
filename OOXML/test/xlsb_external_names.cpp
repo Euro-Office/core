@@ -6,7 +6,9 @@
 // name is the record sequence BrtSupNameStart BrtSupNameFmla BrtSupNameBits BrtSupNameEnd. The writer left out
 // BrtSupNameFmla for a name without refersTo and BrtSupNameBits for a name without sheetId (workbook scope, the usual
 // case), and the reader then dropped the whole link: sheet names, names and cached values. The reader also took the
-// one-based sheet index of BrtSupNameBits (0 = workbook scope) as the zero-based sheetId.
+// one-based sheet index of BrtSupNameBits (0 = workbook scope) as the zero-based sheetId. The refersTo of a name
+// (BrtSupNameFmla) is a cell or range of the external workbook; the writer parsed it against the sheets of this
+// workbook and wrote #NAME? instead of an ExtPtgRef3D / ExtPtgArea3D.
 
 #include "common.h"
 
@@ -51,8 +53,18 @@ namespace
 		return static_cast<bool>(out);
 	}
 
-	// simple1.xlsx with an external workbook link: sheets Data and Other, the names kNames, Data!C3 = 7 cached.
-	bool Source(std::wstring& source)
+	// Names whose refersTo is a cell or range of the external workbook, in the forms Excel writes: a block, a relative
+	// cell, a quoted sheet name, a sheet name in other case.
+	const std::string kRefNames = "<definedNames>"
+								  "<definedName name=\"Block\" refersTo=\"=Data!$A$1:$B$2\"/>"
+								  "<definedName name=\"Near\" refersTo=\"=Other!B4\"/>"
+								  "<definedName name=\"Spaced\" refersTo=\"='My Data'!$D$5\"/>"
+								  "<definedName name=\"Lower\" refersTo=\"=data!$C$4\"/>"
+								  "</definedNames>";
+
+	// simple1.xlsx with an external workbook link: sheets Data, Other and My Data, the names `names`, Data!C3 = 7
+	// cached.
+	bool Source(std::wstring& source, const std::string& names)
 	{
 		const std::wstring dir = GetWorkDir();
 		const std::wstring pkg = dir + FILE_SEPARATOR_STR + L"pkg";
@@ -86,8 +98,8 @@ namespace
 			"<externalLink xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"" +
 			kRelationships +
 			"\"><externalBook r:id=\"rId1\"><sheetNames><sheetName val=\"Data\"/><sheetName val=\"Other\"/>"
-			"</sheetNames>" +
-			kNames +
+			"<sheetName val=\"My Data\"/></sheetNames>" +
+			names +
 			"<sheetDataSet><sheetData sheetId=\"0\"><row r=\"3\"><cell r=\"C3\" t=\"n\"><v>7</v></cell></row>"
 			"</sheetData></sheetDataSet></externalBook></externalLink>";
 		const std::string linkRels =
@@ -114,10 +126,10 @@ namespace
 	}
 
 	// xlsx -> xlsb -> xlsx; the text of the external link part read back.
-	void ThroughXlsb(std::string& link)
+	void ThroughXlsb(std::string& link, const std::string& names = kNames)
 	{
 		std::wstring source;
-		ASSERT_TRUE(Source(source));
+		ASSERT_TRUE(Source(source, names));
 		std::string error;
 		const std::wstring toXlsbDir = GetWorkDir();
 		const std::wstring xlsb = toXlsbDir + FILE_SEPARATOR_STR + L"source.xlsb";
@@ -160,11 +172,31 @@ TEST(XlsbExternalNames, KeepsTheLinkAndTheNames)
 	const std::string rate = NameAttributes(link, "Rate", found);
 	EXPECT_TRUE(found) << "Rate missing:\n" << link;
 	EXPECT_EQ(std::string::npos, rate.find("sheetId")) << "Rate has workbook scope: " << rate;
-	// Only that a formula is still there: its text is not written to XLSB yet (formulas of external names become #NAME?).
-	EXPECT_NE(std::string::npos, rate.find("refersTo=\"")) << "Rate has a formula: " << rate;
+	EXPECT_NE(std::string::npos, rate.find("refersTo=\"=Data!$C$3\"")) << "Rate keeps its formula: " << rate;
 
 	const std::string tax = NameAttributes(link, "Tax", found);
 	EXPECT_TRUE(found) << "Tax missing:\n" << link;
 	EXPECT_NE(std::string::npos, tax.find("sheetId=\"1\"")) << "Tax has the scope of the second sheet: " << tax;
 	EXPECT_EQ(std::string::npos, tax.find("refersTo")) << "Tax has no formula: " << tax;
+}
+
+TEST(XlsbExternalNames, KeepsReferencesOfTheExternalWorkbook)
+{
+	std::string link;
+	ASSERT_NO_FATAL_FAILURE(ThroughXlsb(link, kRefNames));
+	// As the attribute text of the written part: the writer escapes ' as &apos;.
+	const std::pair<const char*, const char*> expected[] = {
+		{"Block", "=Data!$A$1:$B$2"},
+		{"Near", "=Other!B4"},
+		{"Spaced", "=&apos;My Data&apos;!$D$5"},
+		{"Lower", "=Data!$C$4"},
+	};
+	for (const auto& name : expected)
+	{
+		bool found = false;
+		const std::string attributes = NameAttributes(link, name.first, found);
+		EXPECT_TRUE(found) << name.first << " missing:\n" << link;
+		EXPECT_NE(std::string::npos, attributes.find(std::string("refersTo=\"") + name.second + "\""))
+			<< name.first << " should refer to " << name.second << ": " << attributes;
+	}
 }

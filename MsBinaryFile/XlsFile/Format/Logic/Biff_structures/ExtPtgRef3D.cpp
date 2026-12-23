@@ -63,6 +63,19 @@ void ExtPtgRef3D::load(CFRecord& record)
 	record >> iTabs >> loc;
 }
 
+void ExtPtgRef3D::save(CFRecord& record)
+{
+	// extPtg, iTabs (ExtSheetPair), loc (RgceLocSmall: 2-byte row, ColRelShort), as load reads them.
+	unsigned char extPtg = 0x3A;
+	unsigned short rw = static_cast<unsigned short>(loc.row);
+	unsigned short col = 0;
+	SETBITS(col, 0, 13, loc.column);
+	SETBIT(col, 14, loc.colRelative);
+	SETBIT(col, 15, loc.rowRelative);
+
+	record << extPtg << iTabs.itabFirst << iTabs.itabLast << rw << col;
+}
+
 
 void ExtPtgRef3D::assemble(AssemblerStack& ptg_stack, PtgQueue& extra_data, bool full_ref )
 {
