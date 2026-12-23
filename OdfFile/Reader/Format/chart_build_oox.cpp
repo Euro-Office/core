@@ -561,14 +561,18 @@ void object_odf_context::oox_convert(oox::oox_chart_context & chart_context)
 			}
 			else
 			{	//x
-				if (false == domain_cash.empty() || false == cash_values.empty())
+				// A chart object without a local table (as MS Office writes ODS charts) has no cached
+				// values: its ranges still point at the sheet and must be written.
+				if (false == domain_cash.empty() || false == cash_values.empty() ||
+					(!bPivotChart_ && false == domain_cell_range_adress_.empty()))
 				{
 					if (!bPivotChart_)
 						current->set_formula_series(2, domain_cell_range_adress_, formatCode, bLinkData.get_value_or(strAxisType ? false : true));
 					current->set_values_series (2, domain_cash);		
 				}
 				//y
-				if (false == cell_cash.empty() || false == cash_values.empty())
+				if (false == cell_cash.empty() || false == cash_values.empty() ||
+					(!bPivotChart_ && false == series_[i].cell_range_address_.empty()))
 				{
 					if (!bPivotChart_)
 						current->set_formula_series(3, series_[i].cell_range_address_, formatCode, bLinkData.get_value_or(strAxisType ? false : true));
