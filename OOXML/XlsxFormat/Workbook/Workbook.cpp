@@ -883,16 +883,10 @@ xmlns:xr2=\"http://schemas.microsoft.com/office/spreadsheetml/2015/revision2\"\
 			auto externalSheetNames = [&](const size_t book)
 			{
 				std::vector<std::wstring> names;
-				const CExternalReference* reference = m_oExternalReferences->m_arrItems[book - 1];
-				if (!reference || !reference->m_oRid.IsInit())
+				const CExternalBook* externalBook = ExternalBookOf(book);
+				if (!externalBook || !externalBook->m_oSheetNames.IsInit())
 					return names;
-				smart_ptr<OOX::File> file = Find(OOX::RId(reference->m_oRid->GetValue()));
-				if (!file.IsInit() || !(file->type() == OOX::Spreadsheet::FileTypes::ExternalLinks))
-					return names;
-				const CExternalLink* link = static_cast<const CExternalLink*>(file.GetPointer());
-				if (!link->m_oExternalBook.IsInit() || !link->m_oExternalBook->m_oSheetNames.IsInit())
-					return names;
-				for (const auto* name : link->m_oExternalBook->m_oSheetNames->m_arrItems)
+				for (const auto* name : externalBook->m_oSheetNames->m_arrItems)
 					names.push_back(name && name->m_sVal.IsInit() ? name->m_sVal.get() : L"");
 				return names;
 			};
@@ -903,7 +897,12 @@ xmlns:xr2=\"http://schemas.microsoft.com/office/spreadsheetml/2015/revision2\"\
 				xti->iSupBook = 0;
 				xti->itabFirst = i.itabFirst;
 				xti->itabLast = i.itabLast;
-				if (i.extBook > 0)
+				if (i.extBook > 0 && -2 == i.itabFirst && static_cast<size_t>(i.extBook) <= externalBooks)
+				{
+					// External book n itself, for a workbook-level name [n]!Name.
+					xti->iSupBook = i.extBook;
+				}
+				else if (i.extBook > 0)
 				{
 					// A sheet of an external book: its index in the book's sheet names, -1 (#REF!) if the book has no
 					// such sheet; a book number without an external book is #REF! in this workbook.
@@ -929,6 +928,39 @@ xmlns:xr2=\"http://schemas.microsoft.com/office/spreadsheetml/2015/revision2\"\
 			return XLS::BaseObjectPtr{ptr};
 		}
 
+		const CExternalBook* CWorkbook::ExternalBookOf(const size_t book) const
+		{
+			if (!m_oExternalReferences.IsInit() || book < 1 || book > m_oExternalReferences->m_arrItems.size())
+				return nullptr;
+			const CExternalReference* reference = m_oExternalReferences->m_arrItems[book - 1];
+			if (!reference || !reference->m_oRid.IsInit())
+				return nullptr;
+			smart_ptr<OOX::File> file = Find(OOX::RId(reference->m_oRid->GetValue()));
+			if (!file.IsInit() || !(file->type() == OOX::Spreadsheet::FileTypes::ExternalLinks))
+				return nullptr;
+			const CExternalLink* link = static_cast<const CExternalLink*>(file.GetPointer());
+			return link->m_oExternalBook.IsInit() ? link->m_oExternalBook.GetPointer() : nullptr;
+		}
+
+		void CWorkbook::PrepareExternalNames() const
+		{
+			auto& books = XLS::GlobalWorkbookInfo::arExternalNames_static;
+			books.clear();
+			const size_t count = m_oExternalReferences.IsInit() ? m_oExternalReferences->m_arrItems.size() : 0;
+			for (size_t book = 1; book <= count; ++book)
+			{
+				// In the order CExternalDefinedNames::toBin writes them: a PtgNameX counts from the first.
+				std::vector<std::wstring> names;
+				const CExternalBook* externalBook = ExternalBookOf(book);
+				if (externalBook && externalBook->m_oDefinedNames.IsInit())
+				{
+					for (const auto* name : externalBook->m_oDefinedNames->m_arrItems)
+						names.push_back(name && name->m_oName.IsInit() ? name->m_oName.get() : L"");
+				}
+				books.push_back(names);
+			}
+		}
+
 		XLS::BaseObjectPtr CWorkbook::WriteXtiRefsXLS() const
 		{
 			auto unionPtr = new XLS::SUPBOOK;
@@ -942,6 +974,12 @@ xmlns:xr2=\"http://schemas.microsoft.com/office/spreadsheetml/2015/revision2\"\
 				xti->iSupBook = 0;
 				xti->itabFirst = i.itabFirst;
 				xti->itabLast = i.itabLast;
+				if (i.extBook > 0)
+				{
+					// No external books in XLS: a reference into one is #REF!, also the book itself (-2) of [n]!Name.
+					xti->itabFirst = -1;
+					xti->itabLast = -1;
+				}
 				sheetPtr->rgXTI.push_back(XLS::BiffStructurePtr(xti));
 
 			}

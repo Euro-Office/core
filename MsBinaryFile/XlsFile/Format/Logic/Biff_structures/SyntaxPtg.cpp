@@ -779,6 +779,27 @@ const bool SyntaxPtg::extract_3D_part(std::wstring::const_iterator& first, std::
 
 
 // static
+const bool SyntaxPtg::extract_ExternalName(std::wstring::const_iterator& first, std::wstring::const_iterator last, unsigned short& ixti, unsigned int& out_num)
+{
+    static boost::wregex reg_external_name(L"^\\[(\\d{1,5})\\]!([\\w[:Unicode:]][\\w[:Unicode:]\\d.]*)([-+*/^&%<=>: ;),]|$)");
+    boost::match_results<std::wstring::const_iterator> results;
+    if (!boost::regex_search(first, last, results, reg_external_name))
+        return false;
+    const int book = std::stoi(results.str(1));
+    const unsigned int index = XMLSTUFF::externalnames2index(book, results.str(2));
+    if (0xFFFFFFFF == index)
+        return false;
+    const unsigned short xti = XMLSTUFF::AddExternalBookXti(book);
+    if (0xFFFF == xti)
+        return false;
+    ixti = xti;
+    out_num = index;
+    first = results[2].second;
+    return true;
+}
+
+
+// static
 const bool SyntaxPtg::extract_UndefinedName(std::wstring::const_iterator& first, std::wstring::const_iterator last)
 {
     static boost::wregex reg_undef(L"^([[:Unicode:]\\w\\d.]+)([-+*/^&%<=>: ;),]|$)");

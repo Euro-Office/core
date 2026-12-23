@@ -10042,6 +10042,7 @@ int BinaryFileReader::ReadMainTable(OOX::Spreadsheet::CXlsx& oXlsx, NSBinPptxRW:
                 if ((xlsb) && (xlsb->m_bWriteToXlsb))
                 {
                     sheetreader.m_bWriteToXlsb = true;
+                    oXlsx.m_pWorkbook->PrepareExternalNames();
                     res = sheetreader.Read2xlsb(*xlsb);
                 }
                 else

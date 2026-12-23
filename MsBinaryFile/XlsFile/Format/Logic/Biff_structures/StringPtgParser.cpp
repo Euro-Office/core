@@ -322,6 +322,10 @@ const bool StringPtgParser::parseToPtgs(const std::wstring& assembled_formula, R
             {
                 rgce.addPtg(found_operand = OperandPtgPtr(new PtgErr(operand_str.c_str())));
             }
+            else if(SyntaxPtg::extract_ExternalName(it, itEnd, ixti, number))
+            {
+                rgce.addPtg(found_operand = OperandPtgPtr(new PtgNameX(ixti, number, OperandPtg::ptg_REFERENCE)));
+            }
             else if(SyntaxPtg::extract_3D_part(it, itEnd, ixti)) // Shall be placed strongly before extract_PtgName
             {
                 if(SyntaxPtg::extract_PtgArea(it, itEnd, operand_str))

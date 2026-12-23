@@ -107,6 +107,10 @@ unsigned short AddMultysheetXti(const std::wstring& name, const _INT32& firstIxt
 unsigned short AddExternalXti(const int book, const std::wstring& sheet);
 // The XTI index of a reference to a deleted sheet of this workbook (#REF!B2: itabFirst -1); adds the XTI if needed.
 unsigned short AddDeletedSheetXti();
+// The XTI index of external book `book` itself (itabFirst -2, for [n]!Name); adds the XTI if needed.
+unsigned short AddExternalBookXti(const int book);
+// The one-based index of defined name `name` of external book `book`, 0xFFFFFFFF if the book has no such name.
+unsigned int externalnames2index(const int book, const std::wstring& name);
 unsigned int AddDefinedName(const std::wstring& name);
 }
 

@@ -147,6 +147,7 @@ bool OOX::Spreadsheet::CXlsx::ReadNative(const CPath& oFilePath)
 	{
 		xlsb->PrepareSi();
 		xlsb->PrepareTableFormula();
+		m_pWorkbook->PrepareExternalNames();
 	}
 
 	return true;

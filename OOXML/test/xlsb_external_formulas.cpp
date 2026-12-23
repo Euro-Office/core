@@ -62,6 +62,12 @@ namespace
 		"SUM(#REF!A1:B2)",
 	};
 
+	// L5, M5: workbook-level names of book 1. Tax is its second name, so the name index is checked too.
+	const std::string kNames[] = {
+		"[1]!Rate",
+		"[1]!Tax*2",
+	};
+
 	const unsigned kBrtSupBookSrc = 355;
 	const unsigned kBrtSupSelf = 357;
 	const unsigned kBrtExternSheet = 362;
@@ -83,12 +89,12 @@ namespace
 		return static_cast<bool>(out);
 	}
 
-	std::string ExternalLink(const std::string& sheetNames)
+	std::string ExternalLink(const std::string& sheetNames, const std::string& definedNames = "")
 	{
 		return "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
 			   "<externalLink xmlns=\"" + kMain + "\" xmlns:r=\"" + kRelationships +
-			   "\"><externalBook r:id=\"rId1\"><sheetNames>" + sheetNames +
-			   "</sheetNames><sheetDataSet><sheetData sheetId=\"0\"><row r=\"2\"><cell r=\"B2\" t=\"n\"><v>7</v>"
+			   "\"><externalBook r:id=\"rId1\"><sheetNames>" + sheetNames + "</sheetNames>" +
+			   (definedNames.empty() ? "" : "<definedNames>" + definedNames + "</definedNames>") + "<sheetDataSet><sheetData sheetId=\"0\"><row r=\"2\"><cell r=\"B2\" t=\"n\"><v>7</v>"
 			   "</cell></row></sheetData></sheetDataSet></externalBook></externalLink>";
 	}
 
@@ -132,6 +138,8 @@ namespace
 			row += std::string("<c r=\"") + column++ + "5\"><f>" + formula + "</f><v>0</v></c>";
 		for (const std::string& formula : kDeletedSheet)
 			row += std::string("<c r=\"") + column++ + "5\"><f>" + formula + "</f><v>0</v></c>";
+		for (const std::string& formula : kNames)
+			row += std::string("<c r=\"") + column++ + "5\"><f>" + formula + "</f><v>0</v></c>";
 		row += "</row>";
 
 		const std::string override = "<Override PartName=\"/xl/";
@@ -163,7 +171,9 @@ namespace
 			!WriteText(sheets + FILE_SEPARATOR_STR L"sheet1.xml", first) ||
 			!WriteText(sheets + FILE_SEPARATOR_STR L"sheet2.xml", second) ||
 			!WriteText(links + FILE_SEPARATOR_STR L"externalLink1.xml",
-					   ExternalLink("<sheetName val=\"Data\"/><sheetName val=\"My Data\"/>")) ||
+					   ExternalLink("<sheetName val=\"Data\"/><sheetName val=\"My Data\"/>",
+									"<definedName name=\"Rate\" refersTo=\"=Data!$C$3\"/>"
+									"<definedName name=\"Tax\" refersTo=\"=Data!$C$4\"/>")) ||
 			!WriteText(linkRels + L"externalLink1.xml.rels", LinkRels("data.xlsx")) ||
 			!WriteText(links + FILE_SEPARATOR_STR L"externalLink2.xml",
 					   ExternalLink("<sheetName val=\"Prices\"/>")) ||
@@ -400,4 +410,27 @@ TEST(XlsbExternalFormulas, EditorSavesTheLinksAsBinaryParts)
 	for (const std::string& formula : kFormulas)
 		EXPECT_NE(std::string::npos, worksheets.find("<f>" + formula + "</f>"))
 			<< formula << " lost after the round trip:\n" << worksheets;
+}
+
+// [1]!Rate was written as #NAME?. It is a PtgNameX through an XTI with book 1 and itabFirst -2 (the book itself), and
+// the name index counts the names of book 1. The reader looked the index up among the names of this workbook and
+// kept the relationship id as the book: it now reads [1]!Rate back.
+TEST(XlsbExternalFormulas, NamesOfAnotherWorkbook)
+{
+	for (const bool editor : {false, true})
+	{
+		std::wstring xlsbDir;
+		std::string worksheets;
+		ASSERT_NO_FATAL_FAILURE(ThroughXlsb(xlsbDir, worksheets, editor));
+		EXPECT_EQ(kNames[0], FormulaOf(worksheets, "L5")) << (editor ? "editor" : "convert") << "\n" << worksheets;
+		EXPECT_EQ(kNames[1], FormulaOf(worksheets, "M5")) << (editor ? "editor" : "convert") << "\n" << worksheets;
+
+		const std::string workbook =
+			ReadFileBytes(xlsbDir + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR L"workbook.bin");
+		std::vector<unsigned> sups;
+		std::vector<std::tuple<int32_t, int32_t, int32_t>> xtis;
+		ASSERT_TRUE(Externals(workbook, sups, xtis)) << "workbook.bin is cut short";
+		EXPECT_EQ(1, std::count(xtis.begin(), xtis.end(), std::make_tuple(1, -2, -2)))
+			<< "one XTI for book 1 itself" << (editor ? " (editor)" : "");
+	}
 }

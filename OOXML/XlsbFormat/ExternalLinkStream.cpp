@@ -41,6 +41,9 @@
 
 #include "Biff12_unions/EXTERNALLINK.h"
 #include "Biff12_records/BeginSupBook.h"
+#include "Biff12_records/SupNameStart.h"
+#include "Biff12_unions/EXTERNALBOOK.h"
+#include "Biff12_unions/EXTERNNAME.h"
 
 
 using namespace XLS;
@@ -101,12 +104,33 @@ const bool ExternalLinkStream::saveContent(XLS::BinProcessor & proc)
 
 void ExternalLinkStream::UpdateXti(XLS::GlobalWorkbookInfo* global_info_, const std::wstring & rId)
 {
+    // The defined names of this link, in file order: the name index of a PtgNameX counts from the first.
+    std::vector<std::wstring> names;
+    auto link = dynamic_cast<EXTERNALLINK*>(m_EXTERNALLINK.get());
+    auto book = link ? dynamic_cast<EXTERNALBOOK*>(link->m_EXTERNALBOOK.get()) : nullptr;
+    if (book)
+    {
+        for (auto& externName : book->m_arEXTERNNAME)
+        {
+            auto name = dynamic_cast<EXTERNNAME*>(externName.get());
+            auto start = name ? dynamic_cast<SupNameStart*>(name->m_BrtSupNameStart.get()) : nullptr;
+            names.push_back(start ? start->name.value() : L"");
+        }
+    }
+
     for (size_t i = 0; i < global_info_->arXti_External.size(); i++)
     {
        if(global_info_->arXti_External[i].link == rId)
        {
            auto & xti = global_info_->arXti_External[i];
-           if (-1 == xti.itabFirst)
+           if (xti.pNames)
+               *xti.pNames = names;
+           if (-2 == xti.itabFirst)
+           {
+               // The book itself, for a workbook-level name: [1]!Rate.
+               xti.link = std::wstring(L"[") + std::to_wstring(xti.iSup) + std::wstring(L"]");
+           }
+           else if (-1 == xti.itabFirst)
            {
                // A sheet the external book does not have.
                xti.link = L"#REF";
