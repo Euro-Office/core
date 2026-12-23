@@ -451,6 +451,36 @@ namespace Spreadsheet
 				valuePtr->m_source = XLS::BaseObjectPtr{doubleVal};
 				break;
 			}
+			case SimpleTypes::Spreadsheet::celltypeDate:
+			{
+				// XLSB has no date cell. The editor writes a cached date of the other workbook as its serial number
+				// with t="d": keep a number as a number and any other value (an ISO 8601 date) as text.
+				const std::wstring& text = m_oValue->m_sText;
+				const wchar_t* begin = text.c_str();
+				wchar_t* end = nullptr;
+				const double number = std::wcstod(begin, &end);
+				if (text.empty())
+				{
+					auto blank(new XLSB::ExternCellBlank);
+					blank->col = valuePtr->m_Col;
+					valuePtr->m_source = XLS::BaseObjectPtr{blank};
+				}
+				else if (end != begin && *end == L'\0' && std::isfinite(number))
+				{
+					auto doubleVal(new XLSB::ExternCellReal);
+					doubleVal->col = valuePtr->m_Col;
+					doubleVal->value.data.value = number;
+					valuePtr->m_source = XLS::BaseObjectPtr{doubleVal};
+				}
+				else
+				{
+					auto str(new XLSB::ExternCellString);
+					str->col = valuePtr->m_Col;
+					str->value = text;
+					valuePtr->m_source = XLS::BaseObjectPtr{str};
+				}
+				break;
+			}
 			case SimpleTypes::Spreadsheet::celltypeError:
 			{
 				auto errVal(new XLSB::ExternCellError);

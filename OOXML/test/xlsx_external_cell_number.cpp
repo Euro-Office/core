@@ -7,7 +7,8 @@
 // values (also for 5e-324, a valid double too small for a normal one) and stopped the conversion with no output. Now
 // such a value gives 0, a tiny value keeps its value and an empty value gives an empty cell; the editor already
 // opened these files. A cell without t is a number too (t defaults to n, Excel leaves it out for numbers), but the
-// xlsb writer wrote it as text.
+// xlsb writer wrote it as text. A date cell (t="d"; the editor writes the serial number of a cached date) became an
+// empty cell in XLSB, which has no date cell: a number now stays a number, any other value stays as text.
 
 #include "common.h"
 
@@ -50,6 +51,14 @@ namespace
 									  "<cell r=\"A1\"><v>42</v></cell>"
 									  "<cell r=\"B1\"><v>-0.125</v></cell>"
 									  "</row>";
+
+	// Cached dates (t="d"): A1 and B1 as the editor writes them (the serial number), C1 an ISO 8601 date, D1 empty.
+	const std::string kDateCells = "<row r=\"1\">"
+								   "<cell r=\"A1\" t=\"d\"><v>45000</v></cell>"
+								   "<cell r=\"B1\" t=\"d\"><v>45000.75</v></cell>"
+								   "<cell r=\"C1\" t=\"d\"><v>2023-03-15T00:00:00</v></cell>"
+								   "<cell r=\"D1\" t=\"d\"><v></v></cell>"
+								   "</row>";
 
 	bool Replace(std::string& text, const std::string& what, const std::string& with)
 	{
@@ -244,4 +253,19 @@ TEST(XlsxExternalCellNumber, KeepsNumbersWithoutTypeInXlsb)
 		return;
 	ExpectTypedNumber(link, "A1", 42);
 	ExpectTypedNumber(link, "B1", -0.125);
+}
+
+TEST(XlsxExternalCellNumber, KeepsDatesInXlsb)
+{
+	std::string link;
+	ASSERT_NO_FATAL_FAILURE(ThroughXlsb(link, kDateCells));
+	if (IsSkipped())
+		return;
+	ExpectTypedNumber(link, "A1", 45000);
+	ExpectTypedNumber(link, "B1", 45000.75);
+	bool found = false;
+	EXPECT_EQ("2023-03-15T00:00:00", Value(link, "C1", found)) << "C1 lost its value:\n" << link;
+	EXPECT_TRUE(found) << "C1 missing:\n" << link;
+	EXPECT_TRUE(Value(link, "D1", found).empty()) << "D1 should have no value:\n" << link;
+	EXPECT_TRUE(found) << "D1 missing:\n" << link;
 }
