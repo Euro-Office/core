@@ -98,8 +98,8 @@ bool ConvertTo(const std::wstring &from, const std::wstring &to, const std::wstr
     return ConvertTo(from, to, 0, 0, tempDir, error, csvEncoding);
 }
 
-bool ConvertTo(const std::wstring &from, const std::wstring &to, int formatFrom, int formatTo, const std::wstring &tempDir,
-               std::string &error, int csvEncoding)
+bool ConvertTo(const std::wstring &from, const std::wstring &to, int formatFrom, int formatTo,
+               const std::wstring &tempDir, std::string &error, int csvEncoding)
 {
     if (!NSFile::CFileBinary::Exists(from))
     {

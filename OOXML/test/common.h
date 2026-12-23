@@ -51,8 +51,8 @@ std::wstring CreateParamsFile(const std::wstring &pathFrom, const std::wstring &
 // returns false and describes it in `error`.
 bool ConvertTo(const std::wstring &from, const std::wstring &to, const std::wstring &tempDir, std::string &error, int csvEncoding = 46);
 // The same with explicit AVS_OFFICESTUDIO_FILE_* formats (0 = by extension), e.g. for Editor.bin, which has none.
-bool ConvertTo(const std::wstring &from, const std::wstring &to, int formatFrom, int formatTo, const std::wstring &tempDir,
-               std::string &error, int csvEncoding = 46);
+bool ConvertTo(const std::wstring &from, const std::wstring &to, int formatFrom, int formatTo,
+               const std::wstring &tempDir, std::string &error, int csvEncoding = 46);
 
 // Extracts a package into `dir`.
 bool Unpack(const std::wstring &file, const std::wstring &dir, std::string &error);
