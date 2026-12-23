@@ -8,10 +8,13 @@
 // such a value gives 0, a tiny value keeps its value and an empty value gives an empty cell; the editor already
 // opened these files. A cell without t is a number too (t defaults to n, Excel leaves it out for numbers), but the
 // xlsb writer wrote it as text. A date cell (t="d"; the editor writes the serial number of a cached date) became an
-// empty cell in XLSB, which has no date cell: a number now stays a number, any other value stays as text.
+// empty cell in XLSB, which has no date cell: a number now stays a number, any other value stays as text. Saved as
+// XLSX from the editor, such a serial number was written with t="d", which wants an ISO 8601 date (LibreOffice skips
+// these cells): it is now a number cell without t, as Excel writes it; an ISO 8601 date keeps t="d".
 
 #include "common.h"
 
+#include "../../Common/OfficeFileFormats.h"
 #include "../../DesktopEditor/common/Directory.h"
 #include "../../DesktopEditor/common/File.h"
 #include "../../OfficeUtils/src/OfficeUtils.h"
@@ -137,6 +140,52 @@ namespace
 		return true;
 	}
 
+	// The text of the external link part of `xlsx`.
+	void ReadLink(const std::wstring& xlsx, std::string& link)
+	{
+		std::string error;
+		const std::wstring dir = GetWorkDir() + FILE_SEPARATOR_STR + L"unpacked";
+		ASSERT_TRUE(Unpack(xlsx, dir, error)) << error;
+		// The part is found through its relationship: parts are numbered with a process-wide counter
+		// (IFileContainer::m_mapEnumeratedGlobal) that a child inherits and that the xlsb conversions never reset, so
+		// after an earlier conversion in this test binary the part is not externalLink1.xml.
+		const std::wstring xl = dir + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR;
+		const std::string rels = ReadFileBytes(xl + L"_rels" FILE_SEPARATOR_STR L"workbook.xml.rels");
+		std::smatch m;
+		ASSERT_TRUE(std::regex_search(rels, m, std::regex("Type=\"[^\"]*/externalLink\"[^>]*Target=\"([^\"]+)\"")))
+			<< "no external link relationship after the round trip:\n" << rels;
+		link = ReadFileBytes(xl + UTF8_TO_U(m[1].str()));
+		ASSERT_FALSE(link.empty()) << "no external link part " << m[1].str() << " after the round trip";
+	}
+
+	// One x2t run with formats given and a temp dir of its own.
+	bool Convert(const std::wstring& from, const std::wstring& to, int formatFrom, int formatTo, std::string& error)
+	{
+		const int code = ConvertFile(CreateParamsFile(from, to, GetWorkDir(), formatFrom, formatTo));
+		if (code != 0 || !NSFile::CFileBinary::Exists(to))
+		{
+			error = "x2t returned " + std::to_string(code) + " converting " + U_TO_UTF8(from) + " to " + U_TO_UTF8(to);
+			return false;
+		}
+		return true;
+	}
+
+	// xlsx -> Editor.bin -> xlsx, as the editor opens and saves the workbook; the text of the external link part.
+	void ThroughEditor(std::string& link, const std::string& cells)
+	{
+		std::wstring source;
+		ASSERT_TRUE(Source(source, cells));
+		const std::wstring dir = GetWorkDir();
+		const std::wstring bin = dir + FILE_SEPARATOR_STR L"Editor.bin";
+		const std::wstring xlsx = dir + FILE_SEPARATOR_STR L"saved.xlsx";
+		std::string error;
+		ASSERT_TRUE(Convert(source, bin, 0, AVS_OFFICESTUDIO_FILE_CANVAS_SPREADSHEET, error)) << error;
+		ASSERT_TRUE(Convert(bin, xlsx, AVS_OFFICESTUDIO_FILE_CANVAS_SPREADSHEET, AVS_OFFICESTUDIO_FILE_SPREADSHEET_XLSX,
+							error))
+			<< error;
+		ReadLink(xlsx, link);
+	}
+
 	// xlsx -> xlsb -> xlsx; the text of the external link part read back. Each leg runs in its own death-test child
 	// with a time limit: the xlsx -> xlsb leg aborted on these cells, which must fail this test, not the whole suite.
 	// A failing leg prints the conversion error.
@@ -169,19 +218,7 @@ namespace
 				_exit(converted ? 0 : 1);
 			},
 			::testing::ExitedWithCode(0), "");
-		std::string error;
-		const std::wstring dir = GetWorkDir() + FILE_SEPARATOR_STR + L"unpacked";
-		ASSERT_TRUE(Unpack(xlsx, dir, error)) << error;
-		// The part is found through its relationship: parts are numbered with a process-wide counter
-		// (IFileContainer::m_mapEnumeratedGlobal) that a child inherits and that the xlsb conversions never reset, so
-		// after an earlier conversion in this test binary the part is not externalLink1.xml.
-		const std::wstring xl = dir + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR;
-		const std::string rels = ReadFileBytes(xl + L"_rels" FILE_SEPARATOR_STR L"workbook.xml.rels");
-		std::smatch m;
-		ASSERT_TRUE(std::regex_search(rels, m, std::regex("Type=\"[^\"]*/externalLink\"[^>]*Target=\"([^\"]+)\"")))
-			<< "no external link relationship after the round trip:\n" << rels;
-		link = ReadFileBytes(xl + UTF8_TO_U(m[1].str()));
-		ASSERT_FALSE(link.empty()) << "no external link part " << m[1].str() << " after the round trip";
+		ReadLink(xlsx, link);
 #else
 		GTEST_SKIP() << "needs death tests";
 #endif
@@ -269,5 +306,20 @@ TEST(XlsxExternalCellNumber, KeepsDatesInXlsb)
 	EXPECT_TRUE(found) << "C1 missing:\n" << link;
 	EXPECT_NE(std::string::npos, attributes.find("t=\"str\"")) << "C1 is not text:\n" << link;
 	EXPECT_TRUE(Value(link, "D1", found).empty()) << "D1 should have no value:\n" << link;
+	EXPECT_TRUE(found) << "D1 missing:\n" << link;
+}
+
+TEST(XlsxExternalCellNumber, WritesDateSerialsAsNumbersInXlsx)
+{
+	std::string link;
+	ASSERT_NO_FATAL_FAILURE(ThroughEditor(link, kDateCells));
+	ExpectTypedNumber(link, "A1", 45000);
+	ExpectTypedNumber(link, "B1", 45000.75);
+	bool found = false;
+	std::string attributes;
+	EXPECT_EQ("2023-03-15T00:00:00", Value(link, "C1", found, &attributes)) << "C1 lost its value:\n" << link;
+	EXPECT_TRUE(found) << "C1 missing:\n" << link;
+	EXPECT_NE(std::string::npos, attributes.find("t=\"d\"")) << "C1 is no longer a date:\n" << link;
+	Value(link, "D1", found);
 	EXPECT_TRUE(found) << "D1 missing:\n" << link;
 }

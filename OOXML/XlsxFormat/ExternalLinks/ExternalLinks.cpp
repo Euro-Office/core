@@ -357,11 +357,28 @@ namespace Spreadsheet
 			}
 		}
 	}
+	// The value of a cached date (t="d") that is a whole finite number: the editor writes the serial number of the date
+	// there, not an ISO 8601 date.
+	static bool ExternalDateSerial(const std::wstring& text, double& number)
+	{
+		const wchar_t* begin = text.c_str();
+		wchar_t* end = nullptr;
+		number = std::wcstod(begin, &end);
+		return end != begin && *end == L'\0' && std::isfinite(number);
+	}
 	void CExternalCell::toXML(NSStringUtils::CStringBuilder& writer) const
 	{
 		writer.WriteString(L"<cell");
 		WritingStringNullableAttrString(L"r", m_oRef, m_oRef.get());
-		WritingStringNullableAttrString(L"t", m_oType, m_oType->ToString());
+		// t="d" wants an ISO 8601 date. A serial number there is written as a number cell, without t, as Excel writes
+		// cached numbers: LibreOffice skips external date cells, so the cached value was lost there.
+		double serial = 0;
+		const bool dateSerial = m_oType.IsInit() && SimpleTypes::Spreadsheet::celltypeDate == m_oType->GetValue() &&
+								m_oValue.IsInit() && ExternalDateSerial(m_oValue->m_sText, serial);
+		if (!dateSerial)
+		{
+			WritingStringNullableAttrString(L"t", m_oType, m_oType->ToString());
+		}
 		WritingStringNullableAttrInt2(L"vm", m_oValueMetadata);
 		writer.WriteString(L">");
 		if (m_oValue.IsInit())
@@ -456,16 +473,14 @@ namespace Spreadsheet
 				// XLSB has no date cell. The editor writes a cached date of the other workbook as its serial number
 				// with t="d": keep a number as a number and any other value (an ISO 8601 date) as text.
 				const std::wstring& text = m_oValue->m_sText;
-				const wchar_t* begin = text.c_str();
-				wchar_t* end = nullptr;
-				const double number = std::wcstod(begin, &end);
+				double number = 0;
 				if (text.empty())
 				{
 					auto blank(new XLSB::ExternCellBlank);
 					blank->col = valuePtr->m_Col;
 					valuePtr->m_source = XLS::BaseObjectPtr{blank};
 				}
-				else if (end != begin && *end == L'\0' && std::isfinite(number))
+				else if (ExternalDateSerial(text, number))
 				{
 					auto doubleVal(new XLSB::ExternCellReal);
 					doubleVal->col = valuePtr->m_Col;
