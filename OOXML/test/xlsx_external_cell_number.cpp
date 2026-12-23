@@ -20,6 +20,7 @@
 #include <unistd.h>
 #endif
 
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -126,10 +127,10 @@ namespace
 		return true;
 	}
 
-	// xlsx -> xlsb -> xlsx; the text of the external link part read back. Each leg runs in its own death-test child with
-	// a time limit: the xlsx -> xlsb leg aborted on these cells, which must fail this test, not the whole suite, and the
-	// XLSB code keeps process-wide tables (external sheet references) that an earlier conversion in the same process
-	// would leave behind for the next one.
+	// xlsx -> xlsb -> xlsx; the text of the external link part read back. Each leg runs in its own death-test child
+	// with a time limit: the xlsx -> xlsb leg aborted on these cells, which must fail this test, not the whole suite,
+	// and the XLSB code keeps process-wide tables (external sheet references) that an earlier conversion in the same
+	// process would leave behind for the next one. A failing leg prints the conversion error.
 	void ThroughXlsb(std::string& link, const std::string& cells = kCells)
 	{
 #if GTEST_HAS_DEATH_TEST && !defined(_WIN32)
@@ -143,14 +144,20 @@ namespace
 			{
 				alarm(30);
 				std::string childError;
-				_exit(ConvertTo(source, xlsb, toXlsbDir, childError) ? 0 : 1);
+				const bool converted = ConvertTo(source, xlsb, toXlsbDir, childError);
+				if (!converted)
+					std::fprintf(stderr, "%s\n", childError.c_str());
+				_exit(converted ? 0 : 1);
 			},
 			::testing::ExitedWithCode(0), "");
 		ASSERT_EXIT(
 			{
 				alarm(30);
 				std::string childError;
-				_exit(ConvertTo(xlsb, xlsx, toXlsxDir, childError) ? 0 : 1);
+				const bool converted = ConvertTo(xlsb, xlsx, toXlsxDir, childError);
+				if (!converted)
+					std::fprintf(stderr, "%s\n", childError.c_str());
+				_exit(converted ? 0 : 1);
 			},
 			::testing::ExitedWithCode(0), "");
 		std::string error;
