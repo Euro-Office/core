@@ -175,8 +175,13 @@ public:
 	std::vector<_xti>				arXti_External;
 	static std::vector<_xti>		arXti_External_static;
 	// XLSB write path only: the defined names of external book n at [n - 1], in the order the external link part
-	// writes them (the name index of a PtgNameX).
-	static std::vector<std::vector<std::wstring>>	arExternalNames_static;
+	// writes them (the name index of a PtgNameX); sheetScoped = the name has a sheetId.
+	struct _externalName
+	{
+		std::wstring	name;
+		bool			sheetScoped = false;
+	};
+	static std::vector<std::vector<_externalName>>	arExternalNames_static;
 	
 	_UINT32							startAddedSharedStrings;
 	std::vector<std::wstring>		arAddedSharedStrings;

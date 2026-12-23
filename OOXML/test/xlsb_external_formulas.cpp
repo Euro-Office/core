@@ -68,6 +68,9 @@ namespace
 		"[1]!Tax*2",
 	};
 
+	// N5: a name book 1 does not have. It has no name index: #NAME?.
+	const std::string kMissingName = "[1]!Nope";
+
 	const unsigned kBrtSupBookSrc = 355;
 	const unsigned kBrtSupSelf = 357;
 	const unsigned kBrtExternSheet = 362;
@@ -108,8 +111,9 @@ namespace
 	}
 
 	// simple1.xlsx with a second sheet, two external workbook links and the formulas kFormulas in row 5. With
-	// `localNames`, this workbook also has the defined names LocalA and LocalB.
-	bool Source(std::wstring& source, const bool localNames = false)
+	// `localNames`, this workbook also has the defined names LocalA and LocalB. `book1Names` go before the names Rate
+	// and Tax of book 1.
+	bool Source(std::wstring& source, const bool localNames = false, const std::string& book1Names = "")
 	{
 		const std::wstring dir = GetWorkDir();
 		const std::wstring pkg = dir + FILE_SEPARATOR_STR + L"pkg";
@@ -142,6 +146,7 @@ namespace
 			row += std::string("<c r=\"") + column++ + "5\"><f>" + formula + "</f><v>0</v></c>";
 		for (const std::string& formula : kNames)
 			row += std::string("<c r=\"") + column++ + "5\"><f>" + formula + "</f><v>0</v></c>";
+		row += std::string("<c r=\"") + column++ + "5\"><f>" + kMissingName + "</f><v>0</v></c>";
 		row += "</row>";
 
 		std::string definedNames;
@@ -179,7 +184,7 @@ namespace
 			!WriteText(sheets + FILE_SEPARATOR_STR L"sheet2.xml", second) ||
 			!WriteText(links + FILE_SEPARATOR_STR L"externalLink1.xml",
 					   ExternalLink("<sheetName val=\"Data\"/><sheetName val=\"My Data\"/>",
-									"<definedName name=\"Rate\" refersTo=\"=Data!$C$3\"/>"
+									book1Names + "<definedName name=\"Rate\" refersTo=\"=Data!$C$3\"/>"
 									"<definedName name=\"Tax\" refersTo=\"=Data!$C$4\"/>")) ||
 			!WriteText(linkRels + L"externalLink1.xml.rels", LinkRels("data.xlsx")) ||
 			!WriteText(links + FILE_SEPARATOR_STR L"externalLink2.xml",
@@ -202,10 +207,11 @@ namespace
 	// xlsx -> xlsb -> xlsx: the unpacked xlsb and the text of every worksheet part of the result (found through the
 	// relationships: the writer numbers parts per process, so names differ between tests of this binary). With
 	// `editor`, the xlsb is saved the way the editor saves it: xlsx -> Editor.bin -> xlsb.
-	void ThroughXlsb(std::wstring& xlsbDir, std::string& worksheets, const bool editor = false)
+	void ThroughXlsb(std::wstring& xlsbDir, std::string& worksheets, const bool editor = false,
+					 const std::string& book1Names = "")
 	{
 		std::wstring source;
-		ASSERT_TRUE(Source(source));
+		ASSERT_TRUE(Source(source, false, book1Names));
 		std::string error;
 		const std::wstring toXlsbDir = GetWorkDir();
 		const std::wstring xlsb = toXlsbDir + FILE_SEPARATOR_STR + L"source.xlsb";
@@ -289,6 +295,53 @@ namespace
 			pos += size;
 		}
 		return true;
+	}
+
+	// The parsed formula (rgce) of the cell at zero-based row and column in the worksheet parts of the unpacked xlsb,
+	// from its BrtFmlaString, BrtFmlaNum, BrtFmlaBool or BrtFmlaError record. Fails unless exactly one part has one.
+	bool FormulaTokens(const std::wstring& xlsbDir, const uint32_t row, const uint32_t column, std::string& rgce)
+	{
+		const std::filesystem::path sheets =
+			std::filesystem::path(xlsbDir) / "xl" / "worksheets";
+		int found = 0;
+		for (const auto& entry : std::filesystem::directory_iterator(sheets))
+		{
+			if (entry.path().extension() != ".bin")
+				continue;
+			const std::string data = ReadFileBytes(entry.path().wstring());
+			size_t pos = 0;
+			int32_t currentRow = -1;
+			while (pos < data.size())
+			{
+				unsigned recordType = 0, size = 0;
+				if (!ReadVarUInt(data, pos, 2, recordType) || !ReadVarUInt(data, pos, 4, size) ||
+					size > data.size() - pos)
+					return false;
+				const std::string record = data.substr(pos, size);
+				pos += size;
+				if (recordType == 0 && size >= 4) // BrtRowHdr
+					currentRow = Int32(record, 0);
+				if (recordType < 8 || recordType > 11 || size < 8 || currentRow != static_cast<int32_t>(row) ||
+					static_cast<uint32_t>(Int32(record, 0)) != column)
+					continue;
+				size_t at = 8; // Cell: column, iStyleRef and flags
+				if (recordType == 9) // BrtFmlaNum: Xnum
+					at += 8;
+				else if (recordType != 8) // BrtFmlaBool, BrtFmlaError: one byte
+					at += 1;
+				else if (size >= at + 4) // BrtFmlaString: XLWideString
+					at += 4 + 2 * static_cast<size_t>(static_cast<uint32_t>(Int32(record, at)));
+				at += 2; // grbitFlags
+				if (size < at + 4)
+					return false;
+				const uint32_t cce = static_cast<uint32_t>(Int32(record, at));
+				if (cce > size - at - 4)
+					return false;
+				rgce = record.substr(at + 4, cce);
+				++found;
+			}
+		}
+		return found == 1;
 	}
 }
 
@@ -439,6 +492,47 @@ TEST(XlsbExternalFormulas, NamesOfAnotherWorkbook)
 		ASSERT_TRUE(Externals(workbook, sups, xtis)) << "workbook.bin is cut short";
 		EXPECT_EQ(1, std::count(xtis.begin(), xtis.end(), std::make_tuple(1, -2, -2)))
 			<< "one XTI for book 1 itself" << (editor ? " (editor)" : "");
+		EXPECT_EQ("#NAME?", FormulaOf(worksheets, "N5")) << kMissingName << (editor ? " (editor)" : "");
+	}
+}
+
+// [1]!Rate is the workbook-level name of book 1. When book 1 also has a sheet-scoped Rate before it, the PtgNameX
+// took the first Rate, the sheet-scoped one (name index 1); it now takes the workbook-level one (index 2). The
+// reader does not look at the scope, so only the name index in the sheet part shows it.
+TEST(XlsbExternalFormulas, WorkbookNameBeforeSheetScopedName)
+{
+	for (const bool editor : {false, true})
+	{
+		std::wstring xlsbDir;
+		std::string worksheets;
+		ASSERT_NO_FATAL_FAILURE(ThroughXlsb(xlsbDir, worksheets, editor,
+											"<definedName name=\"Rate\" refersTo=\"=Data!$C$9\" sheetId=\"0\"/>"));
+		const char* route = editor ? "editor" : "convert";
+		EXPECT_EQ(kNames[0], FormulaOf(worksheets, "L5")) << route << "\n" << worksheets;
+
+		const std::string workbook =
+			ReadFileBytes(xlsbDir + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR L"workbook.bin");
+		std::vector<unsigned> sups;
+		std::vector<std::tuple<int32_t, int32_t, int32_t>> xtis;
+		ASSERT_TRUE(Externals(workbook, sups, xtis)) << "workbook.bin is cut short";
+		const auto book1 = std::find(xtis.begin(), xtis.end(), std::make_tuple(1, -2, -2));
+		ASSERT_NE(xtis.end(), book1) << "no XTI for book 1 itself (" << route << ")";
+		const auto ixti = static_cast<unsigned>(book1 - xtis.begin());
+
+		// PtgNameX: ptg (0x39, 0x59 or 0x79), ixti (2 bytes), nameindex (4 bytes); L5 is row 4, column 11.
+		const auto nameIndexAt = [&](const uint32_t column, uint32_t& nameIndex) {
+			std::string rgce;
+			if (!FormulaTokens(xlsbDir, 4, column, rgce) || rgce.size() < 7 || (rgce[0] & 0x1F) != 0x19)
+				return false;
+			const unsigned xti = static_cast<unsigned char>(rgce[1]) | static_cast<unsigned char>(rgce[2]) << 8;
+			nameIndex = static_cast<uint32_t>(Int32(rgce, 3));
+			return xti == ixti;
+		};
+		uint32_t rate = 0, tax = 0;
+		ASSERT_TRUE(nameIndexAt(11, rate)) << "L5 is no PtgNameX through book 1 (" << route << ")";
+		EXPECT_EQ(2u, rate) << "[1]!Rate is the second name of book 1, the first is sheet-scoped (" << route << ")";
+		ASSERT_TRUE(nameIndexAt(12, tax)) << "M5 is no PtgNameX through book 1 (" << route << ")";
+		EXPECT_EQ(3u, tax) << "[1]!Tax (" << route << ")";
 	}
 }
 

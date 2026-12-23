@@ -816,11 +816,19 @@ unsigned int externalnames2index(const int book, const std::wstring& name)
 	const auto& books = XLS::GlobalWorkbookInfo::arExternalNames_static;
 	if (book < 1 || static_cast<size_t>(book) > books.size())
 		return 0xFFFFFFFF;
+	// [n]!Name means the workbook-level name; a sheet-scoped name of the same name only when there is none.
 	const auto& names = books[book - 1];
-	auto pos = std::find(names.cbegin(), names.cend(), name);
-	if (pos == names.cend())
-		return 0xFFFFFFFF;
-	return static_cast<unsigned int>(pos - names.cbegin() + 1);
+	unsigned int found = 0xFFFFFFFF;
+	for (size_t i = 0; i < names.size(); ++i)
+	{
+		if (names[i].name != name)
+			continue;
+		if (!names[i].sheetScoped)
+			return static_cast<unsigned int>(i + 1);
+		if (found == 0xFFFFFFFF)
+			found = static_cast<unsigned int>(i + 1);
+	}
+	return found;
 }
 
  unsigned int AddDefinedName(const std::wstring& name)

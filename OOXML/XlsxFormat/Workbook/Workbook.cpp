@@ -950,12 +950,18 @@ xmlns:xr2=\"http://schemas.microsoft.com/office/spreadsheetml/2015/revision2\"\
 			for (size_t book = 1; book <= count; ++book)
 			{
 				// In the order CExternalDefinedNames::toBin writes them: a PtgNameX counts from the first.
-				std::vector<std::wstring> names;
+				std::vector<XLS::GlobalWorkbookInfo::_externalName> names;
 				const CExternalBook* externalBook = ExternalBookOf(book);
 				if (externalBook && externalBook->m_oDefinedNames.IsInit())
 				{
 					for (const auto* name : externalBook->m_oDefinedNames->m_arrItems)
-						names.push_back(name && name->m_oName.IsInit() ? name->m_oName.get() : L"");
+					{
+						XLS::GlobalWorkbookInfo::_externalName entry;
+						if (name && name->m_oName.IsInit())
+							entry.name = name->m_oName.get();
+						entry.sheetScoped = name && name->m_oSheetId.IsInit();
+						names.push_back(entry);
+					}
 				}
 				books.push_back(names);
 			}
