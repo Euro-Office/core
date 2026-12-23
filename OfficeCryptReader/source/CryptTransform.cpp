@@ -229,6 +229,16 @@ CryptBuffer Hmac(CryptBuffer &  keyBuf, CRYPT_METHOD::_hashAlgorithm algorithm, 
 				); // StringSource
 
 	}
+	else if (algorithm == CRYPT_METHOD::SHA224)
+	{
+		HMAC<SHA224> hmac(keyBuf.ptr, keyBuf.size);
+		StringSource(plain, true, new HashFilter(hmac, new StringSink(mac)));
+	}
+	else if (algorithm == CRYPT_METHOD::SHA384)
+	{
+		HMAC<SHA384> hmac(keyBuf.ptr, keyBuf.size);
+		StringSource(plain, true, new HashFilter(hmac, new StringSink(mac)));
+	}
 	else if (algorithm == CRYPT_METHOD::SHA512)
 	{
         HMAC<SHA512> hmac(keyBuf.ptr, keyBuf.size);
@@ -274,6 +284,30 @@ CryptBuffer HashAppend(CryptBuffer &  hashBuf, CryptBuffer & block, CRYPT_METHOD
 	else if (algorithm == CRYPT_METHOD::SHA256)
 	{
 		SHA256 hash;
+
+		if (hashBuf.ptr && hashBuf.size > 0)	hash.Update( hashBuf.ptr, hashBuf.size);
+		if (block.ptr	&& block.size > 0)		hash.Update( block.ptr	, block.size);
+
+		SecByteBlock buffer(hash.DigestSize());
+		hash.Final(buffer);
+
+		return CryptBuffer(buffer.BytePtr(), buffer.SizeInBytes());
+	}
+	else if (algorithm == CRYPT_METHOD::SHA224)
+	{
+		SHA224 hash;
+
+		if (hashBuf.ptr && hashBuf.size > 0)	hash.Update( hashBuf.ptr, hashBuf.size);
+		if (block.ptr	&& block.size > 0)		hash.Update( block.ptr	, block.size);
+
+		SecByteBlock buffer(hash.DigestSize());
+		hash.Final(buffer);
+
+		return CryptBuffer(buffer.BytePtr(), buffer.SizeInBytes());
+	}
+	else if (algorithm == CRYPT_METHOD::SHA384)
+	{
+		SHA384 hash;
 
 		if (hashBuf.ptr && hashBuf.size > 0)	hash.Update( hashBuf.ptr, hashBuf.size);
 		if (block.ptr	&& block.size > 0)		hash.Update( block.ptr	, block.size);
