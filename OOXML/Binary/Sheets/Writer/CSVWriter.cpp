@@ -895,7 +895,15 @@ void CSVWriter::Impl::WriteCell(OOX::Spreadsheet::CCell *pCell)
 					}
 				}
 			}
-			sCellValue = ConvertValueCellToString(sCellValue, format_type, format_code);
+			// A number format is for numbers. GetDefaultFormatCode replaces format_type with the type of a built-in
+			// format, so look at the cell's own type: an error ("#N/A") or a formula's text result keeps its text
+			// instead of being read as the number 0 ("0.00").
+			const bool bTextValue = pCell->m_oType.IsInit() &&
+				(SimpleTypes::Spreadsheet::celltypeError == pCell->m_oType->GetValue() ||
+				 SimpleTypes::Spreadsheet::celltypeStr == pCell->m_oType->GetValue() ||
+				 SimpleTypes::Spreadsheet::celltypeInlineStr == pCell->m_oType->GetValue());
+			if (!bTextValue)
+				sCellValue = ConvertValueCellToString(sCellValue, format_type, format_code);
 		}
 	}
 	else if (pCell->m_oRichText.IsInit())

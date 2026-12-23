@@ -7,6 +7,7 @@
 // <numFmts> part, so the CSV got the stored value (1818.9000000000001, 0.125) instead of the formatted one (1818.90,
 // 12.50%). The editor's own CSV export always has that part and formatted the same cells. Built-in date and time
 // formats still fall back to the default date and time layout without that part, as before.
+// An error or a formula's text result in such a cell keeps its text: it is not read as the number 0 ("0.00").
 // ExampleFiles/xlsx2xlsb/simple1.xlsx has one sheet with C4 = 1 (no style) and D4 = shared string 0, one cell
 // format (numFmtId 0) and no <numFmts> part; each test edits it.
 
@@ -31,6 +32,10 @@ namespace
 	const char* kRow4 = "<c r=\"C4\"><v>1</v></c><c r=\"D4\" t=\"s\"><v>0</v></c>";
 	const char* kFormattedRow4 = "<c r=\"C4\" s=\"1\"><v>1818.9000000000001</v></c><c r=\"D4\" s=\"2\"><v>0.125</v></c>"
 								 "<c r=\"E4\" s=\"3\"><v>44936</v></c>";
+	// Row 4 with an error (=NA()) in "0.00", a formula text result in "0.00%" and the number 0.5 in "0.00".
+	const char* kTextRow4 = "<c r=\"C4\" s=\"1\" t=\"e\"><f>NA()</f><v>#N/A</v></c>"
+							"<c r=\"D4\" s=\"2\" t=\"str\"><f>\"n/a\"</f><v>n/a</v></c>"
+							"<c r=\"E4\" s=\"1\"><v>0.5</v></c>";
 	const char* kXfsEnd = "</cellXfs>";
 	const char* kBuiltInXfs =
 		"<xf numFmtId=\"2\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/>"
@@ -64,12 +69,12 @@ namespace
 		return fields;
 	}
 
-	// simple1.xlsx with row 4 and the three cell formats above; with numFmtsPart, also a <numFmts> part holding one
-	// custom format (id 200) that no cell uses.
-	bool MakeXlsx(bool numFmtsPart, std::wstring& xlsx)
+	// simple1.xlsx with the given row 4 and the three cell formats above; with numFmtsPart, also a <numFmts> part
+	// holding one custom format (id 200) that no cell uses.
+	bool MakeXlsx(const char* row4, bool numFmtsPart, std::wstring& xlsx)
 	{
 		std::wstring sheet;
-		if (!EditXlsxPart(kSimple, kSheetXml, kRow4, kFormattedRow4, sheet))
+		if (!EditXlsxPart(kSimple, kSheetXml, kRow4, row4, sheet))
 			return false;
 		if (!numFmtsPart)
 			return EditXlsxPart(sheet, kStylesXml, kXfsEnd, kBuiltInXfs, xlsx);
@@ -80,10 +85,10 @@ namespace
 							"<numFmts count=\"1\"><numFmt numFmtId=\"200\" formatCode=\"0.000\"/></numFmts><fonts ", xlsx);
 	}
 
-	std::vector<std::string> ExportRow4(bool numFmtsPart, std::string& error)
+	std::vector<std::string> ExportRow4(bool numFmtsPart, std::string& error, const char* row4 = kFormattedRow4)
 	{
 		std::wstring xlsx;
-		if (!MakeXlsx(numFmtsPart, xlsx))
+		if (!MakeXlsx(row4, numFmtsPart, xlsx))
 		{
 			error = "could not edit simple1.xlsx";
 			return {};
@@ -119,4 +124,19 @@ TEST(CsvExportBuiltInFormat, SameNumbersWithNumFmtsPart)
 	EXPECT_EQ(with[3], "12.50%");
 	EXPECT_EQ(without[2], with[2]);
 	EXPECT_EQ(without[3], with[3]);
+}
+
+// An error or a formula's text result in a cell with a built-in number format keeps its text, with and without a
+// <numFmts> part; a number next to them is still formatted.
+TEST(CsvExportBuiltInFormat, ErrorAndTextResultKeepTheirText)
+{
+	for (bool numFmtsPart : {false, true})
+	{
+		std::string error;
+		std::vector<std::string> row = ExportRow4(numFmtsPart, error, kTextRow4);
+		ASSERT_EQ(row.size(), 5u) << error;
+		EXPECT_EQ(row[2], "#N/A") << "numFmts part: " << numFmtsPart;
+		EXPECT_EQ(row[3], "n/a") << "numFmts part: " << numFmtsPart;
+		EXPECT_EQ(row[4], "0.50") << "numFmts part: " << numFmtsPart;
+	}
 }
