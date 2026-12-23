@@ -264,8 +264,10 @@ TEST(XlsxExternalCellNumber, KeepsDatesInXlsb)
 	ExpectTypedNumber(link, "A1", 45000);
 	ExpectTypedNumber(link, "B1", 45000.75);
 	bool found = false;
-	EXPECT_EQ("2023-03-15T00:00:00", Value(link, "C1", found)) << "C1 lost its value:\n" << link;
+	std::string attributes;
+	EXPECT_EQ("2023-03-15T00:00:00", Value(link, "C1", found, &attributes)) << "C1 lost its value:\n" << link;
 	EXPECT_TRUE(found) << "C1 missing:\n" << link;
+	EXPECT_NE(std::string::npos, attributes.find("t=\"str\"")) << "C1 is not text:\n" << link;
 	EXPECT_TRUE(Value(link, "D1", found).empty()) << "D1 should have no value:\n" << link;
 	EXPECT_TRUE(found) << "D1 missing:\n" << link;
 }
