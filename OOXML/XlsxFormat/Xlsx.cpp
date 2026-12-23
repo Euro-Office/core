@@ -214,6 +214,10 @@ bool OOX::Spreadsheet::CXlsx::Write(const CPath& oDirPath, OOX::CContentTypes &o
 }
 bool OOX::Spreadsheet::CXlsx::WriteXLS(const CPath& oFilePath)
 {
+	// The XLS writer has no external books, so a name of another workbook ([1]!Rate) has nothing to point at. Without
+	// the names of the external books the formula parser keeps it #NAME?, as before; with them it wrote a PtgNameX
+	// through this workbook's own SUPBOOK, which reads back as a defined name of this workbook.
+	XLS::GlobalWorkbookInfo::arExternalNames_static.clear();
 	PrepareToWrite();
 	if(nullptr == m_pWorkbook ||  m_arWorksheets.empty ())
 		return false;

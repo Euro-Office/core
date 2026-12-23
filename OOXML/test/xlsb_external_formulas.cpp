@@ -106,8 +106,9 @@ namespace
 			   "\" TargetMode=\"External\"/></Relationships>";
 	}
 
-	// simple1.xlsx with a second sheet, two external workbook links and the formulas kFormulas in row 5.
-	bool Source(std::wstring& source)
+	// simple1.xlsx with a second sheet, two external workbook links and the formulas kFormulas in row 5. With
+	// `localNames`, this workbook also has the defined names LocalA and LocalB.
+	bool Source(std::wstring& source, const bool localNames = false)
 	{
 		const std::wstring dir = GetWorkDir();
 		const std::wstring pkg = dir + FILE_SEPARATOR_STR + L"pkg";
@@ -142,13 +143,18 @@ namespace
 			row += std::string("<c r=\"") + column++ + "5\"><f>" + formula + "</f><v>0</v></c>";
 		row += "</row>";
 
+		std::string definedNames;
+		if (localNames)
+			definedNames = "<definedNames><definedName name=\"LocalA\">Second!$A$1</definedName>"
+						   "<definedName name=\"LocalB\">Second!$A$2</definedName></definedNames>";
 		const std::string override = "<Override PartName=\"/xl/";
 		const std::string linkType =
 			"\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.externalLink+xml\"/>";
 		if (!Replace(first, "</row></sheetData>", "</row>" + row + "</sheetData>") ||
 			!Replace(workbook, "</sheets>",
 					 "<sheet name=\"Second\" sheetId=\"2\" r:id=\"rId8\"/></sheets><externalReferences>"
-					 "<externalReference r:id=\"rId9\"/><externalReference r:id=\"rId10\"/></externalReferences>") ||
+					 "<externalReference r:id=\"rId9\"/><externalReference r:id=\"rId10\"/></externalReferences>" +
+						 definedNames) ||
 			!Replace(rels, "</Relationships>",
 					 "<Relationship Id=\"rId8\" Type=\"" + kRelationships +
 						 "/worksheet\" Target=\"worksheets/sheet2.xml\"/>"
@@ -433,4 +439,29 @@ TEST(XlsbExternalFormulas, NamesOfAnotherWorkbook)
 		EXPECT_EQ(1, std::count(xtis.begin(), xtis.end(), std::make_tuple(1, -2, -2)))
 			<< "one XTI for book 1 itself" << (editor ? " (editor)" : "");
 	}
+}
+
+// XLS has no external books. [1]!Rate was written as a PtgNameX through this workbook's own SUPBOOK and read back as a
+// defined name of this workbook (#REF!LocalA); it stays #NAME?, as it was before names of other workbooks were kept.
+TEST(XlsbExternalFormulas, XlsKeepsNoNamesOfOtherWorkbooks)
+{
+	std::wstring source;
+	ASSERT_TRUE(Source(source, true));
+	std::string error;
+	const std::wstring xls = GetWorkDir() + FILE_SEPARATOR_STR + L"source.xls";
+	ASSERT_TRUE(ConvertTo(source, xls, GetWorkDir(), error)) << error;
+	const std::wstring xlsx = GetWorkDir() + FILE_SEPARATOR_STR + L"result.xlsx";
+	ASSERT_TRUE(ConvertTo(xls, xlsx, GetWorkDir(), error)) << error;
+	const std::wstring dir = GetWorkDir() + FILE_SEPARATOR_STR + L"unpacked";
+	ASSERT_TRUE(Unpack(xlsx, dir, error)) << error;
+	const std::string rels = ReadFileBytes(dir + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR L"_rels" FILE_SEPARATOR_STR
+										   L"workbook.xml.rels");
+	const std::regex worksheet("Type=\"[^\"]*/worksheet\"[^>]*Target=\"([^\"]+)\"");
+	std::string worksheets;
+	for (std::sregex_iterator it(rels.begin(), rels.end(), worksheet), end; it != end; ++it)
+		worksheets += ReadFileBytes(dir + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR + UTF8_TO_U((*it)[1].str()));
+	ASSERT_FALSE(worksheets.empty()) << "no worksheet after xlsx -> xls -> xlsx:\n" << rels;
+
+	EXPECT_EQ("#NAME?", FormulaOf(worksheets, "L5")) << kNames[0] << "\n" << worksheets;
+	EXPECT_EQ("#NAME?", FormulaOf(worksheets, "M5")) << kNames[1] << "\n" << worksheets;
 }
