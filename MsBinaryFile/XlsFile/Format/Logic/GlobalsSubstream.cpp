@@ -845,7 +845,7 @@ void GlobalsSubstream::UpdateXti()
 			{
 				val_1.link = L"[" + std::to_wstring(index_book->nExternIndex) + L"]";
 			}	
-			if (xti->itabFirst >= 0 || -1 == xti->itabFirst) // -1: a sheet that is gone, #REF!
+			if (xti->itabFirst >= -1) // -1: a sheet that is gone, #REF!
 			{
 				if (info->rgst.empty() && index_book->nExternIndex < 0)
 				{
@@ -869,9 +869,9 @@ void GlobalsSubstream::UpdateXti()
 					val_1.link = XMLSTUFF::xti_indexes2sheet_name(xti->itabFirst, xti->itabLast, info->rgst, val_1.link); 
 				}
 			}
-			else if (xti->itabFirst == -1 || xti->itabFirst == -2)
+			else if (xti->itabFirst == -2)
 			{
-				//sheet not found / workbook-level
+				//workbook-level
 			}
 			global_info_->arXti_External.push_back(val_1);
 		}
