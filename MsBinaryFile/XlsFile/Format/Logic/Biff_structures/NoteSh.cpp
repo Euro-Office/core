@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "NoteSh.h"
 #include "CellRef.h"
 
@@ -64,7 +69,7 @@ void NoteSh::load(CFRecord& record)
 {
 	global_info = record.getGlobalWorkbookInfo();
 
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> row >> col;
 	
 	if (global_info->Version < 0x0600)
@@ -105,7 +110,7 @@ void NoteSh::save(CFRecord& record)
 void NoteSh::calculate()
 {
 	XLS::GlobalWorkbookInfo::_sheet_info zero;
-	XLS::GlobalWorkbookInfo::_sheet_info & sheet_info = global_info->current_sheet >= 0 ? 
+	XLS::GlobalWorkbookInfo::_sheet_info & sheet_info = global_info->current_sheet > 0 && global_info->current_sheet <= global_info->sheets_info.size() ? 
 										global_info->sheets_info[global_info->current_sheet - 1] : zero;
 
 	ref_ = CellRef(row, col, true, true).toString();

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "DConnParameter.h"
 #include "DConnParamBindingValType.h"
 
@@ -54,7 +59,7 @@ DConnParameter::~DConnParameter()
 
 void DConnParameter::load(CFRecord& record)
 {
-	unsigned short flags1, flags2;
+	unsigned short flags1 = 0, flags2 = 0;
 	record 	>> rgchName >> flags1 >> wTypeSql >> flags2;
 
 	pbt				= GETBITS(flags1, 0, 2);

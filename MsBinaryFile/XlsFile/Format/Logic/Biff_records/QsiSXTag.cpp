@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "QsiSXTag.h"
 
 namespace XLS
@@ -55,8 +60,8 @@ BaseObjectPtr QsiSXTag::clone()
 
 void QsiSXTag::readFields(CFRecord& record)
 {
-	unsigned char	reserved1;
-	unsigned short	flags, reserved2;
+	unsigned char	reserved1 = 0;
+	unsigned short	flags = 0, reserved2 = 0;
 
 	record >> frtHeaderOld >> fSx >> flags;
 

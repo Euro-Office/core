@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #if defined __cplusplus
 
 #include <string>
@@ -55,7 +60,6 @@
 #include <boost/ref.hpp>
 #include <boost/unordered_set.hpp>
 #include <algorithm>
-#include <utf8cpp/utf8.h>
 #include <boost/function.hpp>
 #include <boost/foreach.hpp>
 #include <boost/optional.hpp>

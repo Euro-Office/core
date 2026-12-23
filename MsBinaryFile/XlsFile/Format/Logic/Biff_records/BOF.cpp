@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "BOF.h"
 
 namespace XLS
@@ -83,7 +88,7 @@ void BOF::readFields(CFRecord& record)
 		
 		if ( record.checkFitReadSafe(8)) // biff 8
 		{
-			_UINT32 flags;
+			_UINT32 flags = 0;
 			record >> flags;
 			
 			fWin		= GETBIT(flags, 0);
@@ -100,7 +105,7 @@ void BOF::readFields(CFRecord& record)
 			verXLHigh = GETBITS(flags, 14, 17);
 
 			record >> verLowestBiff;
-			unsigned char flags2;
+			unsigned char flags2 = 0;
 			record >> flags2;
 			verLastXLSaved = GETBITS(flags2, 0, 3);
 			

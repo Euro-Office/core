@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "PtgNum.h"
 #include "../Biff_structures/Xnum.h"
 
@@ -44,7 +49,7 @@ PtgNum::PtgNum(const unsigned short full_ptg_id) : OperandPtg(full_ptg_id)
 }
 
 
-PtgNum::PtgNum(const std::wstring& word) : value_(0), OperandPtg(fixed_id)
+PtgNum::PtgNum(const std::wstring& word) : OperandPtg(fixed_id), value_(0)
 {
 #if defined(_WIN32) || defined (_WIN64)
     value_ = _wtof(word.c_str());

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "FtPioGrbit.h"
 
 namespace XLS
@@ -47,7 +52,7 @@ BiffStructurePtr FtPioGrbit::clone()
 void FtPioGrbit::load(CFRecord& record)
 {
 	size_t startPtr = record.getRdPtr();
-	unsigned short ft, cb;
+	unsigned short ft = 0, cb = 0;
 	record >> ft >> cb;
 
 	if ( ft != 0x0008 || cb != 2)
@@ -58,7 +63,7 @@ void FtPioGrbit::load(CFRecord& record)
 	}
 	fExist = true;
 
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 
 	fAutoPict	= GETBIT(flags, 0);

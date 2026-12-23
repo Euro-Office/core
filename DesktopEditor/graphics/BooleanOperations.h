@@ -227,6 +227,8 @@ namespace Aggplus
 		std::vector<Curve> Curves2;
 
 		std::vector<std::shared_ptr<Location>> Locations;
+		// Every Location created, so that the destructor can break the shared_ptr cycles between them
+		std::vector<std::shared_ptr<Location>> AllLocations;
 	};
 } // namespace Aggplus
 

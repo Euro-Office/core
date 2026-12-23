@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "PtgName.h"
 #include "RevNameTabid.h"
 
@@ -46,8 +51,8 @@ PtgName::PtgName(const unsigned short full_ptg_id) : OperandPtg(full_ptg_id)
 
 
 PtgName::PtgName(const unsigned int index, const PtgDataType data_type)
-:	nameindex(index),
-	OperandPtg(fixed_id | (static_cast<unsigned char>(data_type) << 5))
+:	OperandPtg(fixed_id | (static_cast<unsigned char>(data_type) << 5)),
+	nameindex(index)
 {
 }
 
@@ -62,7 +67,7 @@ void PtgName::loadFields(CFRecord& record)
 	
 	if (record.getGlobalWorkbookInfo()->Version < 0x0600)
 	{
-		_UINT16 val;
+		_UINT16 val = 0;
 		record >> val;
 		nameindex = val;
 		record.skipNunBytes(12);

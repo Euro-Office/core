@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 //
 #include "AttachedLabel.h"
 
@@ -57,7 +62,7 @@ BaseObjectPtr AttachedLabel::clone()
 
 void AttachedLabel::readFields(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags;
 	
 	fShowValue			= GETBIT(flags, 0);

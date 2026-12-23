@@ -56,6 +56,7 @@
 #include "../Format/Logic/Biff_unions/FORMATTING.h"
 #include "../Format/Logic/Biff_unions/THEME.h"
 #include "../Format/Logic/Biff_unions/GLOBALS.h"
+#include "../Format/Logic/Biff_unions/PAGESETUP.h"
 #include "../Format/Logic/Biff_unions/COLUMNS.h"
 #include "../Format/Logic/Biff_unions/SHAREDSTRINGS.h"
 #include "../Format/Logic/Biff_unions/HLINK.h"
@@ -840,6 +841,9 @@ void XlsConverter::convert_chart_sheet(XLS::ChartSheetSubstream* chartsheet)
 	xlsx_context->set_sheet_id(chartsheet->ws_index_ + 1);
 	xlsx_context->set_sheet_state(xls_global_info->sheets_info[chartsheet->ws_index_].state);
 
+	if (XLS::PAGESETUP* page_setup = dynamic_cast<XLS::PAGESETUP*>(chartsheet->m_PAGESETUP.get()))
+		page_setup->chart_sheet = true;
+
 	convert_common(dynamic_cast<XLS::CommonSubstream*>(chartsheet));
 
 	if (xlsx_context->get_drawing_context().start_drawing(0x0005))		
@@ -1324,7 +1328,7 @@ void XlsConverter::convert(XLS::OBJECTS* objects, XLS::WorksheetSubstream * shee
 	gr.count	= gr.spgr->child_records.size();
 	group_objects.push_back(gr);
 
-	if ((group_objects.back().spgr) && (group_objects.back().ind < group_objects.back().spgr->child_records.size()))
+	if ((group_objects.back().spgr) && (static_cast<size_t>(group_objects.back().ind) < group_objects.back().spgr->child_records.size()))
 	{
 		ODRAW::OfficeArtSpContainer *s	= dynamic_cast<ODRAW::OfficeArtSpContainer*>(group_objects.back().spgr->child_records[group_objects.back().ind].get());
 		if (s)
@@ -1374,7 +1378,7 @@ void XlsConverter::convert(XLS::OBJECTS* objects, XLS::WorksheetSubstream * shee
 		if (type_object == 0)
 		{
 			group_object gr;		
-			if (group_objects.back().ind < group_objects.back().spgr->child_records.size())
+			if (static_cast<size_t>(group_objects.back().ind) < group_objects.back().spgr->child_records.size())
 			{
 				gr.spgr		= dynamic_cast<ODRAW::OfficeArtSpgrContainer*>(group_objects.back().spgr->child_records[group_objects.back().ind++].get());
 				gr.count	= gr.spgr ? gr.spgr->child_records.size() : 0;

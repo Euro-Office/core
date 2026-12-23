@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #include "XFProp.h"
 #include "XFPropColor.h"
 #include "XFPropGradient.h"
@@ -144,7 +149,7 @@ void XFProp::load(CFRecord& record)
 }
 void XFProp::save(CFRecord& record)
 {
-    LPWideString* strData;
+    LPWideString* strData = nullptr;
 	if (xfPropDataBlob)
 	{
         cb = sizeof(cb) + sizeof(xfPropType);
@@ -690,6 +695,7 @@ void XFProp::deserialize_attr(XmlUtils::CXmlLiteReader& oReader)
 		case 0x0022:
 		case 0x0023:
 			xfPropDataBlob.reset(new BIFF_BYTE(1));
+			[[fallthrough]]; // default value, then read it like 0x0025
 		case 0x0025:
 			deserialize_val_prop(oReader, L"BIFF_BYTE", xfPropDataBlob);
 			break;

@@ -455,20 +455,17 @@ void draw_object::pptx_convert(oox::pptx_conversion_context & Context)
 		std::wstring odfPath	= Context.root()->get_folder();
         std::wstring href		= xlink_attlist_.href_.get_value_or(L"");
 		
-		if (!odf_document_ && false == href.empty())
+		odf_document_ptr document = odf_document_;
+		if (!document && false == href.empty())
 		{			
 			if (href[0] == L'#') href = href.substr(1);
 			
-			if (Context.get_mediaitems()->is_internal_path(href, odfPath))
-			{
-				std::wstring objectPath = odfPath + FILE_SEPARATOR_STR + href;
-				// normalize path ???? TODO
-				XmlUtils::replace_all(objectPath, FILE_SEPARATOR_STR + std::wstring(L"./"), FILE_SEPARATOR_STR);
-				odf_document_ = odf_document_ptr(new odf_document(objectPath, tempPath, L""));
-			}
+			const std::wstring objectPath = object_document_path(href, odfPath);
+			if (!objectPath.empty() && Context.get_mediaitems()->is_internal_path(href, odfPath))
+				document = odf_document_ptr(new odf_document(objectPath, tempPath, L""));
 		}
 //---------------------------------------------------------------------------------------------------------------------
-		office_element *contentSubDoc = odf_document_ ? odf_document_->get_impl()->get_content() : NULL;
+		office_element *contentSubDoc = document ? document->get_impl()->get_content() : NULL;
 		if (!contentSubDoc)
 		{
 			//here is a different xml format (not Open Office)
@@ -477,12 +474,12 @@ void draw_object::pptx_convert(oox::pptx_conversion_context & Context)
 		}
 		object_odf_context objectBuild(href);
 
-		process_build_object process_build_object_(objectBuild, odf_document_.get());
+		process_build_object process_build_object_(objectBuild, document.get());
 		contentSubDoc->accept(process_build_object_); 
 		
 		if (objectBuild.table_table_)
 		{
-			oox::xlsx_conversion_context xlsx_context(odf_document_.get());
+			oox::xlsx_conversion_context xlsx_context(document.get());
 			cpdoccore::oox::package::xlsx_document outputXlsx;
 
 			xlsx_context.set_output_document (&outputXlsx);
@@ -515,7 +512,7 @@ void draw_object::pptx_convert(oox::pptx_conversion_context & Context)
 		{
 			Context.get_slide_context().set_use_image_replacement();
 
-			std::wstring href_new = office_convert( odf_document_, 1);
+			std::wstring href_new = office_convert( document, 1);
 			
 			if (!href_new.empty())
 			{
@@ -558,7 +555,7 @@ void draw_object::pptx_convert(oox::pptx_conversion_context & Context)
 		{	
 			Context.get_slide_context().set_use_image_replacement();
 
-			std::wstring href_new = office_convert( odf_document_, 2);
+			std::wstring href_new = office_convert( document, 2);
 			
 			if (!href_new.empty())
 			{

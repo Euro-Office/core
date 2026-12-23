@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "PtgMemNoMemN.h"
 
 namespace XLS
@@ -47,7 +52,7 @@ BiffStructurePtr PtgMemNoMemN::clone()
 
 void PtgMemNoMemN::load(CFRecord& record)
 {
-	unsigned char rec_type;
+	unsigned char rec_type = 0;
 	record >> rec_type;
 	type1 = GETBITS(rec_type, 5, 6);
 	record >> cce;

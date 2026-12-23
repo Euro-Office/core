@@ -32,11 +32,17 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #ifndef _BUILD_METAFILE_TO_IRENDERER_H_
 #define _BUILD_METAFILE_TO_IRENDERER_H_
 
 #pragma once
 
+#include <map>
 #include "pro/Image.h"
 #include "MetafileToRendererCheck.h"
 
@@ -56,6 +62,10 @@ protected:
 	std::wstring m_sThemesDir;
 	std::wstring m_sMediaDir;
 	std::wstring m_sInternalMediaDir;
+
+	// Decoded "data:" images by URL: a document repeats the same small image (a cell pattern
+	// fill, for example) once per use, and every use would otherwise get a new temp file.
+	std::map<std::wstring, std::wstring> m_mapDataImages;
 
 public:
 	IMetafileToRenderter(IRenderer* pRenderer);

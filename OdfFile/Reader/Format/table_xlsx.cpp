@@ -95,7 +95,11 @@ int table_table_cell_content::xlsx_convert(oox::xlsx_conversion_context & Contex
 
 void table_table_row::xlsx_convert(oox::xlsx_conversion_context & Context)
 {
-	bool bEndTable = Context.get_table_context().state()->get_end_table();
+	// After a long run of empty rows (below) the rest of the table is skipped, except rows with content: LibreOffice
+	// usually writes a gap of more than 0x0f00 empty rows as one such run, and the data after the gap would be lost.
+	// Empty rows stay skipped, even with a cell style, and so do rows starting past the last sheet row (1048576).
+	bool bEndTable = Context.get_table_context().state()->get_end_table() &&
+		(empty_content_cells(false) || Context.current_table_row() + 1 >= 1048576);
 	
 	if (attlist_.table_number_rows_repeated_ > 1 && empty())
 	{
@@ -152,7 +156,11 @@ void table_table_row::xlsx_convert(oox::xlsx_conversion_context & Context)
 
     std::wstring ht		= L"";
 	bool custom_height	= false;
-    double row_height	= 0.0;
+	// A row without a row height has the standard height of LibreOffice (256 twips = 12.8 pt), and the shapes on the
+	// sheet are placed in rows of that height. Such a row gets no ht, so the spreadsheet application draws it at its
+	// default height. The table metrics measure the shapes with this height, as with 2.26 cm for a column without a
+	// width
+	double row_height	= 12.8;
 	bool fit_height		= false;
 
 	bool bBreakAfter = false, bBreakBefore = false;
@@ -199,6 +207,9 @@ void table_table_row::xlsx_convert(oox::xlsx_conversion_context & Context)
 
     for (unsigned int i = 0; i < attlist_.table_number_rows_repeated_; ++i)
     {
+		// The repeat count comes from the file: no repetition past the last sheet row is written.
+		if (Context.current_table_row() + 1 >= 1048576)
+			break;
         Context.get_table_context().state()->start_row(rowStyleName, defaultCellStyleName, bHeader);
 		
 		if (bBreakBefore)	Context.get_table_context().state()->set_row_break_before();
@@ -287,7 +298,7 @@ void table_table_row::xlsx_convert(oox::xlsx_conversion_context & Context)
 		}
     }
 
-    Context.get_table_metrics().add_rows(attlist_.table_number_rows_repeated_, !hidden ? row_height : 0.0);
+    Context.get_table_metrics().add_rows(attlist_.table_number_rows_repeated_, row_height, hidden);
 
 }
 
@@ -731,6 +742,17 @@ std::wstring CalcCellDataStyle(oox::xlsx_conversion_context & Context,
     if (defaultCellStyle)
         data_style = SearchCellDataStyle(Context, defaultCellStyle);
 
+    // A cell's own style replaces the column and row default cell styles, as it does for the formatting properties:
+    // without a data style in its chain, the cell has the format of the default cell style, not the one of its column
+    // or row.
+    if (cellStyle)
+    {
+        std::wstring ds1 = SearchCellDataStyle(Context, cellStyle);
+        if (!ds1.empty())
+            data_style = ds1;
+        return data_style;
+    }
+
     {
         std::wstring ds1 = SearchCellDataStyle(Context, defaultColumnCellStyle);
         if (!ds1.empty())
@@ -739,12 +761,6 @@ std::wstring CalcCellDataStyle(oox::xlsx_conversion_context & Context,
 
     {
         std::wstring ds1 = SearchCellDataStyle(Context, defaultRowCellStyle);
-        if (!ds1.empty())
-            data_style = ds1;
-    }
-
-    {
-        std::wstring ds1 = SearchCellDataStyle(Context, cellStyle);
         if (!ds1.empty())
             data_style = ds1;
     }
@@ -775,6 +791,27 @@ std::wstring CellNumFormat(oox::xlsx_conversion_context & Context, const std::ws
 		}
 	}
 	return num_format;
+}
+
+// Whether a cell keeps the number format of its data style when its value type differs from the type of that format.
+// Follows LibreOffice (ScXMLImport::SetType): a float or currency cell always keeps it, and a percentage, date or time
+// cell keeps it unless it is the standard format, approximated here by General. Otherwise the format is cleared and the
+// cell shows in General. LibreOffice also keeps a non-standard format on a boolean cell, but a boolean cell shows
+// TRUE or FALSE whatever its format.
+bool KeepsStyleNumFormat(office_value_type::type cell_type, const std::wstring & num_format)
+{
+	switch (cell_type)
+	{
+	case office_value_type::Float:
+	case office_value_type::Currency:
+		return true;
+	case office_value_type::Percentage:
+	case office_value_type::Date:
+	case office_value_type::Time:
+		return num_format != L"General";
+	default:
+		return false;
+	}
 }
 
 // The xf of an empty cell (no value, formula or paragraphs) with a cell style, as table_table_cell::xlsx_convert
@@ -1205,7 +1242,8 @@ void table_table_cell::xlsx_convert(oox::xlsx_conversion_context & Context)
 
 			if (attr.office_value_type_)
 			{
-				if (attr.office_value_type_.get() != num_format_type && num_format_type != office_value_type::Custom)
+				if (attr.office_value_type_.get() != num_format_type && num_format_type != office_value_type::Custom &&
+					!KeepsStyleNumFormat(attr.office_value_type_->get_type(), num_format))
 				{// reset from cell
 					num_format_type = attr.office_value_type_->get_type();
 					num_format.clear();

@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "OfficeArtRecordHeader.h"
 
 namespace ODRAW
@@ -50,7 +55,7 @@ XLS::BiffStructurePtr OfficeArtRecordHeader::clone()
 
 void OfficeArtRecordHeader::load(XLS::CFRecord& record)
 {
-	unsigned short ver_inst;
+	unsigned short ver_inst = 0;
 	record >> ver_inst >> recType >> recLen;
 	recVer		= GETBITS(ver_inst, 0, 3);
 	recInstance = GETBITS(ver_inst, 4, 15);

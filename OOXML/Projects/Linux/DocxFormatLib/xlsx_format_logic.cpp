@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "../../../XlsxFormat/CalcChain/CalcChain.cpp"
 #include "../../../XlsxFormat/Chart/Chart.cpp"
 #include "../../../XlsxFormat/Chart/ChartColors.cpp"
@@ -47,6 +52,7 @@
 #include "../../../XlsxFormat/XlsxFlat.cpp"
 #include "../../../XlsxFormat/FileTypes_Spreadsheet.cpp"
 #include "../../../XlsxFormat/Worksheets/SheetData.cpp"
+#include "../../../XlsxFormat/Worksheets/SheetDataScanner.cpp"
 #include "../../../XlsxFormat/Worksheets/Worksheet.cpp"
 #include "../../../XlsxFormat/Worksheets/ConditionalFormatting.cpp"
 #include "../../../XlsxFormat/Worksheets/DataValidation.cpp"

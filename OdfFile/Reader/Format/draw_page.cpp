@@ -175,6 +175,7 @@ void draw_page::pptx_convert(oox::pptx_conversion_context & Context)
 
 				bool is_page_visible = properties->content().presentation_visibility_.get_value_or(presentation_visibility::visible).get_type() == presentation_visibility::visible;
 				Context.current_slide().set_show(is_page_visible);
+				Context.current_slide().set_show_master_shapes(properties->content().presentation_background_objects_visible_.get_value_or(true));
 			
 				//some of the properties of transitions between slides here
 				

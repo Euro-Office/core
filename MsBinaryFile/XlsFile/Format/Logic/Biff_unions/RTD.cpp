@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "RTD.h"
 #include "../Biff_records/RealTimeData.h"
 #include "../Biff_records/ContinueFrt.h"
@@ -64,7 +69,6 @@ const bool RTD::loadContent(BinProcessor& proc)
 	{
 		return false;
 	}
-#pragma message("####################### RTD union is not implemented")
 	Log::info("RTD union is not implemented!!!!!!!!!!!!!!!");
 
 	proc.repeated<ContinueFrt>(0, 0);

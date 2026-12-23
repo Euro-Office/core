@@ -6,8 +6,6 @@
 # static libraries with a CMake package in lib/cmake/GTest.
 
 import sys
-import os
-import shutil
 from pathlib import Path
 
 script_path = Path(sys.argv[0]).resolve()
@@ -26,12 +24,6 @@ nc.init_for_dep(
     version = "1"
 )
 
-def cmake_generator_args() -> list[str]:
-    return [ "-G", "NMake Makefiles" ] if nc.is_windows() else []
-
-def cmake_build_args( cpu_count : int ) -> list[str]:
-    return [] if nc.is_windows() else [ f"--parallel={cpu_count}" ]
-
 def fetch_and_patch():
     nc.create_workdir()
 
@@ -45,14 +37,12 @@ def fetch_and_patch():
 def build_and_install():
     nc.create_install_dir()
 
-    cpu_count = os.cpu_count() or 1
-
     googletest_build_dir = nc.work_dir / "googletest-build"
 
     nc.run_command(
         [
             "cmake", "-S", str(nc.work_dir), "-B", str(googletest_build_dir),
-            *cmake_generator_args(),
+            "-GNinja",
             "-DCMAKE_BUILD_TYPE=Release",
             f"-DCMAKE_INSTALL_PREFIX={nc.install_dir}",
             "-DCMAKE_INSTALL_LIBDIR=lib",
@@ -68,7 +58,7 @@ def build_and_install():
     )
 
     nc.run_command(
-        [ "cmake", "--build", str(googletest_build_dir), *cmake_build_args( cpu_count ) ],
+        [ "cmake", "--build", str(googletest_build_dir) ],
         "Build googletest",
     )
 
@@ -87,11 +77,6 @@ def build_all():
         fetch_and_patch()
 
     if not nc.install_dir_looks_ok():
-        if nc.is_windows() and shutil.which("nmake") is None:
-            raise RuntimeError(
-                "MSVC environment is not set up: 'nmake' not found in PATH.\n"
-                "Run 'vcvars64.bat' (or vcvarsarm64.bat) or use a Native Tools Command Prompt."
-            )
         build_and_install()
 
 nc.ensure_dep( build_all )

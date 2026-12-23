@@ -1051,6 +1051,12 @@ namespace NSBinPptxRW
 		m_pStreamCur += lCount;
 		m_lPosition += (_UINT32)lCount;
 	}
+	void CBinaryFileWriter::ReserveZeroed(_UINT32 lCount)
+	{
+		const _UINT32 lStart = m_lPosition;
+		WriteReserved(lCount);
+		SetPosition(lStart);
+	}
 
 	void CBinaryFileWriter::WriteMainPart(_UINT32 nStartPos)
 	{

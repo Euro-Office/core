@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "table_database_ranges.h"
 
 #include <boost/make_shared.hpp>
@@ -104,6 +109,7 @@ void table_database_range::xlsx_convert(oox::xlsx_conversion_context & Context)
 		name += L"_" + std::to_wstring(pFind->second);
 		pFind->second++;
 	}	
+	Context.setDatabaseRangeNames_.insert(name);
 	
 	if (Context.get_table_context().start_database_range(name, *table_target_range_address_, content_.empty()))
 	{	

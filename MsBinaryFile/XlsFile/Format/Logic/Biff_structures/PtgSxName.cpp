@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "PtgSxName.h"
 
 #include "../Biff_unions/PIVOTCACHE.h"
@@ -76,7 +81,7 @@ void PtgSxName::assemble(AssemblerStack& ptg_stack, PtgQueue& extra_data, bool f
 	{
 		SxName *name = dynamic_cast<SxName*>(global_info->arPivotSxNames[sxIndex].name.get());
 			
-		if ((name) && (name->ifdb >= 0  && name->ifdb < global_info->arPivotCacheSxNames.size()))
+		if ((name) && (name->ifdb >= 0  && static_cast<size_t>(name->ifdb) < global_info->arPivotCacheSxNames.size()))
 		{
 			_Name = global_info->arPivotCacheSxNames[name->ifdb];
 			if (std::wstring::npos != _Name.find(L" "))
@@ -95,7 +100,7 @@ void PtgSxName::assemble(AssemblerStack& ptg_stack, PtgQueue& extra_data, bool f
 					PIVOTCACHE* pivot_cache = dynamic_cast<PIVOTCACHE*>(pFind->second.get());
 					if (pivot_cache)
 					{
-						if (pair->isxvd >= 0 && pair->isxvd < pivot_cache->m_arFDB.size())
+						if (pair->isxvd < pivot_cache->m_arFDB.size())
 						{
 							FDB* field = dynamic_cast<FDB*>(pivot_cache->m_arFDB[pair->isxvd].get());
 							if (field)
@@ -112,7 +117,7 @@ void PtgSxName::assemble(AssemblerStack& ptg_stack, PtgQueue& extra_data, bool f
 										_Name = L"'" + _Name + L"'";
 									}
 								}
-								if (pair->iCache >= 0 && pair->iCache < field->m_arSRCSXOPER.size())
+								if (pair->iCache >= 0 && static_cast<size_t>(pair->iCache) < field->m_arSRCSXOPER.size())
 								{
 									SXOPER* cache = dynamic_cast<SXOPER*>(field->m_arSRCSXOPER[pair->iCache].get());
 									if (cache)
@@ -135,7 +140,7 @@ void PtgSxName::assemble(AssemblerStack& ptg_stack, PtgQueue& extra_data, bool f
 		else if(static_cast<XLSB::BeginPName*>(global_info->arPivotSxNames[sxIndex].name.get()))
 		{
 			auto pname = static_cast<XLSB::BeginPName*>(global_info->arPivotSxNames[sxIndex].name.get());
-			if(pname->ifdb >=0 && pname->ifdb < global_info->arPivotCacheSxNames.size())
+			if(pname->ifdb < global_info->arPivotCacheSxNames.size())
 			{
 				_Name = global_info->arPivotCacheSxNames[pname->ifdb];
                 if (std::wstring::npos != _Name.find(L" "))

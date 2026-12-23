@@ -135,7 +135,7 @@ int MulBlank::serialize(std::wostream & stream)
 			{
 				CP_XML_ATTR(L"r", ref);
 				
-				if ( ((i-colFirst) < rgixfe.rgixfe.size()) && (rgixfe.rgixfe[i - colFirst] < global_info_->cellStyleXfs_count +
+				if ( (static_cast<size_t>(i-colFirst) < rgixfe.rgixfe.size()) && (rgixfe.rgixfe[i - colFirst] < global_info_->cellStyleXfs_count +
 																							 global_info_->cellXfs_count))
 				{
 					if (rgixfe.rgixfe[i - colFirst] >= global_info_->cellStyleXfs_count)
@@ -172,7 +172,7 @@ void IXFCellMulBlankSpecial::load(CFRecord& record, const size_t num_cells)
 {
 	size_t sz = (record.getDataSize() - record.getRdPtr()-2)/2;
 
-	unsigned short ixfe;
+	unsigned short ixfe = 0;
 	for(size_t i = 0; i < (std::min)(sz, num_cells); ++i) //Lighting Load Calculation.xls - third sheet
 	{
 		record >> ixfe;

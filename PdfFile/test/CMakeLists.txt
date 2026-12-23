@@ -32,10 +32,12 @@ if(NOT TARGET ooxmlsignature)
 endif()
 
 # The tests build the PDFs they need with CPdfFile's writer: no fixtures.
+# pdf_reader.cpp reads them back object by object; it inflates streams with
+# zlib-ng (z).
 add_core_gtest(
     NAME    pdffile_test
-    SOURCES test.cpp
-    LIBS    UnicodeConverter kernel graphics PdfFile DjVuFile ooxmlsignature
+    SOURCES test.cpp pdf_reader.cpp
+    LIBS    UnicodeConverter kernel graphics PdfFile DjVuFile ooxmlsignature z
     GTEST_MAIN
 )
 

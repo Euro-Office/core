@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "PtgExtraList.h"
 
 namespace XLS
@@ -58,7 +63,7 @@ BiffStructurePtr PtgExtraList::clone()
 
 void PtgExtraList::load(CFRecord& record)
 {
-    unsigned short flags;
+    unsigned short flags = 0;
     record >> hasColumns >> flags;
     rowType = GETBITS(flags, 8, 12);
     record >> cch;

@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "BiffRecord.h"
@@ -61,8 +66,6 @@ public:
 	int serialize_properties	(std::wostream & stream, bool rPr = false);
 	int serialize_rPr			(std::wostream & stream, bool rtl = false, bool defRPr = false, std::wstring namespace_ = L"a:");
 
-	void set_color_ext			(FillInfoExt & color_ext);
-
 	GlobalWorkbookInfoPtr global_info;
 
 //-----------------------------
@@ -89,7 +92,7 @@ public:
 
  //xlsb
     XLSB::Color brtColor;
-    unsigned char bFontScheme;
+    unsigned char bFontScheme = 0; // none; a font without <scheme> is not a theme font
 	
 };
 class Font_BIFF34 : public Font

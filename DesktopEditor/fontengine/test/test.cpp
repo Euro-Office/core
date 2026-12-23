@@ -142,6 +142,34 @@ TEST_F(CFontEngineTest, FontListSkipsType1Font)
 	EXPECT_EQ(nullptr, FindInList(Type1Path()));
 }
 
+// Old OpenOffice/LibreOffice documents ask for StarSymbol; OpenSymbol is the
+// same font renamed, so it must win over an unrelated font (CFontListNamePicker)
+TEST_F(CFontEngineTest, PicksOpenSymbolForStarSymbol)
+{
+	std::vector<std::wstring> arFiles = {FontPath("EOTestTrueType.ttf"), FontPath("EOTestCFF.otf")};
+	CPtr<NSFonts::IApplicationFonts> pApplication(NSFonts::NSApplication::Create());
+	pApplication->InitializeFromArrayFiles(arFiles, 1);
+
+	std::vector<NSFonts::CFontInfo*>* pFonts = pApplication->GetList()->GetFonts();
+	ASSERT_EQ(2u, pFonts->size());
+	// The fixtures differ only in name, so on a name tie the first font wins
+	NSFonts::CFontInfo* pOther = pFonts->front();
+	NSFonts::CFontInfo* pOpenSymbol = pFonts->back();
+	pOther->names.clear();
+	pOpenSymbol->m_wsFontName = L"OpenSymbol";
+	pOpenSymbol->names.clear();
+
+	auto Pick = [&](const wchar_t* sName) {
+		NSFonts::CFontSelectFormat oSelect;
+		oSelect.wsName = new std::wstring(sName);
+		return pApplication->GetList()->GetByParams(oSelect, false);
+	};
+
+	EXPECT_EQ(pOther, Pick(L"NoSuchFont"));
+	EXPECT_EQ(pOpenSymbol, Pick(L"Wingdings"));
+	EXPECT_EQ(pOpenSymbol, Pick(L"StarSymbol"));
+}
+
 struct CSfntFontParam
 {
 	const char* sFile;
@@ -438,4 +466,21 @@ TEST(CFontListNamePicker, MetricAliasesFindTheirTwin)
 	EXPECT_FALSE(oPicker.IsLikeFonts(L"Liberation Mono", L"Courier 10 Pitch"));
 	EXPECT_FALSE(oPicker.IsLikeFonts(L"Courier New", L"Courier 10 Pitch"));
 	EXPECT_EQ(10000, oPicker.CheckEqualsFonts(L"Liberation Mono", L"Courier 10 Pitch"));
+}
+
+// Microsoft UI fonts without a metric twin get the installed font closest in width, not a
+// narrower one picked by panose (Verdana became Source Sans Pro, 18% narrower).
+TEST(CFontListNamePicker, UiFontsFindTheClosestWidth)
+{
+	CFontListNamePicker oPicker;
+	EXPECT_TRUE(oPicker.IsLikeFonts(L"DejaVu Sans", L"Verdana"));
+	EXPECT_TRUE(oPicker.IsLikeFonts(L"Liberation Sans", L"Tahoma"));
+	EXPECT_TRUE(oPicker.IsLikeFonts(L"DejaVu Sans Condensed", L"Trebuchet MS"));
+	EXPECT_TRUE(oPicker.IsLikeFonts(L"Liberation Sans", L"Segoe UI"));
+
+	EXPECT_FALSE(oPicker.IsLikeFonts(L"Source Sans Pro", L"Verdana"));
+	EXPECT_FALSE(oPicker.IsLikeFonts(L"DejaVu Sans", L"Tahoma"));
+	// The substitutes do not pull other requests: Arial still wants its twin only.
+	EXPECT_FALSE(oPicker.IsLikeFonts(L"DejaVu Sans", L"Arial"));
+	EXPECT_FALSE(oPicker.IsLikeFonts(L"Verdana", L"DejaVu Sans"));
 }

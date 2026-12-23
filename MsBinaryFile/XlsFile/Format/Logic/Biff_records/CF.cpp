@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "CF.h"
 #include "CFEx.h"
 
@@ -65,8 +70,8 @@ void CF::readFields(CFRecord& record)
 {
 	global_info_ = record.getGlobalWorkbookInfo();
 
-	unsigned short cce1;
-	unsigned short cce2;
+	unsigned short cce1 = 0;
+	unsigned short cce2 = 0;
 	
 	record >> ct >> cp >> cce1 >> cce2;
 	record >> rgbdxf;

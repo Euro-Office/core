@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "MTRSettings.h"
 #include "../Biff_structures/FrtHeader.h"
 namespace XLS
@@ -56,7 +61,7 @@ BaseObjectPtr MTRSettings::clone()
 void MTRSettings::readFields(CFRecord& record)
 {
 	record.skipNunBytes(12);
-	_UINT32 temp1, temp2;
+	_UINT32 temp1 = 0, temp2 = 0;
 
 	record >> temp1 >> temp2 >> cUserThreadCount;
 

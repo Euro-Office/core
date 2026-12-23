@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "CrtMlFrt.h"
 
 //0x0001 chainRecords = [XmlTkMaxFrt] [XmlTkMinFrt] [XmlTkLogBaseFrt]
@@ -76,8 +81,8 @@ void CrtMlFrt::readFields(CFRecord& record)
 	//xmltkChain.cb = cbXmltkChain;
 	//record >> xmltkChain;
 
-	unsigned char recordVersion, unused;
-	unsigned short xmltkParent;
+	unsigned char recordVersion = 0, unused = 0;
+	unsigned short xmltkParent = 0;
 
 	record >> recordVersion >> unused >> xmltkParent;
 	

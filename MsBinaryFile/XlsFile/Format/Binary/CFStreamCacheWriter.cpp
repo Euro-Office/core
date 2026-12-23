@@ -117,7 +117,7 @@ const size_t BinaryStreamCacheWriter::writeToStream(const size_t num_of_records_
 {
 	if(records_cache.size() >= num_of_records_min_necessary)
 	{
-		for (int i = 0; i < num_of_records_min_necessary; ++i)
+		for (size_t i = 0; i < num_of_records_min_necessary; ++i)
 		{
 			records_cache.front()->save(*binaryStream_);
 			records_cache.pop_front();
