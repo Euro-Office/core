@@ -863,18 +863,26 @@ xmlns:xr2=\"http://schemas.microsoft.com/office/spreadsheetml/2015/revision2\"\
 			auto externSheet(new XLSB::ExternSheet);
 			ptr->m_BrtExternSheet = XLS::BaseObjectPtr{externSheet};
 
-			for(auto i:XLS::GlobalWorkbookInfo::arXti_External_static)
-			{	
+			const auto& xtis = XLS::GlobalWorkbookInfo::arXti_External_static;
+			const size_t externalBooks = m_oExternalReferences.IsInit() ? m_oExternalReferences->m_arrItems.size() : 0;
+
+			// One SupSelf at SUP index 0 for every reference into this workbook. WriteBin appends the external books
+			// after it, so external book n (the [n] of a formula) is SUP n.
+			if (!xtis.empty() || externalBooks > 0)
+			{
 				auto sup(new XLSB::SUP);
 				auto supSelf(new XLSB::SupSelf);
 				sup->m_source = XLS::BaseObjectPtr{supSelf};
 				ptr->m_arSUP.push_back(XLS::BaseObjectPtr{sup});
+			}
 
+			for(const auto& i : xtis)
+			{
 				auto xti(new XLS::XTI);
-				xti->iSupBook = i.iSup;
+				xti->iSupBook = 0;
 				xti->itabFirst = i.itabFirst;
 				xti->itabLast = i.itabLast;
-				
+
 				auto biffStructPtr = XLS::BiffStructurePtr(xti);
 				externSheet->rgXTI.push_back(biffStructPtr);
 			}
