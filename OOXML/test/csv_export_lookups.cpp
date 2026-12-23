@@ -72,7 +72,8 @@ TEST(CsvExportLookups, ValidFile)
 TEST(CsvExportLookups, NoSharedStringsPart)
 {
 	std::wstring xlsx;
-	ASSERT_TRUE(EditXlsxPart(kSimple, kWorkbookRels, "<Relationship [^>]*relationships/sharedStrings\"[^>]*/>", "", xlsx));
+	ASSERT_TRUE(EditXlsxPart(kSimple, kWorkbookRels,
+							"<Relationship [^>]*relationships/sharedStrings\"[^>]*/>", "", xlsx));
 
 	std::string error;
 	std::vector<std::string> row = ExportRow4(xlsx, error);
