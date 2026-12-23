@@ -1934,6 +1934,8 @@ namespace Spreadsheet
 		{
 			XLSB::ExternalLinkStreamPtr externalLinkStreamStream(new XLSB::ExternalLinkStream);
 
+			// The sheet names of this link only: the sheet indexes of its references count from its first sheet.
+			xlsb->GetGlobalinfo()->external_sheets_info.clear();
 			xlsb->ReadBin(oPath, externalLinkStreamStream.get());
 
 			externalLinkStreamStream->UpdateXti(xlsb->GetGlobalinfo(), m_rId);

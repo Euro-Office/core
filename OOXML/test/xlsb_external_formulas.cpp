@@ -1,0 +1,272 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Euro-Office contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+// xlsx -> xlsb -> xlsx: formulas that refer to cells of another workbook ([1]Data!$B$2). The XLSB writer had no
+// parse for the [n] book prefix and wrote such a formula as #NAME?. It also wrote one SupSelf record per XTI, so the
+// external books (appended after them) were never at the SUP index the [n] of a formula names.
+
+#include "common.h"
+
+#include "../../DesktopEditor/common/File.h"
+
+#include "../../OfficeUtils/src/OfficeUtils.h"
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <regex>
+#include <string>
+#include <tuple>
+#include <vector>
+
+namespace
+{
+	const std::wstring kSimple =
+		L"ExampleFiles" FILE_SEPARATOR_STR L"xlsx2xlsb" FILE_SEPARATOR_STR L"simple1.xlsx";
+	const std::string kRelationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+	const std::string kMain = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+
+	// Row 5 of the first sheet: references into book 1 (sheets Data, My Data) and book 2 (sheet Prices), and one
+	// into the second sheet of this workbook.
+	const std::string kFormulas[] = {
+		"[1]Data!$B$2",
+		"SUM([1]Data!A1:B2)",
+		"'[1]My Data'!A1",
+		"[2]Prices!C3",
+		"Second!C4",
+	};
+
+	const unsigned kBrtSupBookSrc = 355;
+	const unsigned kBrtSupSelf = 357;
+	const unsigned kBrtExternSheet = 362;
+
+	bool Replace(std::string& text, const std::string& what, const std::string& with)
+	{
+		const size_t at = text.find(what);
+		if (at == std::string::npos)
+			return false;
+		text.replace(at, what.size(), with);
+		return true;
+	}
+
+	bool WriteText(const std::wstring& path, const std::string& text)
+	{
+		std::filesystem::create_directories(std::filesystem::path(path).parent_path());
+		std::ofstream out(std::filesystem::path(path), std::ios::binary | std::ios::trunc);
+		out << text;
+		return static_cast<bool>(out);
+	}
+
+	std::string ExternalLink(const std::string& sheetNames)
+	{
+		return "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+			   "<externalLink xmlns=\"" + kMain + "\" xmlns:r=\"" + kRelationships +
+			   "\"><externalBook r:id=\"rId1\"><sheetNames>" + sheetNames +
+			   "</sheetNames><sheetDataSet><sheetData sheetId=\"0\"><row r=\"2\"><cell r=\"B2\" t=\"n\"><v>7</v>"
+			   "</cell></row></sheetData></sheetDataSet></externalBook></externalLink>";
+	}
+
+	std::string LinkRels(const std::string& target)
+	{
+		return "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+			   "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+			   "<Relationship Id=\"rId1\" Type=\"" + kRelationships + "/externalLinkPath\" Target=\"" + target +
+			   "\" TargetMode=\"External\"/></Relationships>";
+	}
+
+	// simple1.xlsx with a second sheet, two external workbook links and the formulas kFormulas in row 5.
+	bool Source(std::wstring& source)
+	{
+		const std::wstring dir = GetWorkDir();
+		const std::wstring pkg = dir + FILE_SEPARATOR_STR + L"pkg";
+		std::string error;
+		if (!Unpack(kSimple, pkg, error))
+		{
+			ADD_FAILURE() << error;
+			return false;
+		}
+		const std::wstring xl = pkg + FILE_SEPARATOR_STR L"xl";
+		const std::wstring workbookPath = xl + FILE_SEPARATOR_STR L"workbook.xml";
+		const std::wstring relsPath = xl + FILE_SEPARATOR_STR L"_rels" FILE_SEPARATOR_STR L"workbook.xml.rels";
+		const std::wstring typesPath = pkg + FILE_SEPARATOR_STR L"[Content_Types].xml";
+		const std::wstring sheets = xl + FILE_SEPARATOR_STR L"worksheets";
+		std::string workbook = ReadFileBytes(workbookPath);
+		std::string rels = ReadFileBytes(relsPath);
+		std::string types = ReadFileBytes(typesPath);
+		const std::string second = ReadFileBytes(sheets + FILE_SEPARATOR_STR L"sheet1.xml");
+		std::string first = second;
+
+		std::string row = "<row r=\"5\">";
+		char column = 'A';
+		for (const std::string& formula : kFormulas)
+			row += std::string("<c r=\"") + column++ + "5\"><f>" + formula + "</f><v>0</v></c>";
+		row += "</row>";
+
+		const std::string override = "<Override PartName=\"/xl/";
+		const std::string linkType =
+			"\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.externalLink+xml\"/>";
+		if (!Replace(first, "</row></sheetData>", "</row>" + row + "</sheetData>") ||
+			!Replace(workbook, "</sheets>",
+					 "<sheet name=\"Second\" sheetId=\"2\" r:id=\"rId8\"/></sheets><externalReferences>"
+					 "<externalReference r:id=\"rId9\"/><externalReference r:id=\"rId10\"/></externalReferences>") ||
+			!Replace(rels, "</Relationships>",
+					 "<Relationship Id=\"rId8\" Type=\"" + kRelationships +
+						 "/worksheet\" Target=\"worksheets/sheet2.xml\"/>"
+						 "<Relationship Id=\"rId9\" Type=\"" + kRelationships +
+						 "/externalLink\" Target=\"externalLinks/externalLink1.xml\"/>"
+						 "<Relationship Id=\"rId10\" Type=\"" + kRelationships +
+						 "/externalLink\" Target=\"externalLinks/externalLink2.xml\"/></Relationships>") ||
+			!Replace(types, "</Types>",
+					 override + "worksheets/sheet2.xml\" ContentType=\"application/"
+								"vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>" +
+						 override + "externalLinks/externalLink1.xml" + linkType + override +
+						 "externalLinks/externalLink2.xml" + linkType + "</Types>"))
+		{
+			ADD_FAILURE() << "simple1.xlsx changed: cannot add the sheet, the links or the formulas";
+			return false;
+		}
+		const std::wstring links = xl + FILE_SEPARATOR_STR L"externalLinks";
+		const std::wstring linkRels = links + FILE_SEPARATOR_STR L"_rels" FILE_SEPARATOR_STR;
+		if (!WriteText(workbookPath, workbook) || !WriteText(relsPath, rels) || !WriteText(typesPath, types) ||
+			!WriteText(sheets + FILE_SEPARATOR_STR L"sheet1.xml", first) ||
+			!WriteText(sheets + FILE_SEPARATOR_STR L"sheet2.xml", second) ||
+			!WriteText(links + FILE_SEPARATOR_STR L"externalLink1.xml",
+					   ExternalLink("<sheetName val=\"Data\"/><sheetName val=\"My Data\"/>")) ||
+			!WriteText(linkRels + L"externalLink1.xml.rels", LinkRels("data.xlsx")) ||
+			!WriteText(links + FILE_SEPARATOR_STR L"externalLink2.xml",
+					   ExternalLink("<sheetName val=\"Prices\"/>")) ||
+			!WriteText(linkRels + L"externalLink2.xml.rels", LinkRels("prices.xlsx")))
+		{
+			ADD_FAILURE() << "cannot write the edited package";
+			return false;
+		}
+		source = dir + FILE_SEPARATOR_STR L"source.xlsx";
+		COfficeUtils zip(NULL);
+		if (S_OK != zip.CompressFileOrDirectory(pkg, source))
+		{
+			ADD_FAILURE() << "cannot zip the edited package";
+			return false;
+		}
+		return true;
+	}
+
+	// xlsx -> xlsb -> xlsx: the unpacked xlsb and the text of every worksheet part of the result (found through the
+	// relationships: the writer numbers parts per process, so names differ between tests of this binary).
+	void ThroughXlsb(std::wstring& xlsbDir, std::string& worksheets)
+	{
+		std::wstring source;
+		ASSERT_TRUE(Source(source));
+		std::string error;
+		const std::wstring toXlsbDir = GetWorkDir();
+		const std::wstring xlsb = toXlsbDir + FILE_SEPARATOR_STR + L"source.xlsb";
+		ASSERT_TRUE(ConvertTo(source, xlsb, toXlsbDir, error)) << error;
+		xlsbDir = GetWorkDir() + FILE_SEPARATOR_STR + L"xlsb";
+		ASSERT_TRUE(Unpack(xlsb, xlsbDir, error)) << error;
+
+		const std::wstring toXlsxDir = GetWorkDir();
+		const std::wstring xlsx = toXlsxDir + FILE_SEPARATOR_STR + L"result.xlsx";
+		ASSERT_TRUE(ConvertTo(xlsb, xlsx, toXlsxDir, error)) << error;
+		const std::wstring dir = GetWorkDir() + FILE_SEPARATOR_STR + L"unpacked";
+		ASSERT_TRUE(Unpack(xlsx, dir, error)) << error;
+		const std::string rels = ReadFileBytes(dir + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR L"_rels" FILE_SEPARATOR_STR
+											   L"workbook.xml.rels");
+		const std::regex worksheet("Type=\"[^\"]*/worksheet\"[^>]*Target=\"([^\"]+)\"");
+		for (std::sregex_iterator it(rels.begin(), rels.end(), worksheet), end; it != end; ++it)
+			worksheets += ReadFileBytes(dir + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR + UTF8_TO_U((*it)[1].str()));
+		ASSERT_FALSE(worksheets.empty()) << "no worksheet after the round trip:\n" << rels;
+		worksheets = std::regex_replace(worksheets, std::regex("&apos;"), "'");
+	}
+
+	bool ReadVarUInt(const std::string& data, size_t& pos, int maxBytes, unsigned& value)
+	{
+		value = 0;
+		for (int i = 0; i < maxBytes; ++i)
+		{
+			if (pos >= data.size())
+				return false;
+			const unsigned char byte = static_cast<unsigned char>(data[pos++]);
+			value |= static_cast<unsigned>(byte & 0x7F) << (7 * i);
+			if (!(byte & 0x80))
+				return true;
+		}
+		return false;
+	}
+
+	int32_t Int32(const std::string& data, size_t pos)
+	{
+		uint32_t value = 0;
+		for (size_t i = 0; i < 4; ++i)
+			value |= static_cast<uint32_t>(static_cast<unsigned char>(data[pos + i])) << (8 * i);
+		return static_cast<int32_t>(value);
+	}
+
+	// The SUP record types (BrtSupSelf, BrtSupBookSrc) of workbook.bin in file order, and the XTIs of BrtExternSheet
+	// as (iSupBook, itabFirst, itabLast).
+	bool Externals(const std::string& data, std::vector<unsigned>& sups,
+				   std::vector<std::tuple<int32_t, int32_t, int32_t>>& xtis)
+	{
+		size_t pos = 0;
+		while (pos < data.size())
+		{
+			unsigned recordType = 0, size = 0;
+			if (!ReadVarUInt(data, pos, 2, recordType) || !ReadVarUInt(data, pos, 4, size) ||
+				size > data.size() - pos)
+				return false;
+			if (recordType == kBrtSupSelf || recordType == kBrtSupBookSrc)
+				sups.push_back(recordType);
+			if (recordType == kBrtExternSheet)
+			{
+				if (size < 4)
+					return false;
+				const uint32_t count = static_cast<uint32_t>(Int32(data, pos));
+				if (count > (size - 4) / 12)
+					return false;
+				for (uint32_t i = 0; i < count; ++i)
+					xtis.emplace_back(Int32(data, pos + 4 + 12 * i), Int32(data, pos + 8 + 12 * i),
+									  Int32(data, pos + 12 + 12 * i));
+			}
+			pos += size;
+		}
+		return true;
+	}
+}
+
+TEST(XlsbExternalFormulas, KeepTheReferencesToOtherWorkbooks)
+{
+	std::wstring xlsbDir;
+	std::string worksheets;
+	ASSERT_NO_FATAL_FAILURE(ThroughXlsb(xlsbDir, worksheets));
+	for (const std::string& formula : kFormulas)
+		EXPECT_NE(std::string::npos, worksheets.find("<f>" + formula + "</f>"))
+			<< formula << " lost after the round trip:\n" << worksheets;
+}
+
+TEST(XlsbExternalFormulas, BookNIsSupN)
+{
+	std::wstring xlsbDir;
+	std::string worksheets;
+	ASSERT_NO_FATAL_FAILURE(ThroughXlsb(xlsbDir, worksheets));
+	const std::string workbook = ReadFileBytes(xlsbDir + FILE_SEPARATOR_STR L"xl" FILE_SEPARATOR_STR L"workbook.bin");
+	ASSERT_FALSE(workbook.empty());
+	std::vector<unsigned> sups;
+	std::vector<std::tuple<int32_t, int32_t, int32_t>> xtis;
+	ASSERT_TRUE(Externals(workbook, sups, xtis)) << "workbook.bin is cut short";
+
+	// One SupSelf for this workbook, then the two books in the order of externalReferences.
+	EXPECT_EQ((std::vector<unsigned>{kBrtSupSelf, kBrtSupBookSrc, kBrtSupBookSrc}), sups);
+
+	const auto has = [&](int32_t sup, int32_t first, int32_t last) {
+		return std::find(xtis.begin(), xtis.end(), std::make_tuple(sup, first, last)) != xtis.end();
+	};
+	EXPECT_TRUE(has(0, 0, 0)) << "first sheet of this workbook";
+	EXPECT_TRUE(has(0, 1, 1)) << "Second";
+	EXPECT_TRUE(has(1, 0, 0)) << "[1]Data";
+	EXPECT_TRUE(has(1, 1, 1)) << "[1]My Data";
+	EXPECT_TRUE(has(2, 0, 0)) << "[2]Prices";
+	for (const auto& xti : xtis)
+		EXPECT_LT(std::get<0>(xti), 3) << "an XTI points past the SUP records";
+}

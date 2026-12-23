@@ -104,20 +104,18 @@ void ExternalLinkStream::UpdateXti(XLS::GlobalWorkbookInfo* global_info_, const 
            auto & xti = global_info_->arXti_External[i];
            if (xti.itabFirst >= 0)
            {
-               std::wstring strRange;
-               if(-1 == xti.itabFirst)
+               // The book number goes inside the quotes of a sheet name that needs them: '[1]My Data'!A1.
+               const std::wstring book = std::wstring(L"[") + std::to_wstring(xti.iSup) + std::wstring(L"]");
+               std::wstring strRange = book;
+               if (xti.itabFirst < global_info_->external_sheets_info.size())
                {
-                   strRange = L"#REF";
-               }
-               else if (xti.itabFirst < global_info_->external_sheets_info.size())
-               {
-                   strRange = XMLSTUFF::name2sheet_name(global_info_->external_sheets_info[xti.itabFirst], L"");
+                   strRange = XMLSTUFF::name2sheet_name(global_info_->external_sheets_info[xti.itabFirst], book);
                    if (xti.itabFirst != xti.itabLast)
                    {
                        strRange += std::wstring(L":") + XMLSTUFF::name2sheet_name(global_info_->external_sheets_info[xti.itabLast], L"");
                    }
                }
-               xti.link = std::wstring(L"[") + std::to_wstring(xti.iSup) + std::wstring(L"]") + strRange;
+               xti.link = strRange;
            }
        }
     }

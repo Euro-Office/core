@@ -98,6 +98,8 @@ unsigned int definenames2index(std::wstring name);
 bool isTableFmla(const std::wstring& tableName, _UINT32& listIndex);
 bool isColumn(const std::wstring& columnName, _UINT32 listIndex, _UINT16& indexColumn);
 unsigned short AddMultysheetXti(const std::wstring& name, const _INT32& firstIxti, const _INT32& secondIxti);
+// The XTI index of sheet `sheet` of external book `book` (one-based, the [n] of a formula); adds the XTI if needed.
+unsigned short AddExternalXti(const int book, const std::wstring& sheet);
 unsigned int AddDefinedName(const std::wstring& name);
 }
 

@@ -161,6 +161,10 @@ public:
         _INT32                      itabLast; //lastSheet in biff12
 		std::wstring				link;
 		std::vector<std::wstring>*	pNames = NULL;
+		// XLSB write path only: a reference to sheet extSheet of external book extBook (the [n] of a formula,
+		// 0 = this workbook); CWorkbook::WriteXtiRefs turns them into the SUP index and the sheet index.
+		int							extBook = 0;
+		std::wstring				extSheet;
 	};
 	std::vector<_xti>				arXti;
 	std::vector<_xti>				arXti_External;
