@@ -65,9 +65,11 @@ std::wstring OOX::Spreadsheet::SpreadsheetCommon::WriteDouble(double dVal)
 	//DBL_MAX = 15 digits, DBL_MAXDIG10 = 17 digits.
 	char buffer[_CVTBUFSIZE];
 	_gcvt( dVal, DBL_MAXDIG10, buffer );
-    std::string sRes(buffer);
-    int nLength = sRes.length();
-	if(nLength > 0 && '.' == sRes[nLength - 1])
-        sRes = sRes.substr(0, nLength - 1);
-    return std::wstring(sRes.begin(), sRes.end());
+	std::string sRes(buffer);
+	// gcvt may keep a decimal point with no digits after it: "100." and, on macOS, "1.e+20" where glibc writes
+	// "1e+20". Drop that point, as glibc does.
+	size_t nPoint = sRes.find('.');
+	if (std::string::npos != nPoint && (nPoint + 1 == sRes.length() || 'e' == sRes[nPoint + 1] || 'E' == sRes[nPoint + 1]))
+		sRes.erase(nPoint, 1);
+	return std::wstring(sRes.begin(), sRes.end());
 }

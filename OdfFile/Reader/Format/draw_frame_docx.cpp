@@ -1715,26 +1715,27 @@ void draw_object::docx_convert(oox::docx_conversion_context & Context)
 		std::wstring odfPath = Context.root()->get_folder();
 		std::wstring tempPath = Context.root()->get_temp_folder();
 
-		if (!odf_document_ && false == href.empty())
+		odf_document_ptr document = odf_document_;
+		if (!document && false == href.empty())
 		{
 			if (href[0] == L'#') href = href.substr(1);
 
 			const std::wstring objectPath = object_document_path(href, odfPath);
 			if (!objectPath.empty() && Context.get_mediaitems()->is_internal_path(href, odfPath))
-				odf_document_ = odf_document_ptr(new odf_document(objectPath, tempPath, L""));
+				document = odf_document_ptr(new odf_document(objectPath, tempPath, L""));
 		}
 		//---------------------------------------------------------------------------------------------------------------------
-		office_element* contentSubDoc = odf_document_ ? odf_document_->get_impl()->get_content() : NULL;
+		office_element* contentSubDoc = document ? document->get_impl()->get_content() : NULL;
 
 		object_odf_context	objectBuild(href);
 		if (contentSubDoc)
 		{
-			process_build_object process_build_object_(objectBuild, odf_document_.get());
+			process_build_object process_build_object_(objectBuild, document.get());
 			contentSubDoc->accept(process_build_object_);
 
 			if (objectBuild.table_table_)
 			{
-				oox::xlsx_conversion_context xlsx_context(odf_document_.get());
+				oox::xlsx_conversion_context xlsx_context(document.get());
 				cpdoccore::oox::package::xlsx_document outputXlsx;
 
 				xlsx_context.set_output_document(&outputXlsx);
@@ -1811,7 +1812,7 @@ void draw_object::docx_convert(oox::docx_conversion_context & Context)
 			bool & use_image_replace = Context.get_drawing_context().get_use_image_replace();
 			use_image_replace = true;
 
-			std::wstring href_new = office_convert(odf_document_, isText ? 1 : 2);
+			std::wstring href_new = office_convert(document, isText ? 1 : 2);
 
 			if (!href_new.empty())
 			{
