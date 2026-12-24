@@ -89,6 +89,33 @@ std::wstring columns_after_table(const std::wstring& document, const std::wstrin
         return L"(no paragraph)";
     return columns_of(document.substr(begin, end + 6 - begin));
 }
+
+std::wstring document_xml_of(const std::wstring& file)
+{
+    const std::wstring dir = convert_odf_to_ooxml_dir(file);
+    return dir.empty() ? std::wstring() : read_part(dir, L"word/document.xml");
+}
+
+// The number of w:sectPr elements in the document.
+size_t section_count(const std::wstring& document)
+{
+    size_t count = 0;
+    for (size_t at = document.find(L"<w:sectPr"); at != std::wstring::npos; at = document.find(L"<w:sectPr", at + 1))
+        count++;
+    return count;
+}
+
+// The w:sectPr of the body (the last one, outside every paragraph), "" when there is none.
+std::wstring body_section(const std::wstring& document)
+{
+    const size_t body_end = document.find(L"</w:body>");
+    const size_t last_par = document.rfind(L"</w:p>", body_end);
+    const size_t last_sect = document.rfind(L"<w:sectPr", body_end);
+    if (body_end == std::wstring::npos || last_sect == std::wstring::npos
+        || (last_par != std::wstring::npos && last_sect < last_par))
+        return L"";
+    return document.substr(last_sect, body_end - last_sect);
+}
 }
 
 // The last paragraph of a section ends it, not the paragraph after the section,
@@ -175,4 +202,61 @@ TEST(OdtToDocxSectionEnd, TableBeforeASection)
     EXPECT_EQ(section_columns(document, L"TB-BEFORE"), L"none");
     EXPECT_EQ(columns_after_table(document, L"TB-CELL"), L"1");
     EXPECT_EQ(section_columns(document, L"TB-1"), L"2");
+}
+
+// A section the body ends with: nothing follows it, so the w:sectPr of the body
+// has its columns. A w:sectPr in its last paragraph would leave an empty
+// one-column section after it, which starts an empty page.
+TEST(OdtToDocxSectionEnd, SectionAtTheEndOfTheBody)
+{
+    const std::wstring document = document_xml_of(L"ExampleFiles/section_at_end.odt");
+    ASSERT_FALSE(document.empty()) << "ODT -> DOCX conversion failed";
+    EXPECT_TRUE(is_well_formed(document));
+
+    EXPECT_EQ(section_columns(document, L"BEFORE"), L"1");
+    EXPECT_EQ(section_columns(document, L"LAST-1"), L"none");
+    EXPECT_EQ(section_columns(document, L"LAST-2"), L"none");
+    EXPECT_EQ(section_count(document), 2u);
+
+    const std::wstring body = body_section(document);
+    EXPECT_EQ(columns_of(L"<w:p>" + body + L"</w:p>"), L"2") << body;
+    EXPECT_NE(body.find(L"<w:type w:val=\"continuous\""), std::wstring::npos) << body;
+}
+
+// A body that is one section (the way the editor saves a page with columns):
+// the document has one w:sectPr, the body's, with the section's columns.
+TEST(OdtToDocxSectionEnd, SectionIsTheWholeBody)
+{
+    const std::wstring document = document_xml_of(L"ExampleFiles/section_whole_body.odt");
+    ASSERT_FALSE(document.empty()) << "ODT -> DOCX conversion failed";
+    EXPECT_TRUE(is_well_formed(document));
+
+    EXPECT_EQ(section_columns(document, L"WHOLE-1"), L"none");
+    EXPECT_EQ(section_columns(document, L"WHOLE-2"), L"none");
+    EXPECT_EQ(section_count(document), 1u);
+
+    const std::wstring body = body_section(document);
+    EXPECT_EQ(columns_of(L"<w:p>" + body + L"</w:p>"), L"2") << body;
+}
+
+// Sections nested at the end of the body end with it too: the innermost one
+// holds the last paragraph and gives the w:sectPr of the body its columns, and
+// a section inside it before that paragraph still ends with its own last
+// paragraph:
+//   BEFORE [Outer(Two): OUTER-1 [Mid(Three): [Deep(Two): DEEP] MID-1 MID-2]]
+TEST(OdtToDocxSectionEnd, NestedSectionsAtTheEndOfTheBody)
+{
+    const std::wstring document = document_xml_of(L"ExampleFiles/section_nested_at_end.odt");
+    ASSERT_FALSE(document.empty()) << "ODT -> DOCX conversion failed";
+    EXPECT_TRUE(is_well_formed(document));
+
+    EXPECT_EQ(section_columns(document, L"BEFORE"), L"1");
+    EXPECT_EQ(section_columns(document, L"OUTER-1"), L"2");
+    EXPECT_EQ(section_columns(document, L"DEEP"), L"2");
+    EXPECT_EQ(section_columns(document, L"MID-1"), L"none");
+    EXPECT_EQ(section_columns(document, L"MID-2"), L"none");
+    EXPECT_EQ(section_count(document), 4u);
+
+    const std::wstring body = body_section(document);
+    EXPECT_EQ(columns_of(L"<w:p>" + body + L"</w:p>"), L"3") << body;
 }
