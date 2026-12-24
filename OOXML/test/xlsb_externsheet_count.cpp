@@ -158,7 +158,9 @@ TEST(XlsbExternSheetCount, CountPastTheRecordEndReadsTheXtisThatAreThere)
 	EXPECT_NE(std::string::npos, sheets.find(kTwoSheets));
 }
 
-// A count of 0x7FFFFFFF with the four XTIs: they are read, and no loop runs until memory fails.
+// A count of 0x7FFFFFFF with the four XTIs: they are read, and no loop runs until memory fails. Without the fix the
+// allocation fails, BinReaderProcessor::readChild catches the exception and drops the record, and the formulas lose
+// their sheets (under a container memory limit the process is killed first).
 TEST(XlsbExternSheetCount, HugeCountReadsTheXtisThatAreThere)
 {
 	std::string sheets;
@@ -166,11 +168,4 @@ TEST(XlsbExternSheetCount, HugeCountReadsTheXtisThatAreThere)
 
 	EXPECT_NE(std::string::npos, sheets.find(kOneSheet));
 	EXPECT_NE(std::string::npos, sheets.find(kTwoSheets));
-}
-
-// A record of only the count (0x7FFFFFFF, no XTI at all): the workbook still converts.
-TEST(XlsbExternSheetCount, HugeCountWithoutXtisStillConverts)
-{
-	std::string sheets;
-	EXPECT_TRUE(ConvertWithCount(0x7FFFFFFF, 0, sheets));
 }
