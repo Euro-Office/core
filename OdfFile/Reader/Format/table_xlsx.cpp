@@ -1262,7 +1262,11 @@ void table_table_cell::xlsx_convert(oox::xlsx_conversion_context & Context)
 		if (bExternalTable)
 		{
 			is_style_visible = false;
-			xlsx_value_type = oox::XlsxCellType::str;
+			// the cache of an external sheet keeps numbers (dates and times as serials) and booleans, the rest as text
+			const bool keepsValueType = (xlsx_value_type == oox::XlsxCellType::n && false == number_val.empty()) ||
+				(xlsx_value_type == oox::XlsxCellType::b && bool_val);
+			if (false == keepsValueType)
+				xlsx_value_type = oox::XlsxCellType::str;
 		}
 		oox::xlsx_cell_format cellFormat;
 		cellFormat.set_cell_type(xlsx_value_type);
