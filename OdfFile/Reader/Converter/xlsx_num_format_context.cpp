@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "xlsx_num_format_context.h"
 #include "xlsx_complex_number_format.h"
 
@@ -67,6 +72,7 @@ public:
         stream_.str(std::wstring());  
         in_convert_style_ = false;
 		type_ = odf_types::office_value_type::Custom;
+		date_text_is_code_ = false;
     }
 
     std::wstring last_format_;
@@ -74,6 +80,7 @@ public:
 	std::wstring last_time_format_ = L"hh:mm:ss";
 
 	odf_types::office_value_type type_ = odf_types::office_value_type::Custom;
+	bool date_text_is_code_ = false;
 
     bool in_convert_style_;
 };
@@ -133,6 +140,14 @@ odf_types::office_value_type::type num_format_context::type() const
 void num_format_context::type(odf_types::office_value_type::type t)
 {
     impl_->type_ = t;
+}
+bool num_format_context::date_text_is_code() const
+{
+    return impl_->date_text_is_code_;
+}
+void num_format_context::date_text_is_code(bool value)
+{
+    impl_->date_text_is_code_ = value;
 }
 void num_format_context::add_format(std::wstring const & cond, std::wstring const & format)
 {
