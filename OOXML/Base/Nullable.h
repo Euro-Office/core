@@ -769,7 +769,7 @@ namespace NSCommon
 	protected:
 		bool set(const std::wstring& value)
 		{
-			return (L"true" == value) || (L"1" == value);
+			return (L"true" == value) || (L"1" == value) || (L"t" == value);
 		}
 	public:
 		nullable_bool& operator=(const std::wstring &sValue)
