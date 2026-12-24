@@ -566,6 +566,13 @@ std::wstring CSVWriter::Impl::convert_date_time(const std::wstring & sValue, std
 		double dValue = XmlUtils::GetDouble(sValue);
 		int iDate = (int)dValue;
 		double dTime = dValue - iDate;
+		// The day ends where LibreOffice ends it (tools::Time::GetClock): at the value cut to 15 significant digits, so
+		// 45000.99999999999 is the next day at 00:00:00, not 23:59:59 of the old day.
+		if (dValue > 0. && approx_floor(dValue) > iDate)
+		{
+			iDate = (int)approx_floor(dValue);
+			dTime = 0.;
+		}
 
 		boost::gregorian::date date_ = boost::gregorian::date(1900, 1, 1) + boost::gregorian::date_duration(iDate - 2);
 

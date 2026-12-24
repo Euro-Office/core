@@ -105,8 +105,8 @@ TEST(CsvExportTime, MinutesBeforeSeconds)
 
 // The seconds are rounded before the split into hours, minutes and seconds: 12:30 saved with 15 significant digits, as
 // LibreOffice writes it, is not 12:29, also when the value holds a date. Whole seconds are cut, so 23:59:59.999 stays
-// 23:59:59. When the rounded seconds would reach the next day, the unrounded seconds stay: with a date, the seconds of
-// 45000.99999999999 are rounded to 5 decimals, which gives 86400, and the cell would read 24:00:00.
+// 23:59:59. A value that is the next whole day at 15 significant digits is that day at 00:00:00, as in LibreOffice:
+// 45000.99999999999 and 0.9999999999999999. 8.64 ms before midnight is still the old day.
 TEST(CsvExportTime, RoundedSeconds)
 {
 	std::string error;
@@ -116,7 +116,9 @@ TEST(CsvExportTime, RoundedSeconds)
 	EXPECT_EQ(cells["clock_15_digits"], "12:30");
 	EXPECT_EQ(cells["date_time_15_digits"], "2023-03-15 12:30");
 	EXPECT_EQ(cells["clock_before_midnight"], "23:59:59");
-	EXPECT_EQ(cells["date_time_before_midnight"], "2023-03-15 23:59:59");
+	EXPECT_EQ(cells["date_time_before_midnight"], "2023-03-16 00:00:00");
+	EXPECT_EQ(cells["clock_full_day"], "0:00:00");
+	EXPECT_EQ(cells["date_time_not_midnight"], "2023-03-15 23:59:59");
 }
 
 // ss.0, ss.00 and ss.000 write the decimals of the seconds, also in built-in format 47 (mm:ss.0). The last decimal is

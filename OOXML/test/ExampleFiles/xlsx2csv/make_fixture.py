@@ -34,7 +34,9 @@ CASES = [
     ('hundredths', 'h:mm:ss.00', '4.3095486111111109E-2'),  # 1:02:03.45
     ('thousandths', 'hh:mm:ss.000', '0.50000142361111111'),  # 12:00:00.123
     ('tenths_no_carry', 'mm:ss.0', '6.9398148148148151E-4'),  # 59.96 s
-    ('date_time_before_midnight', 'yyyy-mm-dd hh:mm:ss', '45000.99999999999'),  # seconds round to 86400
+    ('date_time_before_midnight', 'yyyy-mm-dd hh:mm:ss', '45000.99999999999'),  # the next day at 15 digits
+    ('clock_full_day', 21, '0.9999999999999999'),     # 1 at 15 digits
+    ('date_time_not_midnight', 'yyyy-mm-dd hh:mm:ss', '45000.9999999'),  # 8.64 ms before midnight
     ('seconds_two_digits', 'ss', '4.3113425925925923E-2'),     # 1:02:05
     ('seconds_one_digit', 's', '4.3113425925925923E-2'),
     ('seconds_tenths', 'ss.0', '8.7384259259259262E-4'),      # 1 min 15.5 s
