@@ -703,7 +703,7 @@ namespace OOX
 						DateReader dateChecker;
 						double result = 0;
 						bool bTime = false, bDate = false;
-						if (dateChecker.GetDigitalDate(tmp, result, bDate, bTime))
+						if (dateChecker.GetDateCellValue(tmp, result, bDate, bTime))
 						{
 							nType = XLSB::rt_CellReal;
 							m_oValue.m_dValue = result;
