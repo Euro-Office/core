@@ -215,7 +215,8 @@ void OoxConverter::convert(OOX::Spreadsheet::CT_Layout* ct_layout)
 	if (ct_layout == nullptr)return;
 	if (ct_layout->m_manualLayout == nullptr)return;
 
-	int m_xMode=0, m_yMode=0, m_wMode=0,m_hMode=0;
+	// ECMA-376 Part 1 §21.2.2.104: xMode, yMode, wMode, hMode all default to "factor" (1).
+	int m_xMode = 1, m_yMode = 1, m_wMode = 1, m_hMode = 1;
 
 	if (ct_layout->m_manualLayout->m_xMode.IsInit()) m_xMode = ct_layout->m_manualLayout->m_xMode->GetValue();
 	if (ct_layout->m_manualLayout->m_yMode.IsInit()) m_yMode = ct_layout->m_manualLayout->m_yMode->GetValue();

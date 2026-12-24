@@ -1538,9 +1538,15 @@ void odf_chart_context::set_legend_position(int val)
 		case 4:	legend->chart_legend_attlist_.chart_legend_position_ = L"top";		break;//st_legendposT
 	}
 }
-void odf_chart_context::set_layout_x(double val, int mode)//edge, factor
+void odf_chart_context::set_layout_x(double val, int mode)//0=edge, 1=factor
 {
-	if (mode == 0) val = impl_->current_chart_state_.chart_width_pt * (val);
+	// ODF svg:x is an absolute coordinate from the chart's top-left corner (>= 0).
+	// OOXML mode==factor (1) is a relative offset from an auto-positioned default; omit svg:x so
+	// ODF consumers auto-position cleanly instead of writing negative or corner-piled coordinates.
+	if (mode != 0 || val < 0.0 || impl_->current_chart_state_.chart_width_pt <= 0.0)
+		return;
+
+	val = impl_->current_chart_state_.chart_width_pt * val;
 
 	length x_cm = length(length(val,length::pt).get_value_unit(length::cm),length::cm);
 
@@ -1684,9 +1690,12 @@ void odf_chart_context::set_axis_label_position(int type)
 	//near-axis //default
 
 }
-void odf_chart_context::set_layout_y(double val,int mode)
+void odf_chart_context::set_layout_y(double val,int mode)//0=edge, 1=factor
 {
-	if (mode == 0) val = impl_->current_chart_state_.chart_height_pt * (val);
+	if (mode != 0 || val < 0.0 || impl_->current_chart_state_.chart_height_pt <= 0.0)
+		return;
+
+	val = impl_->current_chart_state_.chart_height_pt * val;
 
 	length y_cm = length(length(val, length::pt).get_value_unit(length::cm),length::cm);
 
@@ -1699,28 +1708,54 @@ void odf_chart_context::set_layout_y(double val,int mode)
 	chart_title *title = dynamic_cast<chart_title*>(impl_->current_level_.back().elm.get());
 	if (title)title->chart_title_attlist_.common_draw_position_attlist_.svg_y_ = y_cm;
 }
-void odf_chart_context::set_layout_w(double val,int mode)
+void odf_chart_context::set_layout_w(double val,int mode)//0=edge, 1=factor
 {
-	if (mode == 0) val = impl_->current_chart_state_.chart_width_pt * (val);
-	
-	length width_cm = length(length(val,length::pt).get_value_unit(length::cm),length::cm);
+	if (val <= 0.0 || impl_->current_chart_state_.chart_width_pt <= 0.0)
+		return;
+
+	double width_pt = impl_->current_chart_state_.chart_width_pt * val;
 
 	chart_legend *legend = dynamic_cast<chart_legend*>(impl_->current_level_.back().elm.get());
-	if (legend)legend->chart_legend_attlist_.chartooo_width_ = width_cm;
-
 	chart_plot_area *plot_area = dynamic_cast<chart_plot_area *>(impl_->current_level_.back().elm.get());
+
+	if (mode == 0)
+	{
+		if (legend && legend->chart_legend_attlist_.common_draw_position_attlist_.svg_x_)
+			width_pt -= legend->chart_legend_attlist_.common_draw_position_attlist_.svg_x_->get_value_unit(length::pt);
+		else if (plot_area && plot_area->chart_plot_area_attlist_.common_draw_position_attlist_.svg_x_)
+			width_pt -= plot_area->chart_plot_area_attlist_.common_draw_position_attlist_.svg_x_->get_value_unit(length::pt);
+		if (width_pt <= 0.0)
+			return;
+	}
+
+	length width_cm = length(length(width_pt,length::pt).get_value_unit(length::cm),length::cm);
+
+	if (legend)legend->chart_legend_attlist_.chartooo_width_ = width_cm;
 	if (plot_area)plot_area->chart_plot_area_attlist_.common_draw_size_attlist_.svg_width_ = width_cm;
 }
-void odf_chart_context::set_layout_h(double val, int mode)
+void odf_chart_context::set_layout_h(double val, int mode)//0=edge, 1=factor
 {
-	if (mode == 0) val = impl_->current_chart_state_.chart_height_pt * (val);
+	if (val <= 0.0 || impl_->current_chart_state_.chart_height_pt <= 0.0)
+		return;
 
-	length height_cm = length(length(val,length::pt).get_value_unit(length::cm),length::cm);
+	double height_pt = impl_->current_chart_state_.chart_height_pt * val;
 
 	chart_legend *legend = dynamic_cast<chart_legend*>(impl_->current_level_.back().elm.get());
-	if (legend)legend->chart_legend_attlist_.chartooo_height_ = height_cm;
-
 	chart_plot_area *plot_area = dynamic_cast<chart_plot_area *>(impl_->current_level_.back().elm.get());
+
+	if (mode == 0)
+	{
+		if (legend && legend->chart_legend_attlist_.common_draw_position_attlist_.svg_y_)
+			height_pt -= legend->chart_legend_attlist_.common_draw_position_attlist_.svg_y_->get_value_unit(length::pt);
+		else if (plot_area && plot_area->chart_plot_area_attlist_.common_draw_position_attlist_.svg_y_)
+			height_pt -= plot_area->chart_plot_area_attlist_.common_draw_position_attlist_.svg_y_->get_value_unit(length::pt);
+		if (height_pt <= 0.0)
+			return;
+	}
+
+	length height_cm = length(length(height_pt,length::pt).get_value_unit(length::cm),length::cm);
+
+	if (legend)legend->chart_legend_attlist_.chartooo_height_ = height_cm;
 	if (plot_area)plot_area->chart_plot_area_attlist_.common_draw_size_attlist_.svg_height_ = height_cm;
 }
 
