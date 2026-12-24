@@ -87,8 +87,10 @@ std::wstring xlsx_header_footer_text(const std::wstring & xml_text)
 // The text properties of a span's or link's character style and its parents. In ODF the character style
 // overrides the text properties of the paragraph's automatic style; the DOCX writer turns those paragraph
 // properties into direct run properties, which in OOXML would override the w:rStyle of the character style.
-// Pushed between them, the character style wins again. Empty when nothing below it is pushed (the run then
-// has only the w:rStyle) or when there is no character style.
+// Pushed between them, the character style wins again. The own text properties of enclosing spans and links
+// are applied on top: like the span's own ones, they stay over the character style (LibreOffice gives hard
+// formatting precedence over a character style). Empty when nothing below it is pushed (the run then has only
+// the w:rStyle) or when there is no character style.
 style_text_properties_ptr character_style_text_properties(oox::docx_conversion_context & Context,
 	const style_instance * charStyle)
 {
@@ -102,6 +104,11 @@ style_text_properties_ptr character_style_text_properties(oox::docx_conversion_c
 
 	result = boost::make_shared<style_text_properties>();
 	result->content_.apply_from(*chain);
+	for (const style_text_properties * span : Context.span_text_properties())
+	{
+		if (span)
+			result->content_.apply_from(span->content_);
+	}
 	result->content_.r_style_ = boost::none;
 	return result;
 }
@@ -782,7 +789,7 @@ void span::docx_convert(oox::docx_conversion_context & Context)
 					if (charStyleProps)
 						Context.push_text_properties(charStyleProps.get());
                     
-					Context.push_text_properties(text_props);
+					Context.push_span_text_properties(text_props);
                     pushed = true;
                     Context.get_styles_context().start_process_style(styleInst);
 					Context.add_new_run();
@@ -818,7 +825,7 @@ void span::docx_convert(oox::docx_conversion_context & Context)
 	Context.finish_run();
 	
 	if (pushed)
-        Context.pop_text_properties();
+        Context.pop_span_text_properties();
 	if (charStyleProps)
 		Context.pop_text_properties();
 }
@@ -1042,6 +1049,7 @@ void a::docx_convert(oox::docx_conversion_context & Context)
     style_instance * styleInst = NULL;
  	style_text_properties_ptr tempStyleTextProp;
 	style_text_properties_ptr charStyleProps;
+	bool pushed_span = false;
    
     if (!text_style_name_.empty())
         styleInst = Context.root()->odf_context().styleContainer().style_by_name(text_style_name_, style_family::Text, Context.process_headers_footers_);
@@ -1058,8 +1066,9 @@ void a::docx_convert(oox::docx_conversion_context & Context)
                 if (charStyleProps)
                     Context.push_text_properties(charStyleProps.get());
 
-                Context.push_text_properties(styleContent->get_style_text_properties());
+                Context.push_span_text_properties(styleContent->get_style_text_properties());
                 pushed_style = true;
+                pushed_span = true;
                 Context.get_styles_context().start_process_style(styleInst);
 				Context.add_new_run();
                 Context.get_styles_context().end_process_style();
@@ -1096,7 +1105,9 @@ void a::docx_convert(oox::docx_conversion_context & Context)
 
 	Context.finish_run();
 	
-	if (pushed_style)
+	if (pushed_span)
+		Context.pop_span_text_properties();
+	else if (pushed_style)
         Context.pop_text_properties();
 	if (charStyleProps)
 		Context.pop_text_properties();

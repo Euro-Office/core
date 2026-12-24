@@ -6,8 +6,10 @@
 // The paragraph's properties become direct run properties in DOCX, which would override the w:rStyle,
 // so the run must carry the character style's values where both set the same property.
 //
-// Fixture: every paragraph but the last uses P1 (11pt, black, not bold, not underlined). The character
-// style "Title Char" sets 26pt, #17365d and bold; "Internet link" sets #000080 and a solid underline.
+// Fixture: every paragraph but "NoParagraphProperties" uses P1 (11pt, black, not bold, not underlined).
+// The character style "Title Char" sets 26pt, #17365d and bold; "Accent Char" is based on it and sets
+// #c00000; "Internet link" sets #000080 and a solid underline. "NestedSpan" is in "Title Char" inside an
+// automatic span that sets #ff0000.
 
 #include "gtest/gtest.h"
 
@@ -118,4 +120,20 @@ TEST(OdtToDocxCharacterStyle, NoDirectPropertiesWithoutParagraphProperties)
     EXPECT_NE(rPr.find(L"<w:rStyle "), std::wstring::npos);
     EXPECT_EQ(rPr.find(L"<w:sz "), std::wstring::npos);
     EXPECT_EQ(rPr.find(L"<w:color "), std::wstring::npos);
+}
+
+TEST(OdtToDocxCharacterStyle, EnclosingSpanPropertiesWinOverTheCharacterStyle)
+{
+    const std::wstring rPr = run_properties(document(), L"NestedSpan");
+    ASSERT_FALSE(rPr.empty());
+    SCOPED_TRACE(rPr);
+    expect_title_char(rPr, L"FF0000");
+}
+
+TEST(OdtToDocxCharacterStyle, CharacterStyleKeepsItsParentsOverTheParagraph)
+{
+    const std::wstring rPr = run_properties(document(), L"ParentChain");
+    ASSERT_FALSE(rPr.empty());
+    SCOPED_TRACE(rPr);
+    expect_title_char(rPr, L"C00000");
 }

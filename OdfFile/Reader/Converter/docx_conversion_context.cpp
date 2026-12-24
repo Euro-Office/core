@@ -693,6 +693,7 @@ void docx_conversion_context::reset_context_state()
 	
 	state_.drawing_text_props_.clear();	
 	state_.text_properties_stack_.clear();
+	state_.span_text_properties_stack_.clear();
 	
 	get_styles_context().text_style_ext().clear();
 }
@@ -1819,6 +1820,23 @@ bool docx_conversion_context::has_text_properties() const
 			return true;
 	}
 	return false;
+}
+
+void docx_conversion_context::push_span_text_properties(const odf_reader::style_text_properties* TextProperties)
+{
+	push_text_properties(TextProperties);
+	state_.span_text_properties_stack_.push_back(TextProperties);
+}
+
+void docx_conversion_context::pop_span_text_properties()
+{
+	state_.span_text_properties_stack_.pop_back();
+	pop_text_properties();
+}
+
+const std::vector<const odf_reader::style_text_properties*> & docx_conversion_context::span_text_properties() const
+{
+	return state_.span_text_properties_stack_;
 }
 odf_reader::style_paragraph_properties_ptr docx_conversion_context::current_paragraph_properties()
 {
