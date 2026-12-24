@@ -138,6 +138,7 @@ public:
 
 	bool is_need_break		(){return bool(need_break_);}
 	bool set_type_break		(int type, int clear);
+	void set_break_before	(int type);
 	void save_property_break();
 
 	void add_tab			(_CP_OPT(int) ref = boost::none);

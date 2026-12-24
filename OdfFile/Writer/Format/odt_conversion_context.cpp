@@ -332,9 +332,11 @@ void odt_conversion_context::end_drawing_context()
 }
 void odt_conversion_context::start_paragraph(bool styled)
 {
+	const bool break_before = pendingBreakType;
 	if (pendingBreakType) // for bug when we have text and after conversion we have early break column (check bug 73365)
 	{
-		add_paragraph_break(m_pendingBreakType);
+		// the break followed text in the previous paragraph: it goes before the paragraph that starts now
+		text_context()->set_break_before(m_pendingBreakType);
 		m_pendingBreakType = -1;
 		pendingBreakType = false;
 	}
@@ -352,7 +354,7 @@ void odt_conversion_context::start_paragraph(bool styled)
 		case fieldToc:			start_table_of_content();	break;
 		}	
 	}
-	if (is_paragraph_in_current_section_ && false == styled) 
+	if ((is_paragraph_in_current_section_ || break_before) && false == styled) // the break needs a paragraph style
 	{
 		styles_context()->create_style(L"", odf_types::style_family::Paragraph, true, false, -1);					
 		styled = true;

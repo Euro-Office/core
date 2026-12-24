@@ -828,6 +828,15 @@ bool odf_text_context::set_type_break(int type, int clear)//TODO clear ???
 	return need_restart;
 }
 
+void odf_text_context::set_break_before(int type)
+{
+	// applied as fo:break-before to the next paragraph that starts; no line break or soft page break here
+	if (type == 0)//brtypeColumn
+		need_break_ = fo_break(fo_break::Column);
+	else if (type == 1)//brtypePage
+		need_break_ = fo_break(fo_break::Page);
+}
+
 bool odf_text_context::set_master_page_name (std::wstring & master_page_name)
 {
 	if (current_level_.empty()) return false;

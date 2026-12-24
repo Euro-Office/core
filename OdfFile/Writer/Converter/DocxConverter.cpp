@@ -1359,7 +1359,8 @@ void DocxConverter::convert(OOX::Logic::CRun *oox_run)//wordprocessing 22.1.2.87
 				OOX::Logic::CBr* pBr= dynamic_cast<OOX::Logic::CBr*>(oox_run->m_arrItems[i]);
 				if (pBr)
 				{
-					int type = pBr->m_oType.m_eValue != 0 ? pBr->m_oType.GetValue() : 2;
+					// brtypeColumn is 0; a w:br without w:type is already read as brtypeTextWrapping
+					int type = pBr->m_oType.GetValue();
 
 					// check bug 55175
 					bool beforeAnyText = true; // check, maybe text was there already before break?
