@@ -679,7 +679,7 @@ namespace OOX
 				m_oValueMetadata = NSFile::CUtf8Converter::GetUnicodeStringFromUTF8((BYTE*)sValue, (LONG)strlen(sValue));
 			}
 		}
-		void CCellXLSB::toXLSB(NSBinPptxRW::CXlsbBinaryWriter& oStream)
+		void CCellXLSB::toXLSB(NSBinPptxRW::CXlsbBinaryWriter& oStream, bool bDate1904)
 		{
 			_INT16 nType = XLSB::rt_CellBlank;
 			if(m_oFormula.m_bIsInit && SimpleTypes::Spreadsheet::celltypeSharedString == m_oType.GetValue())
@@ -703,7 +703,13 @@ namespace OOX
 						DateReader dateChecker;
 						double result = 0;
 						bool bTime = false, bDate = false;
-						if (dateChecker.GetDateCellValue(tmp, result, bDate, bTime))
+						bool bValid = dateChecker.GetDateCellValue(tmp, result, bDate, bTime);
+						if (bValid && bDate && bDate1904)
+						{
+							result -= 1462; // 1904-01-01 is 1462 when counting from 1900 and 0 when counting from 1904
+							bValid = result >= 0;
+						}
+						if (bValid)
 						{
 							nType = XLSB::rt_CellReal;
 							m_oValue.m_dValue = result;
@@ -1034,8 +1040,8 @@ namespace OOX
 				size_t m_nAllocatedSlots = 0;
 			};
 
-			CSharedFormulaRows(NSBinPptxRW::CXlsbBinaryWriter& oStream, Pool& oPool) :
-				m_oStream(oStream), m_oPool(oPool), m_nBufferedCells(0), m_bDisabled(false),
+			CSharedFormulaRows(NSBinPptxRW::CXlsbBinaryWriter& oStream, Pool& oPool, bool bDate1904) :
+				m_oStream(oStream), m_oPool(oPool), m_bDate1904(bDate1904), m_nBufferedCells(0), m_bDisabled(false),
 				m_nNextSi(SharedFormula::c_nFirstSi)
 			{
 			}
@@ -1375,12 +1381,13 @@ namespace OOX
 							oFormula.m_oFormula.Clean();
 						}
 					}
-					oSlot.m_oCell.toXLSB(m_oStream);
+					oSlot.m_oCell.toXLSB(m_oStream, m_bDate1904);
 				}
 			}
 
 			NSBinPptxRW::CXlsbBinaryWriter& m_oStream;
 			Pool& m_oPool;
+			const bool m_bDate1904;
 			SharedFormula::CKeyBuilder m_oKeyBuilder;
 			std::deque<Row*> m_arQueue;
 			size_t m_nBufferedCells;
@@ -5316,7 +5323,10 @@ namespace OOX
 				NSBinPptxRW::CXlsbBinaryWriter& oStream = *xlsx->m_pXlsbWriter;
 				if (!xlsx->m_pSheetDataRowPool)
 					xlsx->m_pSheetDataRowPool = std::make_shared<CSheetDataRowPool>();
-				CSharedFormulaRows oRows(oStream, *xlsx->m_pSheetDataRowPool);
+				const CWorkbook* pWorkbook = xlsx->m_pWorkbook;
+				const bool bDate1904 = pWorkbook && pWorkbook->m_oWorkbookPr.IsInit() &&
+					pWorkbook->m_oWorkbookPr->m_oDate1904.IsInit() && pWorkbook->m_oWorkbookPr->m_oDate1904->ToBool();
+				CSharedFormulaRows oRows(oStream, *xlsx->m_pSheetDataRowPool, bDate1904);
 				m_oXlsbPos.Init();
 				m_oXlsbPos->SetValue(oStream.GetPositionAbsolute());
 

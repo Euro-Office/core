@@ -81,6 +81,7 @@ set(_ooxml_test_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/xml_reader_input.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xml_reader_encoding.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/sheetdata_scanner.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsx_date_cells.cpp
     ${CORE_ROOT_DIR}/X2tConverter/src/dylib/x2t.cpp
 )
 

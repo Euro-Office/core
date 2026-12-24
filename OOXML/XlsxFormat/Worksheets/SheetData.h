@@ -110,7 +110,8 @@ namespace OOX
 			CCellXLSB();
 			void Clean();
 			void fromXML(XmlUtils::CXmlLiteReader& oReader);
-			void toXLSB(NSBinPptxRW::CXlsbBinaryWriter& oStream);
+			// bDate1904: the workbook counts dates from 1904 (workbookPr/@date1904)
+			void toXLSB(NSBinPptxRW::CXlsbBinaryWriter& oStream, bool bDate1904 = false);
 			// One attribute of <c>, as ReadAttributes applies it (sName is the qualified name).
 			void ReadAttribute(const char* sName, const char* sValue);
 
