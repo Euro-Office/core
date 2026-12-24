@@ -43,7 +43,7 @@
 #include "../../../../Base/Base.h"
 
 #include <string>
-#include <chrono>
+#include <ctime>
 #include <vector>
 
 class DateReader
@@ -59,6 +59,8 @@ public:
     /// @return true if conversion is successful, false otherwise
     bool GetDigitalDate(const std::wstring &date, double &result, bool &Hasdate, bool &Hastime);
 
+    /// @brief GetDigitalDate for the t="d" cells of XLSX files, keeps fractions of a second
+    bool GetDateCellValue(const std::wstring &date, double &result, bool &Hasdate, bool &Hastime);
 
     /// @brief parsing a standardized date
     /// @param date date in string format
@@ -73,7 +75,7 @@ public:
     bool parseLocalDate(const std::wstring &date, tm &result, bool &Hasdate, bool &Hastime);
 
 private:
-    /// @brief getting the date as a number in excel format from dates later than 1900
+    /// @brief getting the date as a number in excel format from dates from 1900 on
     /// @param datetime structure with date
     /// @return date in excel format
     _INT32 getStandartDate(tm date);
@@ -82,11 +84,6 @@ private:
     /// @param datetime structure with date and time
     /// @return time as the decimal part of a double number
     double getStandartTime(tm date);
-
-    /// @brief getting a date as a number in excel format from dates from 1900 to 1970
-    /// @param datetime structure with date
-    /// @return date in excel format
-    _INT32 getNonUnixDate(tm date);
 
     /// @brief normalization of the year to the excel standard
     /// @param year year either in the format yyyy - 2021 or in the format yy - 21

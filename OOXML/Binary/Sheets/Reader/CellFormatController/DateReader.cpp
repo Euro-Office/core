@@ -52,6 +52,88 @@ const auto NonDatecellLimit = 1000;
 const auto MaxDateLength = 32;
 const auto MinDateLength = 5;
 
+// Excel counts 1900 as a leap year: 1900-02-28 is 59, 1900-02-29 is 60, 1900-03-01 is 61
+static bool isLeapYear(int year)
+{
+    return year == 1900 || (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
+}
+
+// month is 1 to 12
+static int getDaysInMonth(int year, int month)
+{
+    static const int daysInMonth[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    return daysInMonth[month - 1] + (month == 2 && isLeapYear(year) ? 1 : 0);
+}
+
+static bool matchIsoDate(const std::wstring &date, std::wsmatch &match)
+{
+    static const std::wregex iso_regex(
+    LR"(^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(?:(Z)|([+-])(\d{2})(?::?(\d{2}))?)?)?$)"                        // timezone: Z or ±h:min
+    );
+    return std::regex_match(date, match, iso_regex);
+}
+
+// false if the date or the time does not exist
+static bool readIsoDate(const std::wsmatch &match, tm &result)
+{
+    auto number = [&match](size_t group) { return match[group].matched ? std::stoi(match[group]) : 0; };
+
+    int year = number(1), month = number(2), day = number(3);
+    if (month < 1 || month > 12 || day < 1 || day > getDaysInMonth(year, month))
+        return false;
+
+    const int hour = number(4), min = number(5), sec = number(6);
+    // 24:00:00 is the end of the day
+    if (min > 59 || sec > 59 || hour > 24 || (hour == 24 && (min > 0 || sec > 0)))
+        return false;
+
+    const int offsetHours = number(10), offsetMins = number(11);
+    if (offsetHours > 23 || offsetMins > 59)
+        return false;
+
+    // local time = UTC + offset
+    int minutes = hour * 60 + min;
+    if (match[9].matched)
+        minutes += (match[9] == L"-" ? 1 : -1) * (offsetHours * 60 + offsetMins);
+
+    const int minutesInDay = 24 * 60;
+    if (minutes < 0)
+    {
+        minutes += minutesInDay;
+        if (--day < 1)
+        {
+            if (--month < 1)
+            {
+                month = 12;
+                --year;
+            }
+            day = getDaysInMonth(year, month);
+        }
+    }
+    else if (minutes >= minutesInDay)
+    {
+        minutes -= minutesInDay;
+        if (++day > getDaysInMonth(year, month))
+        {
+            day = 1;
+            if (++month > 12)
+            {
+                month = 1;
+                ++year;
+            }
+        }
+    }
+
+    result = {};
+    result.tm_year = year - 1900;
+    result.tm_mon = month - 1;
+    result.tm_mday = day;
+    result.tm_hour = minutes / 60;
+    result.tm_min = minutes % 60;
+    result.tm_sec = sec;
+    return true;
+}
+
 DateReader::DateReader(_INT32 lcid):lcid_{lcid}
 {}
 
@@ -67,7 +149,8 @@ bool DateReader::GetDigitalDate(const std::wstring &date, double &result, bool &
     ///if no dates were found in n cells, stop searching for them
     if(!dateFound_ && cellCounter_ > NonDatecellLimit)
         return false;
-    if(!parseIsoDate(date,time))
+    std::wsmatch match;
+    if(!matchIsoDate(date, match))
     {
         if(!parseLocalDate(date, time, Hasdate, Hastime ))
         {
@@ -77,46 +160,55 @@ bool DateReader::GetDigitalDate(const std::wstring &date, double &result, bool &
     }
     else
     {
-        Hasdate = true;
-        Hastime = true;
+        if(!readIsoDate(match, time))
+        {
+            cellCounter_++;
+            return false;
+        }
+        //day 0 with a time is a time without a date
+        if(match[4].matched && time.tm_year == -1 && time.tm_mon == 11 && time.tm_mday == 30)
+            time.tm_year = time.tm_mon = time.tm_mday = 0;
+        //the date system covers the years 1900 to 9999
+        else if(time.tm_year < 0 || time.tm_year > 9999 - 1900)
+        {
+            cellCounter_++;
+            return false;
+        }
     }
 
-    //date without time
-    if(time.tm_year > 0 && time.tm_hour == 0 && time.tm_min == 0 && time.tm_sec == 0)
-    {
-        //determine whether the date is standard
-        if(time.tm_year >= 70)
-            result = getStandartDate(time);
-        else
-          result = getNonUnixDate(time);
-        Hasdate = true;
-        Hastime = false;
-        dateFound_ = true;
-        return true;
-    }
+    const double timePart = getStandartTime(time);
+    dateFound_ = true;
     //time without date
-    else if(time.tm_year == 0 && time.tm_mday == 0 && time.tm_mon == 0)
+    if(time.tm_year == 0 && time.tm_mday == 0 && time.tm_mon == 0)
     {
-        result = getStandartTime(time);
+        result = timePart;
         Hasdate = false;
         Hastime = true;
-        dateFound_ = true;
         return true;
     }
-    else //date and time
-    {
+    result = getStandartDate(time) + timePart;
+    Hasdate = true;
+    Hastime = time.tm_hour != 0 || time.tm_min != 0 || time.tm_sec != 0;
+    return true;
+}
 
-        if(time.tm_year >= 70)
-            result = getStandartDate(time);
-        else
-          result = getNonUnixDate(time);
-        result += getStandartTime(time);
-        Hasdate = true;
-        Hastime = true;
-        dateFound_ = true;
-        return true;
-    }
-    }
+bool DateReader::GetDateCellValue(const std::wstring &date, double &result, bool &Hasdate, bool &Hastime)
+{
+    static const std::wregex fraction_regex(LR"(((?:\d{4}-\d{2}-\d{2}[T ])?\d{1,2}:(\d{2}):(\d{2}))\.(\d{1,9})(Z|[+-]\d{2}(?::?\d{2})?)?)");
+    std::wsmatch match;
+    if(!std::regex_match(date, match, fraction_regex))
+        return GetDigitalDate(date, result, Hasdate, Hastime);
+
+    //the locale parser counts 60 minutes or seconds as the next hour or minute
+    if(std::stoi(match[2]) > 59 || std::stoi(match[3]) > 59)
+        return false;
+    if(!GetDigitalDate(match[1].str() + match[5].str(), result, Hasdate, Hastime))
+        return false;
+    const double fraction = std::stoi(match[4]) / std::pow(10.0, match[4].length());
+    result += fraction / 86400;
+    Hastime = Hastime || fraction != 0;
+    return true;
+}
 
 bool tryGetInt(std::vector<wchar_t> &data, _INT32 &value)
 {
@@ -420,92 +512,39 @@ bool DateReader::parseLocalDate(const std::wstring &date, tm &result, bool &Hasd
 }
 bool DateReader::parseIsoDate(const std::wstring &date, tm &result)
 {
-    std::wregex iso_regex(
-    LR"(^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(?:(Z)|([+-])(\d{2})(?::?(\d{2}))?)?)?$)"                        // timezone: Z or ±h:min
-    );
-
     std::wsmatch match;
-    if (!std::regex_match(date, match, iso_regex))
-        return false;
-    if (match.size() < 12) return false;
-    result.tm_year = normalizeYear(std::stoi(match[1]));
-    result.tm_mon = std::stoi(match[2]) - 1;
-    result.tm_mday = std::stoi(match[3]);
-    if (match[4].matched) {
-        result.tm_hour = std::stoi(match[4]);
-        result.tm_min  = std::stoi(match[5]);
-        result.tm_sec  = match[6].matched ? std::stoi(match[6]) : 0;
-
-        if (match[9].matched) {
-            if (match[8] != L"Z")
-            {
-
-                int hours = 0;
-                if(match[10].matched)
-                    hours = std::stoi(match[10]);
-                int mins  = 0;
-                if(match[11].matched)
-                    mins = std::stoi(match[11]);
-                if (match[9] == L"-")
-                {
-                    result.tm_hour -= hours;
-                    result.tm_min -= mins;
-                }
-                else
-                {
-                    result.tm_hour += hours;
-                    result.tm_min += mins;
-                }
-            }
-        }
-    }
-    return true;
-}
-_INT32 DateReader::getStandartDate(tm date)
-{
-    // resetting the time so that it doesn't affect the date
-    date.tm_hour = 0;
-    date.tm_min = 0;
-    date.tm_sec = 0;
-    // Convert date to excel format
-    auto timeT = mktime(&date);
-    auto tp = std::chrono::system_clock::from_time_t(timeT);
-    auto excelTime = std::chrono::duration_cast<std::chrono::seconds>(tp.time_since_epoch()).count();
-    excelTime += 2209161600;
-    _INT32 tempTime = round(excelTime / 86400.0);
-    return tempTime;
+    return matchIsoDate(date, match) && readIsoDate(match, result);
 }
 
 double DateReader::getStandartTime(tm date)
 {
     if(date.tm_hour == 24)
         date.tm_hour = 0;
-    double result = ((date.tm_sec + (60 * date.tm_min) + (3600*date.tm_hour))/ 86400.0);
-    return result;
+    return (date.tm_sec + (60 * date.tm_min) + (3600*date.tm_hour)) / 86400.0;
 }
 
-
-// Function to detect leap year
-bool isLeapYear(int year) {
-    return (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
-}
-
-_INT32 DateReader::getNonUnixDate(tm date)
+_INT32 DateReader::getStandartDate(tm date)
 {
-    const int daysInMonth[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+       // the locale parser leaves -1 without a month: from 1970 on this counts back into the year before, as mktime does
+       if (date.tm_year >= 70) {
+           for (; date.tm_mon < 0; date.tm_mon += 12)
+               date.tm_year--;
+       }
 
-       long days = 1;
+       const int currentYear = date.tm_year + 1900;
+       long days = 0;
 
        // Add the number of days for previous years
-       for (int year = 1900; year < date.tm_year + 1900; ++year) {
+       for (int year = 1900; year < currentYear; ++year) {
            days += isLeapYear(year) ? 366 : 365;
+       }
+       for (int year = currentYear; year < 1900; ++year) {
+           days -= isLeapYear(year) ? 366 : 365;
        }
 
        // Add the number of days before the start of the current year
-       for (int month = 0; month < date.tm_mon; ++month) {
-           days += daysInMonth[month];
-           if (month == 1 && isLeapYear(date.tm_year + 1900))
-               days++; // add 1 day for February in a leap year
+       for (int month = 1; month <= date.tm_mon; ++month) {
+           days += getDaysInMonth(currentYear, month);
        }
 
        // Add the number of days of the current month
@@ -517,7 +556,7 @@ _INT32 DateReader::getNonUnixDate(tm date)
 _INT32 DateReader::normalizeYear(_INT32 year)
 {
     // full year
-    if(year > 1900)
+    if(year >= 1900)
         return year - 1900;
     else if (year < 69)
         return 100 + year;
