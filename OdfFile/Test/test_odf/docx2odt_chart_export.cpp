@@ -326,7 +326,7 @@ TEST(DocxToOdtChartExport, SparseIndicesLargePtCountAndNumLit)
 	EXPECT_EQ(attribute(domains2[0], L"table:cell-range-address"), L"local-table.$B$2:local-table.$B$4");
 }
 
-TEST(DocxToOdtChartExport, MultiSeriesDistinctDomains)
+TEST(DocxToOdtChartExport, MultiSeriesDistinctDomainsAndRoundTrip)
 {
 	const std::wstring odfDir = convert_ooxml_to_odf_dir(L"ExampleFiles/chart_scatter_multi_series.docx");
 	ASSERT_FALSE(odfDir.empty());
@@ -351,4 +351,18 @@ TEST(DocxToOdtChartExport, MultiSeriesDistinctDomains)
 	EXPECT_EQ(attribute(domains[0], L"table:cell-range-address"), L"local-table.$B$2:local-table.$B$6");
 	EXPECT_EQ(attribute(domains[1], L"table:cell-range-address"), L"local-table.$D$2:local-table.$D$5");
 	EXPECT_EQ(attribute(domains[2], L"table:cell-range-address"), L"local-table.$B$2:local-table.$B$6");
+
+	const std::wstring ooxDir = roundtrip_odf_dir_to_ooxml(odfDir);
+	ASSERT_FALSE(ooxDir.empty()) << "ODT -> DOCX round-trip failed";
+	EXPECT_TRUE(malformed_xml_parts(ooxDir).empty());
+	const std::wstring rtChart = read_part(ooxDir, L"word/charts/chart1.xml");
+	NSDirectory::DeleteDirectory(ooxDir);
+
+	ASSERT_FALSE(rtChart.empty());
+	EXPECT_NE(rtChart.find(L"<c:v>Alpha</c:v>"), std::wstring::npos);
+	EXPECT_NE(rtChart.find(L"<c:v>Beta &amp; &lt;2&gt;</c:v>"), std::wstring::npos);
+	EXPECT_NE(rtChart.find(L"<c:v>Gamma</c:v>"), std::wstring::npos);
+	// Series 2's distinct X domain values must survive round-trip.
+	EXPECT_NE(rtChart.find(L"<c:v>1.5</c:v>"), std::wstring::npos);
+	EXPECT_NE(rtChart.find(L"<c:v>4.5</c:v>"), std::wstring::npos);
 }
