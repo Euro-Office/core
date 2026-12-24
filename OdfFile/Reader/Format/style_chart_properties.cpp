@@ -188,6 +188,9 @@ void chart_format_properties::add_attributes( const xml::attributes_wc_ptr & Att
 	CP_APPLY_ATTR(L"chart:label-position", strVal); 
 	if (strVal) push_back(_property(L"label-position",	chart_label_position(chart_label_position::parse(strVal.get())).get_type() ));
 
+	CP_APPLY_ATTR(L"chart:treat-empty-cells", strVal);
+	if (strVal) push_back(_property(L"treat-empty-cells", *strVal));
+
 	common_rotation_angle_attlist_.add_attributes(Attributes);
 	
 	CP_APPLY_ATTR(L"loext:show-horizontal-border", bVal); if (bVal) push_back(_property(L"show-horizontal-border", bVal.get()));

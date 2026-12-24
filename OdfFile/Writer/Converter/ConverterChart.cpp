@@ -132,6 +132,9 @@ void OoxConverter::convert(OOX::Spreadsheet::CT_ChartSpace  *oox_chart)
 
 	odf_context()->chart_context()->start_plot_area();
 	{
+		if (oox_chart->m_chart->m_dispBlanksAs.IsInit())
+			odf_context()->chart_context()->set_treat_empty_cells(oox_chart->m_chart->m_dispBlanksAs->GetValue());
+
 		convert(oox_chart->m_chart->m_plotArea); 
 			
 		bool chart3D = (oox_chart->m_chart->m_view3D) != nullptr;
@@ -212,7 +215,8 @@ void OoxConverter::convert(OOX::Spreadsheet::CT_Layout* ct_layout)
 	if (ct_layout == nullptr)return;
 	if (ct_layout->m_manualLayout == nullptr)return;
 
-	int m_xMode=0, m_yMode=0, m_wMode=0,m_hMode=0;
+	// ECMA-376 Part 1 §21.2.2.104: xMode, yMode, wMode, hMode all default to "factor" (1).
+	int m_xMode = 1, m_yMode = 1, m_wMode = 1, m_hMode = 1;
 
 	if (ct_layout->m_manualLayout->m_xMode.IsInit()) m_xMode = ct_layout->m_manualLayout->m_xMode->GetValue();
 	if (ct_layout->m_manualLayout->m_yMode.IsInit()) m_yMode = ct_layout->m_manualLayout->m_yMode->GetValue();
@@ -1253,13 +1257,18 @@ void OoxConverter::convert(OOX::Spreadsheet::CT_SerTx* ser_tx)
 	
 	if (ser_tx->m_strRef)
 	{
-		if (ser_tx->m_strRef->m_f.IsInit())
-			odf_context()->chart_context()->set_series_label_formula(*ser_tx->m_strRef->m_f);
+		odf_context()->chart_context()->set_series_label_formula(
+			ser_tx->m_strRef->m_f.IsInit() ? *ser_tx->m_strRef->m_f : L"");
 		
 		convert(ser_tx->m_strRef->m_strCache, false, true);
 	}
-	//if (ser_tx->m_v)odf_context()->chart_context()->set_series_name(*ser_tx->m_v);
-
+	else if (ser_tx->m_v.IsInit() && !ser_tx->m_v->empty())
+	{
+		odf_context()->chart_context()->set_series_label_formula(L"");
+		std::vector<std::wstring> data;
+		data.push_back(*ser_tx->m_v);
+		odf_context()->chart_context()->set_cash(L"", data, false, true, true, true);
+	}
 }
 void OoxConverter::convert(OOX::Spreadsheet::CT_AxDataSource* cat, int type)
 {
@@ -1272,9 +1281,9 @@ void OoxConverter::convert(OOX::Spreadsheet::CT_AxDataSource* cat, int type)
 		if (cat->m_numLit->m_formatCode.IsInit())
 			format_code = *cat->m_numLit->m_formatCode;
 
-		odf_context()->chart_context()->set_series_value_formula(L"", format_code);
+		odf_context()->chart_context()->set_category_axis_formula(L"", format_code, type);
 		
-		convert(cat->m_numLit, false, false);	
+		convert(cat->m_numLit, true, false);
 	}
 	else if (cat->m_strLit)
 	{
@@ -1283,10 +1292,8 @@ void OoxConverter::convert(OOX::Spreadsheet::CT_AxDataSource* cat, int type)
 	}
 	else if (cat->m_strRef)
 	{
-		if (cat->m_strRef->m_f.IsInit())
-		{
-			odf_context()->chart_context()->set_category_axis_formula(*cat->m_strRef->m_f, format_code, type);
-		}
+		odf_context()->chart_context()->set_category_axis_formula(
+			cat->m_strRef->m_f.IsInit() ? *cat->m_strRef->m_f : L"", format_code, type);
 		
 		convert(cat->m_strRef->m_strCache, true, false);
 	}
@@ -1295,10 +1302,8 @@ void OoxConverter::convert(OOX::Spreadsheet::CT_AxDataSource* cat, int type)
 		if (cat->m_numRef->m_numCache && cat->m_numRef->m_numCache->m_formatCode.IsInit())
 			format_code = *cat->m_numRef->m_numCache->m_formatCode;
 		
-		if (cat->m_numRef->m_f.IsInit())
-		{
-			odf_context()->chart_context()->set_category_axis_formula(*cat->m_numRef->m_f, format_code, type);
-		}
+		odf_context()->chart_context()->set_category_axis_formula(
+			cat->m_numRef->m_f.IsInit() ? *cat->m_numRef->m_f : L"", format_code, type);
 		
 		convert(cat->m_numRef->m_numCache, true, false);
 	}
@@ -1324,8 +1329,8 @@ void OoxConverter::convert(OOX::Spreadsheet::CT_NumDataSource* val)
 		if (val->m_numRef->m_numCache && val->m_numRef->m_numCache->m_formatCode.IsInit())
 			format_code = *val->m_numRef->m_numCache->m_formatCode;
 
-		if (val->m_numRef->m_f.IsInit())
-			odf_context()->chart_context()->set_series_value_formula(*val->m_numRef->m_f, format_code);
+		odf_context()->chart_context()->set_series_value_formula(
+			val->m_numRef->m_f.IsInit() ? *val->m_numRef->m_f : L"", format_code);
 		
 		convert(val->m_numRef->m_numCache, false, false);
 	}
@@ -1354,6 +1359,13 @@ void OoxConverter::convert(OOX::Spreadsheet::CT_ExternalData *external_data)
 	//data for the chart is internal!!!
 
 	if (!external_data->m_id.IsInit()) return;
+
+	// When the chart XML carries complete cached data, synthesize a canonical ODF
+	// local-table (with header column, header row, and data starting at row 2) rather
+	// than copying the raw embedded workbook sheet, which may lack ODF header elements
+	// or place data on row 1.
+	if (odf_context()->chart_context()->has_complete_cached_data())
+		return;
 
 	smart_ptr<OOX::File> file = find_file_by_id(*external_data->m_id);
 	smart_ptr<OOX::Media> media = file.smart_dynamic_cast<OOX::Media>();
@@ -1394,44 +1406,83 @@ void OoxConverter::convert(OOX::Spreadsheet::CT_NumData	*num_data, bool categori
 {
 	if (num_data == nullptr)return;
 
-	//std::vector<double> data;
+	static const size_t kMaxCachePoints = 1000000;
+	const bool has_pt_count = num_data->m_ptCount.IsInit();
+	const int raw_pt_count = has_pt_count ? *num_data->m_ptCount : 0;
+	const size_t pt_count = (has_pt_count && raw_pt_count > 0) ? static_cast<size_t>(raw_pt_count) : 0;
 	std::vector<std::wstring> data;
 
-	for (size_t i = 0; i < num_data->m_pt.size(); i++)
+	if (!has_pt_count || raw_pt_count > 0)
 	{
-		if (num_data->m_pt[i] && num_data->m_pt[i]->m_v.IsInit())
+		for (size_t i = 0; i < num_data->m_pt.size(); i++)
 		{
-			data.push_back(*num_data->m_pt[i]->m_v);
-			//double val=0;
-			//try
-			//{		
-			//	val = boost::lexical_cast<double>(num_data->m_pt[i]->m_v->GetBuffer());
-			//}catch(...)
-			//{
-			//}
-			//data.push_back(val);
+			if (num_data->m_pt[i] && num_data->m_pt[i]->m_v.IsInit())
+			{
+				if (num_data->m_pt[i]->m_idx.IsInit())
+				{
+					const int raw_idx = *num_data->m_pt[i]->m_idx;
+					if (raw_idx < 0)
+						continue;
+					const size_t idx = static_cast<size_t>(raw_idx);
+					if (idx < kMaxCachePoints && (!has_pt_count || idx < pt_count))
+					{
+						if (idx >= data.size())
+							data.resize(idx + 1);
+						data[idx] = *num_data->m_pt[i]->m_v;
+					}
+				}
+				else if (data.size() < kMaxCachePoints && (!has_pt_count || data.size() < pt_count))
+				{
+					data.push_back(*num_data->m_pt[i]->m_v);
+				}
+			}
 		}
 	}
 	std::wstring format;
 	if (num_data->m_formatCode.IsInit()) format = *num_data->m_formatCode;
 	
-	odf_context()->chart_context()->set_cash(format, data, categories, label);
+	odf_context()->chart_context()->set_cash(format, data, categories, label, false, true);
 }
 
 void OoxConverter::convert(OOX::Spreadsheet::CT_StrData *str_data, bool categories, bool label)
 {
 	if (str_data == nullptr)return;
+
+	static const size_t kMaxCachePoints = 1000000;
+	const bool has_pt_count = str_data->m_ptCount.IsInit();
+	const int raw_pt_count = has_pt_count ? *str_data->m_ptCount : 0;
+	const size_t pt_count = (has_pt_count && raw_pt_count > 0) ? static_cast<size_t>(raw_pt_count) : 0;
 	std::vector<std::wstring> data;
 
-	for (size_t i = 0; i < str_data->m_pt.size(); i++)
+	if (!has_pt_count || raw_pt_count > 0)
 	{
-		if (str_data->m_pt[i] && str_data->m_pt[i]->m_v.IsInit())
-			data.push_back(*str_data->m_pt[i]->m_v);
-
+		for (size_t i = 0; i < str_data->m_pt.size(); i++)
+		{
+			if (str_data->m_pt[i] && str_data->m_pt[i]->m_v.IsInit())
+			{
+				if (str_data->m_pt[i]->m_idx.IsInit())
+				{
+					const int raw_idx = *str_data->m_pt[i]->m_idx;
+					if (raw_idx < 0)
+						continue;
+					const size_t idx = static_cast<size_t>(raw_idx);
+					if (idx < kMaxCachePoints && (!has_pt_count || idx < pt_count))
+					{
+						if (idx >= data.size())
+							data.resize(idx + 1);
+						data[idx] = *str_data->m_pt[i]->m_v;
+					}
+				}
+				else if (data.size() < kMaxCachePoints && (!has_pt_count || data.size() < pt_count))
+				{
+					data.push_back(*str_data->m_pt[i]->m_v);
+				}
+			}
+		}
 	}
 	std::wstring format;
 
-	odf_context()->chart_context()->set_cash(format, data, categories, label);
+	odf_context()->chart_context()->set_cash(format, data, categories, label, true, true);
 }
 
 //---------------------------------------------------------------------------------------------------------------

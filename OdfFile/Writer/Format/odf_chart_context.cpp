@@ -44,7 +44,10 @@
 
 #include "../../Formulas/formulasconvert.h"
 
+#include <cmath>
 #include <iostream>
+#include <locale>
+#include <sstream>
 
 #include "odf_chart_context.h"
 #include "odf_text_context.h"
@@ -54,6 +57,8 @@
 #include "odf_conversion_context.h"
 
 #include "ods_table_state.h"//???
+#include "table.h"
+#include "text_elements.h"
 
 #include "office_chart.h"
 
@@ -130,20 +135,47 @@ namespace odf_writer
 			chart_properties = NULL;
 		}
 	};
-	struct _cell_cash
-	{
-		int				col;
-		int				row;
-		bool			label;
-		bool			cash_only;
-		std::wstring	val;
-	};
 	struct odf_category_state
 	{
 		std::wstring ref;
 		std::wstring format_code;
-		int type;
+		int type = 1;
+		bool has_formula = false;
+		bool cache_present = false;
+		bool is_string = false;
+		std::vector<std::wstring> values;
+	};
+	struct odf_local_series_data
+	{
+		chart_series* series = nullptr;
+		chart_domain* domain = nullptr;
 
+		bool has_values_formula = false;
+		bool values_cache_present = false;
+		bool values_is_string = false;
+		std::wstring values_ref;
+		std::vector<std::wstring> values;
+
+		bool has_label_formula = false;
+		bool label_cache_present = false;
+		bool has_label = false;
+		std::wstring label_ref;
+		std::wstring label_value;
+
+		bool has_domain = false;
+		bool has_domain_formula = false;
+		bool domain_cache_present = false;
+		bool domain_is_string = false;
+		std::wstring domain_ref;
+		std::vector<std::wstring> domain_values;
+	};
+	enum odf_data_target_kind
+	{
+		target_none = 0,
+		target_series_values,
+		target_series_label,
+		target_series_domain,
+		target_categories
 	};
 class odf_chart_context::Impl
 {
@@ -152,7 +184,9 @@ public:
     {	
 		styles_context_			= NULL;
 		current_series_count_	= 0;
+		current_data_points_series_count_ = 0;
 		local_table_reset_ref_	= false;
+		last_data_target_		= target_none;
 
 		if (odf_context_->type == SpreadsheetDocument)
 		{
@@ -172,6 +206,7 @@ public:
 	std::vector<odf_category_state>			categories_;
 	std::vector<odf_axis_state>				axis_;
 	std::vector<office_element_ptr>			series_;
+	std::vector<odf_local_series_data>		local_series_;
 	office_element_ptr						plot_area_;
 
 	std::vector<office_element_ptr>			group_series_;
@@ -198,6 +233,7 @@ public:
 	std::vector<_range>					data_cell_ranges_;
 	
 	std::vector<odf_cash_state>			cash_;
+	odf_data_target_kind				last_data_target_;
 	bool								local_table_enabled_;
 	bool								local_table_reset_ref_;
 
@@ -217,8 +253,8 @@ public:
 
 	std::wstring convert_formula(std::wstring oox_ref);
 
+	bool has_complete_cached_data() const;
 	void create_local_table();
-	int  create_local_table_rows(int current_row, ods_table_state * table_state,std::vector<_cell_cash> & cells, bool header );
 };
 
 static formulasconvert::oox2odf_converter formulas_converter_chart;
@@ -326,6 +362,7 @@ void odf_chart_context::Impl::clear_current()
 	data_cell_ranges_.clear();
 	cash_.clear();
 	series_.clear();
+	local_series_.clear();
 	
 	plot_area_ = office_element_ptr();
 
@@ -333,6 +370,8 @@ void odf_chart_context::Impl::clear_current()
 	bar_overlap		= boost::none;
 
 	current_series_count_	= 0;
+	current_data_points_series_count_ = 0;
+	last_data_target_		= target_none;
 	local_table_reset_ref_	= false;
 	
 	if (odf_context_->type == SpreadsheetDocument)
@@ -768,6 +807,12 @@ void odf_chart_context::start_series(odf_types::chart_class::type type)
 	impl_->series_.push_back(elm);
 	impl_->group_series_.push_back(elm);
 
+	odf_local_series_data local_ser;
+	local_ser.series = series;
+	impl_->local_series_.push_back(local_ser);
+	impl_->current_data_points_series_count_ = 0;
+	impl_->last_data_target_ = target_none;
+
 	//can store the general chart class separately??
 	if (type == chart_class::radar || (impl_->get_current_chart_class() == chart_class::stock && type == chart_class::line))
 	{
@@ -779,9 +824,9 @@ void odf_chart_context::start_series(odf_types::chart_class::type type)
 }
 void odf_chart_context::end_series()
 {
-	if ((false == impl_->categories_.empty()) && impl_->categories_.back().type == 2)
+	if (!impl_->local_series_.empty() && impl_->local_series_.back().has_domain)
 	{
-		add_domain(impl_->categories_.back().ref);
+		add_domain(impl_->local_series_.back().domain_ref);
 	}
 	end_element();
 }
@@ -860,6 +905,34 @@ void odf_chart_context::end_group_series()
 		axis->chart_axis_attlist_.chart_dimension_ = L"x";
 		countY--;
 	}
+
+	long nameIdxX = 0, nameIdxY = 0, nameIdxZ = 0;
+	for (size_t j = 0; j < impl_->axis_.size(); j++)
+	{
+		chart_axis *axis = dynamic_cast<chart_axis*>(impl_->axis_[j].elm.get());
+		if (!axis) continue;
+
+		if (impl_->axis_[j].dimension == 1)
+		{
+			++nameIdxX;
+			if (impl_->axis_[j].name.empty())
+				impl_->axis_[j].name = (nameIdxX == 1) ? L"primary-x" : (nameIdxX == 2 ? L"secondary-x" : L"axis-x-" + std::to_wstring(nameIdxX));
+		}
+		else if (impl_->axis_[j].dimension == 2)
+		{
+			++nameIdxY;
+			if (impl_->axis_[j].name.empty())
+				impl_->axis_[j].name = (nameIdxY == 1) ? L"primary-y" : (nameIdxY == 2 ? L"secondary-y" : L"axis-y-" + std::to_wstring(nameIdxY));
+		}
+		else if (impl_->axis_[j].dimension == 3)
+		{
+			++nameIdxZ;
+			if (impl_->axis_[j].name.empty())
+				impl_->axis_[j].name = (nameIdxZ == 1) ? L"primary-z" : (nameIdxZ == 2 ? L"secondary-z" : L"axis-z-" + std::to_wstring(nameIdxZ));
+		}
+		if (!impl_->axis_[j].name.empty())
+			axis->chart_axis_attlist_.chart_name_ = impl_->axis_[j].name;
+	}
 	//if (countZ > 0 && impl_->axis_group_series_.size() == 3 && (countY > 1 || countX > 1))
 	//{
 	//	impl_->axis_.back().dimension == 3;
@@ -905,9 +978,11 @@ void odf_chart_context::add_domain(const std::wstring & odf_ref)
 	chart_domain *domain = dynamic_cast<chart_domain*>(elm.get());
 	if (domain == NULL)return;
 
-	domain->table_cell_range_address_ = odf_ref;
+	if (!odf_ref.empty())
+		domain->table_cell_range_address_ = odf_ref;
 	
 	if (impl_->current_level_.back().elm) impl_->current_level_.back().elm->add_child_element(elm);
+	if (!impl_->local_series_.empty()) impl_->local_series_.back().domain = domain;
 
 	odf_element_state state(elm, L"", office_element_ptr(), level);
 	impl_->current_chart_state_.elements_.push_back(state);
@@ -1121,7 +1196,25 @@ void odf_chart_context::start_plot_area()
 	}
 	start_element(impl_->plot_area_, style_elm, style_name);
 	
-	impl_->current_level_.back().chart_properties->treat_empty_cells_ = true;
+	// ODF 1.2 §20.61 valid values: leave-gap, use-zero, ignore (OOXML default: gap -> leave-gap).
+	impl_->current_level_.back().chart_properties->treat_empty_cells_ = L"leave-gap";
+}
+void odf_chart_context::set_treat_empty_cells(int type)
+{
+	if (impl_->current_level_.empty() || !impl_->current_level_.back().chart_properties) return;
+
+	switch (type)
+	{
+	case 0: // st_dispblanksasSPAN
+		impl_->current_level_.back().chart_properties->treat_empty_cells_ = L"ignore";
+		break;
+	case 1: // st_dispblanksasGAP
+		impl_->current_level_.back().chart_properties->treat_empty_cells_ = L"leave-gap";
+		break;
+	case 2: // st_dispblanksasZERO
+		impl_->current_level_.back().chart_properties->treat_empty_cells_ = L"use-zero";
+		break;
+	}
 }
 void odf_chart_context::end_plot_area()
 {
@@ -1412,7 +1505,8 @@ void odf_chart_context::start_data_point_series(int count)
 
 	if (count < 1) 
 		count = get_count_data_points_series();
-	data_point->chart_data_point_attlist_.chart_repeated_ = count;
+	if (count >= 1)
+		data_point->chart_data_point_attlist_.chart_repeated_ = (unsigned int)count;
 //////////	
 	impl_->styles_context_->create_style(L"", style_family::Chart, true, false, -1);		
 	
@@ -1444,9 +1538,15 @@ void odf_chart_context::set_legend_position(int val)
 		case 4:	legend->chart_legend_attlist_.chart_legend_position_ = L"top";		break;//st_legendposT
 	}
 }
-void odf_chart_context::set_layout_x(double val, int mode)//edge, factor
+void odf_chart_context::set_layout_x(double val, int mode)//0=edge, 1=factor
 {
-	if (mode == 0) val = impl_->current_chart_state_.chart_width_pt * (val);
+	// ODF svg:x is an absolute coordinate from the chart's top-left corner (>= 0).
+	// OOXML mode==factor (1) is a relative offset from an auto-positioned default; omit svg:x so
+	// ODF consumers auto-position cleanly instead of writing negative or corner-piled coordinates.
+	if (mode != 0 || val < 0.0 || impl_->current_chart_state_.chart_width_pt <= 0.0)
+		return;
+
+	val = impl_->current_chart_state_.chart_width_pt * val;
 
 	length x_cm = length(length(val,length::pt).get_value_unit(length::cm),length::cm);
 
@@ -1590,9 +1690,12 @@ void odf_chart_context::set_axis_label_position(int type)
 	//near-axis //default
 
 }
-void odf_chart_context::set_layout_y(double val,int mode)
+void odf_chart_context::set_layout_y(double val,int mode)//0=edge, 1=factor
 {
-	if (mode == 0) val = impl_->current_chart_state_.chart_height_pt * (val);
+	if (mode != 0 || val < 0.0 || impl_->current_chart_state_.chart_height_pt <= 0.0)
+		return;
+
+	val = impl_->current_chart_state_.chart_height_pt * val;
 
 	length y_cm = length(length(val, length::pt).get_value_unit(length::cm),length::cm);
 
@@ -1605,28 +1708,54 @@ void odf_chart_context::set_layout_y(double val,int mode)
 	chart_title *title = dynamic_cast<chart_title*>(impl_->current_level_.back().elm.get());
 	if (title)title->chart_title_attlist_.common_draw_position_attlist_.svg_y_ = y_cm;
 }
-void odf_chart_context::set_layout_w(double val,int mode)
+void odf_chart_context::set_layout_w(double val,int mode)//0=edge, 1=factor
 {
-	if (mode == 0) val = impl_->current_chart_state_.chart_width_pt * (val);
-	
-	length width_cm = length(length(val,length::pt).get_value_unit(length::cm),length::cm);
+	if (val <= 0.0 || impl_->current_chart_state_.chart_width_pt <= 0.0)
+		return;
+
+	double width_pt = impl_->current_chart_state_.chart_width_pt * val;
 
 	chart_legend *legend = dynamic_cast<chart_legend*>(impl_->current_level_.back().elm.get());
-	if (legend)legend->chart_legend_attlist_.chartooo_width_ = width_cm;
-
 	chart_plot_area *plot_area = dynamic_cast<chart_plot_area *>(impl_->current_level_.back().elm.get());
+
+	if (mode == 0)
+	{
+		if (legend && legend->chart_legend_attlist_.common_draw_position_attlist_.svg_x_)
+			width_pt -= legend->chart_legend_attlist_.common_draw_position_attlist_.svg_x_->get_value_unit(length::pt);
+		else if (plot_area && plot_area->chart_plot_area_attlist_.common_draw_position_attlist_.svg_x_)
+			width_pt -= plot_area->chart_plot_area_attlist_.common_draw_position_attlist_.svg_x_->get_value_unit(length::pt);
+		if (width_pt <= 0.0)
+			return;
+	}
+
+	length width_cm = length(length(width_pt,length::pt).get_value_unit(length::cm),length::cm);
+
+	if (legend)legend->chart_legend_attlist_.chartooo_width_ = width_cm;
 	if (plot_area)plot_area->chart_plot_area_attlist_.common_draw_size_attlist_.svg_width_ = width_cm;
 }
-void odf_chart_context::set_layout_h(double val, int mode)
+void odf_chart_context::set_layout_h(double val, int mode)//0=edge, 1=factor
 {
-	if (mode == 0) val = impl_->current_chart_state_.chart_height_pt * (val);
+	if (val <= 0.0 || impl_->current_chart_state_.chart_height_pt <= 0.0)
+		return;
 
-	length height_cm = length(length(val,length::pt).get_value_unit(length::cm),length::cm);
+	double height_pt = impl_->current_chart_state_.chart_height_pt * val;
 
 	chart_legend *legend = dynamic_cast<chart_legend*>(impl_->current_level_.back().elm.get());
-	if (legend)legend->chart_legend_attlist_.chartooo_height_ = height_cm;
-
 	chart_plot_area *plot_area = dynamic_cast<chart_plot_area *>(impl_->current_level_.back().elm.get());
+
+	if (mode == 0)
+	{
+		if (legend && legend->chart_legend_attlist_.common_draw_position_attlist_.svg_y_)
+			height_pt -= legend->chart_legend_attlist_.common_draw_position_attlist_.svg_y_->get_value_unit(length::pt);
+		else if (plot_area && plot_area->chart_plot_area_attlist_.common_draw_position_attlist_.svg_y_)
+			height_pt -= plot_area->chart_plot_area_attlist_.common_draw_position_attlist_.svg_y_->get_value_unit(length::pt);
+		if (height_pt <= 0.0)
+			return;
+	}
+
+	length height_cm = length(length(height_pt,length::pt).get_value_unit(length::cm),length::cm);
+
+	if (legend)legend->chart_legend_attlist_.chartooo_height_ = height_cm;
 	if (plot_area)plot_area->chart_plot_area_attlist_.common_draw_size_attlist_.svg_height_ = height_cm;
 }
 
@@ -1726,11 +1855,22 @@ void odf_chart_context::set_series_value_formula(const std::wstring & oox_ref, c
 
 	Impl::_range r (odf_ref, format_code, false, series);
 	impl_->data_cell_ranges_.push_back(r);
+	impl_->last_data_target_ = target_series_values;
+
+	if (!impl_->local_series_.empty())
+	{
+		impl_->local_series_.back().has_values_formula = !oox_ref.empty();
+		impl_->local_series_.back().values_ref = odf_ref;
+	}
 
 	if (false == odf_ref.empty())
 	{
 		series->chart_series_attlist_.chart_values_cell_range_address_ = odf_ref;
 		impl_->current_data_points_series_count_ = formulas_converter_chart.get_count_value_points(oox_ref);
+	}
+	else
+	{
+		impl_->current_data_points_series_count_ = 0;
 	}
 }
 
@@ -1743,6 +1883,13 @@ void odf_chart_context::set_series_label_formula(const std::wstring & oox_ref)
 
 	Impl::_range r (odf_ref, L"", true, series);
 	impl_->data_cell_ranges_.push_back(r);
+	impl_->last_data_target_ = target_series_label;
+
+	if (!impl_->local_series_.empty())
+	{
+		impl_->local_series_.back().has_label_formula = !oox_ref.empty();
+		impl_->local_series_.back().label_ref = odf_ref;
+	}
 	
 	if (!odf_ref.empty())
 	{
@@ -1756,9 +1903,24 @@ void odf_chart_context::set_category_axis_formula(const std::wstring & oox_ref, 
 
 	Impl::_range r (odf_ref, format_code, true, NULL);
 	impl_->data_cell_ranges_.push_back(r);
-	
-	odf_category_state category_state = {odf_ref, format_code, type};
-	impl_->categories_.push_back(category_state);
+
+	if (type == 2 && !impl_->local_series_.empty())
+	{
+		impl_->last_data_target_ = target_series_domain;
+		impl_->local_series_.back().has_domain = true;
+		impl_->local_series_.back().has_domain_formula = !oox_ref.empty();
+		impl_->local_series_.back().domain_ref = odf_ref;
+	}
+	else
+	{
+		impl_->last_data_target_ = target_categories;
+		odf_category_state category_state;
+		category_state.ref = odf_ref;
+		category_state.format_code = format_code;
+		category_state.type = type;
+		category_state.has_formula = !oox_ref.empty();
+		impl_->categories_.push_back(category_state);
+	}
 }
 
 void odf_chart_context::set_series_pie_explosion(int val)//or series point
@@ -1785,8 +1947,44 @@ void odf_chart_context::set_series_pie_bubble(bool val)
 //	impl_->cash_.push_back(state);
 //}
 
-void odf_chart_context::set_cash(std::wstring format_code, std::vector<std::wstring> & data_str, bool categories, bool label)
+void odf_chart_context::set_cash(std::wstring format_code, std::vector<std::wstring> & data_str, bool categories, bool label, bool is_string, bool cache_present)
 {
+	if (impl_->last_data_target_ == target_series_values && !impl_->local_series_.empty())
+	{
+		odf_local_series_data & ser = impl_->local_series_.back();
+		ser.values_cache_present = cache_present;
+		ser.values_is_string = is_string;
+		ser.values = data_str;
+		if (impl_->current_data_points_series_count_ < 1 && !data_str.empty())
+			impl_->current_data_points_series_count_ = (int)data_str.size();
+	}
+	else if (impl_->last_data_target_ == target_series_label && !impl_->local_series_.empty())
+	{
+		odf_local_series_data & ser = impl_->local_series_.back();
+		ser.label_cache_present = cache_present;
+		if (!data_str.empty() && !data_str[0].empty())
+		{
+			ser.has_label = true;
+			ser.label_value = data_str[0];
+		}
+	}
+	else if (impl_->last_data_target_ == target_series_domain && !impl_->local_series_.empty())
+	{
+		odf_local_series_data & ser = impl_->local_series_.back();
+		ser.domain_cache_present = cache_present;
+		ser.domain_is_string = is_string;
+		ser.domain_values = data_str;
+	}
+	else if (impl_->last_data_target_ == target_categories && !impl_->categories_.empty())
+	{
+		odf_category_state & cat = impl_->categories_.back();
+		cat.cache_present = cache_present;
+		cat.is_string = is_string;
+		cat.values = data_str;
+		if (cat.format_code.empty())
+			cat.format_code = format_code;
+	}
+
 	if (impl_->data_cell_ranges_.empty())	return;
 	if (data_str.empty())					return;
 
@@ -1903,6 +2101,35 @@ void odf_chart_context::set_cash(std::wstring format_code, std::vector<std::wstr
 		}
 	}
 }
+bool odf_chart_context::has_complete_cached_data() const
+{
+	return impl_->has_complete_cached_data();
+}
+bool odf_chart_context::Impl::has_complete_cached_data() const
+{
+	if (local_series_.empty())
+		return false;
+
+	bool any_series_data = false;
+	for (size_t i = 0; i < local_series_.size(); ++i)
+	{
+		const odf_local_series_data & ser = local_series_[i];
+		if (!ser.values.empty() || !ser.domain_values.empty())
+			any_series_data = true;
+		if (ser.has_values_formula && !ser.values_cache_present)
+			return false;
+		if (ser.has_domain_formula && !ser.domain_cache_present)
+			return false;
+		if (ser.has_label_formula && !ser.label_cache_present)
+			return false;
+	}
+	for (size_t i = 0; i < categories_.size(); ++i)
+	{
+		if (categories_[i].type == 1 && categories_[i].has_formula && !categories_[i].cache_present)
+			return false;
+	}
+	return any_series_data;
+}
 void odf_chart_context::set_local_table(office_element_ptr & table_elm)
 {
 	if (!table_elm) return;
@@ -1922,318 +2149,380 @@ void odf_chart_context::set_local_table (bool Val, bool use_cash_only)
 	impl_->local_table_reset_ref_ = use_cash_only;
 }
 
-struct _sort_cells
+// Strict, locale-independent check that a string is a finite xsd:double decimal/scientific number.
+// Rejects non-numeric text (e.g. "I(mA)"), hex floats, NaN/Inf, and overflowing exponents.
+static bool parse_finite_decimal_number(const std::wstring & raw, std::wstring & trimmed_out)
 {
-	bool operator() (_cell_cash i, _cell_cash j)
-	{ 
-		if (i.row == j.row)
-			return (i.col < j.col);
-		else
-			return (i.row < j.row);
+	size_t start = 0;
+	while (start < raw.size() && (raw[start] == L' ' || raw[start] == L'\t' || raw[start] == L'\r' || raw[start] == L'\n'))
+		++start;
+	size_t end = raw.size();
+	while (end > start && (raw[end - 1] == L' ' || raw[end - 1] == L'\t' || raw[end - 1] == L'\r' || raw[end - 1] == L'\n'))
+		--end;
+	if (start == end)
+		return false;
+
+	std::string ascii;
+	ascii.reserve(end - start);
+	for (size_t i = start; i < end; ++i)
+	{
+		const wchar_t c = raw[i];
+		if (c > 0x7f)
+			return false;
+		ascii.push_back(static_cast<char>(c));
 	}
-} sort_cells;
 
-int odf_chart_context::Impl::create_local_table_rows(int curr_row, ods_table_state * table_state, std::vector<_cell_cash> & cells, bool header )
-{
-	int curr_cell = 0;
+	size_t pos = 0;
+	if (pos < ascii.size() && (ascii[pos] == '+' || ascii[pos] == '-'))
+		++pos;
 
-    office_element_ptr style_null;
-
-	bool add = false;
-
-    for (size_t i = 0; i < cells.size(); i++)
-    {
-		if (cells[i].cash_only)
-			continue;
-
-		add = false;
-
-		if (cells[i].row  > curr_row + 1/* && !header*/)
-		{	
-			office_element_ptr row_elm;
-
-            create_element(L"table", L"table-row", row_elm, odf_context_);
-            table_state->add_row(row_elm, cells[i].row - curr_row - 1, style_null);
-			table_state->set_row_hidden(true);
-			
-			//create_element(L"table", L"table-row", row_elm, odf_context_);
-   //         table_state->add_row(row_elm, 1, style_null);			
-			
-			curr_row =  cells[i].row - 1;
-			add = true;
-		}
-		while (cells[i].row >= curr_row + 1)
+	bool has_digits = false;
+	while (pos < ascii.size() && ascii[pos] >= '0' && ascii[pos] <= '9')
+	{
+		has_digits = true;
+		++pos;
+	}
+	if (pos < ascii.size() && ascii[pos] == '.')
+	{
+		++pos;
+		while (pos < ascii.size() && ascii[pos] >= '0' && ascii[pos] <= '9')
 		{
-			office_element_ptr row_elm;
-
-			create_element(L"table", L"table-row", row_elm, odf_context_);
-			table_state->add_row(row_elm, 1, style_null);
-			curr_row++;
-			curr_cell = 0;
+			has_digits = true;
+			++pos;
 		}
-
-		if (curr_cell + 1 < cells[i].col)
-			table_state->add_default_cell(cells[i].col - curr_cell-1);
-		
-		office_element_ptr cell_elm;
-		create_element(L"table", L"table-cell",cell_elm, odf_context_);
-		
-        table_state->start_cell(cell_elm, style_null);
-			table_state->set_cell_value(cells[i].val, true);
-			//add type ???
-		table_state->end_cell();
-
-		curr_cell = cells[i].col;
 	}
-	return curr_row;
+	if (!has_digits)
+		return false;
+
+	if (pos < ascii.size() && (ascii[pos] == 'e' || ascii[pos] == 'E'))
+	{
+		++pos;
+		if (pos < ascii.size() && (ascii[pos] == '+' || ascii[pos] == '-'))
+			++pos;
+		bool has_exp_digits = false;
+		while (pos < ascii.size() && ascii[pos] >= '0' && ascii[pos] <= '9')
+		{
+			has_exp_digits = true;
+			++pos;
+		}
+		if (!has_exp_digits)
+			return false;
+	}
+	if (pos != ascii.size())
+		return false;
+
+	std::istringstream iss(ascii);
+	iss.imbue(std::locale::classic());
+	double parsed = 0.0;
+	iss >> parsed;
+	if (!iss || !iss.eof() || !std::isfinite(parsed))
+		return false;
+
+	trimmed_out = raw.substr(start, end - start);
+	return true;
+}
+
+static void add_local_table_cell(odf_conversion_context * odf_context, office_element_ptr & row_elm,
+	const std::wstring & value, bool force_string)
+{
+	office_element_ptr cell_elm;
+	create_element(L"table", L"table-cell", cell_elm, odf_context);
+	row_elm->add_child_element(cell_elm);
+
+	if (value.empty())
+		return;
+
+	table_table_cell * cell = dynamic_cast<table_table_cell*>(cell_elm.get());
+	if (!cell)
+		return;
+
+	std::wstring trimmed;
+	const bool is_number = !force_string && parse_finite_decimal_number(value, trimmed);
+
+	common_value_and_type_attlist vt;
+	std::wstring display_text;
+	if (is_number)
+	{
+		vt.office_value_type_ = office_value_type(office_value_type::Float);
+		vt.office_value_ = trimmed;
+		display_text = trimmed;
+	}
+	else
+	{
+		vt.office_value_type_ = office_value_type(office_value_type::String);
+		display_text = value;
+	}
+	cell->attlist_.common_value_and_type_attlist_ = vt;
+
+	odf_context->start_text_context();
+	office_element_ptr p_elm;
+	create_element(L"text", L"p", p_elm, odf_context);
+	odf_context->text_context()->start_paragraph(p_elm, false);
+	odf_context->text_context()->add_text_content(display_text);
+	odf_context->text_context()->end_paragraph();
+	for (size_t k = 0; k < odf_context->text_context()->text_elements_list_.size(); ++k)
+	{
+		if (odf_context->text_context()->text_elements_list_[k].level == 0)
+			cell_elm->add_child_element(odf_context->text_context()->text_elements_list_[k].elm);
+	}
+	odf_context->end_text_context();
+}
+
+static std::wstring make_local_cell_ref(const std::wstring & table_name, size_t col_zero_based, size_t row_one_based)
+{
+	return table_name + L".$" + utils::getColAddress(col_zero_based) + L"$" + std::to_wstring(row_one_based);
+}
+
+static std::wstring make_local_range_ref(const std::wstring & table_name, size_t col_zero_based,
+	size_t start_row_one_based, size_t end_row_one_based)
+{
+	const std::wstring col = utils::getColAddress(col_zero_based);
+	return table_name + L".$" + col + L"$" + std::to_wstring(start_row_one_based) +
+		L":" + table_name + L".$" + col + L"$" + std::to_wstring(end_row_one_based);
 }
 
 void odf_chart_context::Impl::create_local_table()
 {
 	if (local_table_enabled_ == false) return;
 
-	std::vector<_cell_cash> cells_cash;
-	std::vector<_cell_cash> cells_cash_label;
+	const std::wstring table_name = L"local-table";
 
-	std::wstring	table_name	= L"local-table";
-	int max_columns	= 0;
-
-	bool col_header	= false;
-	bool row_header	= false;
-
-	int min_col = 0xffff;
-	int min_row = 0xffff;
-	
-	//Throw out duplicate refs
-	for (size_t i = 0; i < cash_.size(); i++)
+	// Synthesize a canonical ODF local-table:
+	//   - Column A (<table:table-header-columns>): categories (or empty for pure XY scatter)
+	//   - Columns B.. (<table:table-columns>): sequential X-domain and Y-value columns
+	//   - Row 1 (<table:table-header-rows>): series labels
+	//   - Rows 2.. (<table:table-rows>): data points (never row 1)
+	std::vector<std::wstring> cat_values;
+	bool cat_is_string = true;
+	for (size_t i = 0; i < categories_.size(); ++i)
 	{
-		for (size_t j = i + 1; j < cash_.size(); j++)
+		if (categories_[i].type == 1 && !categories_[i].values.empty())
 		{
-			if (cash_[j].ref == cash_[i].ref && cash_[j].ref.length() > 1)
+			cat_values = categories_[i].values;
+			cat_is_string = categories_[i].is_string;
+			break;
+		}
+	}
+	if (!cat_values.empty())
+	{
+		const std::wstring cat_range = make_local_range_ref(table_name, 0, 2, 1 + cat_values.size());
+		for (size_t i = 0; i < categories_.size(); ++i)
+		{
+			if (categories_[i].type == 1)
+				categories_[i].ref = cat_range;
+		}
+	}
+
+	struct local_data_column
+	{
+		std::wstring header;
+		bool has_header = false;
+		bool is_string = false;
+		bool is_domain = false;
+		std::vector<std::wstring> cells;
+	};
+	std::vector<local_data_column> data_cols;
+
+	for (size_t i = 0; i < local_series_.size(); ++i)
+	{
+		odf_local_series_data & ser = local_series_[i];
+
+		if (ser.has_domain && ser.domain)
+		{
+			if (!ser.domain_values.empty())
 			{
-				cash_.erase(cash_.begin() + j);
+				size_t domain_col_idx = data_cols.size();
+				for (size_t c = 0; c < data_cols.size(); ++c)
+				{
+					if (data_cols[c].is_domain &&
+						data_cols[c].is_string == ser.domain_is_string &&
+						data_cols[c].cells == ser.domain_values)
+					{
+						domain_col_idx = c;
+						break;
+					}
+				}
+				if (domain_col_idx == data_cols.size())
+				{
+					local_data_column col;
+					col.is_string = ser.domain_is_string;
+					col.is_domain = true;
+					col.cells = ser.domain_values;
+					data_cols.push_back(col);
+				}
+				// +1 because column 0 (A) is the header/category column.
+				ser.domain->table_cell_range_address_ =
+					make_local_range_ref(table_name, domain_col_idx + 1, 2, 1 + ser.domain_values.size());
+			}
+		}
+
+		if (ser.series && (!ser.values.empty() || ser.has_label))
+		{
+			const size_t col_idx = data_cols.size();
+			local_data_column col;
+			col.has_header = ser.has_label;
+			col.header = ser.label_value;
+			col.is_string = ser.values_is_string;
+			col.is_domain = false;
+			col.cells = ser.values;
+			data_cols.push_back(col);
+
+			const size_t odf_col = col_idx + 1; // Column B is 1
+			if (!ser.values.empty())
+			{
+				ser.series->chart_series_attlist_.chart_values_cell_range_address_ =
+					make_local_range_ref(table_name, odf_col, 2, 1 + ser.values.size());
+			}
+			if (ser.has_label)
+			{
+				ser.series->chart_series_attlist_.chart_label_cell_address_ =
+					make_local_cell_ref(table_name, odf_col, 1);
+			}
+			else
+			{
+				ser.series->chart_series_attlist_.chart_label_cell_address_ = boost::none;
 			}
 		}
 	}
 
-	for (size_t i = 0; i < cash_.size(); i++)
+	bool has_row_labels = false;
+	for (size_t c = 0; c < data_cols.size(); ++c)
 	{
-		std::vector<std::wstring> refs;
-		boost::algorithm::split(refs,cash_[i].ref, boost::algorithm::is_any_of(L":"), boost::algorithm::token_compress_on);
-
-        int col1 = -1, col2 = -1, row1 = -1, row2 = -1;
-
-		if (refs.size() < 1) continue;
-		
-		size_t r = refs[0].rfind(L".");//the name of the sign may contain a dot
-		if (std::wstring::npos != r)
+		if (data_cols[c].has_header)
 		{
-			table_name = refs[0].substr (0, r);
-			refs[0] = refs[0].substr(r + 1, refs[0].size() - r);
+			has_row_labels = true;
+			break;
 		}
-		
-		utils::parsing_ref( refs[0], col1, row1);
-
-		if (col1 < min_col)	min_col = col1;
-		if (row1 < min_row)	min_row = row1;
-
-		if (refs.size() > 1) 
-		{
-			r = refs[1].rfind(L".");
-			if (std::wstring::npos != r)
-				refs[1] = refs[1].substr(r + 1, refs[1].size() - r);
-			utils::parsing_ref( refs[1], col2, row2);
-
-			
-			if (col2 < min_col)	min_col = col2;
-			if (row2 < min_row)	min_row = row2;
-		}
+	}
+	const bool has_col_labels = !cat_values.empty();
+	if (chart_plot_area * plot_area = dynamic_cast<chart_plot_area*>(plot_area_.get()))
+	{
+		if (has_row_labels && has_col_labels)
+			plot_area->chart_plot_area_attlist_.chart_data_source_has_labels_ = L"both";
+		else if (has_row_labels)
+			plot_area->chart_plot_area_attlist_.chart_data_source_has_labels_ = L"row";
+		else if (has_col_labels)
+			plot_area->chart_plot_area_attlist_.chart_data_source_has_labels_ = L"column";
 		else
-		{
-			col2 = col1; row2 = row1;
-		}
-			
-		if (row2 < 1 || row1 < 1 || col1 < 1 || col2 < 1)
-			continue;
-
-		row_header = col_header = false;
-
-		if (cash_[i].categories || cash_[i].label) 
-		{
-			if (col2 - col1 == 0 && cash_[i].label)
-				col_header	= true;
-
-			if (row2 - row1 == 0)
-				row_header	= true;
-		}
-
-		for (size_t j = 0; j < cash_[i].data_str.size(); j++)
-		{
-			_cell_cash c = {0, 0, false, false, L""};
-
-			if (col1 >= 0 && row1 >= 0)
-			{
-				c.col	= (col2 == col1) ? col1 : col1 + j;
-				c.row	= (row2 == row1) ? row1 : row1 + j;
-				
-				c.val	= cash_[i].data_str[j];
-				c.label = false;
-			}
-			else
-			{
-				c.val		= cash_[i].data_str[j];
-				c.cash_only = true;
-			}
-
-			if ((cash_[i].categories || cash_[i].label)  && row_header)
-			{
-				cells_cash_label.push_back(c);
-			}
-			else
-			{
-				cells_cash.push_back(c);
-			}
-
-			if (c.col > max_columns && c.col < 10000) max_columns = c.col;
-		}
+			plot_area->chart_plot_area_attlist_.chart_data_source_has_labels_ = L"none";
 	}
-	std::sort(cells_cash_label.begin(), cells_cash_label.end(), sort_cells);
 
-	int row_header_ind = -1;
-	for (size_t i = 0; i < cells_cash_label.size(); ++i)
-	{
-		if (cells_cash_label[i].row < row_header_ind || row_header_ind < 0) row_header_ind = cells_cash_label[i].row;
-	}
-	for (int i = 0; row_header_ind >= 0  && i < (int)cells_cash_label.size(); ++i)
-	{
-		if (cells_cash_label[i].row > row_header_ind)
-		{
-			cells_cash.push_back(cells_cash_label[i]);
-			cells_cash_label.erase(cells_cash_label.begin() + i, cells_cash_label.begin() + i + 1);
-			i--;
-		}
-	}
-	std::sort(cells_cash.begin(), cells_cash.end(), sort_cells);
-
-
-/////////////////////////
-	//create tables
-
+	// Build <table:table table:name="local-table"> directly without ods_table_state.
 	office_element_ptr table_elm;
 	create_element(L"table", L"table", table_elm, odf_context_);
-	ods_table_state * table_state = new ods_table_state(odf_context_, table_elm);
+	table_table * table = dynamic_cast<table_table*>(table_elm.get());
+	if (!table)
+		return;
 
-	if (table_state)
+	table->attlist_.table_name_ = table_name;
+
+	current_level_[0].elm->add_child_element(table_elm);
+	const size_t level = current_level_.size();
+	odf_element_state state(table_elm, L"", office_element_ptr(), level + 1);
+	current_chart_state_.elements_.push_back(state);
+
+	// 1. <table:table-header-columns> (Column A)
+	office_element_ptr cols_header_elm;
+	create_element(L"table", L"table-header-columns", cols_header_elm, odf_context_);
+	office_element_ptr header_col_elm;
+	create_element(L"table", L"table-column", header_col_elm, odf_context_);
+	cols_header_elm->add_child_element(header_col_elm);
+	table_elm->add_child_element(cols_header_elm);
+
+	// 2. <table:table-columns> (Columns B..; ODF 1.2 requires oneOrMore table:table-column inside)
+	if (!data_cols.empty())
 	{
-		current_level_[0].elm->add_child_element(table_elm);
-		size_t level = current_level_.size();
-		
-		odf_element_state state(table_elm, L"", office_element_ptr(), level + 1);		
-		current_chart_state_.elements_.push_back(state);
-
-		table_state->set_table_name(table_name);
-
-		/////////////////////////////////////////////////
-		office_element_ptr col_elm;
-		create_element(L"table", L"table-column",col_elm, odf_context_);
-
-		if (col_header)
-		{
-			office_element_ptr cols_header_elm;
-			create_element(L"table", L"table-header-columns",cols_header_elm, odf_context_);
-			table_elm->add_child_element(cols_header_elm);	
-				cols_header_elm->add_child_element(col_elm);
-		}
-
 		office_element_ptr cols_elm;
 		create_element(L"table", L"table-columns", cols_elm, odf_context_);
+		office_element_ptr data_col_elm;
+		create_element(L"table", L"table-column", data_col_elm, odf_context_);
+		if (table_table_column * col_obj = dynamic_cast<table_table_column*>(data_col_elm.get()))
+		{
+			if (data_cols.size() > 1)
+				col_obj->attlist_.table_number_columns_repeated_ = (unsigned int)data_cols.size();
+		}
+		cols_elm->add_child_element(data_col_elm);
 		table_elm->add_child_element(cols_elm);
-
-
-		for (int i=0; i < max_columns - (col_header ? 1 : 0); i++)
-			cols_elm->add_child_element(col_elm);
-
-		office_element_ptr row_headers_elm;
-		office_element_ptr row_elm;
-        office_element_ptr style_null;
-
-		int current_row = 0;
-		
-		if (cells_cash_label.size() > 0 || cells_cash.size() > 0)
-		{
-			int min_row = 1, r1 = 1, r2 = 1;
-			int min_col = 1, c1 = 1, c2 = 1;
-
-			if (cells_cash_label.size() > 0) 
-			{
-				r1 = cells_cash_label[0].row;
-				c1 = cells_cash_label[0].col;
-			}
-			if (cells_cash.size() > 0) 
-			{
-				r2 = cells_cash[0].row;
-				c2 = cells_cash[0].col;
-			}
-			//if ((std::min)(r1, r2) > min_row)	min_row = (std::min)(r1, r2);
-			//if ((std::min)(c1, c2) > min_col)	min_col = (std::min)(c1, c2);
-
-			//for (size_t i = 0 ; i < cells_cash_label.size(); i++)
-			//{
-			//	cells_cash_label[i].row -= min_row - 1;
-			//	cells_cash_label[i].col -= min_col - 1;
-			//}
-			//for (size_t i = 0 ; i < cells_cash.size(); i++)
-			//{
-			//	cells_cash[i].row -= min_row - 1;
-			//	cells_cash[i].col -= min_col - 1;
-			//}
-		}
-		
-		if (cells_cash_label.size() > 0 || cells_cash.size() > 0)
-		{
-			if (cells_cash_label.size() > 0 && row_header)
-			{
-				create_element(L"table", L"table-header-rows", row_headers_elm, odf_context_);
-				
-				table_state->start_headers(row_headers_elm);
-					current_row = create_local_table_rows(current_row, table_state, cells_cash_label, true);
-				table_state->end_headers();
-			}
-			if (cells_cash.size() > 0) 
-			{
-				current_row = create_local_table_rows(current_row, table_state, cells_cash, false);
-			}
-			else 
-			{
-				create_element(L"table", L"table-rows", row_elm, odf_context_);
-                table_state->add_row(row_elm, 1, style_null);
-			}
-		}
-		else
-		{
-			create_element(L"table", L"table-header-rows", row_headers_elm, odf_context_);
-			
-			table_state->start_headers(row_headers_elm);
-			{
-				create_element(L"table", L"table-row", row_elm, odf_context_);
-                table_state->add_row(row_elm, 1, style_null);
-				{
-					office_element_ptr cell_elm;
-					create_element(L"table", L"table-cell",cell_elm, odf_context_);
-					
-                    table_state->start_cell(cell_elm, style_null);
-					table_state->end_cell();
-				}
-			}
-			table_state->end_headers();
-
-			create_element(L"table", L"table-rows", row_elm, odf_context_);
-            table_state->add_row(row_elm, 1, style_null);
-		}
 	}
 
-	delete table_state;
+	// 3. <table:table-header-rows> (Row 1: series labels)
+	office_element_ptr row_headers_elm;
+	create_element(L"table", L"table-header-rows", row_headers_elm, odf_context_);
+	office_element_ptr header_row_elm;
+	create_element(L"table", L"table-row", header_row_elm, odf_context_);
+	add_local_table_cell(odf_context_, header_row_elm, L"", true); // A1
+	for (size_t c = 0; c < data_cols.size(); ++c)
+	{
+		add_local_table_cell(odf_context_, header_row_elm,
+			data_cols[c].has_header ? data_cols[c].header : L"", true);
+	}
+	row_headers_elm->add_child_element(header_row_elm);
+	table_elm->add_child_element(row_headers_elm);
 
+	// 4. <table:table-rows> (Rows 2..: data points; always at least one row for ODF 1.2 validity)
+	size_t max_rows = cat_values.size();
+	for (size_t c = 0; c < data_cols.size(); ++c)
+	{
+		if (data_cols[c].cells.size() > max_rows)
+			max_rows = data_cols[c].cells.size();
+	}
+
+	office_element_ptr rows_elm;
+	create_element(L"table", L"table-rows", rows_elm, odf_context_);
+	const size_t emitted_rows = max_rows > 0 ? max_rows : 1;
+	const size_t total_cols = 1 + data_cols.size();
+	auto is_row_empty = [&](size_t r) {
+		if (r < cat_values.size() && !cat_values[r].empty())
+			return false;
+		for (size_t c = 0; c < data_cols.size(); ++c)
+		{
+			if (r < data_cols[c].cells.size() && !data_cols[c].cells[r].empty())
+				return false;
+		}
+		return true;
+	};
+	for (size_t r = 0; r < emitted_rows; )
+	{
+		if (is_row_empty(r))
+		{
+			size_t run = 1;
+			while (r + run < emitted_rows && is_row_empty(r + run))
+				++run;
+
+			office_element_ptr row_elm;
+			create_element(L"table", L"table-row", row_elm, odf_context_);
+			if (table_table_row * row_obj = dynamic_cast<table_table_row*>(row_elm.get()))
+			{
+				if (run > 1)
+					row_obj->attlist_.table_number_rows_repeated_ = (unsigned int)run;
+			}
+			office_element_ptr cell_elm;
+			create_element(L"table", L"table-cell", cell_elm, odf_context_);
+			if (table_table_cell * cell_obj = dynamic_cast<table_table_cell*>(cell_elm.get()))
+			{
+				if (total_cols > 1)
+					cell_obj->attlist_.table_number_columns_repeated_ = (unsigned int)total_cols;
+			}
+			row_elm->add_child_element(cell_elm);
+			rows_elm->add_child_element(row_elm);
+			r += run;
+			continue;
+		}
+
+		office_element_ptr row_elm;
+		create_element(L"table", L"table-row", row_elm, odf_context_);
+		add_local_table_cell(odf_context_, row_elm,
+			r < cat_values.size() ? cat_values[r] : L"", cat_is_string);
+		for (size_t c = 0; c < data_cols.size(); ++c)
+		{
+			add_local_table_cell(odf_context_, row_elm,
+				r < data_cols[c].cells.size() ? data_cols[c].cells[r] : L"",
+				data_cols[c].is_string);
+		}
+		rows_elm->add_child_element(row_elm);
+		++r;
+	}
+	table_elm->add_child_element(rows_elm);
 }
 
 }

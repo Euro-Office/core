@@ -33,6 +33,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 
 #include "office_chart.h"
 
@@ -264,6 +268,23 @@ void chart_plot_area::create_child_element(const std::wstring & Ns, const std::w
 {
 	CP_CREATE_ELEMENT(content_);
  }
+// ODF 1.2 §11.4 chart:plot-area child element order.
+static int chart_plot_area_child_rank(ElementType type)
+{
+	switch (type)
+	{
+	case typeDr3dLight:				return 0;
+	case typeChartAxis:				return 1;
+	case typeChartSeries:			return 2;
+	case typeChartStockGainMarker:	return 3;
+	case typeChartStockLossMarker:	return 4;
+	case typeChartStockRangeLine:	return 5;
+	case typeChartWall:				return 6;
+	case typeChartFloor:			return 7;
+	default:						return 8;
+	}
+}
+
 void chart_plot_area::serialize(std::wostream & _Wostream)
 {
 	CP_XML_WRITER(_Wostream)
@@ -272,9 +293,13 @@ void chart_plot_area::serialize(std::wostream & _Wostream)
         {
 			chart_plot_area_attlist_.serialize(CP_GET_XML_NODE());
 
-			for (size_t i = 0; i < content_.size(); i++)
+			for (int rank = 0; rank <= 8; ++rank)
 			{
-				content_[i]->serialize(CP_XML_STREAM());
+				for (size_t i = 0; i < content_.size(); i++)
+				{
+					if (content_[i] && chart_plot_area_child_rank(content_[i]->get_type()) == rank)
+						content_[i]->serialize(CP_XML_STREAM());
+				}
 			}
 		}
 	}
@@ -344,6 +369,18 @@ void chart_axis::create_child_element(const std::wstring & Ns, const std::wstrin
     CP_CREATE_ELEMENT(content_);
 }
 
+// ODF 1.2 §11.8 chart:axis child element order.
+static int chart_axis_child_rank(ElementType type)
+{
+	switch (type)
+	{
+	case typeChartTitle:		return 0;
+	case typeChartCategories:	return 1;
+	case typeChartGrid:			return 2;
+	default:					return 3;
+	}
+}
+
 void chart_axis::serialize(std::wostream & _Wostream)
 {
 	CP_XML_WRITER(_Wostream)
@@ -352,9 +389,13 @@ void chart_axis::serialize(std::wostream & _Wostream)
         {
 			chart_axis_attlist_.serialize(CP_GET_XML_NODE());
 
-			for (size_t i = 0; i < content_.size(); i++)
+			for (int rank = 0; rank <= 3; ++rank)
 			{
-				content_[i]->serialize(CP_XML_STREAM());
+				for (size_t i = 0; i < content_.size(); i++)
+				{
+					if (content_[i] && chart_axis_child_rank(content_[i]->get_type()) == rank)
+						content_[i]->serialize(CP_XML_STREAM());
+				}
 			}
 		}
 	}
@@ -424,6 +465,20 @@ void chart_series::create_child_element(const std::wstring & Ns, const std::wstr
 {
     CP_CREATE_ELEMENT(content_);
 }
+// ODF 1.2 §11.11 chart:series child element order.
+static int chart_series_child_rank(ElementType type)
+{
+	switch (type)
+	{
+	case typeChartDomain:			return 0;
+	case typeChartMeanValue:		return 1;
+	case typeChartRegressionCurve:	return 2;
+	case typeChartErrorIndicator:	return 3;
+	case typeChartDataPoint:		return 4;
+	default:						return 5;
+	}
+}
+
 void chart_series::serialize(std::wostream & _Wostream)
 {
 	CP_XML_WRITER(_Wostream)
@@ -432,9 +487,13 @@ void chart_series::serialize(std::wostream & _Wostream)
         {
 			chart_series_attlist_.serialize(CP_GET_XML_NODE());
 
-			for (size_t i = 0; i < content_.size(); i++)
+			for (int rank = 0; rank <= 5; ++rank)
 			{
-				content_[i]->serialize(CP_XML_STREAM());
+				for (size_t i = 0; i < content_.size(); i++)
+				{
+					if (content_[i] && chart_series_child_rank(content_[i]->get_type()) == rank)
+						content_[i]->serialize(CP_XML_STREAM());
+				}
 			}
 		}
 	}

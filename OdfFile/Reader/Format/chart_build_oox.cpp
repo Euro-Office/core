@@ -484,11 +484,16 @@ void object_odf_context::oox_convert(oox::oox_chart_context & chart_context)
 	
 		current->add_series(series_id++);
 		
+		const std::wstring& domain_addr =
+			!series_[i].domain_cell_range_address_.empty() ? series_[i].domain_cell_range_address_ : domain_cell_range_adress_;
+		const std::wstring& domain_addr2 =
+			!series_[i].domain_cell_range_address2_.empty() ? series_[i].domain_cell_range_address2_ : domain_cell_range_adress2_;
+
 		if (series_[i].cell_range_address_.empty() ) 
 			series_[i].cell_range_address_ = plot_area_.cell_range_address_; //SplitByColumn	(ind_ser,range);
 																	//SplitByRow	(ind_ser,range);
 		if (series_[i].cell_range_address_.empty())
-			series_[i].cell_range_address_ = domain_cell_range_adress2_;
+			series_[i].cell_range_address_ = domain_addr2;
 		
 		//here the data needs to be divided into columns or rows - since the plot area has a common range
 		//the first row-column CAN be used for signatures
@@ -500,7 +505,7 @@ void object_odf_context::oox_convert(oox::oox_chart_context & chart_context)
 		std::vector<std::wstring>		cat_cash;
 		std::vector<std::wstring>		label_cash;
 
-		calc_cache_series (domain_cell_range_adress_,			domain_cash);
+		calc_cache_series (domain_addr,							domain_cash);
 		calc_cache_series (series_[i].cell_range_address_,		cell_cash);
 		calc_cache_series (series_[i].label_cell_address_,		label_cash);
 		
@@ -546,13 +551,13 @@ void object_odf_context::oox_convert(oox::oox_chart_context & chart_context)
 			current->set_label_series(series_[i].label_cell_address_, label_cash);//_oox_strRef  
 		}
 		
-		if (domain_cell_range_adress_.empty() == false || 
+		if (domain_addr.empty() == false ||
 			last_set_class == chart_class::scatter) 
 		{
 			if (last_set_class == chart_class::bubble)
 			{	//bubble(x)
 				if (!bPivotChart_)
-					current->set_formula_series(4, domain_cell_range_adress_, formatCode, bLinkData.get_value_or(strAxisType ? false : true));
+					current->set_formula_series(4, domain_addr, formatCode, bLinkData.get_value_or(strAxisType ? false : true));
 				current->set_values_series (4, domain_cash);
 				//y	
 				if (!bPivotChart_)
@@ -564,7 +569,7 @@ void object_odf_context::oox_convert(oox::oox_chart_context & chart_context)
 				if (false == domain_cash.empty() || false == cash_values.empty())
 				{
 					if (!bPivotChart_)
-						current->set_formula_series(2, domain_cell_range_adress_, formatCode, bLinkData.get_value_or(strAxisType ? false : true));
+						current->set_formula_series(2, domain_addr, formatCode, bLinkData.get_value_or(strAxisType ? false : true));
 					current->set_values_series (2, domain_cash);		
 				}
 				//y
@@ -1074,10 +1079,19 @@ void process_build_object::visit(chart_series& val)
 
 void process_build_object::visit(chart_domain& val)
 {
+	const std::wstring addr = val.table_cell_range_address_.get_value_or(L"");
+	if (!object_odf_context_.series_.empty())
+	{
+		chart::series& ser = object_odf_context_.series_.back();
+		if (ser.domain_cell_range_address_.empty())
+			ser.domain_cell_range_address_ = addr;
+		else
+			ser.domain_cell_range_address2_ = addr;
+	}
 	if (object_odf_context_.domain_cell_range_adress_.empty())	
-		object_odf_context_.domain_cell_range_adress_	= val.table_cell_range_address_.get_value_or(L"");
+		object_odf_context_.domain_cell_range_adress_	= addr;
 	else
-		object_odf_context_.domain_cell_range_adress2_ = val.table_cell_range_address_.get_value_or(L"");
+		object_odf_context_.domain_cell_range_adress2_ = addr;
 }
 void process_build_object::visit(chart_grid& val)
 {

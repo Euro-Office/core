@@ -91,10 +91,12 @@ void oox_chart::set_properties(odf_reader::chart_format_properties_ptr & prop)
 	_CP_OPT(bool) bStacked;
 	_CP_OPT(bool) bPercent;
 	_CP_OPT(int) iGapWidth;
+	_CP_OPT(std::wstring) sTreatEmptyCells;
 
 	odf_reader::GetProperty(prop, L"stacked", bStacked);
 	odf_reader::GetProperty(prop, L"percentage", bPercent);
 	odf_reader::GetProperty(prop, L"gap-width", iGapWidth);
+	odf_reader::GetProperty(prop, L"treat-empty-cells", sTreatEmptyCells);
 
 	if ( (bStacked) && (bStacked.get()))
 	{
@@ -105,7 +107,16 @@ void oox_chart::set_properties(odf_reader::chart_format_properties_ptr & prop)
 	{
 		grouping_ = L"percentStacked";	
 	}
-	if (iGapWidth)
+	if (sTreatEmptyCells)
+	{
+		if (*sTreatEmptyCells == L"leave-gap")
+			dispBlanksAs_ = L"gap";
+		else if (*sTreatEmptyCells == L"use-zero")
+			dispBlanksAs_ = L"zero";
+		else if (*sTreatEmptyCells == L"ignore")
+			dispBlanksAs_ = L"span";
+	}
+	else if (iGapWidth)
 	{
 		dispBlanksAs_ = L"gap";
 	}

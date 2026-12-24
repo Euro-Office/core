@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include <string>
@@ -84,6 +89,7 @@ public:
 		
 		void start_plot_area();
 		void end_plot_area();
+		void set_treat_empty_cells(int type);
 
 		void set_view3D(int rotX, int rotY, int depthPercent, int perspective, int hPercent, bool angAx);
 
@@ -170,7 +176,8 @@ public:
 		void set_local_table(office_element_ptr & table);
 
 		void set_local_table(bool Val, bool use_cash_only = false);
-		void set_cash(std::wstring format, std::vector<std::wstring> &data, bool categories, bool label);
+		bool has_complete_cached_data() const;
+		void set_cash(std::wstring format, std::vector<std::wstring> &data, bool categories, bool label, bool is_string = false, bool cache_present = true);
 
 	void end_chart();
 
