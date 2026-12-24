@@ -22,15 +22,22 @@ std::wstring document_xml()
     return dir.empty() ? std::wstring() : read_part(dir, L"word/document.xml");
 }
 
-// The w:cols element of the section that holds the paragraph "IN-<name>": the
-// first one after that paragraph, before the next section's paragraph.
+// The w:cols element of the section that holds the paragraph "IN-<name>": in
+// the w:sectPr of that paragraph, the section's last one.
 std::wstring section_cols(const std::wstring& document, const std::wstring& name)
 {
     const size_t at = document.find(L">IN-" + name + L"<");
     if (at == std::wstring::npos)
         return L"";
-    const size_t begin = document.find(L"<w:cols ", at);
-    if (begin == std::wstring::npos || begin > document.find(L">IN-", at + 1))
+    const size_t plain = document.rfind(L"<w:p>", at);
+    const size_t with_attributes = document.rfind(L"<w:p ", at);
+    size_t paragraph = plain;
+    if (paragraph == std::wstring::npos || (with_attributes != std::wstring::npos && with_attributes > paragraph))
+        paragraph = with_attributes;
+    if (paragraph == std::wstring::npos)
+        return L"";
+    const size_t begin = document.find(L"<w:cols ", paragraph);
+    if (begin == std::wstring::npos || begin > at)
         return L"";
     const size_t tag_end = document.find(L">", begin);
     if (tag_end == std::wstring::npos)

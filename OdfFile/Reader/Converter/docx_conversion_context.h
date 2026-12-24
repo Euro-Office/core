@@ -364,6 +364,10 @@ public:
 	{ 
 		return sections_.empty(); 
 	}
+	size_t count() const
+	{
+		return sections_.size();
+	}
     _section & get_first();
     _section & get_last();
 
@@ -1060,10 +1064,6 @@ public:
 
 	void		add_jsaProject(const std::string &content);
 
-    void set_implicit_end( bool _flag );
-
-    bool get_implicit_end() const;
-
 	void set_inside_frame( bool flag );
 
 	bool get_inside_frame() const;
@@ -1079,8 +1079,6 @@ public:
 private:
 
 	std::wstring temp_name;
-
-    bool flag_implicit_end = false;
 
 	bool inside_frame = false;
 

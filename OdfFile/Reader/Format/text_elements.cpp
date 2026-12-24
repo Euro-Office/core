@@ -382,8 +382,6 @@ void paragraph::docx_convert(oox::docx_conversion_context & Context, _CP_OPT(std
 	
 	bool in_drawing	= false;
 
-    bool flag_for_emplicit_end = false;
-
  	if (Context.get_drawing_context().get_current_shape() || Context.get_drawing_context().get_current_frame())
 	{
 		in_drawing = true;
@@ -448,15 +446,11 @@ void paragraph::docx_convert(oox::docx_conversion_context & Context, _CP_OPT(std
 		else next_masterPageName = boost::none;
     }
 
-    flag_for_emplicit_end = Context.get_implicit_end();
-
 	if (!Context.process_headers_footers_ && (next_section_ || next_end_section_)) // remove in text::section  - GreekSynopsis.odt
 	{
-		if( !flag_for_emplicit_end )
-        {
-            Context.get_section_context().get_last().is_dump_ = true;
-            is_empty = false;
-        }
+		// the paragraph before a section ends the section around it, the last paragraph of a section ends that section
+		Context.get_section_context().get_last().is_dump_ = true;
+		is_empty = false;
 	}
 	if (Context.endnote_page_paragraph_ == this)
 	{
@@ -940,12 +934,14 @@ void section::add_child_element( xml::sax * Reader, const std::wstring & Ns, con
 void section::docx_convert(oox::docx_conversion_context & Context)
 {
 	bool bAddSection = false;
+	size_t section_count = 0;
 	const bool bHidden = section_attr_.display_ && section_attr_.display_->get_type() == odf_types::text_display::None;
 	if ( false == Context.get_drawing_state_content())
 	{
 		std::wstring current_page_properties = Context.get_page_properties();
 	   
 		Context.get_section_context().add_section (section_attr_.name_, section_attr_.style_name_.get_value_or(L""), current_page_properties);
+		section_count = Context.get_section_context().count();
 		
 		Context.add_page_properties(current_page_properties);
 
@@ -995,17 +991,17 @@ void section::docx_convert(oox::docx_conversion_context & Context)
 				}
 			}
         }
-        if(i == content_.size() - 1)
-        {
-            Context.set_implicit_end(true);
-        }
 		if (!bHidden && bAddSection)
 			break_before_master_page(Context, content_[i]);
         content_[i]->docx_convert(Context);
     }
 	if (bAddSection)
 	{
-		Context.get_section_context().get_last().is_dump_ = true;
+		// Usually the last paragraph has ended the section already. Otherwise (a table or a heading at its end) the
+		// next paragraph ends it. Never mark the section around it: nothing would clear the mark of the body, and
+		// every later paragraph would end a section of its own.
+		if (Context.get_section_context().count() == section_count)
+			Context.get_section_context().get_last().is_dump_ = true;
 		Context.last_dump_page_properties(false);
 	}
 }
