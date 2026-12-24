@@ -2326,9 +2326,8 @@ int Binary_tblPrReader::Read_tblPr(BYTE type, long length, void* poResult)
 	}
 	else if (c_oSerProp_tblPrType::bidiVisual == type)
 	{
-		bool val = m_oBufferedStream.GetBool();
-		if (val) 
-			pWiterTblPr->Props += L"<w:bidiVisual/>";
+		// An explicit false overrides RTL inherited from the table style.
+		pWiterTblPr->Props += m_oBufferedStream.GetBool() ? L"<w:bidiVisual/>" : L"<w:bidiVisual w:val=\"0\"/>";
 	}
 	else
 		res = c_oSerConstants::ReadUnknown;
