@@ -449,8 +449,10 @@ void paragraph::docx_convert(oox::docx_conversion_context & Context, _CP_OPT(std
 	if (!Context.process_headers_footers_ && (next_section_ || next_end_section_)) // remove in text::section  - GreekSynopsis.odt
 	{
 		// the paragraph before a section ends the section around it, the last paragraph of a section ends that section,
-		// unless the section ends the body: then the w:sectPr of the body ends it
-		if (next_section_ || !Context.in_body_end_section_end_)
+		// unless that section ends the body: then the w:sectPr of the body ends it. Only the paragraph that ends it: a
+		// section in a text box of that paragraph ends nothing in the body, a section before it in the same list or table
+		// ends with its own last paragraph.
+		if (!(Context.in_body_end_section_end_ && this == Context.body_end_paragraph_))
 		{
 			Context.get_section_context().get_last().is_dump_ = true;
 			is_empty = false;
@@ -902,10 +904,12 @@ void section::afterReadContent()
 		if (p *lastPar = dynamic_cast<p*>(dynamic_cast<p*>(context->get_last_paragraph())))
 		{
 			lastPar->paragraph_.set_next_end_section(true);
+			end_paragraph_ = &lastPar->paragraph_;
 		}
 		else if (h *lastPar = dynamic_cast<h*>(dynamic_cast<p*>(context->get_last_paragraph())))
 		{
 			lastPar->paragraph_.set_next_end_section(true);
+			end_paragraph_ = &lastPar->paragraph_;
 		}
 	}
 	office_element::afterReadContent();

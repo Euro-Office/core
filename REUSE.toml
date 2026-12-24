@@ -688,6 +688,8 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/section_at_end.odt",
     "OdfFile/Test/test_odf/ExampleFiles/section_whole_body.odt",
     "OdfFile/Test/test_odf/ExampleFiles/section_nested_at_end.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/section_list_at_end.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/section_frame_at_end.odt",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"

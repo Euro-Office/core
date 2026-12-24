@@ -1057,9 +1057,10 @@ public:
 	// body before it, and whether the section properties written next are those of that page
 	const void*	endnote_page_paragraph_ = NULL;
 	bool		endnote_page_section_ = false;
-	// the text:section the body ends with (office_text::docx_convert), and whether its last element is being converted:
-	// nothing follows that section, so the w:sectPr of the body carries its properties
+	// the text:section the body ends with (office_text::docx_convert), the paragraph that ends it, and whether its last
+	// element is being converted: nothing follows that section, so the w:sectPr of the body carries its properties
 	const void*	body_end_section_ = NULL;
+	const void*	body_end_paragraph_ = NULL;
 	bool		in_body_end_section_end_ = false;
 	bool		convert_delayed_enabled_;
 

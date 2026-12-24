@@ -368,6 +368,7 @@ void office_text::docx_convert(oox::docx_conversion_context & Context)
 		body_end_section = inner;
 	}
 	Context.body_end_section_ = body_end_section;
+	Context.body_end_paragraph_ = body_end_section ? body_end_section->end_paragraph() : NULL;
 	Context.in_body_end_section_end_ = false;
 
 	_CP_OPT(std::wstring) masterPageName_first;

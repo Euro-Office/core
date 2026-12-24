@@ -260,3 +260,43 @@ TEST(OdtToDocxSectionEnd, NestedSectionsAtTheEndOfTheBody)
     const std::wstring body = body_section(document);
     EXPECT_EQ(columns_of(L"<w:p>" + body + L"</w:p>"), L"3") << body;
 }
+
+// Only the paragraph that ends the section at the end of the body leaves its
+// w:sectPr to the body. A section in a list at its end, followed by more list
+// paragraphs, ends with its own last paragraph:
+//   BEFORE [Last(Two): {list: [InList(Three): IN-LIST], LIST-AFTER}]
+// The list opens the section: a paragraph of the section before the inner one
+// would end the section there, and nothing resumes it after the inner section.
+TEST(OdtToDocxSectionEnd, SectionInAListAtTheEndOfTheBody)
+{
+    const std::wstring document = document_xml_of(L"ExampleFiles/section_list_at_end.odt");
+    ASSERT_FALSE(document.empty()) << "ODT -> DOCX conversion failed";
+    EXPECT_TRUE(is_well_formed(document));
+
+    EXPECT_EQ(section_columns(document, L"BEFORE"), L"1");
+    EXPECT_EQ(section_columns(document, L"IN-LIST"), L"3");
+    EXPECT_EQ(section_columns(document, L"LIST-AFTER"), L"none");
+    EXPECT_EQ(section_count(document), 3u);
+
+    const std::wstring body = body_section(document);
+    EXPECT_EQ(columns_of(L"<w:p>" + body + L"</w:p>"), L"2") << body;
+}
+
+// A section in a text box of the last paragraph of the section at the end of
+// the body ends nothing in the body: the body's w:sectPr still has the columns
+// of the section at the end.
+//   BEFORE [Last(Two): FRAME-1 FRAME-2{text box: [InFrame(Three): IN-FRAME]}]
+TEST(OdtToDocxSectionEnd, SectionInATextBoxAtTheEndOfTheBody)
+{
+    const std::wstring document = document_xml_of(L"ExampleFiles/section_frame_at_end.odt");
+    ASSERT_FALSE(document.empty()) << "ODT -> DOCX conversion failed";
+    EXPECT_TRUE(is_well_formed(document));
+
+    EXPECT_EQ(section_columns(document, L"BEFORE"), L"1");
+    EXPECT_EQ(section_columns(document, L"FRAME-1"), L"none");
+    EXPECT_EQ(section_columns(document, L"FRAME-2"), L"none");
+    EXPECT_EQ(section_count(document), 2u);
+
+    const std::wstring body = body_section(document);
+    EXPECT_EQ(columns_of(L"<w:p>" + body + L"</w:p>"), L"2") << body;
+}
