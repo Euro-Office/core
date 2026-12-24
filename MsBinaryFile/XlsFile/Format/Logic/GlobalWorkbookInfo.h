@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include <boost/unordered_map.hpp> 
@@ -161,10 +166,22 @@ public:
         _INT32                      itabLast; //lastSheet in biff12
 		std::wstring				link;
 		std::vector<std::wstring>*	pNames = NULL;
+		// XLSB write path only: a reference to sheet extSheet of external book extBook (the [n] of a formula,
+		// 0 = this workbook); CWorkbook::WriteXtiRefs turns them into the SUP index and the sheet index.
+		int							extBook = 0;
+		std::wstring				extSheet;
 	};
 	std::vector<_xti>				arXti;
 	std::vector<_xti>				arXti_External;
 	static std::vector<_xti>		arXti_External_static;
+	// XLSB write path only: the defined names of external book n at [n - 1], in the order the external link part
+	// writes them (the name index of a PtgNameX); sheetScoped = the name has a sheetId.
+	struct _externalName
+	{
+		std::wstring	name;
+		bool			sheetScoped = false;
+	};
+	static std::vector<std::vector<_externalName>>	arExternalNames_static;
 	
 	_UINT32							startAddedSharedStrings;
 	std::vector<std::wstring>		arAddedSharedStrings;

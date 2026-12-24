@@ -33,6 +33,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #include "PtgAreaErr3d.h"
 #include "RevExtern.h"
 
@@ -85,6 +89,8 @@ void PtgAreaErr3d::assemble(AssemblerStack& ptg_stack, PtgQueue& extra_data, boo
 		return;
 	}
 	std::wstring link = (ixti < global_info->arXti_External.size()) ? global_info->arXti_External[ixti].link : L"";
+	if (link == L"#REF")
+		link.clear(); // a missing sheet: #REF! once, not #REF!#REF!
 	if (!link.empty()) 
 		link += L"!";
 	

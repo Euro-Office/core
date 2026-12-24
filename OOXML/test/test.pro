@@ -76,6 +76,8 @@ SOURCES += main.cpp\
            xlsb_workbook_flags.cpp\
            xlsb_array_constant.cpp\
            xlsb_x14_array_constants.cpp\
+           xlsb_external_names.cpp\
+           xlsb_external_formulas.cpp\
            xlsx_hex_colour_alpha.cpp\
            xlsb_style_init.cpp\
            docx_flat_missing_elements.cpp\

@@ -57,6 +57,8 @@
 #include "../../XlsbFormat/Biff12_unions/EXTERNNAME.h"
 #include "../../XlsbFormat/Biff12_records/SupNameStart.h"
 #include "../../XlsbFormat/Biff12_records/SupNameFmla.h"
+#include "../../../MsBinaryFile/XlsFile/Format/Logic/Biff_structures/ExtPtgRef3D.h"
+#include "../../../MsBinaryFile/XlsFile/Format/Logic/Biff_structures/ExtPtgArea3D.h"
 #include "../../XlsbFormat/Biff12_records/SupNameBits.h"
 #include "../../XlsbFormat/Biff12_unions/EXTERNTABLE.h"
 #include "../../XlsbFormat/Biff12_records/ExternTableStart.h"
@@ -192,35 +194,39 @@ namespace Spreadsheet
 	{
 		ReadAttributes(obj);
 	}
-	XLS::BaseObjectPtr CExternalDefinedName::toBin()
+	XLS::BaseObjectPtr CExternalDefinedName::toBin(const std::vector<std::wstring>& sheetNames)
 	{
 		XLSB::ExternalReferenceType type;
 		type = XLSB::ExternalReferenceType::WORKBOOK;
 		auto ptr(new XLSB::EXTERNNAME(type));
 		XLS::BaseObjectPtr objectPtr(ptr);
 
+		// An external name always has all three records (BrtSupNameStart BrtSupNameFmla BrtSupNameBits): a name
+		// without refersTo gets an empty formula (not defined in the external workbook), a name without sheetId
+		// workbook scope. The reader drops a name that lacks one of them, and the whole link when another name follows.
+		auto nameStart(new XLSB::SupNameStart);
 		if(m_oName.IsInit())
-		{
-			auto nameStart(new XLSB::SupNameStart);
 			nameStart->name = m_oName.get();
-			ptr->m_BrtSupNameStart = XLS::BaseObjectPtr{nameStart};
-		}
+		ptr->m_BrtSupNameStart = XLS::BaseObjectPtr{nameStart};
+
+		auto nameFmla(new XLSB::SupNameFmla);
+		ptr->m_BrtSupNameFmla = XLS::BaseObjectPtr{nameFmla};
 		if(m_oRefersTo.IsInit())
 		{
-			auto nameFmla(new XLSB::SupNameFmla);
-			ptr->m_BrtSupNameFmla = XLS::BaseObjectPtr{nameFmla};
 			if(m_oRefersTo.get() == L"#REF!")
 				m_oRefersTo = L"#N/A";
-			nameFmla->fmla = m_oRefersTo.get();
+			// A cell or range of the external workbook is written as ExtPtgRef3D / ExtPtgArea3D with its sheet index;
+			// the formula parser only knows this workbook's sheets and wrote #NAME? for it.
+			if(!nameFmla->fmla.setExternalReference(m_oRefersTo.get(), sheetNames))
+				nameFmla->fmla = m_oRefersTo.get();
 		}
-		if(m_oSheetId.IsInit())
-		{
-			auto supBits(new XLSB::SupNameBits(type));
-			ptr->m_BrtSupNameBits = XLS::BaseObjectPtr{supBits};
-			supBits->sbt = 0x0000;
-			supBits->contentsExtName.iSheet = m_oSheetId->GetValue()+1;
-			supBits->contentsExtName.fBuiltIn = false;
-		}
+
+		auto supBits(new XLSB::SupNameBits(type));
+		ptr->m_BrtSupNameBits = XLS::BaseObjectPtr{supBits};
+		supBits->sbt = 0x0000;
+		// iSheet: 0 = workbook scope, otherwise the one-based index of the sheet in the link's sheet names.
+		supBits->contentsExtName.iSheet = m_oSheetId.IsInit() ? m_oSheetId->GetValue() + 1 : 0;
+		supBits->contentsExtName.fBuiltIn = false;
 		return objectPtr;
 	}
 	void CExternalDefinedName::ReadAttributes(XLS::BaseObjectPtr& obj)
@@ -239,14 +245,21 @@ namespace Spreadsheet
 			if (ptrSupNameFmla != nullptr)
 			{
 				auto ref = ptrSupNameFmla->fmla.getAssembledFormula();
+				// A reference to a cell or range of the external workbook starts with "=", as Excel writes it in XLSX.
+				const auto& ptgs = ptrSupNameFmla->fmla.rgce.getPtgs();
+				const bool isReference = ptgs.size() == 1 && (dynamic_cast<XLS::ExtPtgRef3D*>(ptgs[0].get()) ||
+															  dynamic_cast<XLS::ExtPtgArea3D*>(ptgs[0].get()));
+				if (isReference && !ref.empty() && ref[0] != L'=')
+					ref = L"=" + ref;
 				if (!ref.empty())
 					m_oRefersTo = ref;
 			}
 
 			auto ptrSupNameBits = static_cast<XLSB::SupNameBits*>(ptr->m_BrtSupNameBits.get());
-			if (ptrSupNameBits != nullptr)
+			// iSheet 0 = workbook scope (no sheetId); otherwise one-based, sheetId is zero-based.
+			if (ptrSupNameBits != nullptr && ptrSupNameBits->contentsExtName.iSheet > 0)
 			{
-				m_oSheetId = ptrSupNameBits->contentsExtName.iSheet;
+				m_oSheetId = ptrSupNameBits->contentsExtName.iSheet - 1;
 			}
 
 		}
@@ -315,12 +328,12 @@ namespace Spreadsheet
 			m_arrItems.push_back(new CExternalDefinedName(item));
 		}
 	}
-	std::vector<XLS::BaseObjectPtr> CExternalDefinedNames::toBin()
+	std::vector<XLS::BaseObjectPtr> CExternalDefinedNames::toBin(const std::vector<std::wstring>& sheetNames)
 	{
 		std::vector<XLS::BaseObjectPtr> objectVector;
 		for(auto i:m_arrItems)
 		{
-			objectVector.push_back(i->toBin());
+			objectVector.push_back(i->toBin(sheetNames));
 		}
 		return objectVector;
 	}
@@ -922,7 +935,15 @@ namespace Spreadsheet
 			if (m_oSheetNames.IsInit())
 				externalBOOK->m_BrtSupTabs = m_oSheetNames->toBin();
 			if(m_oDefinedNames.IsInit())
-				externalBOOK->m_arEXTERNNAME = m_oDefinedNames->toBin();
+			{
+				std::vector<std::wstring> sheetNames;
+				if (m_oSheetNames.IsInit())
+				{
+					for (auto& item : m_oSheetNames->m_arrItems)
+						sheetNames.push_back((item && item->m_sVal.IsInit()) ? *item->m_sVal : std::wstring());
+				}
+				externalBOOK->m_arEXTERNNAME = m_oDefinedNames->toBin(sheetNames);
+			}
 			if(m_oSheetDataSet.IsInit())
 				externalBOOK->m_arEXTERNTABLE = m_oSheetDataSet->toBin();
 		}
@@ -1932,6 +1953,8 @@ namespace Spreadsheet
 		{
 			XLSB::ExternalLinkStreamPtr externalLinkStreamStream(new XLSB::ExternalLinkStream);
 
+			// The sheet names of this link only: the sheet indexes of its references count from its first sheet.
+			xlsb->GetGlobalinfo()->external_sheets_info.clear();
 			xlsb->ReadBin(oPath, externalLinkStreamStream.get());
 
 			externalLinkStreamStream->UpdateXti(xlsb->GetGlobalinfo(), m_rId);

@@ -516,7 +516,7 @@ void WorkBookStream::UpdateXti(XLS::GlobalWorkbookInfo* global_info_)
                 val_1.itabFirst = xti->itabFirst;
                 val_1.itabLast  = xti->itabLast;
             }
-            else if (xti->itabFirst >= 0 /*|| itabLast >= 0*/)
+            else if (xti->itabFirst >= -1) // -1: a sheet that is gone, #REF!
             {
                 std::wstring strRange;
                 if(-1 == xti->itabFirst)
@@ -533,9 +533,9 @@ void WorkBookStream::UpdateXti(XLS::GlobalWorkbookInfo* global_info_)
                 }
                 val_1.link = strRange;
             }
-            else if (xti->itabFirst == -1 || xti->itabFirst == -2)
+            else if (xti->itabFirst == -2)
             {
-                //sheet not found or workbook-level
+                //workbook-level
             }
             global_info_->arXti_External.push_back(val_1);
         }
