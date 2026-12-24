@@ -47,6 +47,19 @@ std::wstring run_properties(const std::wstring& xml, const std::wstring& text)
     return xml.substr(begin, end - begin);
 }
 
+// True when the run properties hold the element `name` (for example L"w:b"), written as <w:b/>, <w:b /> or <w:b w:val=.../>.
+bool has_element(const std::wstring& rPr, const std::wstring& name)
+{
+    const std::wstring key = L"<" + name;
+    for (size_t at = rPr.find(key); at != std::wstring::npos; at = rPr.find(key, at + 1))
+    {
+        const size_t next = at + key.size();
+        if (next < rPr.size() && (rPr[next] == L' ' || rPr[next] == L'/' || rPr[next] == L'>'))
+            return true;
+    }
+    return false;
+}
+
 // The w:val of the element `name` (for example L"w:sz") in the run properties, or "" when it is missing.
 std::wstring value(const std::wstring& rPr, const std::wstring& name)
 {
@@ -152,7 +165,7 @@ TEST(OdtToDocxCharacterStyle, NoDirectPropertiesForAnRsidOnlyParagraph)
     EXPECT_NE(rPr.find(L"<w:rStyle "), std::wstring::npos);
     EXPECT_EQ(rPr.find(L"<w:sz "), std::wstring::npos);
     EXPECT_EQ(rPr.find(L"<w:color "), std::wstring::npos);
-    EXPECT_EQ(rPr.find(L"<w:b "), std::wstring::npos);
+    EXPECT_FALSE(has_element(rPr, L"w:b"));
 }
 
 TEST(OdtToDocxCharacterStyle, OnlyPropertiesSetBelowAreRepeated)
@@ -178,9 +191,9 @@ TEST(OdtToDocxCharacterStyle, FontFamilyWinsOverAFontNameBelow)
 // they need all of the style's properties as direct ones.
 void expect_menu_path(const std::wstring& rPr)
 {
-    EXPECT_NE(rPr.find(L"<w:b "), std::wstring::npos);
+    EXPECT_TRUE(has_element(rPr, L"w:b"));
     EXPECT_NE(value(rPr, L"w:b"), L"false");
-    EXPECT_NE(rPr.find(L"<w:i "), std::wstring::npos);
+    EXPECT_TRUE(has_element(rPr, L"w:i"));
     EXPECT_NE(value(rPr, L"w:i"), L"false");
 }
 
