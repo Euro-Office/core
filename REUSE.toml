@@ -950,3 +950,10 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 path = "OdfFile/Test/test_odf/ExampleFiles/caption_label_text.odt"
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
+path = [
+    "OdfFile/Test/test_odf/ExampleFiles/chart_scatter_header_and_row1.docx",
+]
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"

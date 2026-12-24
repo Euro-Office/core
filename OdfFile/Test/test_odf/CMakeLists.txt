@@ -175,6 +175,7 @@ add_core_gtest(
             odt2docx_tracked_deleted_table.cpp
             pptx2odp_master_name.cpp
             xlsx2ods_chart_many_series.cpp
+            docx2odt_chart_export.cpp
             docx2odt_endnote_page.cpp
             odt2docx_endnote_page.cpp
             docx2odt_table_first_cell_page_break.cpp
