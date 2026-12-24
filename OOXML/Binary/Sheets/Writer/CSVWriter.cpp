@@ -564,6 +564,10 @@ std::wstring CSVWriter::Impl::convert_date_time(const std::wstring & sValue, std
 	try
 	{
 		double dValue = XmlUtils::GetDouble(sValue);
+		// 2^31 days or more, NaN and infinity have no date or time: the cell keeps its raw value (the casts to int below
+		// are undefined for them). LibreOffice shows an error there instead.
+		if (!(std::fabs(dValue) < 2147483647.))
+			return sValue;
 		int iDate = (int)dValue;
 		double dTime = dValue - iDate;
 		// The day ends where LibreOffice ends it (tools::Time::GetClock): at the value cut to 15 significant digits, so

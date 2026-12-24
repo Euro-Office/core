@@ -65,6 +65,10 @@ CASES = [
     ('elapsed_half_second_ss', '[ss]', '1.67824074074074E-4'),  # 14.5 s, 15 digits
     ('elapsed_minutes_am_pm', '[mm]:ss AM/PM', '0.75'),       # 1080 min
     ('elapsed_seconds_am_pm', '[ss] AM/PM', '0.75'),          # 64800 s
+    ('seconds_huge', 'ss', '3000000000'),               # 2^31 days or more
+    ('tenths_huge', 'mm:ss.0', '-3000000000'),
+    ('elapsed_huge', '[h]:mm', '3000000000'),
+    ('seconds_infinite', 'ss', '1E+400'),               # infinity as a double, from a broken file
     ('typed_date', 'dd-mm-yyyy', '46376', 'n'),               # 2026-12-20
     ('typed_date_iso', 'yyyy-mm-dd', '46376', 'n'),
     ('typed_date_time', 'dd-mm-yyyy hh:mm', '46376.604166666664', 'n'),  # 14:30

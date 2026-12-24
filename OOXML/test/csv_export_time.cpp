@@ -209,6 +209,26 @@ TEST(CsvExportTime, ElapsedTimeRounding)
 	EXPECT_EQ(cells["elapsed_seconds_am_pm"], "64800 AM");
 }
 
+// 2^31 days or more and infinity have no date or time: the cell keeps its raw value, also with an elapsed format,
+// instead of -2147483648 or a garbled time.
+TEST(CsvExportTime, OutOfRangeValues)
+{
+	std::string error;
+	std::map<std::string, std::string> cells = ExportTimes(error);
+	ASSERT_TRUE(error.empty()) << error;
+
+	EXPECT_EQ(cells["seconds_huge"], "3000000000");
+	EXPECT_EQ(cells["tenths_huge"], "-3000000000");
+	EXPECT_EQ(cells["elapsed_huge"], "3000000000");
+	// The CSV export reads the cell value as a number before it gets here, so infinity comes back as "inf".
+	EXPECT_EQ(cells["seconds_infinite"], "inf");
+
+	std::map<std::string, std::string> merge = ExportMailMerge(error);
+	ASSERT_TRUE(error.empty()) << error;
+	EXPECT_EQ(merge["seconds_huge"], "3000000000");
+	EXPECT_EQ(merge["seconds_infinite"], "1E+400");
+}
+
 // t="n" on a number cell (openpyxl writes it on every number) changes nothing: a custom date or time format still
 // writes the date or time, in the mail merge export too, not the serial number with the format text around it
 // ("46376d-mm-yyyy"). The CSV export gives the same text.
