@@ -56,6 +56,7 @@
 #include "text_elements.h"
 #include "list.h"
 #include "documentcontext.h"
+#include "calcs_styles.h"
 
 namespace cpdoccore { 
 namespace odf_reader {
@@ -317,6 +318,14 @@ const text::paragraph * last_body_paragraph(const office_element_ptr_array & con
 	}
 	return NULL;
 }
+
+// style:page-number of a paragraph style: the number of the page that its master page starts, if it restarts
+// the page numbers (ODF 1.3 part 3, 20.328).
+_CP_OPT(unsigned int) restarted_page_number(odf_read_context & context, const std::wstring & style_name)
+{
+	const style_instance * style = context.styleContainer().style_by_name(style_name, odf_types::style_family::Paragraph, false);
+	return style ? calc_paragraph_properties_content(style).style_page_number_ : boost::none;
+}
 } // namespace
 
 void office_text::docx_convert(oox::docx_conversion_context & Context)
@@ -386,6 +395,7 @@ void office_text::docx_convert(oox::docx_conversion_context & Context)
 					Context.remove_page_properties();
 					Context.add_page_properties(masterPageNameLayout);
 				}
+				Context.section_page_number_ = restarted_page_number(Context.root()->odf_context(), style_name);
 			}
 		}  
 	}
@@ -453,6 +463,12 @@ void office_text::docx_convert(oox::docx_conversion_context & Context)
 					//is_empty = false;
 				}
 			}
+			// OOXML restarts the page numbers only with a new section, also within one page style
+			if (next_masterPageName && false == Context.root()->odf_context().pageLayoutContainer().page_layout_name_by_style(*next_masterPageName).empty() &&
+				restarted_page_number(Context.root()->odf_context(), text___))
+			{
+				Context.next_dump_page_properties(true);
+			}
 
 			style_instance* next_style_instance = Context.root()->odf_context().styleContainer().style_by_name(text___, odf_types::style_family::Paragraph, false);
 			if (next_style_instance)
@@ -496,9 +512,30 @@ void office_text::docx_convert(oox::docx_conversion_context & Context)
 				{
 					Context.next_dump_page_properties(true);
 				}
+				if (next_masterPageName && false == odfContext.pageLayoutContainer().page_layout_name_by_style(*next_masterPageName).empty() &&
+					restarted_page_number(odfContext, *next->element_style_name))
+				{
+					Context.next_dump_page_properties(true);
+				}
 			}
 		}
 		text::break_before_master_page(Context, content_[i]);
+		// A paragraph that names a master page and restarts the page numbers starts a section of its own (see
+		// next_element_style_name above). That section takes the number and starts a page itself (w:type nextPage),
+		// so the paragraph needs no page break.
+		if (content_[i]->element_style_name)
+		{
+			odf_read_context & odfContext = Context.root()->odf_context();
+			const _CP_OPT(std::wstring) named = odfContext.styleContainer().master_page_name_by_name(*content_[i]->element_style_name);
+			const _CP_OPT(unsigned int) page_number = (named && false == odfContext.pageLayoutContainer().page_layout_name_by_style(*named).empty()) ?
+				restarted_page_number(odfContext, *content_[i]->element_style_name) : boost::none;
+			if (page_number)
+			{
+				Context.section_page_number_ = page_number;
+				if (i > 0)
+					Context.set_page_break_before(0);
+			}
+		}
 		content_[i]->docx_convert(Context);
     }
 	// An empty paragraph of minimal height (the endnote page section and the save in DocxConverter
