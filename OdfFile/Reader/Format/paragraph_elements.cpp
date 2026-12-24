@@ -120,9 +120,11 @@ bool keep_overridden_text_properties(text_format_properties & Chain, const text_
 	kept |= keep_if_set_below(Chain, Lower, &P::style_font_name_asian_, &P::style_font_family_asian_,
 		&P::style_font_style_name_asian_, &P::style_font_family_generic_asian_, &P::style_font_pitch_asian_,
 		&P::style_font_charset_asian_);
-	kept |= keep_if_set_below(Chain, Lower, &P::style_font_name_complex_, &P::style_font_family_complex_,
-		&P::style_font_style_name_complex_, &P::style_font_family_generic_complex_, &P::style_font_pitch_complex_,
-		&P::style_font_charset_complex_);
+	// The DOCX writer also takes fo:font-family for the complex script font (w:cs), so a font family below
+	// overrides the character style's complex script font as well.
+	kept |= keep_if_set_below(Chain, Lower.fo_font_family_ ? Chain : Lower, &P::style_font_name_complex_,
+		&P::style_font_family_complex_, &P::style_font_style_name_complex_, &P::style_font_family_generic_complex_,
+		&P::style_font_pitch_complex_, &P::style_font_charset_complex_);
 	kept |= keep_if_set_below(Chain, Lower, &P::fo_font_size_, &P::style_font_size_rel_);
 	kept |= keep_if_set_below(Chain, Lower, &P::style_font_size_asian_, &P::style_font_size_rel_asian_);
 	kept |= keep_if_set_below(Chain, Lower, &P::style_font_size_complex_, &P::style_font_size_rel_complex_);
@@ -167,15 +169,16 @@ bool keep_overridden_text_properties(text_format_properties & Chain, const text_
 // links are applied on top: like the span's own ones, they stay over the character style (LibreOffice gives
 // hard formatting precedence over a character style). Empty when nothing below sets a property of the
 // character style (the run then has only the w:rStyle) or when there is no character style.
+// With RepeatAll the whole chain is repeated: for runs that will not carry the character style's w:rStyle.
 style_text_properties_ptr character_style_text_properties(oox::docx_conversion_context & Context,
-	const style_instance * charStyle)
+	const style_instance * charStyle, bool RepeatAll = false)
 {
 	style_text_properties_ptr result;
-	if (!charStyle || !Context.has_text_properties())
+	if (!charStyle || (!RepeatAll && !Context.has_text_properties()))
 		return result;
 
 	text_format_properties_ptr chain = calc_text_properties_content(charStyle);
-	if (!chain || !keep_overridden_text_properties(*chain, Context.current_text_properties()->content_))
+	if (!chain || (!RepeatAll && !keep_overridden_text_properties(*chain, Context.current_text_properties()->content_)))
 		return result;
 
 	result = boost::make_shared<style_text_properties>();
@@ -187,6 +190,21 @@ style_text_properties_ptr character_style_text_properties(oox::docx_conversion_c
 	}
 	result->content_.r_style_ = boost::none;
 	return result;
+}
+
+// Whether some text of a span or link with a character style ends up in a run without that style's w:rStyle:
+// a nested span or link opens runs with its own style or none, and so does the text after it; inside a link
+// with a character style (a w:rStyle on the text properties stack) the link's w:rStyle wins.
+bool runs_without_own_style(oox::docx_conversion_context & Context, const office_element_ptr_array & Content)
+{
+	if (Context.has_text_properties() && Context.current_text_properties()->content_.r_style_)
+		return true;
+	for (const office_element_ptr & elm : Content)
+	{
+		if (elm && (elm->get_type() == typeTextSpan || elm->get_type() == typeTextA))
+			return true;
+	}
+	return false;
 }
 
 }
@@ -861,7 +879,8 @@ void span::docx_convert(oox::docx_conversion_context & Context)
 						text_props->content_.r_style_ = Context.styles_map_.get(parent, styleInst->type());
 					}
 
-					charStyleProps = character_style_text_properties(Context, styleInst->parent());
+					charStyleProps = character_style_text_properties(Context, styleInst->parent(),
+						runs_without_own_style(Context, content_));
 					if (charStyleProps)
 						Context.push_text_properties(charStyleProps.get());
                     
@@ -878,7 +897,8 @@ void span::docx_convert(oox::docx_conversion_context & Context)
             }
             else
             {
-                charStyleProps = character_style_text_properties(Context, styleInst);
+                charStyleProps = character_style_text_properties(Context, styleInst,
+                    runs_without_own_style(Context, content_));
                 if (charStyleProps)
                     Context.push_text_properties(charStyleProps.get());
 
@@ -1138,7 +1158,8 @@ void a::docx_convert(oox::docx_conversion_context & Context)
         {
             if (const style_content * styleContent = styleInst->content())
             {
-                charStyleProps = character_style_text_properties(Context, styleInst->parent());
+                charStyleProps = character_style_text_properties(Context, styleInst->parent(),
+                    runs_without_own_style(Context, content_));
                 if (charStyleProps)
                     Context.push_text_properties(charStyleProps.get());
 
@@ -1153,7 +1174,8 @@ void a::docx_convert(oox::docx_conversion_context & Context)
         }
         else
         {
-            charStyleProps = character_style_text_properties(Context, styleInst);
+            charStyleProps = character_style_text_properties(Context, styleInst,
+                runs_without_own_style(Context, content_));
             if (charStyleProps)
                 Context.push_text_properties(charStyleProps.get());
 

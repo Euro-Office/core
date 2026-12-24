@@ -12,6 +12,10 @@
 // automatic span that sets #ff0000. "RsidOnlyParagraph" is in "Title Char" inside P2, whose text properties
 // carry only LibreOffice's rsid attributes. "Spaced Char" sets 26pt and a letter spacing that P1 does not set.
 // "FontNameBelow" is in "Mono Char" (fo:font-family Courier New) inside P3, which sets style:font-name Serif1.
+// "Menu Path" sets bold and italic: "MenuPathNested" is in an automatic span without a parent (#00b050) inside a
+// "Menu Path" span, followed by "AfterNested" in the outer span; "LinkedMenuPath" is in a "Menu Path" span
+// inside an "Internet link" link. "ComplexFontBelow" is in "Complex Char" (style:font-name-complex Serif1)
+// inside P4, which sets fo:font-family Arial.
 
 #include "gtest/gtest.h"
 
@@ -167,4 +171,51 @@ TEST(OdtToDocxCharacterStyle, FontFamilyWinsOverAFontNameBelow)
     ASSERT_FALSE(rPr.empty());
     SCOPED_TRACE(rPr);
     EXPECT_NE(rPr.find(L"w:ascii=\"Courier New\""), std::wstring::npos);
+}
+
+// Italic is set only by "Menu Path", P1 sets bold off. These runs do not carry the w:rStyle of "Menu Path"
+// (the nested span and the text after it open runs of their own, the link's w:rStyle wins in the link), so
+// they need all of the style's properties as direct ones.
+void expect_menu_path(const std::wstring& rPr)
+{
+    EXPECT_NE(rPr.find(L"<w:b "), std::wstring::npos);
+    EXPECT_NE(value(rPr, L"w:b"), L"false");
+    EXPECT_NE(rPr.find(L"<w:i "), std::wstring::npos);
+    EXPECT_NE(value(rPr, L"w:i"), L"false");
+}
+
+TEST(OdtToDocxCharacterStyle, CharacterStyleStaysOverANestedAutomaticSpan)
+{
+    const std::wstring rPr = run_properties(document(), L"MenuPathNested");
+    ASSERT_FALSE(rPr.empty());
+    SCOPED_TRACE(rPr);
+    expect_menu_path(rPr);
+    EXPECT_EQ(value(rPr, L"w:color"), L"00B050");
+}
+
+TEST(OdtToDocxCharacterStyle, CharacterStyleStaysAfterANestedSpan)
+{
+    const std::wstring rPr = run_properties(document(), L"AfterNested");
+    ASSERT_FALSE(rPr.empty());
+    SCOPED_TRACE(rPr);
+    expect_menu_path(rPr);
+}
+
+TEST(OdtToDocxCharacterStyle, CharacterStyleStaysInsideAStyledLink)
+{
+    const std::wstring rPr = run_properties(document(), L"LinkedMenuPath");
+    ASSERT_FALSE(rPr.empty());
+    SCOPED_TRACE(rPr);
+    expect_menu_path(rPr);
+}
+
+TEST(OdtToDocxCharacterStyle, ComplexFontWinsOverAFontFamilyBelow)
+{
+    const std::wstring rPr = run_properties(document(), L"ComplexFontBelow");
+    ASSERT_FALSE(rPr.empty());
+    SCOPED_TRACE(rPr);
+    const size_t cs = rPr.find(L"w:cs=\"");
+    ASSERT_NE(cs, std::wstring::npos);
+    const std::wstring font = rPr.substr(cs + 6, rPr.find(L'"', cs + 6) - cs - 6);
+    EXPECT_NE(font.find(L"Liberation Serif"), std::wstring::npos) << "w:cs " << font;
 }
