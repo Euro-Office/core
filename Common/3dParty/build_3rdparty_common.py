@@ -3,6 +3,7 @@
 
 import sys
 import re
+import hashlib
 import shutil
 import stat
 import subprocess
@@ -55,8 +56,8 @@ def init_for_dep(
     installdir : Path,
     forceredo : bool,
     version : str = "", # Arbitrary version string. Integer numbers suggested.
-                        # If a deps version/branch/tag/patch changes, bump this in the respective build script.
-                        # This will force that dep to be rebuilt.
+                        # Changes to the calling build script (e.g. a new pinned tag or commit) already
+                        # force a rebuild. Bump this only for changes outside of it, like patch files.
     debugmode : bool = True,
     deps : list | None = None,  # Names of other subfolders this dep requires to be built first.
 ):
@@ -75,7 +76,7 @@ def init_for_dep(
     force_redo = forceredo
     # Every dep, so one that is added later gets it too and an old install
     # (local marker or remote archive) built without the baseline flag misses.
-    dep_version = version + baseline_version_tag()
+    dep_version = f"{ version }{ baseline_version_tag() }-{ hashlib.sha256( Path( sys.argv[ 0 ] ).read_bytes() ).hexdigest()[ :12 ] }"
     debug_mode = debugmode
     log_cleared = False
     
