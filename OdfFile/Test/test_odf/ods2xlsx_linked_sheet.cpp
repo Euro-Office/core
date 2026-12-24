@@ -14,9 +14,11 @@
 
 namespace
 {
-	// The fixture has three tables:
+	// The fixture has four tables:
 	// "Data": A1 reads the external sheet ('file:///tmp/source.ods'#$Sheet1.A1), B1 reads Linked.A1
 	// "Linked": a sheet linked to source.ods (table:table-source, mode copy-all), A1 = 42, B1 = "linked text"
+	// "LinkedValues": a sheet linked to values.ods with mode copy-results-only, the mode LibreOffice also writes
+	//                 for external caches, A1 = 99
 	// "'file:///tmp/source.ods'#Sheet1": the cached external sheet, A1 = 7
 	const std::wstring& converted_dir()
 	{
@@ -44,8 +46,9 @@ TEST(OdsToXlsxLinkedSheet, LinkedSheetIsKept)
 	ASSERT_FALSE(workbook.empty()) << "ODS -> XLSX conversion failed";
 	EXPECT_NE(workbook.find(L"<sheet name=\"Data\""), std::wstring::npos);
 	EXPECT_NE(workbook.find(L"<sheet name=\"Linked\""), std::wstring::npos);
+	EXPECT_NE(workbook.find(L"<sheet name=\"LinkedValues\""), std::wstring::npos);
 	// The cached external sheet is not a worksheet.
-	EXPECT_EQ(count(workbook, L"<sheet "), 2u);
+	EXPECT_EQ(count(workbook, L"<sheet "), 3u);
 }
 
 TEST(OdsToXlsxLinkedSheet, LinkedSheetKeepsItsCells)
@@ -57,6 +60,15 @@ TEST(OdsToXlsxLinkedSheet, LinkedSheetKeepsItsCells)
 	EXPECT_NE(part(L"xl/sharedStrings.xml").find(L"linked text"), std::wstring::npos);
 }
 
+TEST(OdsToXlsxLinkedSheet, ResultsOnlyLinkedSheetKeepsItsCells)
+{
+	// The table mode does not tell a linked sheet from an external cache; only the name does.
+	const std::wstring sheet = part(L"xl/worksheets/sheet3.xml");
+	ASSERT_FALSE(sheet.empty()) << "the linked sheet with mode copy-results-only was not written";
+	EXPECT_TRUE(is_well_formed(sheet));
+	EXPECT_NE(sheet.find(L"<v>99</v>"), std::wstring::npos);
+}
+
 TEST(OdsToXlsxLinkedSheet, ExternalCacheStaysExternalLink)
 {
 	const std::wstring link = part(L"xl/externalLinks/externalLink1.xml");
@@ -64,6 +76,6 @@ TEST(OdsToXlsxLinkedSheet, ExternalCacheStaysExternalLink)
 	EXPECT_TRUE(is_well_formed(link));
 	EXPECT_NE(link.find(L"<sheetName val=\"Sheet1\"/>"), std::wstring::npos);
 	EXPECT_NE(link.find(L"<v>7</v>"), std::wstring::npos);
-	// The linked sheet is not a second external link.
+	// The linked sheets are not further external links.
 	EXPECT_TRUE(part(L"xl/externalLinks/externalLink2.xml").empty());
 }
