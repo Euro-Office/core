@@ -53,6 +53,7 @@ set(_ooxml_test_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/pivot_show_data_as.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/odp_notes_master.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xls_export.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/csv_export_colour.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_sort_conditions.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_default_row_height.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/shared_formulas.cpp
