@@ -462,6 +462,17 @@ bool DocxConverter::is_endnote_page_section(OOX::CDocument *doc, const _section 
 	}
 	return true;
 }
+static bool is_range_marker(OOX::EElementType type);
+// Whether the paragraph holds nothing but its properties and range markers (no run, field, hyperlink or content control).
+static bool is_empty_paragraph(const OOX::Logic::CParagraph *para)
+{
+	for (size_t i = 0; i < para->m_arrItems.size(); ++i)
+	{
+		const OOX::WritingElement *item = para->m_arrItems[i];
+		if (item && item->getType() != OOX::et_w_pPr && !is_range_marker(item->getType())) return false;
+	}
+	return true;
+}
 // Whether the paragraph properties hold nothing but spacing, run properties and section properties.
 static bool has_only_spacing_run_and_section_properties(const OOX::Logic::CParagraphProperty *props)
 {
@@ -1113,6 +1124,7 @@ void DocxConverter::convert(OOX::Logic::CParagraph *oox_paragraph)
 		
 		odf_writer::paragraph_format_properties	*paragraph_properties	= nullptr;
 		odf_writer::text_format_properties		*text_properties		= nullptr;
+		boost::optional<odf_writer::text_format_properties> mark_text_properties;
 
 		if (odt_context->text_context()->get_KeepNextParagraph())
 		{
@@ -1156,14 +1168,25 @@ void DocxConverter::convert(OOX::Logic::CParagraph *oox_paragraph)
 			if(oox_paragraph->m_oParagraphProperty)
 
 				convert(oox_paragraph->m_oParagraphProperty->m_oRPr.GetPointer(), text_properties);
+
+			// An empty paragraph is as high as its paragraph mark (w:pPr/w:rPr), as in Word and LibreOffice: the
+			// mark's properties win over those the paragraph style brings in below.
+			if (text_properties && !odt_context->in_drop_cap() && oox_paragraph->m_oParagraphProperty &&
+				oox_paragraph->m_oParagraphProperty->m_oRPr.IsInit() && is_empty_paragraph(oox_paragraph))
+			{
+				mark_text_properties = *text_properties;
+			}
 		}
 		if (odt_context->in_drop_cap())
 		{
-			odt_context->end_drop_cap(); 
+			odt_context->end_drop_cap();
 		}
 
 		convert(oox_paragraph->m_oParagraphProperty, paragraph_properties, text_properties, false);
-		
+
+		if (mark_text_properties)
+			text_properties->apply_from(*mark_text_properties);
+
 		if (text_properties && oox_paragraph->m_oParagraphProperty)
 		{
 			if (odt_context->in_drop_cap())
