@@ -104,8 +104,8 @@ TEST(PptxCustGeomHandles, MixedHandlesKeepTheirOrder)
 	std::string error;
 	const std::wstring dir = GetWorkDir() + FILE_SEPARATOR_STR L"result";
 	ASSERT_TRUE(Unpack(pptx, dir, error)) << error;
-	const std::string slide = ReadFileBytes(dir + FILE_SEPARATOR_STR L"ppt" FILE_SEPARATOR_STR L"slides" FILE_SEPARATOR_STR
-											L"slide1.xml");
+	const std::string slide =
+		ReadFileBytes(dir + FILE_SEPARATOR_STR L"ppt" FILE_SEPARATOR_STR L"slides" FILE_SEPARATOR_STR L"slide1.xml");
 	ASSERT_NE(std::string::npos, slide.find("<a:custGeom>")) << slide;
 
 	const std::vector<std::string> expected = {"xy adj1 l t", "polar adj2 hc t", "xy adj3 r b"};
