@@ -132,6 +132,9 @@ void OoxConverter::convert(OOX::Spreadsheet::CT_ChartSpace  *oox_chart)
 
 	odf_context()->chart_context()->start_plot_area();
 	{
+		if (oox_chart->m_chart->m_dispBlanksAs.IsInit())
+			odf_context()->chart_context()->set_treat_empty_cells(oox_chart->m_chart->m_dispBlanksAs->GetValue());
+
 		convert(oox_chart->m_chart->m_plotArea); 
 			
 		bool chart3D = (oox_chart->m_chart->m_view3D) != nullptr;

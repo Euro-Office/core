@@ -1196,7 +1196,25 @@ void odf_chart_context::start_plot_area()
 	}
 	start_element(impl_->plot_area_, style_elm, style_name);
 	
-	impl_->current_level_.back().chart_properties->treat_empty_cells_ = true;
+	// ODF 1.2 §20.61 valid values: leave-gap, use-zero, ignore (OOXML default: gap -> leave-gap).
+	impl_->current_level_.back().chart_properties->treat_empty_cells_ = L"leave-gap";
+}
+void odf_chart_context::set_treat_empty_cells(int type)
+{
+	if (impl_->current_level_.empty() || !impl_->current_level_.back().chart_properties) return;
+
+	switch (type)
+	{
+	case 0: // st_dispblanksasSPAN
+		impl_->current_level_.back().chart_properties->treat_empty_cells_ = L"ignore";
+		break;
+	case 1: // st_dispblanksasGAP
+		impl_->current_level_.back().chart_properties->treat_empty_cells_ = L"leave-gap";
+		break;
+	case 2: // st_dispblanksasZERO
+		impl_->current_level_.back().chart_properties->treat_empty_cells_ = L"use-zero";
+		break;
+	}
 }
 void odf_chart_context::end_plot_area()
 {

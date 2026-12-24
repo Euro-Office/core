@@ -9,6 +9,9 @@
 
 #include "common.h"
 
+#include "DesktopEditor/common/Directory.h"
+#include "OdfFile/Reader/Converter/ConvertOO2OOX.h"
+
 #include <string>
 #include <vector>
 
@@ -47,6 +50,24 @@ namespace
 			pos = end + 1;
 		}
 		return tags;
+	}
+
+	std::wstring roundtrip_odf_dir_to_ooxml(const std::wstring& odfDir)
+	{
+		const std::wstring parent = NSDirectory::GetFolderPath(odfDir);
+		const std::wstring dstDir = NSDirectory::CreateDirectoryWithUniqueName(parent);
+		const std::wstring tmpDir = NSDirectory::CreateDirectoryWithUniqueName(parent);
+		if (dstDir.empty() || tmpDir.empty())
+			return L"";
+
+		const HRESULT hr = ConvertODF2OOXml(odfDir, dstDir, L"", tmpDir, L"");
+		NSDirectory::DeleteDirectory(tmpDir);
+		if (hr != 0)
+		{
+			NSDirectory::DeleteDirectory(dstDir);
+			return L"";
+		}
+		return dstDir;
 	}
 } // namespace
 
@@ -115,6 +136,40 @@ TEST(DocxToOdtChartExport, PlotAreaAxisAndSeriesChildOrder)
 	ASSERT_NE(catPos, std::wstring::npos);
 	ASSERT_NE(gridPos, std::wstring::npos);
 	EXPECT_LT(catPos, gridPos);
+}
+
+TEST(DocxToOdtChartExport, TreatEmptyCellsEnumAndRoundTrip)
+{
+	const std::wstring ivPvDir = convert_ooxml_to_odf_dir(L"ExampleFiles/chart_scatter_header_and_row1.docx");
+	ASSERT_FALSE(ivPvDir.empty());
+
+	const std::wstring obj1 = read_part(ivPvDir, L"Object 1/content.xml");
+	const std::wstring obj2 = read_part(ivPvDir, L"Object 2/content.xml");
+	ASSERT_FALSE(obj1.empty());
+	ASSERT_FALSE(obj2.empty());
+
+	EXPECT_EQ(obj1.find(L"chart:treat-empty-cells=\"true\""), std::wstring::npos);
+	EXPECT_NE(obj1.find(L"chart:treat-empty-cells=\"leave-gap\""), std::wstring::npos);
+	EXPECT_NE(obj2.find(L"chart:treat-empty-cells=\"use-zero\""), std::wstring::npos);
+
+	const std::wstring multiDir = convert_ooxml_to_odf_dir(L"ExampleFiles/chart_scatter_multi_series.docx");
+	ASSERT_FALSE(multiDir.empty());
+	const std::wstring multiObj = read_part(multiDir, L"Object 1/content.xml");
+	ASSERT_FALSE(multiObj.empty());
+	EXPECT_NE(multiObj.find(L"chart:treat-empty-cells=\"ignore\""), std::wstring::npos);
+
+	const std::wstring ooxIvPv = roundtrip_odf_dir_to_ooxml(ivPvDir);
+	ASSERT_FALSE(ooxIvPv.empty());
+	EXPECT_TRUE(malformed_xml_parts(ooxIvPv).empty());
+	EXPECT_NE(read_part(ooxIvPv, L"word/charts/chart1.xml").find(L"<c:dispBlanksAs val=\"gap\"/>"), std::wstring::npos);
+	EXPECT_NE(read_part(ooxIvPv, L"word/charts/chart2.xml").find(L"<c:dispBlanksAs val=\"zero\"/>"), std::wstring::npos);
+	NSDirectory::DeleteDirectory(ooxIvPv);
+
+	const std::wstring ooxMulti = roundtrip_odf_dir_to_ooxml(multiDir);
+	ASSERT_FALSE(ooxMulti.empty());
+	EXPECT_TRUE(malformed_xml_parts(ooxMulti).empty());
+	EXPECT_NE(read_part(ooxMulti, L"word/charts/chart1.xml").find(L"<c:dispBlanksAs val=\"span\"/>"), std::wstring::npos);
+	NSDirectory::DeleteDirectory(ooxMulti);
 }
 
 TEST(DocxToOdtChartExport, CanonicalLocalTableHeaderAndRow1Scatter)

@@ -89,6 +89,7 @@ public:
 		
 		void start_plot_area();
 		void end_plot_area();
+		void set_treat_empty_cells(int type);
 
 		void set_view3D(int rotX, int rotY, int depthPercent, int perspective, int hPercent, bool angAx);
 
