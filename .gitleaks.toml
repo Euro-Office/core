@@ -1,0 +1,63 @@
+# SPDX-FileCopyrightText: 2026 Euro-Office contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# gitleaks settings, read by .githooks/pre-commit and by the secret scan of
+# pull requests (.github/workflows/secret-scan.yml), which takes this file
+# from the base branch. The default rules, rules for what they miss, and
+# values known not to be secrets. Each exception names a file and its exact
+# value, so other values in that file are still found. Exceptions go here
+# only: the pull request scan ignores .gitleaksignore files and
+# "gitleaks:allow" comments. A pull request blocked before an exception was
+# merged needs a new push: a re-run uses the old base.
+#
+# Not covered by the pull request scan: files gitleaks always skips (images,
+# fonts, .doc, .xls, .pdf, .bin, node_modules/, lock files), UTF-16 files,
+# keys that are only renamed or replaced in a file already in the repository,
+# and commit messages.
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "putty-private-key"
+description = "PuTTY private key"
+regex = '''PuTTY-User-Key-File-[23]:'''
+keywords = ["putty-user-key-file"]
+
+# The marker is split so that the pre-commit hook doesn't flag this file.
+[[rules]]
+id = "ssh2-private-key"
+description = "SSH2 private key"
+regex = '''BEGIN SSH2 ENCRYPTED PRIVATE[ ]KEY'''
+keywords = ["begin ssh2 encrypted"]
+
+[[rules]]
+id = "key-store-file"
+description = "Key store file (Android signing, PKCS#12)"
+path = '''(?i)(?:\.(?:jks|keystore|p12|pfx)|(?:^|/)keystore\.properties)$'''
+
+[[rules]]
+id = "build-cache-key"
+description = "Build cache access key"
+regex = '''(?:S3_ACCESS_KEY|S3_SECRET_KEY|S3_SESSION_TOKEN)[A-Z_]*[\]"']*(?:\s*[:=]\s*["']?|\s+["'])([0-9A-Za-z+/=_-]{12,})'''
+secretGroup = 1
+keywords = ["s3_access_key", "s3_secret_key", "s3_session_token"]
+
+[[rules]]
+id = "build-cache-key-setting"
+description = "Build cache access key in a setting"
+regex = '''(?:access_key|secret_key)\s*[:=]\s*["']([0-9A-Za-z+/=_-]{12,})["']'''
+secretGroup = 1
+keywords = ["access_key", "secret_key"]
+
+[[allowlists]]
+description = "A variable name, not a secret (PPT shape reader)"
+condition = "AND"
+paths = ['''(?:^|/)Records/Drawing/ShapeContainer\.cpp$''']
+regexes = ['''^fUsefc3DKeyHarsh$''']
+
+[[allowlists]]
+description = "A file name in a comment, not a secret (xmlsec test)"
+condition = "AND"
+paths = ['''(?:^|/)xmlsec/test/windows/main\.cpp$''']
+regexes = ['''^sign3\-res\.xml$''']
