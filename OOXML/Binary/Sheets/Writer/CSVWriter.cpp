@@ -565,13 +565,14 @@ std::wstring CSVWriter::Impl::convert_date_time(const std::wstring & sValue, std
 	{
 		double dValue = XmlUtils::GetDouble(sValue);
 		// 2^31 days or more, NaN and infinity have no date or time: the cell keeps its raw value (the casts to int below
-		// are undefined for them). LibreOffice shows an error there instead.
+		// are undefined for them). LibreOffice shows an error for elapsed formats there and 0 seconds for clock formats.
 		if (!(std::fabs(dValue) < 2147483647.))
 			return sValue;
 		int iDate = (int)dValue;
 		double dTime = dValue - iDate;
-		// The day ends where LibreOffice ends it (tools::Time::GetClock): at the value cut to 15 significant digits, so
-		// 45000.99999999999 is the next day at 00:00:00, not 23:59:59 of the old day.
+		// A value that is the next whole day at 15 significant digits is that day at 00:00:00, as in LibreOffice (its
+		// tools::Time::GetClock splits with rtl::math::approxFloor, and its calendar shows the next day): 45000.99999999999
+		// is the next day at 00:00:00, not 23:59:59 of the old day.
 		if (dValue > 0. && approx_floor(dValue) > iDate)
 		{
 			iDate = (int)approx_floor(dValue);
@@ -711,8 +712,6 @@ std::wstring CSVWriter::Impl::convert_date_time(const std::wstring & sValue, std
 			if (elapsed_unit)
 			{
 				double magnitude = std::fabs(dValue);
-				if (!(magnitude < 1e10))
-					return sValue;
 				double total = round_half_up(magnitude * 86400., second_decimals(format_code));
 				long long whole = (long long)total;
 				double fraction = (std::max)(0., total - whole);
