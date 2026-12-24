@@ -162,3 +162,16 @@ TEST(DocxToOdtColumnBreak, BreakBeforeATableGoesOnTheTable)
 	EXPECT_FALSE(breaks_before(paragraph_style(content, L"TCELL"), L"column"));
 	EXPECT_FALSE(breaks_before(paragraph_style(content, L"LAST"), L"column"));
 }
+
+// A table row with TC1 + column break and TC2 + page break, each break in its own run after the text, then TAFTER:
+// breaks after text in a table cell are dropped, so neither the next cell nor the paragraph after the table takes them.
+TEST(DocxToOdtColumnBreak, BreakAfterTextInATableCellStaysInTheTable)
+{
+	const std::wstring content = convert_content(L"ExampleFiles/column_breaks_review.docx");
+	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
+	ASSERT_NE(content.find(L"TAFTER"), std::wstring::npos);
+	EXPECT_FALSE(breaks_before(paragraph_style(content, L"TC2"), L"column"));
+	const std::wstring after = paragraph_style(content, L"TAFTER");
+	EXPECT_FALSE(breaks_before(after, L"page"));
+	EXPECT_FALSE(breaks_before(after, L"column"));
+}

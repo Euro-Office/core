@@ -1377,7 +1377,9 @@ void DocxConverter::convert(OOX::Logic::CRun *oox_run)//wordprocessing 22.1.2.87
 						// a line break after text in the same run belongs where it is, not before the next paragraph
 						odt_context->text_context()->set_type_break(type, pBr->m_oClear.GetValue());
 					}
-					else if (!odt_context->is_child_text_context()) // a break in a header, note or text box is not carried to the body
+					// a break in a header, note or text box is not carried to the body; a break after text in a table cell
+					// is dropped, as in LibreOffice, instead of moving to the next cell or past the table
+					else if (!odt_context->is_child_text_context() && !in_table())
 					{
 						if( !odt_context->pendingBreakType ) // for bug when we have text and after conversion we have early break column (check bug 73365)
 						{
