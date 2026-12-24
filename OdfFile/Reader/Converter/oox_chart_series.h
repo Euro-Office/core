@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once 
 
 #include <iosfwd>
@@ -47,6 +52,23 @@ namespace oox {
 class oox_chart_series;
 typedef _CP_PTR(oox_chart_series) oox_series_ptr;
 
+// Styled data points (c:dPt) one chart writes at most, summed over all its series (Excel 97-2007 allowed 32,000
+// points per series). Each styled point may also bring a marker and a label of its own; the points after the budget
+// look like the rest of their series.
+const size_t c_nMaxChartStyledPoints = 32000;
+// Characters the styled points of one chart write at most: their c:dPt (fill, marker) and the c:txPr of their labels.
+// The size of a point grows with its style (a long font name, many gradient stops); this bounds the chart part for any
+// style. About 1,000 characters per point when all c_nMaxChartStyledPoints are written; a usual point with a label
+// writes about 500.
+const size_t c_nMaxChartStyledPointText = 32000000;
+
+// What the styled points of one chart may still write; shared by all its series.
+struct oox_styled_point_budget
+{
+	size_t points	= c_nMaxChartStyledPoints;
+	size_t text		= c_nMaxChartStyledPointText;
+};
+
 class oox_chart_series
 {
 public:
@@ -61,6 +83,10 @@ public:
 	bool						is3D_;
 
 	bool						labelPosEnabled_;
+	oox_data_labels::label_position_group labelPosGroup_;
+	// Styled data points the chart may still write, shared by its series; set by the chart while it writes the
+	// series. Without it a series has a budget of its own.
+	oox_styled_point_budget*	styledPointBudget_;
 	_oox_chart_values			values_[5]; //cat, common, x, y, bubble, 
 
 	_oox_strRef					label_; //tx (Series Text) §21.2.2.215

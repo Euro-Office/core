@@ -128,7 +128,18 @@ void oox_chart::oox_serialize_common(std::wostream & _Wostream)
 			{
 				series_[i]->labelPosEnabled_ = false;
 			}
+			if (type_ == CHART_TYPE_BAR)
+			{
+				series_[i]->labelPosGroup_ = (grouping_ == L"stacked" || grouping_ == L"percentStacked")
+					? oox_data_labels::labelPosStackedBar : oox_data_labels::labelPosBar;
+			}
+			else if (type_ == CHART_TYPE_PIE)
+			{
+				series_[i]->labelPosGroup_ = oox_data_labels::labelPosPie;
+			}
+			series_[i]->styledPointBudget_ = styledPointBudget_;
 			series_[i]->oox_serialize(_Wostream);
+			series_[i]->styledPointBudget_ = nullptr;
 		}
 		for (size_t i = 0; i < axisId_.size(); i++)
 		{
