@@ -76,6 +76,9 @@
 #include "../../../MsBinaryFile/XlsFile/Format/Logic/Biff_structures/BIFF12/CellRef.h"
 #include "../../../MsBinaryFile/XlsFile/Format/Logic/Biff_structures/ExtPtgErr.h"
 #include "../../Binary/XlsbFormat/FileTypes_SpreadsheetBin.h"
+#include <cerrno>
+#include <cmath>
+#include <cwchar>
 #include <string>
 
 namespace OOX
@@ -354,11 +357,28 @@ namespace Spreadsheet
 			}
 		}
 	}
+	// True when the whole value of a cached date (t="d") is a finite number, with or without a fraction: the editor
+	// writes the serial number of the date there (the fraction is the time of day), not an ISO 8601 date.
+	static bool ExternalDateSerial(const std::wstring& text, double& number)
+	{
+		const wchar_t* begin = text.c_str();
+		wchar_t* end = nullptr;
+		number = std::wcstod(begin, &end);
+		return end != begin && *end == L'\0' && std::isfinite(number);
+	}
 	void CExternalCell::toXML(NSStringUtils::CStringBuilder& writer) const
 	{
 		writer.WriteString(L"<cell");
 		WritingStringNullableAttrString(L"r", m_oRef, m_oRef.get());
-		WritingStringNullableAttrString(L"t", m_oType, m_oType->ToString());
+		// t="d" wants an ISO 8601 date. A serial number there is written as a number cell, without t, as Excel writes
+		// cached numbers: LibreOffice skips external date cells, so the cached value was lost there.
+		double serial = 0;
+		const bool dateSerial = m_oType.IsInit() && SimpleTypes::Spreadsheet::celltypeDate == m_oType->GetValue() &&
+								m_oValue.IsInit() && ExternalDateSerial(m_oValue->m_sText, serial);
+		if (!dateSerial)
+		{
+			WritingStringNullableAttrString(L"t", m_oType, m_oType->ToString());
+		}
 		WritingStringNullableAttrInt2(L"vm", m_oValueMetadata);
 		writer.WriteString(L">");
 		if (m_oValue.IsInit())
@@ -370,6 +390,20 @@ namespace Spreadsheet
 		NSStringUtils::CStringBuilder writer;
 		toXML(writer);
 		return writer.GetData().c_str();
+	}
+	// The value of a number cell (t="n") of an external workbook. Read like std::stod (leading blanks, the number up to
+	// the first other character), but a value without a number or outside the range of double gives 0 instead of
+	// throwing; LibreOffice also reads a value without a number as 0. A value too small for a normal double keeps what
+	// wcstod returns (5e-324 stays 5e-324, 1e-400 gives 0): std::stod threw for those too.
+	static double ExternalCellNumber(const std::wstring& value)
+	{
+		const wchar_t* begin = value.c_str();
+		wchar_t* end = nullptr;
+		errno = 0;
+		const double number = std::wcstod(begin, &end);
+		if (end == begin || (errno == ERANGE && std::fabs(number) == HUGE_VAL))
+			return 0;
+		return number;
 	}
 	XLS::BaseObjectPtr CExternalCell::toBin()
 	{
@@ -397,12 +431,10 @@ namespace Spreadsheet
 			valuePtr->m_source = XLS::BaseObjectPtr{blanc};
 			return objectPtr;
 		}
-		if(!m_oType.IsInit())
-		{
-			m_oType.Init();
-			m_oType->SetValue(SimpleTypes::Spreadsheet::celltypeStr);
-		}
-		switch(m_oType->GetValue())
+		// t is optional and defaults to n (CT_ExternalCell); Excel writes cached numbers without it.
+		const SimpleTypes::Spreadsheet::ECellTypeType type =
+			m_oType.IsInit() ? m_oType->GetValue() : SimpleTypes::Spreadsheet::celltypeNumber;
+		switch(type)
 		{
 			case SimpleTypes::Spreadsheet::celltypeStr:
 			{
@@ -422,10 +454,46 @@ namespace Spreadsheet
 			}
 			case SimpleTypes::Spreadsheet::celltypeNumber:
 			{
+				if (m_oValue->m_sText.empty())
+				{
+					// <v></v>: an empty cell, as for a cell without <v>.
+					auto blank(new XLSB::ExternCellBlank);
+					blank->col = valuePtr->m_Col;
+					valuePtr->m_source = XLS::BaseObjectPtr{blank};
+					break;
+				}
 				auto doubleVal(new XLSB::ExternCellReal);
 				doubleVal->col = valuePtr->m_Col;
-				doubleVal->value.data.value = std::stod(m_oValue->m_sText);
+				doubleVal->value.data.value = ExternalCellNumber(m_oValue->m_sText);
 				valuePtr->m_source = XLS::BaseObjectPtr{doubleVal};
+				break;
+			}
+			case SimpleTypes::Spreadsheet::celltypeDate:
+			{
+				// XLSB has no date cell. The editor writes a cached date of the other workbook as its serial number
+				// with t="d": keep a number as a number and any other value (an ISO 8601 date) as text.
+				const std::wstring& text = m_oValue->m_sText;
+				double number = 0;
+				if (text.empty())
+				{
+					auto blank(new XLSB::ExternCellBlank);
+					blank->col = valuePtr->m_Col;
+					valuePtr->m_source = XLS::BaseObjectPtr{blank};
+				}
+				else if (ExternalDateSerial(text, number))
+				{
+					auto doubleVal(new XLSB::ExternCellReal);
+					doubleVal->col = valuePtr->m_Col;
+					doubleVal->value.data.value = number;
+					valuePtr->m_source = XLS::BaseObjectPtr{doubleVal};
+				}
+				else
+				{
+					auto str(new XLSB::ExternCellString);
+					str->col = valuePtr->m_Col;
+					str->value = text;
+					valuePtr->m_source = XLS::BaseObjectPtr{str};
+				}
 				break;
 			}
 			case SimpleTypes::Spreadsheet::celltypeError:
