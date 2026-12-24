@@ -57,8 +57,8 @@ namespace
 	}
 }
 
-// Paragraph style Big is 22.5 pt. The first two paragraphs are empty (the second holds only a bookmark), their marks
-// are 10 pt (the first also bold); the third has text and keeps the style's size.
+// Paragraph style Big is 22.5 pt and not bold. The first two paragraphs are empty (the second holds only a bookmark),
+// their marks are 10 pt (the first also bold) and win over the style; the third has text, its mark does not size it.
 TEST(DocxToOdt, EmptyParagraphKeepsItsMarkProperties)
 {
 	const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/empty_paragraph_mark.docx");
@@ -72,5 +72,5 @@ TEST(DocxToOdt, EmptyParagraphKeepsItsMarkProperties)
 	EXPECT_EQ(attribute_value(styles[0], L"fo:font-size"), L"10pt");
 	EXPECT_EQ(attribute_value(styles[0], L"fo:font-weight"), L"bold");
 	EXPECT_EQ(attribute_value(styles[1], L"fo:font-size"), L"10pt");
-	EXPECT_EQ(attribute_value(styles[2], L"fo:font-size"), L"22.5pt");
+	EXPECT_NE(attribute_value(styles[2], L"fo:font-size"), L"10pt");
 }

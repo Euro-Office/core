@@ -463,7 +463,8 @@ bool DocxConverter::is_endnote_page_section(OOX::CDocument *doc, const _section 
 	return true;
 }
 static bool is_range_marker(OOX::EElementType type);
-// Whether the paragraph holds nothing but its properties and range markers (no run, field, hyperlink or content control).
+// Whether the paragraph holds nothing but its properties and range markers
+// (no run, field, hyperlink or content control).
 static bool is_empty_paragraph(const OOX::Logic::CParagraph *para)
 {
 	for (size_t i = 0; i < para->m_arrItems.size(); ++i)
