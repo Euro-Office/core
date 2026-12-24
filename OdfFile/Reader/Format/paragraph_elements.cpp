@@ -63,6 +63,7 @@
 #include "odfcontext.h"
 
 #include "style_text_properties.h"
+#include "calcs_styles.h"
 
 #include "../../DataTypes/targetframename.h"
 
@@ -81,6 +82,28 @@ namespace {
 std::wstring xlsx_header_footer_text(const std::wstring & xml_text)
 {
 	return boost::algorithm::replace_all_copy(xml_text, L"&amp;", L"&amp;&amp;");
+}
+
+// The text properties of a span's or link's character style and its parents. In ODF the character style
+// overrides the text properties of the paragraph's automatic style; the DOCX writer turns those paragraph
+// properties into direct run properties, which in OOXML would override the w:rStyle of the character style.
+// Pushed between them, the character style wins again. Empty when nothing below it is pushed (the run then
+// has only the w:rStyle) or when there is no character style.
+style_text_properties_ptr character_style_text_properties(oox::docx_conversion_context & Context,
+	const style_instance * charStyle)
+{
+	style_text_properties_ptr result;
+	if (!charStyle || !Context.has_text_properties())
+		return result;
+
+	text_format_properties_ptr chain = calc_text_properties_content(charStyle);
+	if (!chain)
+		return result;
+
+	result = boost::make_shared<style_text_properties>();
+	result->content_.apply_from(*chain);
+	result->content_.r_style_ = boost::none;
+	return result;
 }
 
 }
@@ -730,6 +753,7 @@ void span::docx_convert(oox::docx_conversion_context & Context)
 {
 	bool addNewRun = false;
     bool pushed = false;
+	style_text_properties_ptr charStyleProps;
 
 	if (!content_.empty() && (content_[0]->get_type() == typeTextNote))
 	{
@@ -753,6 +777,10 @@ void span::docx_convert(oox::docx_conversion_context & Context)
 					{
 						text_props->content_.r_style_ = Context.styles_map_.get(parent, styleInst->type());
 					}
+
+					charStyleProps = character_style_text_properties(Context, styleInst->parent());
+					if (charStyleProps)
+						Context.push_text_properties(charStyleProps.get());
                     
 					Context.push_text_properties(text_props);
                     pushed = true;
@@ -767,6 +795,10 @@ void span::docx_convert(oox::docx_conversion_context & Context)
             }
             else
             {
+                charStyleProps = character_style_text_properties(Context, styleInst);
+                if (charStyleProps)
+                    Context.push_text_properties(charStyleProps.get());
+
                 const std::wstring id = Context.styles_map_.get( styleInst->name(), styleInst->type() );
                 Context.add_new_run(id);
                 addNewRun = true;
@@ -787,6 +819,8 @@ void span::docx_convert(oox::docx_conversion_context & Context)
 	
 	if (pushed)
         Context.pop_text_properties();
+	if (charStyleProps)
+		Context.pop_text_properties();
 }
 
 void span::xlsx_convert(oox::xlsx_conversion_context & Context)
@@ -1007,6 +1041,7 @@ void a::docx_convert(oox::docx_conversion_context & Context)
 
     style_instance * styleInst = NULL;
  	style_text_properties_ptr tempStyleTextProp;
+	style_text_properties_ptr charStyleProps;
    
     if (!text_style_name_.empty())
         styleInst = Context.root()->odf_context().styleContainer().style_by_name(text_style_name_, style_family::Text, Context.process_headers_footers_);
@@ -1019,6 +1054,10 @@ void a::docx_convert(oox::docx_conversion_context & Context)
         {
             if (const style_content * styleContent = styleInst->content())
             {
+                charStyleProps = character_style_text_properties(Context, styleInst->parent());
+                if (charStyleProps)
+                    Context.push_text_properties(charStyleProps.get());
+
                 Context.push_text_properties(styleContent->get_style_text_properties());
                 pushed_style = true;
                 Context.get_styles_context().start_process_style(styleInst);
@@ -1029,6 +1068,10 @@ void a::docx_convert(oox::docx_conversion_context & Context)
         }
         else
         {
+            charStyleProps = character_style_text_properties(Context, styleInst);
+            if (charStyleProps)
+                Context.push_text_properties(charStyleProps.get());
+
 			const std::wstring id = Context.styles_map_.get( styleInst->name(), styleInst->type() );
             tempStyleTextProp = style_text_properties_ptr( new style_text_properties(id) );
             Context.push_text_properties( tempStyleTextProp.get() );
@@ -1055,6 +1098,8 @@ void a::docx_convert(oox::docx_conversion_context & Context)
 	
 	if (pushed_style)
         Context.pop_text_properties();
+	if (charStyleProps)
+		Context.pop_text_properties();
     _Wostream << L"</w:hyperlink>";
 }
 

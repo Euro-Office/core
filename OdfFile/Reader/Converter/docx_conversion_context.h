@@ -910,6 +910,7 @@ public:
 
     void push_text_properties	(const odf_reader::style_text_properties * TextProperties);
     void pop_text_properties	();
+	bool has_text_properties	() const;
    
 	odf_reader::style_text_properties_ptr current_text_properties();
 	odf_reader::style_paragraph_properties_ptr current_paragraph_properties();

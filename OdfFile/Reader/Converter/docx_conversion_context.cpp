@@ -1810,6 +1810,16 @@ void docx_conversion_context::pop_text_properties()
 {
     state_.text_properties_stack_.pop_back();
 }
+
+bool docx_conversion_context::has_text_properties() const
+{
+	for (size_t i = 0; i < state_.text_properties_stack_.size(); i++)
+	{
+		if (state_.text_properties_stack_[i])
+			return true;
+	}
+	return false;
+}
 odf_reader::style_paragraph_properties_ptr docx_conversion_context::current_paragraph_properties()
 {
 	odf_reader::style_paragraph_properties_ptr cur;

@@ -1,0 +1,121 @@
+// SPDX-FileCopyrightText: 2026 Euro-Office contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+// ODT -> DOCX conversion of text in a character style inside a paragraph whose automatic style has
+// text properties of its own. In ODF the character style overrides the paragraph's text properties.
+// The paragraph's properties become direct run properties in DOCX, which would override the w:rStyle,
+// so the run must carry the character style's values where both set the same property.
+//
+// Fixture: every paragraph but the last uses P1 (11pt, black, not bold, not underlined). The character
+// style "Title Char" sets 26pt, #17365d and bold; "Internet link" sets #000080 and a solid underline.
+
+#include "gtest/gtest.h"
+
+#include "common.h"
+
+#include <string>
+
+namespace
+{
+std::wstring document()
+{
+    static const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/character_style_over_paragraph.odt");
+    return dir.empty() ? std::wstring() : read_part(dir, L"word/document.xml");
+}
+
+// The w:rPr of the run that holds the given text, or "" when there is none.
+std::wstring run_properties(const std::wstring& xml, const std::wstring& text)
+{
+    const size_t at = xml.find(L">" + text + L"<");
+    if (at == std::wstring::npos)
+        return L"";
+    const size_t run = xml.rfind(L"<w:r>", at);
+    if (run == std::wstring::npos)
+        return L"";
+    const size_t begin = xml.find(L"<w:rPr>", run);
+    const size_t end   = xml.find(L"</w:rPr>", run);
+    if (begin == std::wstring::npos || end == std::wstring::npos || end > at)
+        return L"";
+    return xml.substr(begin, end - begin);
+}
+
+// The w:val of the element `name` (for example L"w:sz") in the run properties, or "" when it is missing.
+std::wstring value(const std::wstring& rPr, const std::wstring& name)
+{
+    const std::wstring key = L"<" + name + L" w:val=\"";
+    const size_t at        = rPr.find(key);
+    if (at == std::wstring::npos)
+        return L"";
+    const size_t begin = at + key.size();
+    return rPr.substr(begin, rPr.find(L'"', begin) - begin);
+}
+
+// Direct values that a run in "Title Char" may have: none (the style applies) or the style's own.
+void expect_title_char(const std::wstring& rPr, const std::wstring& color)
+{
+    const std::wstring size = value(rPr, L"w:sz");
+    EXPECT_TRUE(size.empty() || size == L"52") << "w:sz " << size;
+    const std::wstring actual = value(rPr, L"w:color");
+    EXPECT_TRUE(actual == color || (actual.empty() && color == L"17365D")) << "w:color " << actual;
+    EXPECT_NE(value(rPr, L"w:b"), L"false");
+}
+} // namespace
+
+TEST(OdtToDocxCharacterStyle, AutomaticSpanStyleKeepsItsParentOverTheParagraph)
+{
+    const std::wstring xml = document();
+    ASSERT_FALSE(xml.empty()) << "ODT -> DOCX conversion failed";
+    const std::wstring rPr = run_properties(xml, L"AutomaticSpan");
+    ASSERT_FALSE(rPr.empty()) << xml;
+    SCOPED_TRACE(rPr);
+    EXPECT_NE(rPr.find(L"<w:rStyle "), std::wstring::npos);
+    EXPECT_NE(rPr.find(L"<w:i "), std::wstring::npos);
+    expect_title_char(rPr, L"17365D");
+}
+
+TEST(OdtToDocxCharacterStyle, NamedSpanStyleWinsOverTheParagraph)
+{
+    const std::wstring rPr = run_properties(document(), L"NamedSpan");
+    ASSERT_FALSE(rPr.empty());
+    SCOPED_TRACE(rPr);
+    expect_title_char(rPr, L"17365D");
+}
+
+TEST(OdtToDocxCharacterStyle, SpanPropertiesStillWinOverTheCharacterStyle)
+{
+    const std::wstring rPr = run_properties(document(), L"OwnColour");
+    ASSERT_FALSE(rPr.empty());
+    SCOPED_TRACE(rPr);
+    expect_title_char(rPr, L"FF0000");
+}
+
+TEST(OdtToDocxCharacterStyle, LinkStyleWinsOverTheParagraph)
+{
+    const std::wstring rPr = run_properties(document(), L"LinkText");
+    ASSERT_FALSE(rPr.empty());
+    SCOPED_TRACE(rPr);
+    const std::wstring color = value(rPr, L"w:color");
+    EXPECT_TRUE(color.empty() || color == L"000080") << "w:color " << color;
+    EXPECT_NE(value(rPr, L"w:u"), L"none");
+    EXPECT_EQ(value(rPr, L"w:sz"), L"22");
+}
+
+TEST(OdtToDocxCharacterStyle, ParagraphPropertiesStayWithoutACharacterStyle)
+{
+    const std::wstring rPr = run_properties(document(), L"NoCharacterStyle");
+    ASSERT_FALSE(rPr.empty());
+    SCOPED_TRACE(rPr);
+    EXPECT_EQ(value(rPr, L"w:sz"), L"22");
+    EXPECT_EQ(value(rPr, L"w:color"), L"000000");
+    EXPECT_EQ(value(rPr, L"w:b"), L"false");
+}
+
+TEST(OdtToDocxCharacterStyle, NoDirectPropertiesWithoutParagraphProperties)
+{
+    const std::wstring rPr = run_properties(document(), L"NoParagraphProperties");
+    ASSERT_FALSE(rPr.empty());
+    SCOPED_TRACE(rPr);
+    EXPECT_NE(rPr.find(L"<w:rStyle "), std::wstring::npos);
+    EXPECT_EQ(rPr.find(L"<w:sz "), std::wstring::npos);
+    EXPECT_EQ(rPr.find(L"<w:color "), std::wstring::npos);
+}
