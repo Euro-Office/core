@@ -191,6 +191,56 @@ void odf_page_layout_context::set_current_master_page_base()
 	master_state_list_.pop_back();
 }
 
+// A copy of the last master page for the first page of its section only, on a right (left) page: its page layout is
+// for right (left) pages only (style:page-usage) and the master page it copies follows it (style:next-style-name).
+// The copy takes the headers and footers of the first page, and becomes the last master page, which the first
+// paragraph of the section names.
+void odf_page_layout_context::add_first_page_master(bool right)
+{
+	if (master_state_list_.empty() || layout_state_list_.empty()) return;
+
+	style_master_page* master = dynamic_cast<style_master_page*>(master_state_list_.back().get_root().get());
+	style_page_layout* layout = dynamic_cast<style_page_layout*>(layout_state_list_.back().elements_[0].elm.get());
+	if (!master || !layout) return;
+
+	office_element_ptr layout_elm, master_elm;
+	create_element(L"style", L"page-layout", layout_elm, odf_context_);
+	create_element(L"style", L"master-page", master_elm, odf_context_);
+	style_page_layout* first_layout = dynamic_cast<style_page_layout*>(layout_elm.get());
+	style_master_page* first_master = dynamic_cast<style_master_page*>(master_elm.get());
+	if (!first_layout || !first_master) return;
+
+	// the same page layout properties, header and footer styles
+	first_layout->style_page_layout_properties_	= layout->style_page_layout_properties_;
+	first_layout->style_header_style_			= layout->style_header_style_;
+	first_layout->style_footer_style_			= layout->style_footer_style_;
+	first_layout->style_page_layout_attlist_.style_page_usage_ = page_usage(right ? page_usage::Right : page_usage::Left);
+
+	std::wstring layout_name = local_style_context_->find_free_name(style_family::PageLayout);
+	local_style_context_->add_style(layout_elm, true, false, style_family::PageLayout);
+	const _CP_OPT(style_numformat) page_number_format = layout_state_list_.back().page_number_format;
+	layout_state_list_.push_back(odf_layout_state(layout_elm));
+	layout_state_list_.back().set_name(layout_name);
+	layout_state_list_.back().page_number_format = page_number_format;
+
+	first_master->style_header_			= master->style_header_;
+	first_master->style_header_left_	= master->style_header_left_;
+	first_master->style_header_first_	= master->style_header_first_;
+	first_master->style_footer_			= master->style_footer_;
+	first_master->style_footer_left_	= master->style_footer_left_;
+	first_master->style_footer_first_	= master->style_footer_first_;
+	first_master->content_				= master->content_;
+	// the master page it copies starts on the second page of the section, which shows no first-page header
+	master->style_header_first_.reset();
+	master->style_footer_first_.reset();
+	first_master->attlist_.style_next_style_name_ = master_state_list_.back().get_name();
+
+	master_state_list_.push_back(odf_master_state(master_elm));
+	std::wstring master_name = L"MasterPage" + std::to_wstring(master_state_list_.size());
+	master_state_list_.back().set_name(master_name);
+	master_state_list_.back().set_layout_style_name(layout_name);
+}
+
 void odf_page_layout_context::set_styles_context(odf_style_context_ptr styles_context)
 {
 	style_context_	= styles_context;
@@ -600,6 +650,10 @@ void odf_page_layout_context::set_page_number_format(_CP_OPT(int) & type, _CP_OP
 		default:
 			break;
 		}//TODO
+		// the page layout numbers its pages so; the fields in headers and footers get it too (odf_text_context)
+		style_page_layout_properties * props = get_properties();
+		if (props && layout_state_list_.back().page_number_format)
+			props->attlist_.common_num_format_attlist_.style_num_format_ = layout_state_list_.back().page_number_format;
 	}
 }	
 
