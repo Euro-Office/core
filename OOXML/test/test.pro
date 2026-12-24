@@ -88,6 +88,7 @@ SOURCES += main.cpp\
            xml_escaping.cpp\
            xml_reader_encoding.cpp\
            sheetdata_scanner.cpp\
+           xlsx_date_cells.cpp\
 
 HEADERS += common.h filled_heap.h workbook_facts.h
 
