@@ -586,7 +586,7 @@ bool ReadStandartEncryptionInfo(unsigned char* data, int size, _ecmaCryptData & 
 	MemoryStream mem_stream(data, size, false);
 
 //EncryptionHeader
-	mem_stream.ReadUInt32(); // HeaderSize
+	const unsigned long HeaderSize = mem_stream.ReadUInt32();
 	mem_stream.ReadUInt32(); // Flags
 	mem_stream.ReadUInt32(); // SizeExtra
 	int AlgID		= mem_stream.ReadUInt32();
@@ -596,26 +596,17 @@ bool ReadStandartEncryptionInfo(unsigned char* data, int size, _ecmaCryptData & 
 	mem_stream.ReadUInt32(); // Reserved1
 	mem_stream.ReadUInt32(); // Reserved2
 
-	int pos = mem_stream.GetPosition();
-
-	while(pos  < size - 1)
-	{
-		if (data[pos] == 0 && data[pos + 1] == 0)
-		{
-			break;
-		}
-		pos+=2;//unicode null-terminate string
-	}
-	int szCSPName = pos - mem_stream.GetPosition() + 2;
-
-	unsigned char* strData = mem_stream.ReadBytes(szCSPName, true);
-	if (strData)
-	{
-		delete []strData;
-	}
+	// The CSP name fills the rest of the header. It can be missing altogether, without even a terminating null,
+	// so the header size and not the name tells where the verifier starts.
+	if (HeaderSize < 32 || HeaderSize > (unsigned long)size - 4) return false;
+	mem_stream.ReadBytes(4 + HeaderSize - mem_stream.GetPosition(), false);
 //EncryptionVerifier
 	cryptData.saltSize = mem_stream.ReadUInt32(); 
-	
+
+	// the salt, the verifier (0x10) and the hash size (4) must fit in the rest
+	const unsigned long szRest = mem_stream.GetPosition() < mem_stream.GetSize() ? mem_stream.GetSize() - mem_stream.GetPosition() : 0;
+	if (cryptData.saltSize < 0 || szRest < 0x14 || (unsigned long)cryptData.saltSize > szRest - 0x14) return false;
+
 	cryptData.saltValue	= std::string((char*)data + mem_stream.GetPosition(), cryptData.saltSize);	
 	mem_stream.ReadBytes(cryptData.saltSize, false);
 	
@@ -627,7 +618,9 @@ bool ReadStandartEncryptionInfo(unsigned char* data, int size, _ecmaCryptData & 
 	unsigned long szEncryptedVerifierHash		= (ProviderType == 0x0001) ? 0x14 : 0x20; // RC4 | AES(DES)
 	unsigned long szEncryptedVerifierHashMax	= mem_stream.GetSize() - mem_stream.GetPosition();
 
-	cryptData.encryptedVerifierValue = std::string((char*)data + mem_stream.GetPosition(), (std::max)(szEncryptedVerifierHash, szEncryptedVerifierHashMax));
+	if (szEncryptedVerifierHashMax < szEncryptedVerifierHash) return false;
+
+	cryptData.encryptedVerifierValue = std::string((char*)data + mem_stream.GetPosition(), szEncryptedVerifierHashMax);
 	mem_stream.ReadBytes(szEncryptedVerifierHash, false);
 
 //------------------------------------------------------------------------------------------
