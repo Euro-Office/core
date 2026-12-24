@@ -38,3 +38,41 @@ TEST(DocxToOdtChartExport, StyleChartPropertiesBeforeGraphicProperties)
 	}
 	EXPECT_GT(checked, 0u);
 }
+
+TEST(DocxToOdtChartExport, PlotAreaAxisAndSeriesChildOrder)
+{
+	const std::wstring scatterDir = convert_ooxml_to_odf_dir(L"ExampleFiles/chart_scatter_header_and_row1.docx");
+	ASSERT_FALSE(scatterDir.empty()) << "DOCX -> ODT conversion failed";
+
+	for (const wchar_t* part : { L"Object 1/content.xml", L"Object 2/content.xml" })
+	{
+		const std::wstring obj = read_part(scatterDir, part);
+		ASSERT_FALSE(obj.empty()) << part << " is missing";
+
+		// ODF 1.2 §11.11: chart:domain precedes chart:data-point inside chart:series.
+		const size_t dom = obj.find(L"<chart:domain ");
+		const size_t dpt = obj.find(L"<chart:data-point ");
+		ASSERT_NE(dom, std::wstring::npos);
+		ASSERT_NE(dpt, std::wstring::npos);
+		EXPECT_LT(dom, dpt);
+
+		// ODF 1.2 §11.4: chart:wall precedes chart:floor inside chart:plot-area.
+		const size_t wall = obj.find(L"<chart:wall ");
+		const size_t floor = obj.find(L"<chart:floor ");
+		ASSERT_NE(wall, std::wstring::npos);
+		ASSERT_NE(floor, std::wstring::npos);
+		EXPECT_LT(wall, floor);
+	}
+
+	const std::wstring barDir = convert_ooxml_to_odf_dir(L"ExampleFiles/chart_bar_row1_categories.docx");
+	ASSERT_FALSE(barDir.empty()) << "DOCX -> ODT conversion failed";
+	const std::wstring barObj = read_part(barDir, L"Object 1/content.xml");
+	ASSERT_FALSE(barObj.empty());
+
+	// ODF 1.2 §11.8: chart:categories precedes chart:grid inside chart:axis.
+	const size_t catPos = barObj.find(L"<chart:categories ");
+	const size_t gridPos = barObj.find(L"<chart:grid ");
+	ASSERT_NE(catPos, std::wstring::npos);
+	ASSERT_NE(gridPos, std::wstring::npos);
+	EXPECT_LT(catPos, gridPos);
+}

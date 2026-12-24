@@ -359,6 +359,61 @@ def scatter_pv_chart_xml(with_external_data: bool = False) -> str:
 """
 
 
+def bar_row1_chart_xml() -> str:
+    return f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"
+              xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+              xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <c:chart>
+    <c:plotArea>
+      <c:barChart>
+        <c:barDir val="col"/>
+        <c:grouping val="clustered"/>
+        <c:ser>
+          <c:idx val="0"/>
+          <c:order val="0"/>
+          <c:cat>
+            <c:strRef>
+              <c:f>Sheet1!$A$1:$A$4</c:f>
+              {str_cache_xml(["Q1", "Q2", "Q3", "Q4"])}
+            </c:strRef>
+          </c:cat>
+          <c:val>
+            <c:numRef>
+              <c:f>Sheet1!$B$1:$B$4</c:f>
+              {num_cache_xml(["10", "25", "18", "32"])}
+            </c:numRef>
+          </c:val>
+        </c:ser>
+        <c:axId val="4001"/>
+        <c:axId val="4002"/>
+      </c:barChart>
+      <c:catAx>
+        <c:axId val="4001"/>
+        <c:scaling><c:orientation val="minMax"/></c:scaling>
+        <c:delete val="0"/>
+        <c:axPos val="b"/>
+        <c:majorGridlines/>
+        <c:tickLblPos val="nextTo"/>
+        <c:crossAx val="4002"/>
+        <c:crosses val="autoZero"/>
+      </c:catAx>
+      <c:valAx>
+        <c:axId val="4002"/>
+        <c:scaling><c:orientation val="minMax"/></c:scaling>
+        <c:delete val="0"/>
+        <c:axPos val="l"/>
+        <c:tickLblPos val="nextTo"/>
+        <c:crossAx val="4001"/>
+        <c:crosses val="autoZero"/>
+      </c:valAx>
+    </c:plotArea>
+    <c:dispBlanksAs val="gap"/>
+  </c:chart>
+</c:chartSpace>
+"""
+
+
 def main():
     out_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -369,6 +424,10 @@ def main():
             (scatter_iv_chart_xml(), None),
             (scatter_pv_chart_xml(with_external_data=False), None),
         ],
+    )
+    make_docx(
+        out_dir / "chart_bar_row1_categories.docx",
+        [(bar_row1_chart_xml(), None)],
     )
 
 
