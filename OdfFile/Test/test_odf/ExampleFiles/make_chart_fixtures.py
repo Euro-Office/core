@@ -359,6 +359,118 @@ def scatter_pv_chart_xml(with_external_data: bool = False) -> str:
 """
 
 
+def scatter_multi_series_chart_xml() -> str:
+    return f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"
+              xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+              xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <c:chart>
+    <c:title>
+      <c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>Multi-Series Scatter</a:t></a:r></a:p></c:rich></c:tx>
+      <c:layout>
+        <c:manualLayout>
+          <c:xMode val="edge"/>
+          <c:yMode val="edge"/>
+          <c:x val="0.35"/>
+          <c:y val="0.02"/>
+        </c:manualLayout>
+      </c:layout>
+    </c:title>
+    <c:plotArea>
+      <c:scatterChart>
+        <c:scatterStyle val="lineMarker"/>
+        <c:varyColors val="0"/>
+        <c:ser>
+          <c:idx val="0"/>
+          <c:order val="0"/>
+          <c:tx><c:v>Alpha</c:v></c:tx>
+          <c:marker><c:symbol val="circle"/></c:marker>
+          <c:xVal>
+            <c:numRef>
+              <c:f>Sheet1!$A$1:$A$5</c:f>
+              {num_cache_xml(["1", "2", "3", "4", "5"])}
+            </c:numRef>
+          </c:xVal>
+          <c:yVal>
+            <c:numRef>
+              <c:f>Sheet1!$B$1:$B$5</c:f>
+              {num_cache_xml(["2", "4", "6", "8", "10"])}
+            </c:numRef>
+          </c:yVal>
+        </c:ser>
+        <c:ser>
+          <c:idx val="1"/>
+          <c:order val="1"/>
+          <c:tx>
+            <c:strRef>
+              <c:f>Sheet1!$E$1</c:f>
+              {str_cache_xml(["Beta &amp; &lt;2&gt;"])}
+            </c:strRef>
+          </c:tx>
+          <c:marker><c:symbol val="square"/></c:marker>
+          <c:xVal>
+            <c:numRef>
+              <c:f>Sheet1!$D$2:$D$5</c:f>
+              {num_cache_xml(["1.5", "2.5", "3.5", "4.5"])}
+            </c:numRef>
+          </c:xVal>
+          <c:yVal>
+            <c:numRef>
+              <c:f>Sheet1!$E$2:$E$5</c:f>
+              {num_cache_xml(["9", "7", "5", "3"])}
+            </c:numRef>
+          </c:yVal>
+        </c:ser>
+        <c:ser>
+          <c:idx val="2"/>
+          <c:order val="2"/>
+          <c:tx>
+            <c:strRef>
+              <c:f>Sheet1!$C$1</c:f>
+              {str_cache_xml(["Gamma"])}
+            </c:strRef>
+          </c:tx>
+          <c:xVal>
+            <c:numRef>
+              <c:f>Sheet1!$A$1:$A$5</c:f>
+              {num_cache_xml(["1", "2", "3", "4", "5"])}
+            </c:numRef>
+          </c:xVal>
+          <c:yVal>
+            <c:numRef>
+              <c:f>Sheet1!$C$2:$C$6</c:f>
+              {num_cache_xml(["1", "3", "5", "7", "9"])}
+            </c:numRef>
+          </c:yVal>
+        </c:ser>
+        <c:axId val="3001"/>
+        <c:axId val="3002"/>
+      </c:scatterChart>
+      <c:valAx>
+        <c:axId val="3001"/>
+        <c:scaling><c:orientation val="minMax"/></c:scaling>
+        <c:delete val="0"/>
+        <c:axPos val="b"/>
+        <c:tickLblPos val="nextTo"/>
+        <c:crossAx val="3002"/>
+        <c:crosses val="autoZero"/>
+      </c:valAx>
+      <c:valAx>
+        <c:axId val="3002"/>
+        <c:scaling><c:orientation val="minMax"/></c:scaling>
+        <c:delete val="0"/>
+        <c:axPos val="l"/>
+        <c:tickLblPos val="nextTo"/>
+        <c:crossAx val="3001"/>
+        <c:crosses val="autoZero"/>
+      </c:valAx>
+    </c:plotArea>
+    <c:dispBlanksAs val="span"/>
+  </c:chart>
+</c:chartSpace>
+"""
+
+
 def bar_row1_chart_xml() -> str:
     return f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"
@@ -414,6 +526,164 @@ def bar_row1_chart_xml() -> str:
 """
 
 
+def scatter_sparse_large_ptcount_xml() -> str:
+    """Sparse cache indices with a huge declared ptCount (999999) and an
+    out-of-bounds idx >= ptCount on a second series."""
+    return """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"
+              xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+              xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <c:chart>
+    <c:plotArea>
+      <c:scatterChart>
+        <c:scatterStyle val="lineMarker"/>
+        <c:varyColors val="0"/>
+        <c:ser>
+          <c:idx val="0"/>
+          <c:order val="0"/>
+          <c:tx><c:v>Sparse</c:v></c:tx>
+          <c:xVal>
+            <c:numRef>
+              <c:f>Sheet1!$A$2:$A$7</c:f>
+              <c:numCache>
+                <c:formatCode>General</c:formatCode>
+                <c:ptCount val="999999"/>
+                <c:pt idx="0"><c:v>1.5</c:v></c:pt>
+                <c:pt idx="5"><c:v>6.5</c:v></c:pt>
+              </c:numCache>
+            </c:numRef>
+          </c:xVal>
+          <c:yVal>
+            <c:numRef>
+              <c:f>Sheet1!$B$2:$B$7</c:f>
+              <c:numCache>
+                <c:formatCode>General</c:formatCode>
+                <c:ptCount val="999999"/>
+                <c:pt idx="0"><c:v>10.25</c:v></c:pt>
+                <c:pt idx="5"><c:v>20.75</c:v></c:pt>
+              </c:numCache>
+            </c:numRef>
+          </c:yVal>
+        </c:ser>
+        <c:ser>
+          <c:idx val="1"/>
+          <c:order val="1"/>
+          <c:tx><c:v>Bounded</c:v></c:tx>
+          <c:xVal>
+            <c:numRef>
+              <c:f>Sheet1!$C$2:$C$3</c:f>
+              <c:numCache>
+                <c:formatCode>General</c:formatCode>
+                <c:ptCount val="2"/>
+                <c:pt idx="0"><c:v>2</c:v></c:pt>
+                <c:pt idx="1"><c:v>4</c:v></c:pt>
+                <c:pt idx="50000"><c:v>999</c:v></c:pt>
+              </c:numCache>
+            </c:numRef>
+          </c:xVal>
+          <c:yVal>
+            <c:numRef>
+              <c:f>Sheet1!$D$2:$D$3</c:f>
+              <c:numCache>
+                <c:formatCode>General</c:formatCode>
+                <c:ptCount val="2"/>
+                <c:pt idx="0"><c:v>3</c:v></c:pt>
+                <c:pt idx="1"><c:v>7</c:v></c:pt>
+                <c:pt idx="50000"><c:v>999</c:v></c:pt>
+              </c:numCache>
+            </c:numRef>
+          </c:yVal>
+        </c:ser>
+        <c:axId val="5001"/>
+        <c:axId val="5002"/>
+      </c:scatterChart>
+      <c:valAx>
+        <c:axId val="5001"/>
+        <c:scaling><c:orientation val="minMax"/></c:scaling>
+        <c:delete val="0"/>
+        <c:axPos val="b"/>
+        <c:tickLblPos val="nextTo"/>
+        <c:crossAx val="5002"/>
+        <c:crosses val="autoZero"/>
+      </c:valAx>
+      <c:valAx>
+        <c:axId val="5002"/>
+        <c:scaling><c:orientation val="minMax"/></c:scaling>
+        <c:delete val="0"/>
+        <c:axPos val="l"/>
+        <c:tickLblPos val="nextTo"/>
+        <c:crossAx val="5001"/>
+        <c:crosses val="autoZero"/>
+      </c:valAx>
+    </c:plotArea>
+    <c:dispBlanksAs val="gap"/>
+  </c:chart>
+</c:chartSpace>
+"""
+
+
+def scatter_numlit_xml() -> str:
+    """Scatter chart using literal numLit X and Y arrays without formulas."""
+    return """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"
+              xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+              xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <c:chart>
+    <c:plotArea>
+      <c:scatterChart>
+        <c:scatterStyle val="lineMarker"/>
+        <c:varyColors val="0"/>
+        <c:ser>
+          <c:idx val="0"/>
+          <c:order val="0"/>
+          <c:tx><c:v>LiteralXY</c:v></c:tx>
+          <c:xVal>
+            <c:numLit>
+              <c:formatCode>General</c:formatCode>
+              <c:ptCount val="3"/>
+              <c:pt idx="0"><c:v>0.25</c:v></c:pt>
+              <c:pt idx="1"><c:v>1.75</c:v></c:pt>
+              <c:pt idx="2"><c:v>3.5</c:v></c:pt>
+            </c:numLit>
+          </c:xVal>
+          <c:yVal>
+            <c:numLit>
+              <c:formatCode>General</c:formatCode>
+              <c:ptCount val="3"/>
+              <c:pt idx="0"><c:v>4.5</c:v></c:pt>
+              <c:pt idx="1"><c:v>8.25</c:v></c:pt>
+              <c:pt idx="2"><c:v>12.75</c:v></c:pt>
+            </c:numLit>
+          </c:yVal>
+        </c:ser>
+        <c:axId val="6001"/>
+        <c:axId val="6002"/>
+      </c:scatterChart>
+      <c:valAx>
+        <c:axId val="6001"/>
+        <c:scaling><c:orientation val="minMax"/></c:scaling>
+        <c:delete val="0"/>
+        <c:axPos val="b"/>
+        <c:tickLblPos val="nextTo"/>
+        <c:crossAx val="6002"/>
+        <c:crosses val="autoZero"/>
+      </c:valAx>
+      <c:valAx>
+        <c:axId val="6002"/>
+        <c:scaling><c:orientation val="minMax"/></c:scaling>
+        <c:delete val="0"/>
+        <c:axPos val="l"/>
+        <c:tickLblPos val="nextTo"/>
+        <c:crossAx val="6001"/>
+        <c:crosses val="autoZero"/>
+      </c:valAx>
+    </c:plotArea>
+    <c:dispBlanksAs val="gap"/>
+  </c:chart>
+</c:chartSpace>
+"""
+
+
 def main():
     out_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -426,8 +696,29 @@ def main():
         ],
     )
     make_docx(
+        out_dir / "chart_scatter_multi_series.docx",
+        [(scatter_multi_series_chart_xml(), None)],
+    )
+
+    x_vals = [f"{i * 0.5:.1f}" for i in range(17)]
+    y_vals = [f"{round((i * 0.5) * max(0.0, 8.0 - i * 0.5) * 0.05, 4)}" for i in range(17)]
+    xlsx_rows = [[("A", x), ("C", y)] for x, y in zip(x_vals, y_vals)]
+    make_docx(
+        out_dir / "chart_scatter_row1_external_data.docx",
+        [(scatter_pv_chart_xml(with_external_data=True), make_minimal_xlsx(xlsx_rows))],
+    )
+
+    make_docx(
         out_dir / "chart_bar_row1_categories.docx",
         [(bar_row1_chart_xml(), None)],
+    )
+
+    make_docx(
+        out_dir / "chart_scatter_sparse_and_numlit.docx",
+        [
+            (scatter_sparse_large_ptcount_xml(), None),
+            (scatter_numlit_xml(), None),
+        ],
     )
 
 
