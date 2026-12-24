@@ -332,8 +332,9 @@ void odt_conversion_context::end_drawing_context()
 }
 void odt_conversion_context::start_paragraph(bool styled)
 {
-	const bool break_before = pendingBreakType;
-	if (pendingBreakType) // for bug when we have text and after conversion we have early break column (check bug 73365)
+	// a header, footer, note, comment or text box paragraph does not take a break that is pending in the body
+	const bool break_before = pendingBreakType && false == is_child_text_context();
+	if (break_before) // for bug when we have text and after conversion we have early break column (check bug 73365)
 	{
 		// the break followed text in the previous paragraph: it goes before the paragraph that starts now
 		text_context()->set_break_before(m_pendingBreakType);

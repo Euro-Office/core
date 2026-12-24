@@ -100,3 +100,65 @@ TEST(DocxToOdtColumnBreak, PageBreakAfterTextStartsTheNextParagraphOnANewPage)
 	EXPECT_FALSE(breaks_before(paragraph_style(content, L"BEFORE"), L"page"));
 	EXPECT_TRUE(breaks_before(paragraph_style(content, L"AFTER"), L"page"));
 }
+
+namespace
+{
+	// Style of the table that holds `text`.
+	std::wstring table_style(const std::wstring& content, const std::wstring& text)
+	{
+		return style_element(content, attribute_before(content, L"<table:table ", L"table:style-name", text));
+	}
+}
+
+// <w:r><w:t>R1A</w:t></w:r><w:r><w:br w:type="column"/></w:r>: the break in its own run follows text of the paragraph,
+// so R1B starts in the next column and R1A stays where it is.
+TEST(DocxToOdtColumnBreak, BreakInItsOwnRunAfterTextStartsTheNextParagraph)
+{
+	const std::wstring content = convert_content(L"ExampleFiles/column_breaks_review.docx");
+	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
+	EXPECT_TRUE(is_well_formed(content));
+	EXPECT_FALSE(breaks_before(paragraph_style(content, L"R1A"), L"column"));
+	EXPECT_TRUE(breaks_before(paragraph_style(content, L"R1B"), L"column"));
+}
+
+// R2A ends with a column break and R2B has w:pageBreakBefore: the page break wins.
+TEST(DocxToOdtColumnBreak, PageBreakBeforeOfTheNextParagraphWinsOverAColumnBreak)
+{
+	const std::wstring content = convert_content(L"ExampleFiles/column_breaks_review.docx");
+	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
+	const std::wstring r2b = paragraph_style(content, L"R2B");
+	EXPECT_TRUE(breaks_before(r2b, L"page"));
+	EXPECT_FALSE(breaks_before(r2b, L"column"));
+}
+
+// R3A ends with a column break and is followed by a footnote reference: the note paragraph does not take the break,
+// the next body paragraph R3B does.
+TEST(DocxToOdtColumnBreak, NoteParagraphDoesNotTakeAPendingBreak)
+{
+	const std::wstring content = convert_content(L"ExampleFiles/column_breaks_review.docx");
+	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
+	ASSERT_NE(content.find(L"R3NOTE"), std::wstring::npos);
+	EXPECT_FALSE(breaks_before(paragraph_style(content, L"R3NOTE"), L"column"));
+	EXPECT_TRUE(breaks_before(paragraph_style(content, L"R3B"), L"column"));
+}
+
+// R4A <w:br w:type="column"/> R4B in one paragraph: the paragraph is not split, so the break goes before the next
+// paragraph R4C (Word starts R4B in the next column). This documents the current limitation.
+TEST(DocxToOdtColumnBreak, BreakFollowedByTextInTheSameParagraphGoesBeforeTheNextParagraph)
+{
+	const std::wstring content = convert_content(L"ExampleFiles/column_breaks_review.docx");
+	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
+	EXPECT_FALSE(breaks_before(paragraph_style(content, L"R4A"), L"column"));
+	EXPECT_TRUE(breaks_before(paragraph_style(content, L"R4C"), L"column"));
+}
+
+// T1 ends with a column break and a table follows: the break goes on the table, as fo:break-before of a paragraph in
+// a table cell has no effect.
+TEST(DocxToOdtColumnBreak, BreakBeforeATableGoesOnTheTable)
+{
+	const std::wstring content = convert_content(L"ExampleFiles/column_breaks_review.docx");
+	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
+	EXPECT_TRUE(breaks_before(table_style(content, L"TCELL"), L"column"));
+	EXPECT_FALSE(breaks_before(paragraph_style(content, L"TCELL"), L"column"));
+	EXPECT_FALSE(breaks_before(paragraph_style(content, L"LAST"), L"column"));
+}

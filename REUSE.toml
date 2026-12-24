@@ -301,6 +301,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/image_alt_text.docx",
     "OdfFile/Test/test_odf/ExampleFiles/column_break_after_text.docx",
     "OdfFile/Test/test_odf/ExampleFiles/column_breaks.docx",
+    "OdfFile/Test/test_odf/ExampleFiles/column_breaks_review.docx",
     "OdfFile/Test/test_odf/ExampleFiles/cell_merged_without_covered_cells.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/cell_repeated_empty_styled.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/text_meta.odp",

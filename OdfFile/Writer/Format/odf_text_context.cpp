@@ -119,6 +119,7 @@ void odf_text_context::set_single_object(bool bSingle, paragraph_format_properti
 void odf_text_context::add_text_content(const std::wstring & text)
 {
 	if (current_level_.empty()) return;
+	if (false == text.empty()) paragraph_has_content_ = true;
 
 	//boost::wregex re(L"?:([ ]{2,})|(.+)");//(L"(\\w+)");
 	//std::list<std::wstring> result;
@@ -178,6 +179,7 @@ void odf_text_context::add_text_content(const std::wstring & text)
 }
 void odf_text_context::add_text_date(const std::wstring & text)
 {
+	paragraph_has_content_ = true;
 	office_element_ptr s_elm;
 	create_element(L"text", L"date", s_elm, odf_context_);
 	
@@ -189,6 +191,7 @@ void odf_text_context::add_text_date(const std::wstring & text)
 }
 void odf_text_context::add_text_time(const std::wstring & text)
 {
+	paragraph_has_content_ = true;
 	office_element_ptr s_elm;
 	create_element(L"text", L"time", s_elm, odf_context_);
 	
@@ -200,6 +203,7 @@ void odf_text_context::add_text_time(const std::wstring & text)
 }
 void odf_text_context::add_text_page_number(const std::wstring & text)
 {
+	paragraph_has_content_ = true;
 	office_element_ptr s_elm;
 	create_element(L"text", L"page-number", s_elm, odf_context_);
 	
@@ -211,6 +215,7 @@ void odf_text_context::add_text_page_number(const std::wstring & text)
 }
 void odf_text_context::add_text_page_count(const std::wstring & text)
 {
+	paragraph_has_content_ = true;
 	office_element_ptr s_elm;
 	create_element(L"text", L"page-count", s_elm, odf_context_);
 	
@@ -222,6 +227,7 @@ void odf_text_context::add_text_page_count(const std::wstring & text)
 }
 void odf_text_context::add_text_file_name(const std::wstring &text)
 {
+	paragraph_has_content_ = true;
 	office_element_ptr s_elm;
 	create_element(L"text", L"file-name", s_elm, odf_context_);
 	
@@ -233,6 +239,7 @@ void odf_text_context::add_text_file_name(const std::wstring &text)
 }
 void odf_text_context::add_text_sheet_name(const std::wstring &text)
 {
+	paragraph_has_content_ = true;
 	office_element_ptr s_elm;
 	create_element(L"text", L"sheet-name", s_elm, odf_context_);
 	
@@ -245,6 +252,7 @@ void odf_text_context::add_text_sheet_name(const std::wstring &text)
 
 void odf_text_context::add_text_space(int count)
 {
+	paragraph_has_content_ = true;
 	office_element_ptr s_elm;
 	create_element(L"text", L"s", s_elm, odf_context_);
 
@@ -310,6 +318,7 @@ void odf_text_context::start_paragraph(office_element_ptr & elm, bool styled)
 		add_text_content(str_enter);
 		return;
 	}
+	paragraph_has_content_ = false;
 	
 	std::wstring		style_name;
 	office_element_ptr	style_elm;
@@ -744,6 +753,7 @@ void odf_text_context::add_hyperlink (const std::wstring & link, const std::wstr
 
 void odf_text_context::add_tab(_CP_OPT(int) ref)
 {
+	paragraph_has_content_ = true;
  	office_element_ptr elm;
 	create_element(L"text", L"tab", elm, odf_context_);
 	
@@ -831,7 +841,8 @@ bool odf_text_context::set_type_break(int type, int clear)//TODO clear ???
 void odf_text_context::set_break_before(int type)
 {
 	// applied as fo:break-before to the next paragraph that starts; no line break or soft page break here
-	if (type == 0)//brtypeColumn
+	// a page break already set for the paragraph (w:pageBreakBefore) wins over a column break, as in LibreOffice
+	if (type == 0 && !(need_break_ && need_break_->get_type() == fo_break::Page))//brtypeColumn
 		need_break_ = fo_break(fo_break::Column);
 	else if (type == 1)//brtypePage
 		need_break_ = fo_break(fo_break::Page);
