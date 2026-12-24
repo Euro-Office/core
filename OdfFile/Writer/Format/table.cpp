@@ -33,6 +33,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #include "table.h"
 
 #include <boost/make_shared.hpp>
@@ -511,7 +515,8 @@ void table_table_column_group::serialize(std::wostream & _Wostream)
     {
 		CP_XML_NODE_SIMPLE()
         {
-			CP_XML_ATTR( L"table:display",	table_table_column_group_attlist_.table_display_);
+			if (false == table_table_column_group_attlist_.table_display_)
+				CP_XML_ATTR(L"table:display", L"false");
 
 			table_columns_and_groups_.serialize(CP_XML_STREAM());	
 		}
@@ -914,7 +919,8 @@ void table_table_row_group::add_child_element( const office_element_ptr & child_
 	{
 		CP_XML_NODE_SIMPLE()
         {
-			CP_XML_ATTR( L"table:display",	table_table_row_group_attlist_.table_display_);
+			if (false == table_table_row_group_attlist_.table_display_)
+				CP_XML_ATTR(L"table:display", L"false");
 			
 			table_rows_and_groups_.serialize(CP_XML_STREAM());
 		}
