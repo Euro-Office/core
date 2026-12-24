@@ -27,15 +27,8 @@ leptonica_src = nc.work_dir / "leptonica"
 def fetch_and_patch():
     nc.create_workdir()
 
-    nc.run_command(
-        [
-            "git", "clone", "--depth", "1",
-            "--branch", "1.87.0",
-            "https://github.com/DanBloomberg/leptonica.git",
-            str(leptonica_src),
-        ],
-        "Clone leptonica",
-    )
+    # Version: 1.87.0
+    nc.shallow_checkout( leptonica_src, "https://github.com/DanBloomberg/leptonica.git", "13275a278eb55b5746e33f95fbf5a2c8f604b3ab" )
 
     nc.create_work_dir_ok_marker()
 
