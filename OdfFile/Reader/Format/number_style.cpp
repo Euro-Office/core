@@ -478,15 +478,34 @@ const wchar_t * number_percentage_style::name = L"percentage-style";
 
 //////////////////////////////
 
-namespace 
+namespace
 {
+// A digit count from the document (min-integer-digits, decimal-places, min-numerator-digits, ...) becomes a run of that many
+// '0' or '?' in the Excel format code. Excel shows at most 30 decimal places and a format code has at most 255 characters,
+// so a count is kept in 0..30: a negative or huge value must not make a huge (or impossible) string.
+int digit_count(int count)
+{
+    return (std::max)(0, (std::min)(count, 30));
+}
+
+// A fixed fraction denominator (number:denominator-value) is written only when it is a usable one; LibreOffice also
+// rejects 0. Excel's own fixed denominators go up to hundredths (# ??/100); 99999 is the largest five-digit one.
+bool valid_denominator_value(int value)
+{
+    return value >= 1 && value <= 99999;
+}
+
 void format_number_number(
 						std::wostream & strm,
 						bool number_grouping_,
 						int number_min_integer_digits_,
 						_CP_OPT(int) number_decimal_places_
-                        )    
+                        )
 {
+    number_min_integer_digits_ = digit_count(number_min_integer_digits_);
+    if (number_decimal_places_)
+        number_decimal_places_ = digit_count(*number_decimal_places_);
+
     if (number_grouping_)
     {
         if (number_min_integer_digits_ >= 4)
@@ -889,10 +908,10 @@ void number_seconds::oox_convert(oox::num_format_context & Context)
         strm << L"ss";
     }
 
-    if (int dec = number_decimal_places_.get_value_or(0))
+    if (int dec = digit_count(number_decimal_places_.get_value_or(0)))
     {
         strm << L".";
-        strm << std::wstring(dec, L'0');                    
+        strm << std::wstring(dec, L'0');
     }
 }
 
@@ -951,21 +970,34 @@ void number_fraction::oox_convert(oox::num_format_context & Context)
 
     std::wostream & strm = Context.output();
 
-    format_number_number(strm, 
-        number_grouping_.get_value_or(false),
-        number_min_integer_digits_.get_value_or(0), boost::none);
+    const int numerator_digits = digit_count(number_min_numerator_digits_.get_value_or(0));
+    const int denominator_digits = digit_count(number_min_denominator_digits_.get_value_or(0));
+    // LibreOffice writes number:denominator-value without number:min-denominator-digits for a fixed denominator.
+    const bool fraction = numerator_digits &&
+        (denominator_digits || number_denominator_value_.is_initialized());
+    const int integer_digits = digit_count(number_min_integer_digits_.get_value_or(0));
+    // Without number:min-integer-digits a fraction has no integer part (?/16), as in LibreOffice.
+    const bool integer_part = !fraction || number_min_integer_digits_.is_initialized();
+    // format_number_number writes "General" for 0 or 1 integer digits, which is no valid Excel code in front of a
+    // fraction: "General ?/8". The integer part of # ?/8 is '#', of 0 ?/8 '0'.
+    if (fraction && integer_part && false == number_grouping_.get_value_or(false) && integer_digits <= 1)
+        strm << (integer_digits == 1 ? L'0' : L'#');
+    else if (integer_part)
+        format_number_number(strm,
+            number_grouping_.get_value_or(false),
+            integer_digits, boost::none);
 
-    if (number_min_numerator_digits_.get_value_or(0) &&
-        number_min_denominator_digits_.get_value_or(0))
+    if (fraction)
     {
-        strm << L' ';
-        strm << std::wstring(number_min_numerator_digits_.get_value_or(0), L'?');
+        if (integer_part)
+            strm << L' ';
+        strm << std::wstring(numerator_digits, L'?');
         strm << L'/';
-        
-        if (!number_denominator_value_)
-            strm << std::wstring(number_min_denominator_digits_.get_value_or(0), L'?');    
-        else
+
+        if (number_denominator_value_ && valid_denominator_value(*number_denominator_value_))
             strm << *number_denominator_value_;
+        else // no fixed denominator, or one that is out of range: at least one '?'
+            strm << std::wstring((std::max)(1, denominator_digits), L'?');
     }
 }
 
@@ -980,7 +1012,7 @@ void number_scientific_number::oox_convert(oox::num_format_context & Context)
         number_min_integer_digits_.get_value_or(0),
         number_decimal_places_);
 
-    if (int e = number_min_exponent_digits_.get_value_or(0))
+    if (int e = digit_count(number_min_exponent_digits_.get_value_or(0)))
     {
         strm << L"E+" << std::wstring(e, L'0');    
     }

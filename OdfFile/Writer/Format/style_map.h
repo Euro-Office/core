@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include <iosfwd>
@@ -56,7 +61,7 @@ public:
     
 
     virtual void create_child_element( const std::wstring & Ns, const std::wstring & Name);
-	virtual void serialize(std::wostream & strm){}
+	virtual void serialize(std::wostream & strm);
 
 	std::wstring	style_condition_;
     std::wstring	style_name_;
