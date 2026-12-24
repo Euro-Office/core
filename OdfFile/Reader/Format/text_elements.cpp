@@ -461,6 +461,17 @@ void paragraph::docx_convert(oox::docx_conversion_context & Context, _CP_OPT(std
     std::wstringstream strm;
     if (Context.process_page_properties(strm))
     {
+		std::wstring & pending = Context.get_section_context().dump_;
+		if (!pending.empty() && !Context.get_table_context().in_table() && !in_drawing
+			&& Context.get_process_note() == oox::docx_conversion_context::noNote)
+		{
+			// A section that ended inside a table still waits for its w:sectPr (a table cell cannot hold one). This
+			// paragraph ends a section too: the waiting w:sectPr gets a paragraph of its own, instead of being replaced.
+			Context.output_stream() << L"<w:pPr>" << pending << L"</w:pPr>";
+			pending.clear();
+			Context.finish_paragraph();
+			Context.start_paragraph(is_header_);
+		}
         Context.get_section_context().dump_ = strm.str();
     }
     process_paragraph_drop_cap_attr(attrs_, Context);
@@ -997,9 +1008,10 @@ void section::docx_convert(oox::docx_conversion_context & Context)
     }
 	if (bAddSection)
 	{
-		// Usually the last paragraph has ended the section already. Otherwise (a table or a heading at its end) the
-		// next paragraph ends it. Never mark the section around it: nothing would clear the mark of the body, and
-		// every later paragraph would end a section of its own.
+		// Usually the last paragraph has ended the section already (for a table at its end: the last paragraph of the
+		// table; its w:sectPr waits for the first paragraph after the table). Otherwise (a heading at its end) the next
+		// paragraph ends it. Never mark the section around it: nothing would clear the mark of the body, and every
+		// later paragraph would end a section of its own.
 		if (Context.get_section_context().count() == section_count)
 			Context.get_section_context().get_last().is_dump_ = true;
 		Context.last_dump_page_properties(false);

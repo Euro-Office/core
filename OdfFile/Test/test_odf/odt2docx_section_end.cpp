@@ -17,6 +17,8 @@ namespace
 // The fixture's body, every paragraph with a style; sections "Two" have two
 // columns, sections "Three" three:
 //   BEFORE [First(Two): FIRST-1 FIRST-2] AFTER-1 AFTER-2 AFTER-3
+//   [TableEnd(Two): TE-1 {table: TE-CELL}] TE-AFTER [TableNext(Three): TN-1]
+//   TB-BEFORE {table: TB-CELL} [TableBefore(Two): TB-1]
 //   [Left(Two): LEFT][Right(Three): RIGHT] TAIL
 //   [Outer(Two): OUTER-1 [Inner(Three): INNER] OUTER-2] END
 std::wstring document_xml()
@@ -42,11 +44,10 @@ std::wstring paragraph(const std::wstring& document, const std::wstring& text)
     return document.substr(begin, end + 6 - begin);
 }
 
-// The number of columns of the w:sectPr in the paragraph that holds the text,
-// "none" when the paragraph ends no section.
-std::wstring section_columns(const std::wstring& document, const std::wstring& text)
+// The number of columns of the w:sectPr in a w:p element, "none" when the
+// paragraph ends no section.
+std::wstring columns_of(const std::wstring& par)
 {
-    const std::wstring par = paragraph(document, text);
     if (par.empty())
         return L"(no paragraph)";
     const size_t sect = par.find(L"<w:sectPr");
@@ -60,6 +61,33 @@ std::wstring section_columns(const std::wstring& document, const std::wstring& t
         return L"1";
     const size_t begin = num + 8;
     return par.substr(begin, par.find(L"\"", begin) - begin);
+}
+
+// The number of columns of the w:sectPr in the paragraph that holds the text.
+std::wstring section_columns(const std::wstring& document, const std::wstring& text)
+{
+    return columns_of(paragraph(document, text));
+}
+
+// The number of columns of the w:sectPr in the first paragraph after the table
+// whose cell holds the text.
+std::wstring columns_after_table(const std::wstring& document, const std::wstring& cell_text)
+{
+    const size_t at = document.find(L">" + cell_text + L"<");
+    if (at == std::wstring::npos)
+        return L"(no table)";
+    const size_t table_end = document.find(L"</w:tbl>", at);
+    if (table_end == std::wstring::npos)
+        return L"(no table)";
+    const size_t plain = document.find(L"<w:p>", table_end);
+    const size_t with_attributes = document.find(L"<w:p ", table_end);
+    const size_t begin = plain < with_attributes ? plain : with_attributes;
+    if (begin == std::wstring::npos)
+        return L"(no paragraph)";
+    const size_t end = document.find(L"</w:p>", begin);
+    if (end == std::wstring::npos)
+        return L"(no paragraph)";
+    return columns_of(document.substr(begin, end + 6 - begin));
 }
 }
 
@@ -118,4 +146,33 @@ TEST(OdtToDocxSectionEnd, NestedSection)
     ASSERT_NE(cols, std::wstring::npos);
     const std::wstring tag = document.substr(cols, document.find(L">", cols) + 1 - cols);
     EXPECT_NE(tag.find(L" w:num=\"1\""), std::wstring::npos) << tag;
+}
+
+// A section that ends with a table: a table cell cannot hold a w:sectPr, so the
+// first paragraph after the table holds the section's one. When that paragraph
+// ends a section itself (it is the paragraph before the next section), the
+// section's w:sectPr gets a paragraph of its own before it.
+TEST(OdtToDocxSectionEnd, SectionEndingWithATable)
+{
+    const std::wstring document = document_xml();
+    ASSERT_FALSE(document.empty()) << "ODT -> DOCX conversion failed";
+    EXPECT_TRUE(is_well_formed(document));
+
+    EXPECT_EQ(section_columns(document, L"TE-1"), L"none");
+    EXPECT_EQ(section_columns(document, L"TE-CELL"), L"none");
+    EXPECT_EQ(columns_after_table(document, L"TE-CELL"), L"2");
+    EXPECT_EQ(section_columns(document, L"TE-AFTER"), L"1");
+    EXPECT_EQ(section_columns(document, L"TN-1"), L"3");
+}
+
+// A table right before a section: the body before the section ends after the
+// table, in a paragraph of its own, and the section keeps its columns.
+TEST(OdtToDocxSectionEnd, TableBeforeASection)
+{
+    const std::wstring document = document_xml();
+    ASSERT_FALSE(document.empty()) << "ODT -> DOCX conversion failed";
+
+    EXPECT_EQ(section_columns(document, L"TB-BEFORE"), L"none");
+    EXPECT_EQ(columns_after_table(document, L"TB-CELL"), L"1");
+    EXPECT_EQ(section_columns(document, L"TB-1"), L"2");
 }
