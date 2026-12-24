@@ -39,6 +39,7 @@
  */
 #include "xlsx_table_metrics.h"
 
+#include <cmath>
 #include <vector>
 
 namespace cpdoccore {
@@ -168,22 +169,49 @@ public:
 
 		if (pos < 0)//cs102.ods
 		{
-			int c_skip = 0, i = 0;
-			for (i = 0; i < (int)region_.size(); i++)
+			// A negative offset starts the shape in a cell before the given one: go back over the cells before it
+			// until the offset is no longer negative, at most to the first cell. Cells after the last region have
+			// the size of its cells (as in search(int)), cells without a size are passed over (without any
+			// regions no cell has a size).
+			const double rounding = 1e-6;
+			int i = (int)region_.size() - 1;
+
+			if (region_.empty())
+				offset = 0;
+
+			while (pos < -rounding && offset > 0 && i >= 0)
 			{
-				if (region_[i].count + c_skip > offset)
+				while (i > 0 && region_[i].start_cell >= offset)
+					i--;
+
+				const region & r = region_[i];
+				const int cells = offset - r.start_cell;
+
+				if (cells <= 0)
 					break;
-				c_skip += region_[i].count;
-			}
-			for (; i >= 0 && pos < 0; i--)
-			{
-				pos += region_[i].length * region_[i].count;
-				offset--;
+
+				if (!(r.length > 0))
+				{
+					offset -= cells;
+				}
+				else if (-pos >= cells * r.length)
+				{
+					pos += cells * r.length;
+					offset -= cells;
+				}
+				else
+				{
+					// Clamp before the conversion: rounding can put the quotient above cells, which may be INT_MAX
+					const double steps = std::ceil(-pos / r.length);
+					const int step = steps >= cells ? cells : (steps < 1 ? 1 : (int)steps);
+
+					pos += step * r.length;
+					offset -= step;
+				}
 			}
 
 			if (offset	< 0) offset	= 0;
 			if (pos		< 0) pos	= 0;
-
 		}
         
 		for (size_t i = 0; i < region_.size(); i++)
@@ -218,13 +246,22 @@ public:
 			
 			region const & last_r	= region_[region_.size() - 1];
             const int last_cell	= last_r.start_cell + last_r.count;
-           
+
+			if (!(last_r.length > 0))
+			{
+				// The cells at the end have no size (hidden rows, rows of height 0): all of them are at the end of
+				// the last cell with a size. Take the first of them that is not before the given one, at most the
+				// last cell of the sheet.
+				int cell = 0;
+				for (size_t j = region_.size(); j > 0 && !(region_[j - 1].length > 0); j--)
+					cell = region_[j - 1].start_cell;
+				if (offset > cell)
+					cell = offset;
+				return std::pair<int, double>(cell < max_cell_ ? cell : max_cell_, 0);
+			}
+
 			const double last_pos	= last_r.start_pos + last_r.count * last_r.length;
             double diff = pos + skip_length - last_r.start_pos - (last_r.count * last_r.length);
-           
-            // Hidden rows and rows of height 0 have no size to measure the position in: keep it in the cell it names
-            if (!(last_r.length > 0))
-                return std::pair<int, double>(offset < 0 ? 0 : (offset < max_cell_ ? offset : max_cell_), 0);
 
             return search_tail(last_cell, diff, last_r.length);
         }
