@@ -749,6 +749,7 @@ path = [
     "OOXML/test/ExampleFiles/xlsx2csv/colour_condition_formats.xlsx",
     "OOXML/test/ExampleFiles/odp2bin/notes-bareframe.odp",
     "OOXML/test/ExampleFiles/odp2bin/notesmaster-bareframe.odp",
+    "OOXML/test/ExampleFiles/xlsx2csv/time_formats.xlsx",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
