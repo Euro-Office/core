@@ -69,6 +69,7 @@ SOURCES += main.cpp\
            vsdx_without_windows_part.cpp\
            pivot_show_data_as.cpp\
            xlsb_range_list_count.cpp\
+           xlsb_externsheet_count.cpp\
            xlsb_sort_conditions.cpp\
            xlsb_default_row_height.cpp\
            vml_shape_size.cpp\
