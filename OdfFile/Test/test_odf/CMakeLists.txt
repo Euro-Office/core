@@ -113,6 +113,7 @@ add_core_gtest(
             xlsx2ods_date_style_single_field.cpp
             xlsx2ods_date_style_text_quotes.cpp
             chart_subtitle.cpp
+            chart_view3d.cpp
             xlsx2ods_empty_cells.cpp
             odf_text_meta.cpp
             math_property_values.cpp

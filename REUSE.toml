@@ -498,6 +498,18 @@ SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
+path = [
+    "OdfFile/Test/test_odf/ExampleFiles/chart_bar_3d_right_angled_axes.ods",
+    "OdfFile/Test/test_odf/ExampleFiles/chart_line_3d_malformed.ods",
+    "OdfFile/Test/test_odf/ExampleFiles/chart_line_3d_matrix_space.ods",
+    "OdfFile/Test/test_odf/ExampleFiles/chart_line_3d_nan_matrix.ods",
+    "OdfFile/Test/test_odf/ExampleFiles/chart_line_3d_short_camera.ods",
+    "OdfFile/Test/test_odf/ExampleFiles/chart_pie_3d_matrix_space.ods",
+]
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
 path = "OdfFile/Test/test_odf/ExampleFiles/chart_line_70_series.xlsx"
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
