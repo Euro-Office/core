@@ -639,6 +639,7 @@ std::wstring htmlToXhtml(std::string& sFileContent, bool bNeedConvert)
 	// prettyprint
 	NSStringUtils::CStringBuilderA oBuilder;
 	prettyprint(output->document, oBuilder);
+	gumbo_destroy_output(&options, output);
 
 	// Converting from string utf8 to wstring
 	return UTF8_TO_U(oBuilder.GetData());
@@ -655,6 +656,7 @@ std::wstring mhtToXhtml(std::string& sFileContent)
 	// prettyprint
 	NSStringUtils::CStringBuilderA oBuilder;
 	prettyprint(output->document, oBuilder);
+	gumbo_destroy_output(&options, output);
 
 	// Converting from string utf8 to wstring
 	return UTF8_TO_U(oBuilder.GetData());

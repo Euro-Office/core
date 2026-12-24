@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "CNode.h"
 
 #ifdef CSS_CALCULATOR_WITH_XHTML
@@ -59,13 +64,13 @@ namespace NSCSS
 	}
 
 	#ifdef CSS_CALCULATOR_WITH_XHTML
-	void CNode::SetCompiledStyle(CCompiledStyle* pCompiledStyle)
+	void CNode::SetCompiledStyle(const CCompiledStyle& oCompiledStyle)
 	{
 		if (nullptr != m_pCompiledStyle)
 			delete m_pCompiledStyle;
 
 		m_pCompiledStyle = new CCompiledStyle();
-		*m_pCompiledStyle = *pCompiledStyle;
+		*m_pCompiledStyle = oCompiledStyle;
 	}
 	#endif
 
