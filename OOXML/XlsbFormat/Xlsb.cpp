@@ -340,6 +340,49 @@ void OOX::Spreadsheet::CXlsb::ReadSheetData()
         //reader.reset();
     }
 }
+// The editor binary takes the text of a cell from the shared strings only (CCell::AfterRead and CXlsx::PrepareWorksheet
+// move <is> and t="str" values there for xlsx). The text of a BrtCellSt cell is read as an inline string and the cached
+// text of a formula (BrtFmlaString) as a t="str" value: move both there too. Otherwise the editor gets the text as the
+// number 0. A formula cell that becomes a shared string cell is read back as t="str".
+void OOX::Spreadsheet::CXlsb::PrepareInlineStr()
+{
+    for (auto worksheet : m_arWorksheets)
+    {
+        if (!worksheet || !worksheet->m_oSheetData.IsInit())
+            continue;
+        for (auto row : worksheet->m_oSheetData->m_arrItems)
+        {
+            if (!row)
+                continue;
+            for (auto cell : row->m_arrItems)
+            {
+                if (!cell || !cell->m_oType.IsInit())
+                    continue;
+                CSi* pSi = nullptr;
+                const SimpleTypes::Spreadsheet::ECellTypeType type = cell->m_oType->GetValue();
+                if (SimpleTypes::Spreadsheet::celltypeInlineStr == type && cell->m_oRichText.IsInit())
+                {
+                    pSi = cell->m_oRichText.GetPointerEmptyNullable();
+                }
+                else if (SimpleTypes::Spreadsheet::celltypeStr == type && cell->m_oValue.IsInit())
+                {
+                    pSi = new CSi();
+                    CText* pText = new CText();
+                    pText->m_sText = cell->m_oValue->ToString();
+                    pSi->m_arrItems.push_back(pText);
+                }
+                else
+                    continue;
+                if (!m_pSharedStrings)
+                    CreateSharedStrings();
+                const int nIndex = m_pSharedStrings->AddSi(pSi);
+                cell->m_oValue.Init();
+                cell->m_oValue->m_sText = std::to_wstring(nIndex);
+                cell->m_oType->SetValue(SimpleTypes::Spreadsheet::celltypeSharedString);
+            }
+        }
+    }
+}
 void OOX::Spreadsheet::CXlsb::SetPropForWriteSheet(const std::wstring &sPath, OOX::CContentTypes& oContentTypes)
 {
     m_sPath          = sPath + L"/xl";
