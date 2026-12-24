@@ -41,6 +41,7 @@
 #include "paragraph_elements.h"
 
 #include <algorithm>
+#include <initializer_list>
 #include <ostream>
 #include <string>
 
@@ -84,13 +85,88 @@ std::wstring xlsx_header_footer_text(const std::wstring & xml_text)
 	return boost::algorithm::replace_all_copy(xml_text, L"&amp;", L"&amp;&amp;");
 }
 
+// Keeps the members in Chain only when Lower sets at least one of them, and tells whether Chain still sets one.
+// The members are one property: a value below that sets any of them overrides all of them.
+template <typename... Members>
+bool keep_if_set_below(text_format_properties & Chain, const text_format_properties & Lower, Members... members)
+{
+	bool below = false;
+	(void)std::initializer_list<int>{ (below = below || bool(Lower.*members), 0)... };
+	if (!below)
+		(void)std::initializer_list<int>{ ((Chain.*members).reset(), 0)... };
+
+	bool kept = false;
+	(void)std::initializer_list<int>{ (kept = kept || bool(Chain.*members), 0)... };
+	return kept;
+}
+
+// Drops the properties of Chain that Lower does not set, and tells whether any is left. The fonts of a script
+// (name, family, style name, generic family, pitch, charset), the absolute and relative font size, the
+// underline, the line-through, the overline and the language with its country count as one property each.
+bool keep_overridden_text_properties(text_format_properties & Chain, const text_format_properties & Lower)
+{
+	typedef text_format_properties P;
+	bool kept = false;
+	kept |= keep_if_set_below(Chain, Lower, &P::fo_font_variant_);
+	kept |= keep_if_set_below(Chain, Lower, &P::fo_text_transform_);
+	kept |= keep_if_set_below(Chain, Lower, &P::fo_color_, &P::style_use_window_font_color_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_text_outline_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_text_line_through_type_, &P::style_text_line_through_style_,
+		&P::style_text_line_through_width_, &P::style_text_line_through_color_, &P::style_text_line_through_text_,
+		&P::style_text_line_through_text_style_, &P::style_text_line_through_mode_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_text_position_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_font_name_, &P::fo_font_family_, &P::style_font_style_name_,
+		&P::style_font_family_generic_, &P::style_font_pitch_, &P::style_font_charset_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_font_name_asian_, &P::style_font_family_asian_,
+		&P::style_font_style_name_asian_, &P::style_font_family_generic_asian_, &P::style_font_pitch_asian_,
+		&P::style_font_charset_asian_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_font_name_complex_, &P::style_font_family_complex_,
+		&P::style_font_style_name_complex_, &P::style_font_family_generic_complex_, &P::style_font_pitch_complex_,
+		&P::style_font_charset_complex_);
+	kept |= keep_if_set_below(Chain, Lower, &P::fo_font_size_, &P::style_font_size_rel_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_font_size_asian_, &P::style_font_size_rel_asian_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_font_size_complex_, &P::style_font_size_rel_complex_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_script_type_);
+	kept |= keep_if_set_below(Chain, Lower, &P::fo_letter_spacing_);
+	kept |= keep_if_set_below(Chain, Lower, &P::fo_language_, &P::fo_country_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_language_asian_, &P::style_country_asian_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_language_complex_, &P::style_country_complex_);
+	kept |= keep_if_set_below(Chain, Lower, &P::fo_font_style_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_font_style_asian_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_font_style_complex_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_font_relief_);
+	kept |= keep_if_set_below(Chain, Lower, &P::fo_text_shadow_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_text_underline_type_, &P::style_text_underline_style_,
+		&P::style_text_underline_width_, &P::style_text_underline_color_, &P::style_text_underline_mode_);
+	kept |= keep_if_set_below(Chain, Lower, &P::fo_font_weight_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_font_weight_asian_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_font_weight_complex_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_letter_kerning_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_text_blinking_);
+	kept |= keep_if_set_below(Chain, Lower, &P::fo_background_color_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_text_combine_, &P::style_text_combine_start_char_,
+		&P::style_text_combine_end_char_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_text_emphasize_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_text_scale_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_text_rotation_angle_, &P::style_text_rotation_scale_);
+	kept |= keep_if_set_below(Chain, Lower, &P::fo_hyphenate_, &P::fo_hyphenation_remain_char_count_,
+		&P::fo_hyphenation_push_char_count_);
+	kept |= keep_if_set_below(Chain, Lower, &P::text_display_);
+	kept |= keep_if_set_below(Chain, Lower, &P::text_condition_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_text_overline_color_, &P::style_text_overline_mode_,
+		&P::style_text_overline_style_);
+	Chain.r_style_ = boost::none;
+	return kept;
+}
+
 // The text properties of a span's or link's character style and its parents. In ODF the character style
 // overrides the text properties of the paragraph's automatic style; the DOCX writer turns those paragraph
 // properties into direct run properties, which in OOXML would override the w:rStyle of the character style.
-// Pushed between them, the character style wins again. The own text properties of enclosing spans and links
-// are applied on top: like the span's own ones, they stay over the character style (LibreOffice gives hard
-// formatting precedence over a character style). Empty when nothing below it is pushed (the run then has only
-// the w:rStyle) or when there is no character style.
+// Pushed between them, the character style wins again. Only the properties that something below sets are
+// repeated; the others still come from the w:rStyle alone. The own text properties of enclosing spans and
+// links are applied on top: like the span's own ones, they stay over the character style (LibreOffice gives
+// hard formatting precedence over a character style). Empty when nothing below sets a property of the
+// character style (the run then has only the w:rStyle) or when there is no character style.
 style_text_properties_ptr character_style_text_properties(oox::docx_conversion_context & Context,
 	const style_instance * charStyle)
 {
@@ -99,7 +175,7 @@ style_text_properties_ptr character_style_text_properties(oox::docx_conversion_c
 		return result;
 
 	text_format_properties_ptr chain = calc_text_properties_content(charStyle);
-	if (!chain)
+	if (!chain || !keep_overridden_text_properties(*chain, Context.current_text_properties()->content_))
 		return result;
 
 	result = boost::make_shared<style_text_properties>();

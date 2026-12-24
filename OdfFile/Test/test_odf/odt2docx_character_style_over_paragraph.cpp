@@ -9,7 +9,9 @@
 // Fixture: every paragraph but "NoParagraphProperties" uses P1 (11pt, black, not bold, not underlined).
 // The character style "Title Char" sets 26pt, #17365d and bold; "Accent Char" is based on it and sets
 // #c00000; "Internet link" sets #000080 and a solid underline. "NestedSpan" is in "Title Char" inside an
-// automatic span that sets #ff0000.
+// automatic span that sets #ff0000. "RsidOnlyParagraph" is in "Title Char" inside P2, whose text properties
+// carry only LibreOffice's rsid attributes. "Spaced Char" sets 26pt and a letter spacing that P1 does not set.
+// "FontNameBelow" is in "Mono Char" (fo:font-family Courier New) inside P3, which sets style:font-name Serif1.
 
 #include "gtest/gtest.h"
 
@@ -136,4 +138,33 @@ TEST(OdtToDocxCharacterStyle, CharacterStyleKeepsItsParentsOverTheParagraph)
     ASSERT_FALSE(rPr.empty());
     SCOPED_TRACE(rPr);
     expect_title_char(rPr, L"C00000");
+}
+
+TEST(OdtToDocxCharacterStyle, NoDirectPropertiesForAnRsidOnlyParagraph)
+{
+    const std::wstring rPr = run_properties(document(), L"RsidOnlyParagraph");
+    ASSERT_FALSE(rPr.empty());
+    SCOPED_TRACE(rPr);
+    EXPECT_NE(rPr.find(L"<w:rStyle "), std::wstring::npos);
+    EXPECT_EQ(rPr.find(L"<w:sz "), std::wstring::npos);
+    EXPECT_EQ(rPr.find(L"<w:color "), std::wstring::npos);
+    EXPECT_EQ(rPr.find(L"<w:b "), std::wstring::npos);
+}
+
+TEST(OdtToDocxCharacterStyle, OnlyPropertiesSetBelowAreRepeated)
+{
+    const std::wstring rPr = run_properties(document(), L"OnlySizeIsSetBelow");
+    ASSERT_FALSE(rPr.empty());
+    SCOPED_TRACE(rPr);
+    EXPECT_NE(rPr.find(L"<w:rStyle "), std::wstring::npos);
+    EXPECT_EQ(value(rPr, L"w:sz"), L"52");
+    EXPECT_EQ(rPr.find(L"<w:spacing "), std::wstring::npos);
+}
+
+TEST(OdtToDocxCharacterStyle, FontFamilyWinsOverAFontNameBelow)
+{
+    const std::wstring rPr = run_properties(document(), L"FontNameBelow");
+    ASSERT_FALSE(rPr.empty());
+    SCOPED_TRACE(rPr);
+    EXPECT_NE(rPr.find(L"w:ascii=\"Courier New\""), std::wstring::npos);
 }
