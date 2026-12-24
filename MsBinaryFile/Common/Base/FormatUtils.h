@@ -68,8 +68,7 @@
 
 #include <boost/format.hpp>
 
-#define GETBITS(from, numL, numH) ((from & (((1 << (numH - numL + 1)) - 1) << numL)) >> numL)
-#define GETBIT(from, num) ((from & (1 << num)) != 0)
+#include "../../../DesktopEditor/common/BitMacros.h"
 
 namespace DocFileFormat
 {
@@ -752,7 +751,7 @@ namespace DocFileFormat
 	class BitSet
 	{
 	public:
-		BitSet(unsigned int _size = 0): bytes(NULL), size(_size)
+		BitSet(unsigned int _size = 0): size(_size), bytes(NULL)
 		{
 			if (size)
 			{

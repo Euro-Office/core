@@ -72,8 +72,8 @@ void PtgExtraArray::load(CFRecord& record)
     auto temprows = 0;
     if (record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
-        DColunByteU cols_xls;
-        DRw rows_xls;
+        DColunByteU cols_xls = 0;
+        DRw rows_xls = 0;
         record >> cols_xls >> rows_xls;
         cols = cols_xls;
         rows = rows_xls;
@@ -88,7 +88,14 @@ void PtgExtraArray::load(CFRecord& record)
 		--cols;
 		--rows;
     }
-    for(int i = 0; i < (tempcols) * (temprows); ++i)
+    // Every element takes at least its type byte, so the record cannot hold more elements than it has bytes
+    // left; the counts come from the file and are not checked otherwise.
+    const size_t bytesLeft = record.getRdPtr() < record.getDataSize() ? record.getDataSize() - record.getRdPtr() : 0;
+    unsigned long long count = (tempcols > 0 && temprows > 0)
+        ? (unsigned long long)tempcols * (unsigned long long)temprows : 0;
+    if (count > bytesLeft)
+        count = bytesLeft;
+    for(unsigned long long i = 0; i < count; ++i)
 	{
 		if (record.getRdPtr() >= record.getDataSize())
 		{
@@ -97,7 +104,7 @@ void PtgExtraArray::load(CFRecord& record)
 			array_.push_back(ser);
 			continue;
 		}
-		unsigned char rec_type;
+		unsigned char rec_type = 0;
 		record >> rec_type;
         if (record.getGlobalWorkbookInfo()->Version >= 0x0800)
         {

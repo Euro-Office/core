@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Dv.h"
 
 #include "../../../../../OOXML/Base/Unit.h"
@@ -81,9 +86,11 @@ BaseObjectPtr Dv::clone()
 void Dv::readFields(CFRecord& record)
 {
     if(_ext14 && record.getGlobalWorkbookInfo()->Version == 0x0800)
+    {
         record >> FRTheader;
+    }
 
-	_UINT32 flags;
+	_UINT32 flags = 0;
 	record >> flags;
 
 	valType		= static_cast<_valTypeDv>(GETBITS(flags, 0, 3));

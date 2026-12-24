@@ -223,7 +223,7 @@ else()
             endif()
             set(THIRD_PARTY_ARGS
                 "--target=${ANDROID_3RD_PARTY_TARGET}"
-                "--only=apple,boost,brotli,cryptopp,freetype,harfbuzz,html,hyphen,icu,libjpeg-turbo,libxml2,md,openjpeg,openssl,nlohmann_json,sioxx,v8,zlib-ng,libpng,libtiff,libwebp,libde265,libaom,libheif,leptonica,jbig2enc,djvulibre"
+                "--only=apple,boost,brotli,cryptopp,freetype,harfbuzz,html,hyphen,icu,libjpeg-turbo,libxml2,md,openjpeg,openssl,nlohmann_json,sioxx,utf8cpp,v8,zlib-ng,libpng,libtiff,libwebp,libde265,libaom,libheif,leptonica,jbig2enc,djvulibre"
             )
             set(THIRD_PARTY_ENV
                 "ANDROID_NDK_ROOT=${ANDROID_NDK}"
@@ -247,7 +247,7 @@ else()
             endif()
 
             # cef and qt need old build environment, cannot be built here
-            set(THIRD_PARTY_ARGS "--except=openssl-hash,icu-wasm,zlib-ng-wasm,libxml2-wasm,libjpeg-turbo-wasm,libwebp-wasm,libpng-wasm,libtiff-wasm,leptonica-wasm${NO_DESKTOP_EXCLUDE}${PLATFORM_EXCLUDE}${PREBUILT_EXCLUDE}")
+            set(THIRD_PARTY_ARGS "--except=googletest,openssl-hash,icu-wasm,zlib-ng-wasm,libxml2-wasm,libjpeg-turbo-wasm,libwebp-wasm,libpng-wasm,libtiff-wasm,leptonica-wasm${NO_DESKTOP_EXCLUDE}${PLATFORM_EXCLUDE}${PREBUILT_EXCLUDE}")
 
             # On x86_64 Linux the Rocky 9 compiler may emit SSE4.2 or higher
             # instructions without an explicit -march constraint. Pass CFLAGS/CXXFLAGS
@@ -434,10 +434,15 @@ else()
     get_filename_component(NLOHMANN_JSON_INSTALL_DIR_ABS "${NLOHMANN_JSON_INSTALL_DIR}" ABSOLUTE)
     list( APPEND CMAKE_PREFIX_PATH "${NLOHMANN_JSON_INSTALL_DIR_ABS}" )
 
+    # Setup utf8cpp (header-only; find_package(utf8cpp) provides utf8cpp::utf8cpp)
+    set(UTF8CPP_INSTALL_DIR "${EO_CORE_3RD_PARTY_INSTALL_DIR}/utf8cpp")
+    get_filename_component(UTF8CPP_INSTALL_DIR_ABS "${UTF8CPP_INSTALL_DIR}" ABSOLUTE)
+    list( APPEND CMAKE_PREFIX_PATH "${UTF8CPP_INSTALL_DIR_ABS}" )
+
     # On Android the NDK toolchain sets CMAKE_FIND_ROOT_PATH_MODE_PACKAGE=ONLY, so
     # find_dependency() inside sioxxConfig.cmake won't search CMAKE_PREFIX_PATH.
     if( ANDROID )
-        list( APPEND CMAKE_FIND_ROOT_PATH "${NLOHMANN_JSON_INSTALL_DIR_ABS}" "${OPENSSL_INSTALL_DIR_ABS}" )
+        list( APPEND CMAKE_FIND_ROOT_PATH "${NLOHMANN_JSON_INSTALL_DIR_ABS}" "${OPENSSL_INSTALL_DIR_ABS}" "${UTF8CPP_INSTALL_DIR_ABS}" )
     endif()
 
     # Setup sioxx
@@ -1024,8 +1029,24 @@ function(set_default_options target)
     endif()
 endfunction()
 
+macro(eo_find_gtest)
+    set(_eo_gtest_dir "${EO_CORE_3RD_PARTY_INSTALL_DIR}/googletest/lib/cmake/GTest")
+    execute_process(
+        COMMAND_ECHO STDOUT
+        COMMAND "${PYTHON_BIN}" "${COMMON_CMAKE_DIR}/Common/3dParty/build_3rdparty.py"
+            "--only=googletest"
+            "${EO_CORE_3RD_PARTY_WORK_DIR}" "${EO_CORE_3RD_PARTY_INSTALL_DIR}"
+        RESULT_VARIABLE _eo_gtest_result
+    )
+    if(_eo_gtest_result)
+        message(FATAL_ERROR "Common/3dParty/build_3rdparty.py --only=googletest failed!")
+    endif()
+    set(GTest_DIR "${_eo_gtest_dir}" CACHE PATH "GoogleTest's CMake package, built by build_3rdparty.py" FORCE)
+    find_package(GTest CONFIG REQUIRED)
+endmacro()
+
 # ---------------------------------------------------------------------------
-# Unit-test helper (CTest + GoogleTest from vcpkg)
+# Unit-test helper (CTest + GoogleTest)
 # ---------------------------------------------------------------------------
 # add_core_gtest(
 #     NAME    <target name>
@@ -1036,7 +1057,7 @@ endfunction()
 #     [WORKING_DIRECTORY <dir>]  # CTest working dir (default: the test binary's dir)
 # )
 #
-# Builds a GoogleTest executable, links it against the vcpkg-provided GTest and
+# Builds a GoogleTest executable, links it against GoogleTest (eo_find_gtest) and
 # the requested core libraries, and registers it as a CTest test. The shared core
 # libraries are collected into EO_CORE_OUTPUT_DIR (build/package) and depend on
 # each other (and on icu) being co-located there; the test is run with
@@ -1055,7 +1076,7 @@ function(add_core_gtest)
     endif()
 
     if(NOT TARGET GTest::gtest)
-        find_package(GTest CONFIG REQUIRED)
+        eo_find_gtest()
     endif()
 
     add_executable(${T_NAME} ${T_SOURCES})

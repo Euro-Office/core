@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "SHAPEPROPS.h"
 #include "../Biff_records/ShapePropsStream.h"
 #include "../Biff_records/ContinueFrt12.h"
@@ -83,7 +88,7 @@ const bool SHAPEPROPS::saveContent(BinProcessor& proc)
 	if(castedPtr->xml_.size() > limit)
 	{
 		auto xmlPos = limit;
-		while(xmlPos < castedPtr->xml_.size())
+		while(static_cast<size_t>(xmlPos) < castedPtr->xml_.size())
 		{
 			ContinueFrt12 continueRecord;
 			continueRecord.frtHeader.rt = rt_ContinueFrt12;

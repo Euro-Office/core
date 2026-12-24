@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "CRN.h"
 
 namespace XLS
@@ -64,7 +69,7 @@ void CRN::readFields(CFRecord& record)
 	
 	for(int i = 0; i < colLast - colFirst + 1; ++i)
 	{
-		unsigned char rec_type;
+		unsigned char rec_type = 0;
 		record >> rec_type;
 		
 		SerArPtr ser(SerAr::createSerAr(rec_type));

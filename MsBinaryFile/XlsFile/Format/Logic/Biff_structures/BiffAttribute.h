@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "BiffStructure.h"
@@ -46,7 +51,8 @@ public:
     BASE_STRUCTURE_DEFINE_CLASS_NAME(BiffAttributeSimple)
         
     BiffAttributeSimple() {}
-    BiffAttributeSimple<Type>(const Type& val_init) : val(val_init) {}
+    BiffAttributeSimple(const Type& val_init) : val(val_init) {}
+    BiffAttributeSimple(const BiffAttributeSimple<Type>&) = default;
 
     static const ElementType type = typeBiffAttribute;
 
@@ -70,13 +76,13 @@ public:
 
     operator Type () const { return (val ? static_cast<Type>(*val) : (Type)0); }
 	
-    BiffAttributeSimple<Type> operator= (const BiffAttributeSimple<Type>& other)
+    BiffAttributeSimple<Type>& operator= (const BiffAttributeSimple<Type>& other)
 	{
 		val = other.val;
 		return *this;
     }
 
-    BiffAttributeSimple<Type> operator= (const Type& other_val)
+    BiffAttributeSimple<Type>& operator= (const Type& other_val)
 	{
 		 val = other_val;
 		 return *this;
@@ -86,7 +92,7 @@ public:
 
 protected:
     boost::optional<Type>	val;
-	int						version;
+	int						version = 0;
 
 };
 

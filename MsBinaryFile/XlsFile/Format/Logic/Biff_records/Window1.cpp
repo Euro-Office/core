@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Window1.h"
 
 namespace XLS
@@ -93,7 +98,7 @@ void Window1::readFields(CFRecord& record)
 
     else
     {
-        BYTE flags1;
+        BYTE flags1 = 0;
         record >> xWn >> yWn >> dxWn >> dyWn >> wTabRatio >> itabFirst >> itabCur >> flags1;
 
         fHidden			= GETBIT(flags1, 0);

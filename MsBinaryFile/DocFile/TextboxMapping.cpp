@@ -122,17 +122,17 @@ namespace DocFileFormat
 
 		if (typeid(*_caller) == typeid(MainDocumentMapping))
 		{
-			if (m_nTBIndex < m_document->TextboxBreakPlex->Elements.size())//file(21).doc
+			if (static_cast<size_t>(m_nTBIndex) < m_document->TextboxBreakPlex->Elements.size())//file(21).doc
 			{
 				bkd = static_cast<Tbkd*>(m_document->TextboxBreakPlex->Elements[m_nTBIndex]);
 			}
 			
-			if (m_nTBIndex + 1 < m_document->TextboxIndividualPlex->CharacterPositions.size())
+			if (static_cast<size_t>(m_nTBIndex) + 1 < m_document->TextboxIndividualPlex->CharacterPositions.size())
 			{//Jukivka.doc
 				cpStart = txtbxSubdocStart + m_document->TextboxIndividualPlex->CharacterPositions[m_nTBIndex];
 				cpEnd = txtbxSubdocStart + m_document->TextboxIndividualPlex->CharacterPositions[m_nTBIndex + 1];
 			}		
-			else if (m_nTBIndex + 1 < m_document->TextboxBreakPlex->CharacterPositions.size())
+			else if (static_cast<size_t>(m_nTBIndex) + 1 < m_document->TextboxBreakPlex->CharacterPositions.size())
 			{
 				cpStart = txtbxSubdocStart + m_document->TextboxBreakPlex->CharacterPositions[m_nTBIndex];
 				cpEnd = txtbxSubdocStart + m_document->TextboxBreakPlex->CharacterPositions[m_nTBIndex + 1];

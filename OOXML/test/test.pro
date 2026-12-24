@@ -52,6 +52,8 @@ SOURCES += main.cpp\
            activex_groupname.cpp\
            xlsb_x14_second_formula.cpp\
            common.cpp\
+           filled_heap.cpp\
+           xlsb_data_bar_priority.cpp\
            checkbox.cpp\
            xlsb_pivot_field_without_items.cpp\
            richvalue.cpp\
@@ -64,7 +66,10 @@ SOURCES += main.cpp\
            parameter_type.cpp\
            xlsb_array_constant_read.cpp\
            editorbin_source_file_type.cpp\
+           editorbin_main_table_gap.cpp\
+           vsdx_without_windows_part.cpp\
            pivot_show_data_as.cpp\
+           xlsb_range_list_count.cpp\
            xlsb_sort_conditions.cpp\
            xlsb_default_row_height.cpp\
            vml_shape_size.cpp\
@@ -72,6 +77,8 @@ SOURCES += main.cpp\
            xlsb_workbook_flags.cpp\
            xlsb_array_constant.cpp\
            xlsb_x14_array_constants.cpp\
+           xlsx_hex_colour_alpha.cpp\
+           xlsb_style_init.cpp\
            docx_flat_missing_elements.cpp\
            workbook_facts.cpp\
            xlsb_workbook_protection.cpp\
@@ -79,8 +86,13 @@ SOURCES += main.cpp\
            xlsb_protected_ranges_xlsx.cpp\
            xlsb_mixed_protected_ranges.cpp\
            xlsx_protected_range_title.cpp\
+           xlsb_data_validation_read.cpp\
+           xml_escaping.cpp\
+           xml_reader_input.cpp\
+           xml_reader_encoding.cpp\
+           sheetdata_scanner.cpp\
 
-HEADERS += common.h workbook_facts.h
+HEADERS += common.h filled_heap.h workbook_facts.h
 
 DESTDIR = $$CORE_BUILDS_BINARY_PATH
 

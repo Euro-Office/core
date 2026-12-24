@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "TableStyle.h"
 #include "../Biff_structures/BIFF12/XLWideString.h"
 
@@ -56,7 +61,7 @@ BaseObjectPtr TableStyle::clone()
 
 void TableStyle::readFields(CFRecord& record)
 {
-	_UINT16 flags;	
+	_UINT16 flags = 0;	
 
     if(record.getGlobalWorkbookInfo()->Version < 0x0800)
     {
@@ -65,7 +70,7 @@ void TableStyle::readFields(CFRecord& record)
         fIsPivot = GETBIT(flags, 1);
         fIsTable = GETBIT(flags, 2);
 
-        _UINT16 cchName;
+        _UINT16 cchName = 0;
         record >> ctse >> cchName;
         LPWideStringNoCch	rgchName_;
         rgchName_.setSize(cchName);

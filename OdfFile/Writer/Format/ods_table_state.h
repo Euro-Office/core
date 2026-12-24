@@ -248,8 +248,6 @@ struct ods_shared_formula_state
 
 	_INT32	base_column;
 	_INT32	base_row;
-
-    int moving_type; //1 - col, 2 - row
 };
 
 struct pilot_table_state
@@ -362,6 +360,7 @@ public:
 
 	void start_group(office_element_ptr & elm);
 	void end_group();
+	void set_group_closed();
 		
 	void start_rows(office_element_ptr& elm);
 	void end_rows();
@@ -398,9 +397,6 @@ public:
 
 	void start_cell_text();
 	void end_cell_text();
-	
-	static std::wstring replace_cell_row(boost::wsmatch const & what);
-	static std::wstring replace_cell_column(boost::wsmatch const & what);
 	
 	void add_child_element( const office_element_ptr & child_element);
 
@@ -564,9 +560,6 @@ private:
 
 	static _INT32 current_table_column_;
     static _INT32 current_table_row_;
-
-    static _INT32 tmp_column_;
-    static _INT32 tmp_row_;
 
 	std::vector<ods_column_state> columns_;
 	std::vector<ods_row_state> rows_;

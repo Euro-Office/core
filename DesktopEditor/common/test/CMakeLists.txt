@@ -25,6 +25,13 @@ add_core_gtest(
 )
 
 add_core_gtest(
+    NAME    utf8converter_test
+    SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/utf8converter_test.cpp
+    LIBS    kernel UnicodeConverter
+    GTEST_MAIN
+)
+
+add_core_gtest(
     NAME    mathutils_test
     SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/mathutils_test.cpp
     GTEST_MAIN

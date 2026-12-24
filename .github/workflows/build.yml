@@ -201,7 +201,8 @@ jobs:
 
     # ─────────────────────────────────────────────────────────────
     # E2E: overlay the freshly built core binaries onto the published
-    # nightly image and run the DocumentServer Playwright suite. Reuses
+    # nightly image (or a stable branch's newest release) and run the
+    # DocumentServer Playwright suite. Reuses
     # the binaries already produced in build/package above, so it adds
     # no extra compile cost. The image, port and container name are per run:
     # runs overlap on the shared self-hosted host, and so does the
@@ -230,17 +231,34 @@ jobs:
       with:
         node-version: 20
 
-    - name: Pull nightly image
+    # The nightly image is built from main, so its editors and server don't
+    # match a converter from a stable-X.Y branch. There, use the newest X.Y release.
+    - name: Pull base image
       if: matrix.product == 'server' && matrix.arch == 'amd64'
-      run: docker pull ghcr.io/euro-office/documentserver:nightly
+      env:
+        BRANCH: ${{ github.base_ref || github.ref_name }}
+      run: |
+        set -euo pipefail
+        tag=nightly
+        if [[ "$BRANCH" =~ ^stable-([0-9]+\.[0-9]+)$ ]]; then
+          v=${BASH_REMATCH[1]}
+          # Releases only (v9.3.8, v9.3.7-1, v9.3.4-hotfix.1), no rc/beta/tp tags
+          tag=$(git ls-remote --tags --refs https://github.com/Euro-Office/DocumentServer "refs/tags/v$v.*" \
+            | sed 's|.*refs/tags/||' | { grep -E "^v${v//./\\.}\.[0-9]+(-[0-9]+|-hotfix\.[0-9]+)?$" || true; } \
+            | sort -V | tail -n1)
+          [ -n "$tag" ] || { echo "No v$v.x release of DocumentServer found" >&2; exit 1; }
+        fi
+        echo "E2E_BASE_IMAGE=ghcr.io/euro-office/documentserver:$tag" >> "$GITHUB_ENV"
+        docker pull "ghcr.io/euro-office/documentserver:$tag"
 
     - name: Build overlay image with fresh core binaries
+      id: overlay
       if: matrix.product == 'server' && matrix.arch == 'amd64'
       # Shared with DocumentServer CI, see documentserver/e2e/overlay.sh. The CI
       # build emits a flat build/package (binaries, tools and libs together), so
       # replace same-named files under server/; it fails when none matches.
       run: |
-        sh documentserver/e2e/overlay.sh ghcr.io/euro-office/documentserver:nightly \
+        sh documentserver/e2e/overlay.sh "$E2E_BASE_IMAGE" \
           euro-office/documentserver:e2e-core-${{ github.run_id }} build/package --by-name . server
 
     - name: Install e2e dependencies
@@ -260,6 +278,35 @@ jobs:
         E2E_IMAGE: euro-office/documentserver:e2e-core-${{ github.run_id }}
         E2E_CONTAINER_NAME: euro-office-e2e-core-${{ github.run_id }}
       run: E2E_HOST_PORT=$((20000 + GITHUB_RUN_ID % 10000)) npm test
+
+    # Round-trips the x2tTester inputs and the Common/empty templates through
+    # x2t and real sdkjs with docbuilder, inside the overlay image (fresh core,
+    # nightly sdkjs): open (C++ writer, JS reader), read facts via the builder
+    # API, save (JS writer, C++ reader), reopen twice. See
+    # Test/BinaryFormat/README.md. Runs as root in a throwaway container and
+    # hands the results back to the runner user (HOST_UID/HOST_GID). It runs
+    # before the overlay image is removed below.
+    # A case without a committed expectation fails and prints the facts it
+    # saw as a "seen:" line, so a new expectation can be taken from the log.
+    - name: sdkjs round-trip (docbuilder)
+      if: always() && matrix.product == 'server' && matrix.arch == 'amd64' && steps.overlay.outcome == 'success'
+      run: |
+        mkdir -p "$RUNNER_TEMP/roundtrip"
+        docker run --rm --user root --entrypoint python3 \
+          -e PYTHONDONTWRITEBYTECODE=1 -e GITHUB_ACTIONS \
+          -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
+          -v "$GITHUB_WORKSPACE:/core:ro" -v "$RUNNER_TEMP/roundtrip:/out" \
+          euro-office/documentserver:e2e-core-${{ github.run_id }} \
+          /core/Test/BinaryFormat/roundtrip/roundtrip.py --out /out
+
+    - name: Upload sdkjs round-trip results
+      if: always() && matrix.product == 'server' && matrix.arch == 'amd64' && steps.overlay.outcome == 'success'
+      uses: actions/upload-artifact@v4
+      with:
+        name: sdkjs-roundtrip-${{ github.sha }}
+        path: ${{ runner.temp }}/roundtrip/
+        if-no-files-found: ignore
+        retention-days: 14
 
     # The container's name is per run, so a later run can't clean up after a
     # cancelled one whose Playwright teardown never ran.

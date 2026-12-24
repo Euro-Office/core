@@ -322,6 +322,73 @@ int CSVWriter::Impl::detect_format(std::wstring & format_code)
 	}
 	return SimpleTypes::Spreadsheet::celltypeStr;
 }
+// Removes the colour ([Red], [Color 10]) and condition ([>=1000], [<=9999999]) brackets of a number format: they choose
+// how a cell looks or which section applies and are not part of the text the cell shows. Other brackets ([$...] for
+// currency and locale, [h] for elapsed time) stay, and so do an escaped "\[" and a "[" inside a quoted literal ("[Red]").
+// Runs before the quotes are removed from the format.
+static void remove_colour_and_condition(std::wstring & format_code)
+{
+	static const wchar_t* colours[] = {L"black", L"blue", L"cyan", L"green", L"magenta", L"red", L"white", L"yellow"};
+
+	size_t start = 0;
+	while (start < format_code.size())
+	{
+		if (format_code[start] == L'"')
+		{
+			size_t close = format_code.find(L'"', start + 1);
+			if (close == std::wstring::npos)
+				break;
+			start = close + 1;
+			continue;
+		}
+		if (format_code[start] == L'\\')
+		{
+			start += 2;
+			continue;
+		}
+		if (format_code[start] != L'[')
+		{
+			++start;
+			continue;
+		}
+
+		size_t end = format_code.find(L']', start + 1);
+		if (end == std::wstring::npos)
+			break;
+
+		std::wstring name = format_code.substr(start + 1, end - start - 1);
+		for (wchar_t& c : name)
+		{
+			if (c >= L'A' && c <= L'Z')
+				c = c - L'A' + L'a';
+		}
+
+		bool remove = false;
+		if (!name.empty() && (name[0] == L'<' || name[0] == L'>' || name[0] == L'='))
+			remove = true;
+		else if (name.compare(0, 5, L"color") == 0)
+		{
+			size_t digits = name.find_first_not_of(L' ', 5);
+			remove = digits != std::wstring::npos && name.find_first_not_of(L"0123456789", digits) == std::wstring::npos;
+		}
+		else
+		{
+			for (const wchar_t* colour : colours)
+			{
+				if (name == colour)
+				{
+					remove = true;
+					break;
+				}
+			}
+		}
+
+		if (remove)
+			format_code.erase(start, end - start + 1);
+		else
+			start = end + 1;
+	}
+}
 inline size_t sizeof_symbol(const std::wstring & sValue, wchar_t symbol, size_t start)
 {
 	size_t i = start + 1;
@@ -1074,6 +1141,7 @@ std::wstring CSVWriter::Impl::ConvertValueCellToString(const std::wstring &value
 {
 	if (!format_code.empty())
 	{
+		remove_colour_and_condition(format_code);
 		format_code.erase(std::remove(format_code.begin(), format_code.end(), L'"'), format_code.end());//remove escape quotes from format
 		std::vector<std::wstring> format_codes;
 		boost::algorithm::split(format_codes, format_code, boost::algorithm::is_any_of(L";"), boost::algorithm::token_compress_on);
@@ -1202,7 +1270,11 @@ std::wstring CSVWriter::Impl::ConvertValueCellToString(const std::wstring &value
 				}
 				else
 				{
-					_INT64 iValue = dValue;
+					// An integer format rounds half away from zero like Excel (2.5 -> 3, -2.5 -> -3); a cast would
+					// cut the fraction off. A value outside the 64-bit range keeps its stored text.
+					if (!std::isfinite(dValue) || std::fabs(dValue) >= 9.2e18)
+						return value;
+					_INT64 iValue = std::llround(dValue);
 					stream << boost::wformat(format_string) % iValue;
 				}
 

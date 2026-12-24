@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "URICreateFlags.h"
 
 namespace OSHARED
@@ -58,7 +63,7 @@ XLS::BiffStructurePtr URICreateFlags::clone()
 
 void URICreateFlags::load(XLS::CFRecord& record)
 {
-	unsigned int flags;
+	unsigned int flags = 0;
 	record >> flags;
 
 	createAllowRelative = GETBIT(flags, 0);

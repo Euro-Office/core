@@ -32,15 +32,22 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "ListLevel.h"
 #include "ByteStructure.h"
 
+#include <memory>
+
 namespace DocFileFormat
 {
 	class ListData;
-	typedef class boost::shared_ptr<ListData> ListDataPtr;
+	typedef std::shared_ptr<ListData> ListDataPtr;
 
 	class ListData
 	{
@@ -85,7 +92,7 @@ namespace DocFileFormat
 	};
 
 	class NumberingDescriptor;
-	typedef class boost::shared_ptr<NumberingDescriptor> NumberingDescriptorPtr;
+	typedef std::shared_ptr<NumberingDescriptor> NumberingDescriptorPtr;
 	
 	class NumberingDescriptor : public IVisitable
 	{

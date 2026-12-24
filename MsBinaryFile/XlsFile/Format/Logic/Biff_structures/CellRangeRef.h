@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "BiffStructure.h"
@@ -159,10 +164,10 @@ public:
 
 	void load(CFRecord& record) override
 	{
-		RwType rwFirst;
-		RwType rwLast;
-		ColType colFirst;
-		ColType colLast;
+		RwType rwFirst = 0;
+		RwType rwLast = 0;
+		ColType colFirst = 0;
+		ColType colLast = 0;
 		
 		record >> rwFirst >> rwLast >> colFirst >> colLast;
 		

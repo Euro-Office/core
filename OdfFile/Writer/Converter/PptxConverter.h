@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "Converter.h"
@@ -54,6 +59,7 @@ namespace PPTX
 	class NotesMaster;
 	class Presentation;
 	class Comments;
+	class Slide;
 
 	namespace Logic
 	{
@@ -238,6 +244,8 @@ private:
 		std::wstring									interactive_animation_element_id;
 		
 		void convert_slides ();
+		std::wstring master_base_name(const PPTX::Slide & slide) const;
+		std::wstring master_page_name(const PPTX::Slide & slide) const;
 		void convert_styles ();
 		void convert_settings ();
 		void convert_layouts ();

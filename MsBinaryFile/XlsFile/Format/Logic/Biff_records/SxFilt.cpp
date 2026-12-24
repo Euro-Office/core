@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "SxFilt.h"
 
 namespace XLS
@@ -56,7 +61,7 @@ BaseObjectPtr SxFilt::clone()
 
 void SxFilt::readFields(CFRecord& record)
 {
-	unsigned short flags1, flags2;
+	unsigned short flags1 = 0, flags2 = 0;
 
 	record >> flags1 >> flags2 >> grbitSbt >> cisxvi;
 	

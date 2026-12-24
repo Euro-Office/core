@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 #ifndef PPTX_COMMENTS_COMMENTSAUTHORS_H_
 #define PPTX_COMMENTS_COMMENTSAUTHORS_H_
@@ -49,6 +54,7 @@ namespace PPTX
 		{
 		public:
 			PPTX_LOGIC_BASE(CommentAuthor)
+			CommentAuthor& operator=(const CommentAuthor&) = default;
 
 			nullable_int	idx;
 			nullable_int	last_idx;

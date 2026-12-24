@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Obj.h"
 #include "MsoDrawing.h"
 #include "TxO.h"
@@ -199,7 +204,7 @@ void Obj::readFields(CFRecord& record)
 			record >> old_version.line;		
 			record.skipNunBytes(6);
 
-			short iVal, iMin, iMax, dInc, dPage, fHoriz, dxScroll, grbit, ifnt;
+			short iVal = 0, iMin = 0, iMax = 0, dInc = 0, dPage = 0, fHoriz = 0, dxScroll = 0, grbit = 0, ifnt = 0;
 
 			record >> iVal >> iMin >> iMax >> dInc >> dPage >> fHoriz >> dxScroll >> grbit;
 			record.skipNunBytes(18);
@@ -207,7 +212,7 @@ void Obj::readFields(CFRecord& record)
 			record >> ifnt;
 			record.skipNunBytes(14);
 
-			short xLeft, yTop, xRight, yBot;
+			short xLeft = 0, yTop = 0, xRight = 0, yBot = 0;
 			record >> xLeft >> yTop >> xRight >> yBot;
 			
 			record.skipNunBytes(4);
@@ -220,7 +225,7 @@ void Obj::readFields(CFRecord& record)
 			
 			if(OBJ_Arc == cmo.ot)
 			{
-				unsigned char f;
+				unsigned char f = 0;
 				record >> f;
 				old_version.flag = f;
 				record.skipNunBytes(1);
@@ -231,7 +236,7 @@ void Obj::readFields(CFRecord& record)
 
 		if(OBJ_Picture == cmo.ot)
 		{
-			_UINT16 type_picture;	//2 - wm or pict;  9 - bmp
+			_UINT16 type_picture = 0;	//2 - wm or pict;  9 - bmp
 			record >> type_picture;
 			record.skipNunBytes(4);
 			record >> nLinkSize;
@@ -298,7 +303,7 @@ void Obj::readFields(CFRecord& record)
 		{
 			record >> old_version.name;
 			
-			short cbFmla1, cbFmla2, cbFmla3;
+			short cbFmla1 = 0, cbFmla2 = 0, cbFmla3 = 0;
 			ObjectParsedFormula fmla1, fmla2, fmla3;
 
 			record >> cbFmla1;
@@ -316,7 +321,7 @@ void Obj::readFields(CFRecord& record)
 			{
 				fmla3.load(record);
 			}
-			short cLines, iSel, flag1, flag2, cLine, dxMin;
+			short cLines = 0, iSel = 0, flag1 = 0, flag2 = 0, cLine = 0, dxMin = 0;
 			record >> cLines >> iSel >> flag1;
 			
 			record.skipNunBytes(2);

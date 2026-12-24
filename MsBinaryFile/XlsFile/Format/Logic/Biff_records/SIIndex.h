@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "BiffRecord.h"
@@ -59,6 +64,7 @@ public:
 	
 	static const ElementType	type = typeSIIndex;
 
+	using BiffRecord::serialize;
 	int serialize(std::wostream & _stream, ChartParsedFormula & in_ref);
 	int serialize(std::wostream & _stream, int idx, const CellRef & in_ref);
 

@@ -20,6 +20,7 @@
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <random>
 #include <regex>
 #include <string>
 #include <vector>
@@ -415,6 +416,97 @@ TEST_F(SharedFormulas, WideSheetEndsRunsEarly)
 	ExpectExactRanges();
 }
 
+namespace
+{
+	std::string Worksheet(const std::string& rows)
+	{
+		return "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+			   "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>" +
+			   rows + "</sheetData></worksheet>";
+	}
+
+	// simple2.xlsx with its two worksheets replaced, to Editor.bin and back; returns the two worksheets of the result.
+	void RoundTripTwoSheets(const std::string& sheet1, const std::string& sheet2, const std::wstring& name,
+							std::string& out1, std::string& out2)
+	{
+		const std::wstring input = L"ExampleFiles" FILE_SEPARATOR_STR L"xlsx2xlsb" FILE_SEPARATOR_STR L"simple2.xlsx";
+		std::wstring edited1, edited2;
+		ASSERT_TRUE(TransformXlsxPart(input, L"xl/worksheets/sheet1.xml", [&](const std::string&) { return sheet1; }, edited1));
+		ASSERT_TRUE(TransformXlsxPart(edited1, L"xl/worksheets/sheet2.xml", [&](const std::string&) { return sheet2; }, edited2));
+
+		const std::wstring dir = GetWorkDir() + FILE_SEPARATOR_STR + name;
+		NSDirectory::CreateDirectory(dir);
+		const std::wstring bin = dir + FILE_SEPARATOR_STR + L"Editor.bin";
+		const std::wstring out = dir + FILE_SEPARATOR_STR + L"result.xlsx";
+		const std::wstring t1 = dir + FILE_SEPARATOR_STR + L"open";
+		const std::wstring t2 = dir + FILE_SEPARATOR_STR + L"save";
+		NSDirectory::CreateDirectory(t1);
+		NSDirectory::CreateDirectory(t2);
+		ASSERT_EQ(0, ConvertFile(CreateParamsFile(edited2, bin, t1, 0, AVS_OFFICESTUDIO_FILE_CANVAS_SPREADSHEET)));
+		ASSERT_EQ(0, ConvertFile(CreateParamsFile(bin, out, t2, AVS_OFFICESTUDIO_FILE_CANVAS_SPREADSHEET,
+												  AVS_OFFICESTUDIO_FILE_SPREADSHEET_XLSX)));
+		const std::wstring unpacked = dir + FILE_SEPARATOR_STR + L"result";
+		std::string error;
+		ASSERT_TRUE(Unpack(out, unpacked, error)) << error;
+		const std::wstring sheets = unpacked + FILE_SEPARATOR_STR + L"xl" FILE_SEPARATOR_STR L"worksheets" FILE_SEPARATOR_STR;
+		std::ifstream f1(std::filesystem::path(sheets + L"sheet1.xml"), std::ios::binary);
+		std::ifstream f2(std::filesystem::path(sheets + L"sheet2.xml"), std::ios::binary);
+		out1.assign(std::istreambuf_iterator<char>(f1), std::istreambuf_iterator<char>());
+		out2.assign(std::istreambuf_iterator<char>(f2), std::istreambuf_iterator<char>());
+		ASSERT_FALSE(out1.empty());
+		ASSERT_FALSE(out2.empty());
+	}
+}
+
+// The rows and cells CSharedFormulaRows buffers are kept for the next sheet of the workbook. A sheet must come out the
+// same whether the sheet read before it was empty or filled them with long formulas, wide rows, array formulas and
+// texts. Both orders are run, so the light sheet is read after the heavy one whichever sheet x2t reads first.
+TEST(SharedFormulasPool, SheetIsTheSameAfterAHeavySheet)
+{
+	std::string heavy;
+	for (int r = 1; r <= 150; ++r)
+	{
+		const std::string n = std::to_string(r);
+		heavy += "<row r=\"" + n + "\">";
+		for (int c = 0; c < 60; ++c)
+		{
+			const std::string col = std::string(1, (char)('A' + c / 26)) + (char)('A' + c % 26);
+			const std::string ref = col + n;
+			if (c % 7 == 3)
+				heavy += "<c r=\"" + ref + "\" t=\"str\"><f t=\"array\" ref=\"" + ref + "\">A" + n + "&amp;\"" +
+						 std::string(300, 'x') + "\"</f><v>" + std::string(200, 'y') + "</v></c>";
+			else if (c % 5 == 1)
+				heavy += "<c r=\"" + ref + "\" t=\"str\"><v>" + std::string(400, 'z') + "</v></c>";
+			else
+				heavy += "<c r=\"" + ref + "\"><f>IFERROR(__xludf.DUMMYFUNCTION(&quot;SUM(A" + n + ":B" + n + ")+" +
+						 std::string(200, '1') + "&quot;)," + n + ")</f><v>" + n + "</v></c>";
+		}
+		heavy += "</row>";
+	}
+	std::string light;
+	for (int r = 1; r <= 80; ++r)
+	{
+		const std::string n = std::to_string(r);
+		light += "<row r=\"" + n + "\"><c r=\"A" + n + "\"><v>" + n + "</v></c><c r=\"B" + n + "\"><f>A" + n +
+				 "*2</f><v>0</v></c><c r=\"C" + n + "\" t=\"b\"><v>1</v></c>";
+		if (r % 3 == 0)
+			light += "<c r=\"D" + n + "\"><f>B" + n + "+1</f><v>0</v></c>";
+		light += "<c r=\"E" + n + "\"/></row>";
+	}
+	const std::string empty = Worksheet("");
+
+	std::string a1, a2, b1, b2;
+	RoundTripTwoSheets(Worksheet(heavy), Worksheet(light), L"heavy_first", a1, a2);
+	RoundTripTwoSheets(empty, Worksheet(light), L"empty_first", b1, b2);
+	EXPECT_EQ(b2, a2);
+	EXPECT_NE(std::string::npos, a2.find("t=\"shared\"")); // the light sheet does have runs to share
+
+	std::string c1, c2, d1, d2;
+	RoundTripTwoSheets(Worksheet(light), Worksheet(heavy), L"heavy_second", c1, c2);
+	RoundTripTwoSheets(Worksheet(light), empty, L"empty_second", d1, d2);
+	EXPECT_EQ(d1, c1);
+}
+
 TEST_F(SharedFormulas, NativeSharedFormulasAreLeftAlone)
 {
 	source["B"][1] = {" t=\"shared\" ref=\"B1:B3\" si=\"0\"", "A1+1"};
@@ -448,4 +540,55 @@ TEST(SharedFormulaKey, RowRelativeKey)
 		EXPECT_FALSE(key(refused, 5, a)) << refused;
 	for (const wchar_t* accepted : {L"A:A", L"$A:$C", L"A1#", L"#REF!+1", L"{1,2;3,\"a\"}", L"1.5E+3*A1", L"Sheet1!A1:B2", L"SUM(B$2:B2)", L"SUM(B$2:B9)", L"[1]Sheet1!$A$1", L"-A1%", L"Sales2024+Rate"})
 		EXPECT_TRUE(key(accepted, 5, a)) << accepted;
+}
+
+// A Google Sheets formula, IFERROR(__xludf.DUMMYFUNCTION("<formula with "" for ">"),<cached value>), has the key of
+// <formula> with every "" turned back into ". The key builder copies the formula in runs between the "" pairs; here a
+// plain loop, one character at a time, does the unwrapping, and both keys must be the same.
+TEST(SharedFormulaKey, GoogleSheetsWrapperUnwrapsLikeACharacterLoop)
+{
+	using namespace OOX::Spreadsheet::SharedFormula;
+	typedef std::basic_string<WCHAR> Text;
+	auto key = [](const Text& f, Key& out) {
+		CKeyBuilder b;
+		return b.Build(f.c_str(), (LONG)f.size(), 5, out);
+	};
+	const Text sPrefix = L"IFERROR(__xludf.DUMMYFUNCTION(\"";
+	// Pieces of the formula as it stands inside the wrapper, quotes already doubled.
+	const wchar_t* const arPieces[] = {L"A5", L"&", L"\"\"x\"\"", L"\"\"\"\"\"\"", L"\"\"\"\"", L"+1", L"SUM(B5:B9)", L"*$C$2",
+									   L"\"\"a b\"\"", L"IF(A6>0,", L")", L"\"\"\"\"&A7"};
+	std::mt19937 oRandom(20261210);
+	int nShared = 0;
+	for (int n = 0; n < 5000; ++n)
+	{
+		Text sInner;
+		const int nParts = 1 + (int)(oRandom() % 8);
+		for (int k = 0; k < nParts; ++k)
+		{
+			const wchar_t* sPiece = arPieces[oRandom() % (sizeof(arPieces) / sizeof(arPieces[0]))];
+			sInner.append(sPiece, sPiece + wcslen(sPiece));
+		}
+		const Text sWrapped = sPrefix + sInner + L"\"),1)";
+
+		// The rewrite as sdkjs describes it: every "" becomes ".
+		Text sUnwrapped;
+		for (size_t i = 0; i < sInner.size(); ++i)
+		{
+			sUnwrapped.push_back(sInner[i]);
+			if (sInner[i] == L'"' && i + 1 < sInner.size() && sInner[i + 1] == L'"')
+				++i;
+		}
+
+		Key oWrapped, oPlain;
+		const bool bWrapped = key(sWrapped, oWrapped);
+		const bool bPlain = key(sUnwrapped, oPlain);
+		ASSERT_EQ(bPlain, bWrapped) << std::wstring(sWrapped.begin(), sWrapped.end());
+		if (bWrapped)
+		{
+			ASSERT_TRUE(oWrapped == oPlain) << std::wstring(sWrapped.begin(), sWrapped.end());
+			++nShared;
+		}
+	}
+	// Most of the formulas have to get a key, or the comparison proves little.
+	EXPECT_GT(nShared, 2500);
 }

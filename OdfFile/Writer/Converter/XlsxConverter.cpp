@@ -84,6 +84,7 @@
 #include "../../Common/utils.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cwctype>
 #include <iomanip>
 #include <sstream>
@@ -1892,10 +1893,11 @@ void XlsxConverter::convert(OOX::Spreadsheet::CRow *oox_row, OOX::Spreadsheet::C
 		level = oox_row->m_oOutlineLevel->GetValue();
 	}
 
-	ods_context->start_row(row_number, 1, level, _default);
+	const bool collapsed = oox_row->m_oCollapsed.IsInit() && oox_row->m_oCollapsed->ToBool();
+	ods_context->start_row(row_number, 1, level, _default, collapsed);
 	
+	// Only hidden hides a row. collapsed marks the summary row of a collapsed group, and that row stays visible.
 	if (oox_row->m_oHidden.IsInit() && oox_row->m_oHidden->ToBool())		ods_context->current_table()->set_row_hidden(true);
-	if (oox_row->m_oCollapsed.IsInit() && oox_row->m_oCollapsed->ToBool())		ods_context->current_table()->set_row_hidden(true);
 	
 	std::wstring style_cell_name;
 	if (oox_row->m_oS.IsInit() && ( oox_row->m_oCustomFormat.IsInit() && oox_row->m_oCustomFormat->GetValue()==1))
@@ -2288,9 +2290,15 @@ void XlsxConverter::convert(OOX::Spreadsheet::CCol *oox_column)
 		level = oox_column->m_oOutlineLevel->GetValue();
 	}
 
-	ods_context->add_column(start_column, repeated, level);
+	const bool collapsed = oox_column->m_oCollapsed.IsInit() && oox_column->m_oCollapsed->ToBool();
+	ods_context->add_column(start_column, repeated, level, false, collapsed);
 
 	double width = oox_column->m_oWidth.IsInit() ? oox_column->m_oWidth->GetValue() : -1;
+	// A width that is not a number counts as not set; a column is at most 255 characters wide.
+	if (std::isnan(width))
+		width = -1;
+	else if (width > 255.)
+		width = 255.;
 
 	if (width < 0 || (oox_column->m_oBestFit.IsInit()  && oox_column->m_oBestFit->GetValue() == 1))
 	{
@@ -2312,7 +2320,8 @@ void XlsxConverter::convert(OOX::Spreadsheet::CCol *oox_column)
 	
 	ods_context->current_table()->set_column_width_sym(width);
 	
-	width = ods_context->convert_symbol_width(width);
+	// A hidden or zero-width column keeps the padding as its width: ODF column widths must be positive.
+	width = ods_context->convert_symbol_width(width, width == 0);
 	ods_context->current_table()->set_column_width(width);
 
 	std::wstring style_cell_name;
@@ -2656,10 +2665,10 @@ void XlsxConverter::convert(OOX::Spreadsheet::CPageSetup *oox_page, OOX::Spreads
 		switch(oox_page->m_oPaperSize->GetValue())
 		{
 		case SimpleTypes::Spreadsheet::pagesizeLetterPaper:
+		case SimpleTypes::Spreadsheet::pagesizeLetterSmall:
 			width	= odf_types::length(8.5, odf_types::length::inch);
 			height	= odf_types::length(11, odf_types::length::inch);
 			break;
-		//case SimpleTypes::Spreadsheet::pagesizeLetterSmall:
 		case SimpleTypes::Spreadsheet::pagesizeTabloidPaper:
 			width = odf_types::length(279.4, odf_types::length::mm);
 			height = odf_types::length(431.8, odf_types::length::mm);
@@ -2677,10 +2686,10 @@ void XlsxConverter::convert(OOX::Spreadsheet::CPageSetup *oox_page, OOX::Spreads
 			height	= odf_types::length(420, odf_types::length::mm);
 			break;
 		case SimpleTypes::Spreadsheet::pagesizeA4Paper:
+		case SimpleTypes::Spreadsheet::pagesizeA4SmallPaper:
 			width	= odf_types::length(210, odf_types::length::mm);
 			height	= odf_types::length(297, odf_types::length::mm);
 			break;
-		//case SimpleTypes::Spreadsheet::pagesizeA4SmallPaper:
 		case SimpleTypes::Spreadsheet::pagesizeA5Paper:
 			width = odf_types::length(148, odf_types::length::mm);
 			height = odf_types::length(210, odf_types::length::mm);
@@ -2720,6 +2729,21 @@ void XlsxConverter::convert(OOX::Spreadsheet::CPageSetup *oox_page, OOX::Spreads
 		default:
 			break;
 		}
+	}
+	// A pageSetup without a paper size means Letter (the default of paperSize). A landscape sheet
+	// needs its page size in ODF, or it is printed on an upright default page and loses its
+	// orientation when saved again, so a paper size id not mapped above also gets Letter.
+	if (type == SimpleTypes::pageorientLandscape && !width && !height)
+	{
+		width = odf_types::length(215.9, odf_types::length::mm);
+		height = odf_types::length(279.4, odf_types::length::mm);
+	}
+	// XLSX gives the paper upright and turns it with orientation="landscape"; ODF gives the page as
+	// it lies, and style:print-orientation alone does not turn it.
+	if (type == SimpleTypes::pageorientLandscape && width && height &&
+		width->get_value_unit(odf_types::length::mm) < height->get_value_unit(odf_types::length::mm))
+	{
+		std::swap(width, height);
 	}
 	ods_context->page_layout_context()->set_page_size(width, height);
 
@@ -2835,12 +2859,14 @@ void XlsxConverter::convert(OOX::Spreadsheet::CSheetFormatPr *oox_sheet_format_p
 			if (column_properties)
 			{		
 				column_properties->attlist_.common_break_attlist_.fo_break_before_ = odf_types::fo_break(odf_types::fo_break::Auto);
-				if (oox_sheet_format_pr->m_oDefaultColWidth.IsInit())
+				if (oox_sheet_format_pr->m_oDefaultColWidth.IsInit() && *oox_sheet_format_pr->m_oDefaultColWidth > 0)
 				{			
 					defaut_column_width_sym_ = *oox_sheet_format_pr->m_oDefaultColWidth;
 				}
-				else if (oox_sheet_format_pr->m_oBaseColWidth.IsInit())
+				else if (oox_sheet_format_pr->m_oBaseColWidth.IsInit() && *oox_sheet_format_pr->m_oBaseColWidth > 0)
 				{
+					// baseColWidth counts characters without the cell padding (defaultColWidth includes it)
+					padding = true;
 					defaut_column_width_sym_ = *oox_sheet_format_pr->m_oBaseColWidth;
 				}
 				else
@@ -2848,6 +2874,9 @@ void XlsxConverter::convert(OOX::Spreadsheet::CSheetFormatPr *oox_sheet_format_p
 					padding = true;
 					defaut_column_width_sym_ = 8.6640;
 				}
+				// at most 255 characters, as every column
+				if (defaut_column_width_sym_ > 255.)
+					defaut_column_width_sym_ = 255.;
 				double width = ods_context->convert_symbol_width(defaut_column_width_sym_, padding);
 				
 				ods_context->current_table()->defaut_column_width_sym_ = defaut_column_width_sym_;
@@ -2875,7 +2904,10 @@ void XlsxConverter::convert(OOX::Spreadsheet::CSheetFormatPr *oox_sheet_format_p
 					ods_context->current_table()->defaut_row_height_ = height;//pt
 					row_properties->style_table_row_properties_attlist_.style_row_height_ = odf_types::length(odf_types::length(height,odf_types::length::pt).get_value_unit(odf_types::length::cm),odf_types::length::cm);
 				}
-				//row_properties->style_table_row_properties_attlist_.style_use_optimal_row_height_ = true; - UTF-8''Отчет о развертывании-1.xlsx
+				// Rows without a height of their own take this style. Only customHeight fixes the default height,
+				// as in LibreOffice; otherwise those rows fit their content.
+				if (false == (oox_sheet_format_pr->m_oCustomHeight.IsInit() && *oox_sheet_format_pr->m_oCustomHeight))
+					row_properties->style_table_row_properties_attlist_.style_use_optimal_row_height_ = true;
 				row_properties->style_table_row_properties_attlist_.common_break_attlist_.fo_break_before_ = odf_types::fo_break(odf_types::fo_break::Auto);
 			}
 		}
@@ -3161,7 +3193,9 @@ void XlsxConverter::convert(OOX::Spreadsheet::CAligment *alignment, odf_writer::
 	_CP_OPT(odf_types::length) indent;
 	if (alignment->m_oIndent.IsInit())
 	{
-		indent = odf_types::length(ods_context->convert_symbol_width(*alignment->m_oIndent, true), odf_types::length::pt);
+		// no wider than the widest column (255 characters)
+		const double indent_sym = *alignment->m_oIndent < 255 ? *alignment->m_oIndent : 255;
+		indent = odf_types::length(ods_context->convert_symbol_width(indent_sym, true), odf_types::length::pt);
 	}
 	if(alignment->m_oHorizontal.IsInit())
 	{

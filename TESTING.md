@@ -8,15 +8,14 @@ per-suite migration.
 
 ## Running the tests
 
-GoogleTest is pulled in through vcpkg via the `tests` manifest feature, so configure with
-that feature and `-DEO_BUILD_TESTS=ON`:
+Configure the build with `-DEO_BUILD_TESTS=ON`.
 
 ```bash
 cmake -GNinja -S . -B build \
   -DVCPKG_TARGET_TRIPLET=x64-linux-dynamic \
   -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
   -DVCPKG_MANIFEST_MODE=ON -DVCPKG_MANIFEST_DIR=. \
-  -DVCPKG_MANIFEST_FEATURES=tests -DEO_BUILD_TESTS=ON
+  -DEO_BUILD_TESTS=ON
 
 cmake --build build
 ctest --test-dir build --output-on-failure
@@ -36,9 +35,11 @@ CI runs `ctest --test-dir build --output-on-failure` after the build step
 The internal DOCY/XLSY/PPTY format that sdkjs reads is covered by the Python
 tools in [`Test/BinaryFormat/`](Test/BinaryFormat/README.md). One checks that
 the enum values in the `BinReaderWriterDefines.h` headers are only ever
-appended to. The other turns `Editor.bin` into a text dump; the conversion test
-compares the dumps of what x2t writes with `out_*_snap`. Both run in CI, and the
-tools' self-tests and the template snapshots also run in CTest.
+appended to. The second turns `Editor.bin` into a text dump; the conversion
+test compares the dumps of what x2t writes with `out_*_snap`. The third
+round-trips documents through x2t and real sdkjs with docbuilder and checks
+that their structure survives. All three run in CI, and the tools' self-tests
+and the template snapshots also run in CTest.
 
 ## How a migrated suite is wired
 
@@ -68,10 +69,12 @@ Done:
       vcpkg `tests` feature) + `enable_testing()` in `CMakeLists.txt`, CTest step in CI.
 - [x] `Common/cfcpp/test`
 - [x] `DesktopEditor/graphics/tests/BooleanOperations_Unit-tests` — deps: kernel, graphics,
-      UnicodeConverter. No fixtures. 17/20 tests run in CI; `OneIntersOutside`,
+      UnicodeConverter. No fixtures. 19/22 tests run in CI; `OneIntersOutside`,
       `OneIntersInside`, `CurveIntersCurve` are quarantined via `GTEST_FILTER` (their
       computed boolean-path output differs from the expected paths — engine bug vs stale
       expectations not yet determined). See the `TODO` in that suite's `CMakeLists.txt`.
+      The two `BooleanOperationsMemory` tests repeat path assignments and intersections
+      and check that the heap doesn't grow (glibc's `mallinfo`; skipped elsewhere).
 - [x] `OdfFile/Reader/Converter/StarMath2OOXML/TestSMConverter` — dep: StarMathConverter.
       No fixtures.
 - [x] `OdfFile/Reader/Converter/StarMath2OOXML/TestEQNtoOOXML` — dep: StarMathConverter.
@@ -290,6 +293,9 @@ Done:
       every test writes the PDFs it needs with `CPdfFile` itself, in its own directory.
       `DrawTextInsideRedaction` drives the redaction early-return in `CPdfWriter::DrawText`
       (#224); it checks the path succeeds, not the heap, so it would not catch the leak alone.
+      `RepeatedTextureFillsShareImageAndPatterns` and `RepeatedHatchFillsSharePattern` draw
+      many cells with the same tiled fill and count the image and pattern objects in the PDF
+      (one per cell used to run large sheets out of memory).
       It replaces ONLYOFFICE's scratchpad, whose cases mostly asserted nothing, depended on
       each other's output files and needed fixtures that were never published, among them
       editor binaries (`pdf.bin`, `changes.bin`, `base64.txt`) only sdkjs produces. Not

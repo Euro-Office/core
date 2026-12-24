@@ -211,11 +211,11 @@ namespace OOX
 		void CParameter::toXML(NSStringUtils::CStringBuilder& writer) const
 		{
 			writer.WriteString(L"<parameter");
-			WritingStringNullableAttrString(L"name", m_oName, *m_oName)
+			WritingStringNullableAttrEncodeXmlString(L"name", m_oName, *m_oName)
 				WritingStringNullableAttrString(L"parameterType", m_oParameterType, m_oParameterType->ToString())
 				WritingStringNullableAttrInt(L"sqlType", m_oSqlType, *m_oSqlType)
-				WritingStringNullableAttrString(L"string", m_oString, *m_oString)
-				WritingStringNullableAttrString(L"cell", m_oCell, *m_oCell)
+				WritingStringNullableAttrEncodeXmlString(L"string", m_oString, *m_oString)
+				WritingStringNullableAttrEncodeXmlString(L"cell", m_oCell, *m_oCell)
 				WritingStringNullableAttrInt(L"integer", m_oInteger, *m_oInteger)
 				WritingStringNullableAttrDouble(L"double", m_oDouble, *m_oDouble)
 				WritingStringNullableAttrBool2(L"boolean", m_oBoolean)
@@ -744,7 +744,7 @@ namespace OOX
 			WritingStringNullableAttrBool2(L"prompt", m_oPrompt)
 				WritingStringNullableAttrInt(L"codePage", m_oCodePage, *m_oCodePage)
 				WritingStringNullableAttrString(L"fileType", m_oFileType, m_oFileType->ToString())
-				WritingStringNullableAttrString(L"characterSet", m_oCharacterSet, *m_oCharacterSet)
+				WritingStringNullableAttrEncodeXmlString(L"characterSet", m_oCharacterSet, *m_oCharacterSet)
 				WritingStringNullableAttrInt(L"firstRow", m_oFirstRow, *m_oFirstRow)
 				WritingStringNullableAttrEncodeXmlString(L"sourceFile", m_oSourceFile, *m_oSourceFile)
 				WritingStringNullableAttrBool2(L"delimited", m_oDelimited)
@@ -936,7 +936,7 @@ namespace OOX
 
 			writer.WriteString(L"<connection");
 			WritingStringNullableAttrInt(L"id", m_oId, m_oId->GetValue())
-				WritingStringNullableAttrString(L"xr16:uid", m_oUId, *m_oUId)
+				WritingStringNullableAttrEncodeXmlString(L"xr16:uid", m_oUId, *m_oUId)
 				WritingStringNullableAttrEncodeXmlString(L"odcFile", m_oOdcFile, *m_oOdcFile)
 				WritingStringNullableAttrBool2(L"keepAlive", m_oKeepAlive)
 				WritingStringNullableAttrEncodeXmlString(L"name", m_oName, *m_oName)
@@ -952,8 +952,8 @@ namespace OOX
 				WritingStringNullableAttrInt(L"refreshedVersion", m_oRefreshedVersion, *m_oRefreshedVersion)
 				WritingStringNullableAttrInt(L"reconnectionMethod", m_oReconnectionMethod, *m_oReconnectionMethod)
 				WritingStringNullableAttrBool2(L"onlyUseConnectionFile", m_oOnlyUseConnectionFile)
-				WritingStringNullableAttrString(L"singleSignOnId", m_oSingleSignOnId, *m_oSingleSignOnId)
-				WritingStringNullableAttrString(L"sourceFile", m_oSourceFile, *m_oSourceFile)
+				WritingStringNullableAttrEncodeXmlString(L"singleSignOnId", m_oSingleSignOnId, *m_oSingleSignOnId)
+				WritingStringNullableAttrEncodeXmlString(L"sourceFile", m_oSourceFile, *m_oSourceFile)
 				WritingStringNullableAttrBool2(L"saveData", m_oSaveData)
 				writer.WriteString(L">");
 			if (m_oDbPr.IsInit())	m_oDbPr->toXML(writer);
@@ -965,7 +965,7 @@ namespace OOX
 				writer.WriteString(L"<extLst>");
 				writer.WriteString(L"<ext uri=\"{DE250136-89BD-433C-8126-D09CA5730AF9}\" xmlns:x15=\"http://schemas.microsoft.com/office/spreadsheetml/2010/11/main\">");
 				writer.WriteString(L"<x15:connection");
-				WritingStringNullableAttrString(L"id", m_oIdExt, *m_oIdExt)
+				WritingStringNullableAttrEncodeXmlString(L"id", m_oIdExt, *m_oIdExt)
 					writer.WriteString(L">");
 				m_oRangePr->toXML(writer);
 				writer.WriteString(L"</x15:connection>");

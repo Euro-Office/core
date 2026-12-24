@@ -74,7 +74,6 @@ if (-not $ThirdPartyOnly) {
         "-DVCPKG_MANIFEST_DIR=$Core"
     )
 }
-if ($Tests) { $configureArgs += '-DVCPKG_MANIFEST_FEATURES=tests' }
 if ($env:CORE_PYTHON) { $configureArgs += "-DPYTHON_BIN=$env:CORE_PYTHON" }
 if ($ThirdPartyOnly) { $configureArgs += '-DEO_THIRD_PARTY_ONLY=ON' }
 if ($Ccache) {

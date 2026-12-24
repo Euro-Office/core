@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 import sys
-import os
 import shutil
 from pathlib import Path
 
@@ -32,14 +31,6 @@ def cmake_configure_cmd() -> list:
     return [ "cmake" ]
 
 
-def cmake_generator_args() -> list:
-    return [ "-G", "NMake Makefiles" ] if nc.is_windows() else []
-
-
-def cmake_build_args( cpu_count: int ) -> list:
-    return [] if nc.is_windows() else [ f"--parallel={cpu_count}" ]
-
-
 def cmake_android_args() -> list:
     if not nc.is_android():
         return []
@@ -60,14 +51,13 @@ def fetch_and_patch():
 def build_and_install():
     nc.create_install_dir()
 
-    cpu_count = os.cpu_count() or 1
     build_dir = nc.work_dir / "build"
 
     nc.run_command(
         [
             *cmake_configure_cmd(),
             "-S", str(script_dir), "-B", str(build_dir),
-            *cmake_generator_args(),
+            "-GNinja",
             *cmake_android_args(),
             f"-DHYPHEN_SRC_DIR={ nc.work_dir }",
             "-DCMAKE_BUILD_TYPE=Release",
@@ -79,7 +69,7 @@ def build_and_install():
     )
 
     nc.run_command(
-        [ "cmake", "--build", str(build_dir), *cmake_build_args( cpu_count ) ],
+        [ "cmake", "--build", str(build_dir) ],
         "Build hyphen",
     )
 

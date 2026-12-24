@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Pos.h"
 #include "Frame.h"
 
@@ -132,15 +137,15 @@ int Pos::serialize(std::wostream & _stream)
 					
 					if (!bAutoPosition)
 					{
-						if (x >= 0 && x < 1) CP_XML_NODE(L"c:x")		{CP_XML_ATTR(L"val", x);}
-						if (y >= 0 && y < 1) CP_XML_NODE(L"c:y")		{CP_XML_ATTR(L"val", y);}
+						if (x >= 0 && x < 1) { CP_XML_NODE(L"c:x")		{CP_XML_ATTR(L"val", x);} }
+						if (y >= 0 && y < 1) { CP_XML_NODE(L"c:y")		{CP_XML_ATTR(L"val", y);} }
 					}
 					
 					if (!bAutoSize && m_iLinkObject != 1 && m_iLinkObject != 2 && m_iLinkObject != 3) 
 						//title, axis title vert, axis title horiz
 					{
-						if (w > 0 && w < 1) CP_XML_NODE(L"c:w")		{CP_XML_ATTR(L"val", w);}
-						if (h > 0 && h < 1) CP_XML_NODE(L"c:h")		{CP_XML_ATTR(L"val", h);}
+						if (w > 0 && w < 1) { CP_XML_NODE(L"c:w")		{CP_XML_ATTR(L"val", w);} }
+						if (h > 0 && h < 1) { CP_XML_NODE(L"c:h")		{CP_XML_ATTR(L"val", h);} }
 					}
 				}
 			}

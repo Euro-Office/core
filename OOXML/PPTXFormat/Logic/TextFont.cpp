@@ -49,7 +49,7 @@ namespace PPTX
 			m_eType = OOX::et_Unknown;
 		}
 		TextFont::~TextFont() {}
-		TextFont::TextFont(const TextFont& oSrc) { *this = oSrc; }
+		TextFont::TextFont(const TextFont& oSrc) : TextFont() { *this = oSrc; }
 		OOX::EElementType TextFont::getType () const
 		{
 			return m_eType;

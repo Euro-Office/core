@@ -90,6 +90,7 @@ public:
 		// 1 [Symbol]
 		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Symbol", 1));
 		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Wingdings", 1));
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"StarSymbol", 1));
 		std::vector<std::wstring> ar1;
 		ar1.push_back(L"OpenSymbol");
 		m_listLikes.push_back(ar1);
@@ -162,6 +163,8 @@ public:
 		std::vector<std::wstring> ar5;
 		ar5.push_back(L"Segoe");
 		ar5.push_back(L"Segoe UI");
+		// No metric twin is free; Liberation Sans is within 1% of Segoe UI's average width.
+		ar5.push_back(L"Liberation Sans");
 		m_listLikes.push_back(ar5);
 
 		// 6 [Cambria]
@@ -172,6 +175,36 @@ public:
 		ar6.push_back(L"Cambria");
 		ar6.push_back(L"Caladea");
 		m_listLikes.push_back(ar6);
+
+		// Microsoft UI fonts without a metric twin get the free font closest in width, measured
+		// over English text, so a document keeps its line and page breaks. Without these the
+		// picker chooses by name and panose only and gets fonts up to 18% narrower.
+
+		// 7 [Verdana]: DejaVu Sans grew from Bitstream Vera, drawn to Verdana's proportions
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Verdana", 7));
+
+		std::vector<std::wstring> ar7;
+		ar7.push_back(L"Verdana");
+		ar7.push_back(L"DejaVu Sans");
+		ar7.push_back(L"Bitstream Vera Sans");
+		m_listLikes.push_back(ar7);
+
+		// 8 [Tahoma]
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Tahoma", 8));
+
+		std::vector<std::wstring> ar8;
+		ar8.push_back(L"Tahoma");
+		ar8.push_back(L"Liberation Sans");
+		m_listLikes.push_back(ar8);
+
+		// 9 [Trebuchet MS]
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Trebuchet MS", 9));
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Trebuchet", 9));
+
+		std::vector<std::wstring> ar9;
+		ar9.push_back(L"Trebuchet MS");
+		ar9.push_back(L"DejaVu Sans Condensed");
+		m_listLikes.push_back(ar9);
 	}
 
 	bool IsLikeFonts(const std::wstring& name, const std::wstring& req)

@@ -335,6 +335,11 @@ namespace NSBinPptxRW
 
 		void StartMainRecord(_INT32 lType);
 		void WriteReserved(size_t lCount);
+		// Zeroes lCount bytes from the current position, growing the buffer first, and stays at that position:
+		// room that is filled in later (a main table) must not keep stale heap bytes in its unused rest.
+		// In-memory streams only: a CStreamBinaryWriter flushes to its file while it grows, so the start of the
+		// room would no longer be in its buffer.
+		void ReserveZeroed(_UINT32 lCount);
 
 		void WriteMainPart(_UINT32 nStartPos);
 		

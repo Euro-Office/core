@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "SxItm.h"
 
 namespace XLS
@@ -59,7 +64,7 @@ void SxItm::readFields(CFRecord& record)
 
 	for (int i = 0; i < size; i++)
 	{
-		unsigned short val;
+		unsigned short val = 0;
 		record >> val; 
 		rgisxvi.push_back(val);
 	}

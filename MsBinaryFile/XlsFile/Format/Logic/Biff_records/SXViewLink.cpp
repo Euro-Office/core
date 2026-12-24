@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "SXViewLink.h"
 
 namespace XLS
@@ -55,7 +60,7 @@ BaseObjectPtr SXViewLink::clone()
 
 void SXViewLink::readFields(CFRecord& record)
 {
-	unsigned short unused, reserved;
+	unsigned short unused = 0, reserved = 0;
 
 	record >> rt >> unused >> reserved >> cch;
 

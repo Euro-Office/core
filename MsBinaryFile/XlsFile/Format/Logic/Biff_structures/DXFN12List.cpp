@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "DXFN12List.h"
 
 namespace XLS
@@ -62,7 +67,7 @@ void DXFN12List::load(CFRecord& record)
 
 	size_t pos_record = record.getRdPtr();
 	
-	if (size == 0xffffffff) size = record.getDataSize() - pos_record;
+	if (static_cast<_UINT32>(size) == 0xffffffff) { size = record.getDataSize() - pos_record; }
 
 	if (size > 0)
 	{

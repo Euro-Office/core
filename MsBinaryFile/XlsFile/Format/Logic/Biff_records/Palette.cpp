@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Palette.h"
 
 namespace XLS
@@ -72,7 +77,7 @@ void Palette::readFields(CFRecord& record)
 {
 	GlobalWorkbookInfoPtr global_info = record.getGlobalWorkbookInfo();
 	
-	unsigned short ccv;
+	unsigned short ccv = 0;
 	record >> ccv;
 	
 	for(int i = 0; i < 8; ++i)

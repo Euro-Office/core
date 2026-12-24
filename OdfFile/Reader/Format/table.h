@@ -373,6 +373,7 @@ public:
 	bool empty_content_cells(bool bWithCellStyle = true);
 	bool trailing_cells_format(oox::xlsx_conversion_context & Context, size_t & xf);
 	bool cells_padded(oox::xlsx_conversion_context & Context);
+	void add_skipped_rows(oox::xlsx_conversion_context & Context);
 
 	bool bHeader = false;
 
@@ -731,6 +732,8 @@ public:
     virtual void docx_convert(oox::docx_conversion_context & Context) ;
     virtual void xlsx_convert(oox::xlsx_conversion_context & Context) ;
     virtual void pptx_convert(oox::pptx_conversion_context & Context) ;
+
+    const office_element_ptr_array & get_content() const { return content_; }
 
 private:
     virtual void add_attributes( const xml::attributes_wc_ptr & Attributes );

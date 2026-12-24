@@ -239,6 +239,10 @@ public:
 			const int nBytesCount = 16;
 			unsigned char pSerialNumber[nBytesCount];
 			RAND_bytes(pSerialNumber, nBytesCount);
+			// DER wants the shortest form: a leading zero byte followed by one below 0x80
+			// would be redundant, and OpenSSL then refuses to read the certificate back.
+			if (0 == pSerialNumber[0])
+				pSerialNumber[0] = 1;
 
 			if (1 != ASN1_STRING_set(serialNumber, pSerialNumber, nBytesCount) == 1)
 				ASN1_INTEGER_set(serialNumber, 1);
@@ -379,11 +383,9 @@ public:
 			return "";
 
 		BIGNUM* bn = ASN1_INTEGER_to_BN(asn1_serial, NULL);
+		// asn1_serial belongs to m_cert: never free it here
 		if (!bn)
-		{
-			ASN1_INTEGER_free(asn1_serial);
 			return "";
-		}
 
 		if (ASN1_STRING_type(asn1_serial) == V_ASN1_NEG_INTEGER)
 		{
@@ -397,9 +399,11 @@ public:
 		}
 
 		char *tmp = BN_bn2dec(bn);
-		std::string sReturn(tmp);
-
 		BN_free(bn);
+		if (!tmp)
+			return "";
+
+		std::string sReturn(tmp);
 		OPENSSL_free(tmp);
 
 		return sReturn;
