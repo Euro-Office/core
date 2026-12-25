@@ -672,7 +672,7 @@ void odf_chart_context::set_view3D(int rotX, int rotY, int depthPercent, int per
 			if (bPie && three_dimensional && three_dimensional->get())
 			{
 				//the turn of a 3D pie, as LibreOffice: StartingAngle = (450 - rotY) % 360
-				impl_->current_level_.back().chart_properties->angle_offset_ = (((450 - rotY) % 360) + 360) % 360;
+				impl_->current_level_.back().chart_properties->angle_offset_ = (((450 - rotY % 360) % 360) + 360) % 360;
 			}
 
 			if (!angAx)

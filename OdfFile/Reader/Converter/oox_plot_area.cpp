@@ -385,14 +385,10 @@ namespace cpdoccore {
 				}
 			}
 
-			//as LibreOffice, a doughnut turns like a pie
+			//a doughnut turns like a pie, as in LibreOffice's OOXML import
 			bool bPie = this->current_chart_->type_ == CHART_TYPE_PIE || this->current_chart_->type_ == CHART_TYPE_DOUGHNUT;
 
 			bool bRightAngledAxes = right_angled_axes.get_value_or(false);
-
-			//dr3d:vpn and dr3d:vup of (0 0 0) are only written by our own ODF writer before it followed
-			//LibreOffice: its matrix holds rotX and rotY directly as the angles about X and Y
-			bool bOwnOldFile = is_zero_vector(properties_, L"vpn") && is_zero_vector(properties_, L"vup");
 
 			double rot[3][3] = { { 1., 0., 0. }, { 0., 1., 0. }, { 0., 0., 1. } };
 			double angle_x, angle_y, angle_z;
@@ -410,6 +406,13 @@ namespace cpdoccore {
 				angle_z = shift_angle(angle_z - PI);
 			}
 
+			//dr3d:vpn and dr3d:vup of (0 0 0) are only written by our own ODF writer before it followed
+			//LibreOffice: its matrix holds rotX and rotY directly as the angles about X and Y, never an angle
+			//about Z. LibreOffice keeps such a camera when it changes the view, but then writes its own matrix
+			//form, which has an angle about Z unless the rotation is 0
+			bool bOwnOldFile = is_zero_vector(properties_, L"vpn") && is_zero_vector(properties_, L"vup")
+				&& std::abs(sin(angle_z)) <= 1e-7;
+
 			//as LibreOffice (Diagram::getRotation): with right-angled axes the angles about X and Y are the
 			//view; otherwise the matrix is elevation (about X) times rotation (about Y)
 			double elevation, rotation;
@@ -426,8 +429,11 @@ namespace cpdoccore {
 			}
 			else
 			{
-				elevation	= atan2(rot[2][1], rot[1][1]);
+				//as ThreeDHelper::convertXYZAngleRadToElevationRotationDeg: the elevation from the element
+				//(2, 3) of the matrix, which also holds for a matrix with an angle about Z
 				rotation	= atan2(rot[0][2], rot[0][0]);
+				elevation	= std::abs(cos(rotation)) > 1e-7 ? atan2(-rot[1][2] / cos(rotation), rot[1][1])
+														 : atan2(rot[2][1], rot[1][1]);
 			}
 
 			int nRotX = round_degrees(elevation);
@@ -439,7 +445,9 @@ namespace cpdoccore {
 			}
 			else if (bPie)
 			{
-				//LibreOffice: elevation [-90, 0] = rotX [0, 90]; the turn of a pie is chart:angle-offset
+				//LibreOffice: elevation [-90, 0] = rotX [0, 90]; the turn of a pie is chart:angle-offset.
+				//Elevation 0 is rotX 90 here (seen from the top), as LibreOffice's OOXML import maps it back;
+				//LibreOffice's export writes rotX 0 for it (seen from the side)
 				if (nRotX <= 0) nRotX += 90;
 
 				_CP_OPT(int) angle_offset;
@@ -467,7 +475,11 @@ namespace cpdoccore {
 			{
 				double vrp[3];
 
-				nPerspective = get_vector(properties_, L"vrp", vrp, false) ? camera_distance_to_perspective(length_vector(vrp)) : 30;
+				//the old writer always wrote the same dr3d:vrp and kept no perspective: the OOXML default
+				if (bOwnOldFile)
+					nPerspective = 30;
+				else
+					nPerspective = get_vector(properties_, L"vrp", vrp, false) ? camera_distance_to_perspective(length_vector(vrp)) : 30;
 			}
 			CP_XML_WRITER(_Wostream)
 			{

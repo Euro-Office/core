@@ -196,6 +196,31 @@ TEST(OdfToOoxmlChartView3D, LineChartOfTheOldWriter)
 	ASSERT_FALSE(view.empty()) << "no c:view3D";
 	EXPECT_NE(view.find(L"<c:rotX val=\"30\"/>"), std::wstring::npos) << narrow(view);
 	EXPECT_NE(view.find(L"<c:rotY val=\"40\"/>"), std::wstring::npos) << narrow(view);
+	// the old writer kept no perspective: the OOXML default, not one made from its fixed dr3d:vrp
+	EXPECT_NE(view.find(L"<c:perspective val=\"30\"/>"), std::wstring::npos) << narrow(view);
+}
+
+TEST(OdfToOoxmlChartView3D, LineChartOfTheOldWriterTurnedInLibreOffice)
+{
+	// an old file whose view LibreOffice changed to rotX 30 / rotY 40: LibreOffice keeps the camera (0 0 0)
+	// but writes its own matrix form, with an angle about Z
+	const std::wstring xml = convert_chart_part(L"ExampleFiles/chart_line_3d_old_writer_turned.ods");
+	ASSERT_FALSE(xml.empty()) << "conversion failed or xl/charts/chart1.xml is missing";
+	const std::wstring view = view3d(xml);
+	ASSERT_FALSE(view.empty()) << "no c:view3D";
+	EXPECT_NE(view.find(L"<c:rotX val=\"30\"/>"), std::wstring::npos) << narrow(view);
+	EXPECT_NE(view.find(L"<c:rotY val=\"40\"/>"), std::wstring::npos) << narrow(view);
+}
+
+TEST(OdfToOoxmlChartView3D, LineChartTurnedAboutZ)
+{
+	// LibreOffice's 3D view dialog, X 34 / Y 31 / Z -16 under its default camera: LibreOffice reads 44 / 343
+	const std::wstring xml = convert_chart_part(L"ExampleFiles/chart_line_3d_turned_about_z.ods");
+	ASSERT_FALSE(xml.empty()) << "conversion failed or xl/charts/chart1.xml is missing";
+	const std::wstring view = view3d(xml);
+	ASSERT_FALSE(view.empty()) << "no c:view3D";
+	EXPECT_NE(view.find(L"<c:rotX val=\"44\"/>"), std::wstring::npos) << narrow(view);
+	EXPECT_NE(view.find(L"<c:rotY val=\"343\"/>"), std::wstring::npos) << narrow(view);
 }
 
 TEST(OdfToOoxmlChartView3D, PieChartOfTheOldWriter)
