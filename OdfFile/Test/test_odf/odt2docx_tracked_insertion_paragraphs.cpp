@@ -77,3 +77,22 @@ TEST(OdtToDocxTrackedInsertionParagraphs, EveryParagraphOfTheInsertionIsInserted
     const size_t mark = document.find(L"<w:ins ", para);
     EXPECT_TRUE(mark < ppr_end && is_mark(document, mark)) << "paragraph mark not inserted\n" << document.substr(0, 3000);
 }
+
+// The insertion continues from the first paragraph into the second, and a deletion whose marks lie outside the
+// paragraphs covers the second paragraph: both are written around the same run, and they close in reverse order.
+TEST(OdtToDocxTrackedInsertionParagraphs, InsertionAndDeletionAroundOneRunAreNested)
+{
+    const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/tracked_insertion_deletion_runs.odt");
+    ASSERT_FALSE(dir.empty()) << "ODT -> DOCX conversion failed";
+    const std::wstring document = read_part(dir, L"word/document.xml");
+    ASSERT_FALSE(document.empty()) << "word/document.xml is missing";
+    EXPECT_TRUE(is_well_formed(document)) << document.substr(0, 3000);
+
+    const size_t pos = document.find(L">inserted and deleted<");
+    ASSERT_NE(pos, std::wstring::npos) << "missing text\n" << document.substr(0, 3000);
+    EXPECT_TRUE(is_inserted(document, pos)) << document.substr(0, 3000);
+    const size_t del = document.rfind(L"<w:del ", pos);
+    const size_t del_close = document.rfind(L"</w:del>", pos);
+    EXPECT_TRUE(del != std::wstring::npos && (del_close == std::wstring::npos || del_close < del))
+        << "not deleted\n" << document.substr(0, 3000);
+}

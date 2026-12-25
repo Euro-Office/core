@@ -373,10 +373,11 @@ void docx_conversion_context::finish_run()
 	output_stream() << L"</w:r>";
     state_.in_run_ = false;
 
-	// start_changes opened the change of a change mark outside the paragraph before this run: close it after the run
+	// start_changes opened the change of a change mark outside the paragraph before this run: close it after the run.
+	// start_changes opens them in map order, so close them in reverse order (a w:ins and a w:del around the same run).
 	if (!current_process_comment_ && !current_process_note_)
 	{
-		for (auto it = map_current_changes_.begin(); it != map_current_changes_.end(); ++it)
+		for (auto it = map_current_changes_.rbegin(); it != map_current_changes_.rend(); ++it)
 		{
 			text_tracked_context::_state & state = it->second;
 			if (!state.out_active || !state.active || !state.in_para) continue;
