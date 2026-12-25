@@ -58,7 +58,8 @@ namespace cpdoccore {
 	namespace oox {
 		namespace
 		{
-			const double DEG2RAD = 3.14159265358979323846 / 180.;
+			const double PI = 3.14159265358979323846;
+			const double DEG2RAD = PI / 180.;
 
 			int round_angle(double val, int min, int max)
 			{
@@ -70,14 +71,6 @@ namespace cpdoccore {
 				if (result > max) result = max;
 
 				return result;
-			}
-			double normalize_angle(double val)
-			{
-				val = fmod(val, 360.);
-
-				if (val < 0) val += 360.;
-
-				return val;
 			}
 			double length_vector(const double v[3])
 			{
@@ -131,6 +124,93 @@ namespace cpdoccore {
 
 				//as LibreOffice: the perspective is rounded to an integer, then doubled
 				return 2 * (int)floor(a / distance + b + 0.5);
+			}
+			bool is_zero_vector(odf_reader::chart_format_properties_ptr & properties, const std::wstring & name)
+			{
+				_CP_OPT(double) x, y, z;
+
+				odf_reader::GetProperty(properties, name + L"-x", x);
+				odf_reader::GetProperty(properties, name + L"-y", y);
+				odf_reader::GetProperty(properties, name + L"-z", z);
+
+				return x && y && z && *x == 0. && *y == 0. && *z == 0.;
+			}
+			double dot_vector(const double a[3], const double b[3])
+			{
+				return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+			}
+			//the rotation of m as angles about X, Y and Z, applied in this order (m = Rz * Ry * Rx), the way
+			//basegfx::B3DHomMatrix::decompose splits it: scale and shear are taken out of the columns first.
+			//false (and the angles 0) when m holds no rotation (non-finite values, a column of length 0)
+			bool rotation_angles(const double m[3][3], double rot[3][3], double & x, double & y, double & z)
+			{
+				x = y = z = 0.;
+
+				double c[3][3]; //c[j] = column j
+
+				for (int j = 0; j < 3; j++)
+				{
+					for (int i = 0; i < 3; i++)
+					{
+						if (!std::isfinite(m[i][j])) return false;
+						c[j][i] = m[i][j];
+					}
+				}
+				if (!normalize_vector(c[0])) return false;
+
+				double d = dot_vector(c[0], c[1]);
+				for (int i = 0; i < 3; i++) c[1][i] -= d * c[0][i];
+				if (!normalize_vector(c[1])) return false;
+
+				d = dot_vector(c[0], c[2]);
+				for (int i = 0; i < 3; i++) c[2][i] -= d * c[0][i];
+				d = dot_vector(c[1], c[2]);
+				for (int i = 0; i < 3; i++) c[2][i] -= d * c[1][i];
+				if (!normalize_vector(c[2])) return false;
+
+				double n[3];
+				cross_vector(c[1], c[2], n);
+
+				if (dot_vector(c[0], n) < 0) //mirrored
+				{
+					for (int j = 0; j < 3; j++)
+						for (int i = 0; i < 3; i++) c[j][i] = -c[j][i];
+				}
+				for (int j = 0; j < 3; j++)
+					for (int i = 0; i < 3; i++) rot[i][j] = c[j][i];
+
+				if (c[0][2] >= 1. - 1e-9)
+				{
+					y = -PI / 2.;
+					x = atan2(-c[1][0], c[1][1]);
+				}
+				else if (c[0][2] <= -1. + 1e-9)
+				{
+					y = PI / 2.;
+					x = atan2(c[1][0], c[1][1]);
+				}
+				else
+				{
+					y = asin(-c[0][2]);
+					x = atan2(c[1][2], c[2][2]);
+					z = atan2(c[0][1], c[0][0]);
+				}
+				return true;
+			}
+			double shift_angle(double val) //to ]-pi, pi]
+			{
+				while (val <= -PI) val += 2. * PI;
+				while (val > PI) val -= 2. * PI;
+				return val;
+			}
+			int round_degrees(double rad) //to ]-180, 180]
+			{
+				int result = round_angle(rad / DEG2RAD, -360, 360);
+
+				while (result <= -180) result += 360;
+				while (result > 180) result -= 360;
+
+				return result;
 			}
 		}
 		oox_plot_area::oox_plot_area() : no_used_local_tables_(false)
@@ -305,43 +385,80 @@ namespace cpdoccore {
 				}
 			}
 
-			bool bPie = this->current_chart_->type_ == CHART_TYPE_PIE;
+			//as LibreOffice, a doughnut turns like a pie
+			bool bPie = this->current_chart_->type_ == CHART_TYPE_PIE || this->current_chart_->type_ == CHART_TYPE_DOUGHNUT;
 
 			bool bRightAngledAxes = right_angled_axes.get_value_or(false);
 
-			double sin_y, theta_x, theta_z;
+			//dr3d:vpn and dr3d:vup of (0 0 0) are only written by our own ODF writer before it followed
+			//LibreOffice: its matrix holds rotX and rotY directly as the angles about X and Y
+			bool bOwnOldFile = is_zero_vector(properties_, L"vpn") && is_zero_vector(properties_, L"vup");
 
-			if (bRightAngledAxes && !bPie)
+			double rot[3][3] = { { 1., 0., 0. }, { 0., 1., 0. }, { 0., 0., 1. } };
+			double angle_x, angle_y, angle_z;
+
+			rotation_angles(r, rot, angle_x, angle_y, angle_z);
+
+			angle_x = shift_angle(angle_x);
+			angle_y = shift_angle(angle_y);
+			angle_z = shift_angle(angle_z);
+
+			if (angle_z < -PI / 2. || angle_z > PI / 2.) //the same rotation, with the angle about Z in [-90, 90]
 			{
-				sin_y	= -r[2][0];
-				theta_x	= atan2(r[2][1], r[2][2]) / DEG2RAD;
-				theta_z	= atan2(r[1][0], r[0][0]) / DEG2RAD;
+				angle_x = shift_angle(angle_x - PI);
+				angle_y = shift_angle(PI - angle_y);
+				angle_z = shift_angle(angle_z - PI);
+			}
+
+			//as LibreOffice (Diagram::getRotation): with right-angled axes the angles about X and Y are the
+			//view; otherwise the matrix is elevation (about X) times rotation (about Y)
+			double elevation, rotation;
+
+			if ((bRightAngledAxes && !bPie) || bOwnOldFile)
+			{
+				elevation	= angle_x;
+				rotation	= angle_y;
+			}
+			else if (std::abs(sin(angle_z)) <= 1e-7)
+			{
+				elevation	= cos(angle_y) < 0 ? -angle_x : angle_x;
+				rotation	= angle_y;
 			}
 			else
 			{
-				sin_y	= r[0][2];
-				theta_x	= atan2(-r[1][2], r[2][2]) / DEG2RAD;
-				theta_z	= atan2(-r[0][1], r[0][0]) / DEG2RAD;
+				elevation	= atan2(rot[2][1], rot[1][1]);
+				rotation	= atan2(rot[0][2], rot[0][0]);
 			}
 
-			if (sin_y >  1.) sin_y =  1.;	//rounding in the source matrix
-			if (sin_y < -1.) sin_y = -1.;
+			int nRotX = round_degrees(elevation);
+			int nRotY = round_degrees(-rotation);
 
-			double theta_y = asin(sin_y) / DEG2RAD;
-
-			if ((std::abs)(theta_z) > 90.)
+			if (bPie && bOwnOldFile)
 			{
-				theta_x = theta_x > 0 ? theta_x - 180. : theta_x + 180.;
-				theta_y = 180. - theta_y;
+				nRotX -= 90; //the old writer added 90
 			}
+			else if (bPie)
+			{
+				//LibreOffice: elevation [-90, 0] = rotX [0, 90]; the turn of a pie is chart:angle-offset
+				if (nRotX <= 0) nRotX += 90;
 
-			//other round
-			theta_y = -theta_y;
+				_CP_OPT(int) angle_offset;
+				odf_reader::GetProperty(properties_, L"angle-offset", angle_offset);
+
+				nRotY = 450 - angle_offset.get_value_or(90);
+			}
+			nRotY %= 360;
+			if (nRotY < 0) nRotY += 360;
 
 			if (bPie)
 			{
-				theta_x += 90;
-				theta_y = 0;
+				if (nRotX < 0) nRotX = 0;
+				if (nRotX > 90) nRotX = 90;
+			}
+			else
+			{
+				if (nRotX < -90) nRotX = -90;
+				if (nRotX > 90) nRotX = 90;
 			}
 
 			int nPerspective = 0; //parallel projection
@@ -358,11 +475,11 @@ namespace cpdoccore {
 				{
 					CP_XML_NODE(L"c:rotX")
 					{
-						CP_XML_ATTR(L"val", round_angle(theta_x, -90, 90));
+						CP_XML_ATTR(L"val", nRotX);
 					}
 					CP_XML_NODE(L"c:rotY")
 					{
-						CP_XML_ATTR(L"val", round_angle(normalize_angle(theta_y), 0, 360));
+						CP_XML_ATTR(L"val", nRotY);
 					}
 					CP_XML_NODE(L"c:depthPercent")
 					{

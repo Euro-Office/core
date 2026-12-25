@@ -93,6 +93,7 @@ void chart_format_properties::serialize(std::wostream & _Wostream ,const wchar_t
 			CP_XML_ATTR_OPT(L"chart:spline-order",			spline_order_);
 			CP_XML_ATTR_OPT(L"chart:spline-resolution",		spline_resolution_); 
 			CP_XML_ATTR_OPT(L"chart:pie-offset",			pie_offset_);	
+			CP_XML_ATTR_OPT(L"chart:angle-offset",			angle_offset_);
 			CP_XML_ATTR_OPT(L"chart:interval-minor-divisor",interval_minor_divisor_); 
 			
 			CP_XML_ATTR_OPT(L"chart:maximum",				maximum_);
