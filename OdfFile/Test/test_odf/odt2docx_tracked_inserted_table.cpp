@@ -60,7 +60,7 @@ TEST(OdtToDocxTrackedInsertedTable, InsertionWrapsEachRun)
         const std::wstring normal = std::wstring(L">") + kept + L"</w:t>";
         EXPECT_NE(document.find(normal), std::wstring::npos) << "missing text " << kept;
     }
-    for (const wchar_t* kept : {L">Text after the table</w:t>", L">Last paragraph</w:t>"})
+    for (const wchar_t* kept : {L">Before the table</w:t>", L">Text after the table</w:t>", L">Last paragraph</w:t>"})
     {
         const size_t text = document.find(kept);
         ASSERT_NE(text, std::wstring::npos);
@@ -69,4 +69,38 @@ TEST(OdtToDocxTrackedInsertedTable, InsertionWrapsEachRun)
         EXPECT_TRUE(openIns == std::wstring::npos || (closeIns != std::wstring::npos && closeIns > openIns))
             << "inserted: " << kept;
     }
+}
+
+// The same insertion, but its end mark follows text in the paragraph after the table: the run before the mark
+// is inserted and closed once, the text after the mark is not inserted.
+TEST(OdtToDocxTrackedInsertedTable, EndMarkAfterTextClosesOnce)
+{
+    const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/tracked_inserted_table_end_after_text.odt");
+    ASSERT_FALSE(dir.empty()) << "ODT -> DOCX conversion failed";
+    const std::wstring document = read_part(dir, L"word/document.xml");
+    ASSERT_FALSE(document.empty()) << "word/document.xml is missing";
+
+    EXPECT_TRUE(is_well_formed(document)) << document.substr(0, 3000);
+
+    size_t opens = 0, closes = 0;
+    for (size_t pos = document.find(L"<w:ins "); pos != std::wstring::npos; pos = document.find(L"<w:ins ", pos + 1))
+        ++opens;
+    for (size_t pos = document.find(L"</w:ins>"); pos != std::wstring::npos; pos = document.find(L"</w:ins>", pos + 1))
+        ++closes;
+    EXPECT_EQ(opens, 5u) << document.substr(0, 3000);
+    EXPECT_EQ(closes, opens) << document.substr(0, 3000);
+
+    const size_t typed = document.find(L">Typed</w:t>");
+    ASSERT_NE(typed, std::wstring::npos) << "missing text Typed";
+    const size_t typedIns = document.rfind(L"<w:ins ", typed);
+    ASSERT_NE(typedIns, std::wstring::npos) << "Typed is not inserted";
+    const size_t typedClose = document.rfind(L"</w:ins>", typed);
+    EXPECT_TRUE(typedClose == std::wstring::npos || typedClose < typedIns) << "Typed is not inserted";
+
+    const size_t rest = document.find(L"> rest after the table</w:t>");
+    ASSERT_NE(rest, std::wstring::npos) << "missing text after the end mark";
+    const size_t restOpen = document.rfind(L"<w:ins ", rest);
+    const size_t restClose = document.rfind(L"</w:ins>", rest);
+    EXPECT_TRUE(restOpen == std::wstring::npos || (restClose != std::wstring::npos && restClose > restOpen))
+        << "inserted: text after the end mark";
 }

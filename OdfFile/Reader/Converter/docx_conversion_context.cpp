@@ -2945,11 +2945,11 @@ void docx_conversion_context::end_text_changes (const std::wstring &id)
 	
 	text_tracked_context::_state  &state = it->second;
 	
+	if (state.active && state_.in_paragraph_)
+		finish_run();	// a change that start_changes opened before the run is closed by finish_run itself
+
 	if (state.active)
 	{
-		if (state_.in_paragraph_)
-			finish_run();
-		
 		if (state.type	== 1)	output_stream() << L"</w:ins>";
 		if (state.type	== 2)	output_stream() << L"</w:del>";
 	}
