@@ -1,0 +1,79 @@
+// SPDX-FileCopyrightText: 2026 Euro-Office contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+// ODT -> DOCX of a tracked insertion that spans several paragraphs.
+
+#include "gtest/gtest.h"
+
+#include "common.h"
+
+#include <string>
+
+namespace
+{
+// True if the w:ins tag at pos is an empty element: an inserted paragraph mark in w:pPr/w:rPr, not a run insertion.
+bool is_mark(const std::wstring& document, size_t pos)
+{
+    const size_t end = document.find(L'>', pos);
+    return end != std::wstring::npos && document[end - 1] == L'/';
+}
+
+// True if the run text sits inside an open w:ins.
+bool is_inserted(const std::wstring& document, size_t text)
+{
+    size_t open = document.rfind(L"<w:ins ", text);
+    while (open != std::wstring::npos && is_mark(document, open))
+        open = open == 0 ? std::wstring::npos : document.rfind(L"<w:ins ", open - 1);
+    const size_t close = document.rfind(L"</w:ins>", text);
+    return open != std::wstring::npos && (close == std::wstring::npos || close < open);
+}
+}
+
+// The insertion starts in the middle of the first paragraph and ends in the middle of the third. The text of the
+// second and third paragraph is part of it too, not only the text of the first; the text before the start mark,
+// after the end mark and in the last paragraph is not.
+TEST(OdtToDocxTrackedInsertionParagraphs, EveryParagraphOfTheInsertionIsInserted)
+{
+    const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/tracked_insertion_paragraphs.odt");
+    ASSERT_FALSE(dir.empty()) << "ODT -> DOCX conversion failed";
+    const std::wstring document = read_part(dir, L"word/document.xml");
+    ASSERT_FALSE(document.empty()) << "word/document.xml is missing";
+    EXPECT_TRUE(is_well_formed(document)) << document.substr(0, 3000);
+
+    for (const wchar_t* text : {L">inserted one</w:t>", L">inserted </w:t>", L">two</w:t>", L">inserted three</w:t>"})
+    {
+        const size_t pos = document.find(text);
+        ASSERT_NE(pos, std::wstring::npos) << "missing text " << text;
+        EXPECT_TRUE(is_inserted(document, pos)) << "not inserted: " << text << "\n" << document.substr(0, 3000);
+    }
+    for (const wchar_t* text : {L">Before </w:t>", L"> after</w:t>", L">control</w:t>"})
+    {
+        const size_t pos = document.find(text);
+        ASSERT_NE(pos, std::wstring::npos) << "missing text " << text;
+        EXPECT_FALSE(is_inserted(document, pos)) << "inserted: " << text << "\n" << document.substr(0, 3000);
+    }
+
+    // All parts of the insertion carry its author, and every w:ins is closed.
+    size_t opens = 0, closes = 0;
+    for (size_t pos = document.find(L"<w:ins "); pos != std::wstring::npos; pos = document.find(L"<w:ins ", pos + 1))
+    {
+        if (!is_mark(document, pos))
+            ++opens;
+        const std::wstring tag = document.substr(pos, document.find(L'>', pos) - pos);
+        EXPECT_NE(tag.find(L"w:author=\"Ann\""), std::wstring::npos) << tag;
+    }
+    for (size_t pos = document.find(L"</w:ins>"); pos != std::wstring::npos; pos = document.find(L"</w:ins>", pos + 1))
+        ++closes;
+    EXPECT_GE(opens, 4u) << document.substr(0, 3000);
+    EXPECT_EQ(closes, opens) << document.substr(0, 3000);
+
+    // The second paragraph lies inside the insertion as a whole: its paragraph mark stays marked as inserted.
+    const size_t two = document.find(L">two</w:t>");
+    const size_t para = document.rfind(L"<w:p>", two);
+    ASSERT_NE(para, std::wstring::npos);
+    const size_t ppr_end = document.find(L"</w:pPr>", para);
+    ASSERT_NE(ppr_end, std::wstring::npos);
+    ASSERT_LT(ppr_end, two);
+    const size_t mark = document.find(L"<w:ins ", para);
+    EXPECT_TRUE(mark < ppr_end && is_mark(document, mark)) << "paragraph mark not inserted\n" << document.substr(0, 3000);
+}

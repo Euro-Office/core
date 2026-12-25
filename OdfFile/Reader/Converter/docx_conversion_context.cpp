@@ -2801,6 +2801,11 @@ void docx_conversion_context::start_changes(bool in_para)
 		
 		if (state.out_active)
 		{
+			// An insertion that started inside an earlier paragraph still marks the paragraph mark as inserted, as it
+			// did before it was written around each run (paragraph start and run start, like the branch below)
+			if (state.type == 1 && state.continued)
+				text_tracked_context_.dumpRPrInsDel_ = L"<w:ins" + change_attr + L"/>";
+
 			// A change mark outside a paragraph (an inserted table, whole paragraphs): the change is written around
 			// each run it holds (finish_run closes it). w:ins cannot hold a paragraph, and opened between w:tbl and
 			// the first cell it would close inside that cell. Open it only before a run, at the level it started on.
@@ -2927,6 +2932,14 @@ void docx_conversion_context::end_changes(bool in_para)
 		if (state.type	== 2)	output_stream() << L"</w:del>";
 
 		state.active = false;
+
+		// The end of the paragraph is not the end of the insertion: its end mark lies in a later paragraph. Write it
+		// around each run from here on, like a change that starts outside a paragraph (start_changes, finish_run).
+		if (state.type == 1 && in_para)
+		{
+			state.out_active = true;
+			state.continued = true;
+		}
 	}
 
 	text_tracked_context_.dumpTcPr_.clear();

@@ -573,11 +573,13 @@ public:
 		bool						in_drawing = false;
 		bool						out_active = false;
 		bool						in_para = false;
+		bool						continued = false;	// an insertion that started inside an earlier paragraph
 		_UINT32						oox_id = 0;
 
 		void clear()
 		{
 			out_active = false;
+			continued = false;
 			type = 0;
 			id.clear();
 			author.clear();
