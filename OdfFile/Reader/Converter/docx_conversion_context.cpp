@@ -40,6 +40,7 @@
 
 #include <algorithm>
 #include <map>
+#include <set>
 #include <iostream>
 
 #include <xml/utils.h>
@@ -55,6 +56,7 @@
 #include "../Format/style_text_properties.h"
 #include "../Format/style_table_properties.h"
 #include "../Format/style_graphic_properties.h"
+#include "../Format/styles_list.h"
 
 #include "docx_package.h"
 #include "xlsx_package.h"
@@ -1285,6 +1287,9 @@ void docx_conversion_context::process_fonts()
     output_document_->get_word_files().set_fontTable(package::simple_element::create(L"fontTable.xml", fontTable_xml_.str()));
 }
 
+// Writes word/styles.xml from the ODT's styles: the default-styles become w:docDefaults, then each named paragraph
+// or text style (default-styles included) becomes a w:style. Automatic styles are not written here: they go with the
+// paragraphs and runs that use them.
 void docx_conversion_context::process_styles()
 {
     streams_man_ = streams_man::create(styles_xml_);
@@ -1304,14 +1309,22 @@ void docx_conversion_context::process_styles()
         odf_reader::odf_read_context & context =  doc->odf_context();
         odf_reader::styles_container & styles = context.styleContainer();
 
-        // add all styles to the map
+        // Give every style its DOCX id (style0, style1...) in document order, before anything refers to one. The calls
+        // to styles_map_.get() below then find these ids, so they don't depend on which style is referred to first
+        // (a w:basedOn can name a style further on).
 		odf_reader::styles_container::instances_array &arStyles = styles.instances();
+		std::set<odf_types::style_family::type> named_defaults;
 		for (size_t i = 0; i < arStyles.size(); i++)
         {
 			if (!arStyles[i]) continue;
             styles_map_.get(arStyles[i]->name(), arStyles[i]->type());
+			// The families that have a named style of class "default": their default-style is not written as a style below.
+			if (!arStyles[i]->is_automatic() && !arStyles[i]->is_default() && arStyles[i]->style_class() == L"default")
+				named_defaults.insert(arStyles[i]->type());
         }
 
+        // The default-styles (style:default-style: one per family, no name) give the document defaults: the paragraph
+        // family's w:pPrDefault, the text family's w:rPrDefault.
         _Wostream << L"<w:docDefaults>";
 
         if (odf_reader::style_instance * defaultParStyle = styles.style_default_by_type(odf_types::style_family::Paragraph))
@@ -1319,6 +1332,7 @@ void docx_conversion_context::process_styles()
             _Wostream << L"<w:pPrDefault>";
             if ( odf_reader::style_content * content = defaultParStyle->content())
             {
+				// A white or transparent paragraph background is not kept in the defaults.
 				if (content->get_style_paragraph_properties())
 				{
 					if(content->get_style_paragraph_properties()->content_.fo_background_color_)
@@ -1351,13 +1365,48 @@ void docx_conversion_context::process_styles()
         }
         _Wostream << L"</w:docDefaults>";
 
-		std::wstring default_style;
-		std::wstring curr_name_of_normal_style;
+		std::wstring default_style;				// id of the paragraph style of class "default": other paragraph styles are based on it
+		std::wstring curr_name_of_normal_style;	// id of the style named "Normal": the w:next of styles that name none
 
 		bool haveNormalStyle = false;
 
+		// Names of the text styles that list levels point to (text:style-name). Such a style sets how the level's bullet
+		// or number looks (font, colour, size). x2t makes one per level when it saves an ODT, and also writes its
+		// properties in the level, which numbering.xml gets. The loop below skips these styles; the skip says why.
+		std::set<std::wstring> level_style_names;
+		odf_reader::list_style_container::instances_array & arListStyles = context.listStyleContainer().instances();
+		for (size_t i = 0; i < arListStyles.size(); i++)
+		{
+			for (odf_reader::office_element_ptr & level : arListStyles[i]->get_text_list_style()->content_)
+			{
+				_CP_OPT(std::wstring) level_style_name;
+				if (odf_reader::text_list_level_style_bullet * bullet = dynamic_cast<odf_reader::text_list_level_style_bullet*>(level.get()))
+					level_style_name = bullet->bullet_attr_.text_style_name_;
+				else if (odf_reader::text_list_level_style_number * number = dynamic_cast<odf_reader::text_list_level_style_number*>(level.get()))
+					level_style_name = number->number_attr_.text_style_name_;
+				// An empty name would match the text family's default-style, whose name is empty.
+				if (level_style_name && !level_style_name->empty())
+					level_style_names.insert(*level_style_name);
+			}
+		}
+
+		// One w:style per named paragraph or text style. The default-styles are written here too, under the name
+		// StyleDisplayName gives them ("DStyle_paragraph", "DStyle_text").
 		for (size_t i = 0; i < arStyles.size(); i++)
 		{
+			// A named style of class "default" (the default style of the DOCX this ODT was saved from) already is the
+			// default style of its family: writing the default-style too would add one more copy on each save.
+			if (arStyles[i]->is_default() && named_defaults.count(arStyles[i]->type()))
+				continue;
+			// Skip a list level's text style (see level_style_names): x2t also wrote its properties in the level, which
+			// process_list_styles() puts in numbering.xml. Written here too, it would become a DOCX character style, and
+			// the next save would turn that copy into one more named ODT style, next to the one x2t makes again for the
+			// level: each editing session would add one per level (#607). A style with a display name ("Bullet
+			// Symbols", or one also used in the text) is one the user sees, so it is still written.
+			if (arStyles[i]->type() == odf_types::style_family::Text && arStyles[i]->display_name().empty() &&
+				level_style_names.count(arStyles[i]->name()))
+				continue;
+
             if (false == arStyles[i]->is_automatic() && 
 					(arStyles[i]->type() == odf_types::style_family::Paragraph ||
 					 arStyles[i]->type() == odf_types::style_family::Text))
@@ -1368,10 +1417,14 @@ void docx_conversion_context::process_styles()
 
 				_Wostream << L"<w:style w:styleId=\"" << id << L"\" w:type=\"" << StyleTypeOdf2Docx(arStyles[i]->type()) << L"\""; 
 
+				// The paragraph properties below record in status_para whether this style got the outline numbering
+				// (w:numPr), so that its paragraphs don't write it again; set_temp_style_name tells them which style it is.
 				status_para[id] = false;
 
 				set_temp_style_name(id);
 
+				// Class "default": the family's default style in Word (w:default). Other named styles: w:customStyle.
+				// The default-styles get neither.
 				if (bDefault)  // style
 				{
 					_Wostream << L" w:default=\"1\"";
@@ -1387,6 +1440,9 @@ void docx_conversion_context::process_styles()
 				}
 				_Wostream << L">";
                 
+				// The display name, else the name, else "DStyle_<family>". StyleDisplayName also sets bDisplayed (the value
+				// above is overwritten): true only for a style with a display name, which gets w:qFormat (shown in Word's
+				// style gallery).
 				const std::wstring displayName = StyleDisplayName(arStyles[i]->name(), arStyles[i]->display_name(), arStyles[i]->type(), bDisplayed);
 
 				if( displayName == L"Normal" )
@@ -1397,6 +1453,7 @@ void docx_conversion_context::process_styles()
 
 				_Wostream << L"<w:name w:val=\"" << XmlUtils::EncodeXmlString(displayName) << L"\"/>";
 
+				// Inheritance: the ODF parent, else (paragraph styles) the default paragraph style.
                 if (odf_reader::style_instance * baseOn = arStyles[i]->parent())
                 {
                     const std::wstring basedOnId = styles_map_.get(baseOn->name(), baseOn->type());
@@ -1419,6 +1476,7 @@ void docx_conversion_context::process_styles()
 					_Wostream << L"<w:qFormat/>";
 				}
 
+				// The style of the next paragraph: style:next-style-name, else "Normal" if it was written before this one.
 				if (odf_reader::style_instance * next = arStyles[i]->next())
 				{
 				    const std::wstring nextId = styles_map_.get(next->name(), next->type());
@@ -1437,6 +1495,7 @@ void docx_conversion_context::process_styles()
                 //    _Wostream << L"<w:next w:val=\"" << id << "\"/>";
                 //}
 
+				// The style's own properties: w:pPr and w:rPr. The tab stops are computed with the inherited ones.
                 if (odf_reader::style_content * content = arStyles[i]->content())
                 {
 					get_tabs_context().clear();

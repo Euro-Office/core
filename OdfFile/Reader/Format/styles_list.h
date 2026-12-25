@@ -212,8 +212,11 @@ public:
     void add_attributes( const xml::attributes_wc_ptr & Attributes );
     void apply_from(const text_list_level_style_bullet_attr& Other);
 
-private:
+public:
+    // Read by docx_conversion_context::process_styles, as text_list_level_style_number_attr's.
     _CP_OPT(std::wstring) text_style_name_;
+
+private:
     _CP_OPT(std::wstring) text_bullet_char_;
     odf_types::common_num_format_prefix_suffix_attlist	common_num_format_prefix_suffix_attlist_;
     _CP_OPT(odf_types::percent) text_bullet_relative_size_;
