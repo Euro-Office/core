@@ -8,7 +8,9 @@
 // only makes the chart part larger: a long data series turns into hundreds of
 // thousands of empty elements. The same holds for the c:dLbl of a point that only
 // has its own colour: it repeats the series flags. A point with text properties on
-// a series that shows labels gets a c:dLbl, so its label keeps its font.
+// a series that shows labels gets a c:dLbl, so its label keeps its font; empty
+// text properties do not count. A point label repeats the series number format
+// and position, which Excel does not take from the series labels.
 
 #include "gtest/gtest.h"
 
@@ -436,4 +438,82 @@ TEST(OdfToOoxmlChart, ColourOnlyPointGetsNoLabelWhenTheSeriesShowsLabels)
 	EXPECT_EQ(0u, count_of(xml, L"<c:dLbl>")) << xml;
 	EXPECT_NE(xml.find(L"<c:showVal val=\"1\"/>"), std::wstring::npos) << xml;
 	EXPECT_EQ(3 * first_element(xml, L"c:dPt").size(), nText - budget.text);
+}
+
+// An empty <style:text-properties/> sets nothing: the ODS export writes one for every data point, so on a series that
+// shows labels it must not give every point a label of its own. The points pay only for their c:dPt.
+TEST(OdfToOoxmlChart, EmptyPointTextGetsNoLabelWhenTheSeriesShowsLabels)
+{
+	cpdoccore::oox::oox_bar_series oSeries;
+	oSeries.content_.properties_ = boost::make_shared<cpdoccore::odf_reader::chart_format_properties>();
+	oSeries.content_.properties_->push_back(cpdoccore::odf_reader::_property(L"data-label-number", 1));
+	oSeries.parse_properties();
+	set_labelled_run(oSeries, 3, false);
+	oSeries.content_.points_.back().text_properties_ = boost::make_shared<cpdoccore::odf_reader::text_format_properties>();
+	cpdoccore::oox::oox_styled_point_budget budget;
+	const size_t nText = budget.text;
+	oSeries.styledPointBudget_ = &budget;
+
+	std::wstringstream oStream;
+	oSeries.oox_serialize(oStream);
+	const std::wstring xml = oStream.str();
+
+	EXPECT_EQ(3u, count_of(xml, L"<c:dPt>")) << xml;
+	EXPECT_EQ(0u, count_of(xml, L"<c:dLbl>")) << xml;
+	EXPECT_NE(xml.find(L"<c:showVal val=\"1\"/>"), std::wstring::npos) << xml;
+	EXPECT_EQ(3 * first_element(xml, L"c:dPt").size(), nText - budget.text);
+}
+
+// A point that sets its own label flags still gets its label, but empty text properties write no c:txPr into it, so
+// the label keeps the text properties of the series labels.
+TEST(OdfToOoxmlChart, EmptyPointTextWritesNoTextPropertiesIntoAPointLabel)
+{
+	cpdoccore::oox::oox_bar_series oSeries;
+	set_labelled_run(oSeries, 3, true);
+	oSeries.content_.points_.back().text_properties_ = boost::make_shared<cpdoccore::odf_reader::text_format_properties>();
+
+	std::wstringstream oStream;
+	oSeries.oox_serialize(oStream);
+	const std::wstring xml = oStream.str();
+
+	EXPECT_EQ(3u, count_of(xml, L"<c:dLbl>")) << xml;
+	EXPECT_EQ(0u, count_of(xml, L"<c:txPr>")) << xml;
+}
+
+// Excel takes neither the number format nor the position of a point label from the series labels, so every point
+// label repeats the series c:numFmt (before its c:txPr) and c:dLblPos (after it), as CT_DLbl orders them. Both count
+// against the chart budget.
+TEST(OdfToOoxmlChart, PointLabelRepeatsTheSeriesNumberFormatAndPosition)
+{
+	cpdoccore::oox::oox_bar_series oSeries;
+	oSeries.labelPosGroup_ = cpdoccore::oox::oox_data_labels::labelPosBar;
+	oSeries.content_.properties_ = boost::make_shared<cpdoccore::odf_reader::chart_format_properties>();
+	oSeries.content_.properties_->push_back(cpdoccore::odf_reader::_property(L"data-label-number", 1));
+	oSeries.content_.properties_->push_back(cpdoccore::odf_reader::_property(L"num_format", std::wstring(L"0.00")));
+	oSeries.content_.properties_->push_back(cpdoccore::odf_reader::_property(L"label-position", 5));	// inside
+	oSeries.parse_properties();
+	set_labelled_run(oSeries, 3, false);
+	cpdoccore::oox::oox_styled_point_budget budget;
+	const size_t nText = budget.text;
+	oSeries.styledPointBudget_ = &budget;
+
+	std::wstringstream oStream;
+	oSeries.oox_serialize(oStream);
+	const std::wstring xml = oStream.str();
+
+	ASSERT_EQ(3u, count_of(xml, L"<c:dLbl>")) << xml;
+	EXPECT_EQ(4u, count_of(xml, L"<c:numFmt formatCode=\"0.00\"")) << xml;
+	EXPECT_EQ(4u, count_of(xml, L"<c:dLblPos val=\"inEnd\"/>")) << xml;
+	const std::wstring label = first_element(xml, L"c:dLbl");
+	const size_t numFmt = label.find(L"<c:numFmt ");
+	const size_t txPr = label.find(L"<c:txPr>");
+	const size_t dLblPos = label.find(L"<c:dLblPos ");
+	const size_t showLegendKey = label.find(L"<c:showLegendKey ");
+	EXPECT_NE(label.find(L"<c:dLbl><c:idx val=\"0\"/><c:numFmt "), std::wstring::npos) << label;
+	EXPECT_LT(numFmt, txPr) << label;
+	EXPECT_LT(txPr, dLblPos) << label;
+	EXPECT_LT(dLblPos, showLegendKey) << label;
+	const size_t nSettings = (txPr - numFmt) + (showLegendKey - label.find(L"</c:txPr>") - 9);
+	EXPECT_EQ(3 * (first_element(xml, L"c:dPt").size() + first_element(label, L"c:txPr").size() + nSettings),
+			  nText - budget.text);
 }

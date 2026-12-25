@@ -166,6 +166,19 @@ bool point_label_flags(odf_reader::chart_format_properties_ptr & properties, oox
 	return nNumber || bText;
 }
 
+// The text properties of a data point when they set something: an empty <style:text-properties/> (the ODS export
+// writes one for every data point) writes the same c:txPr as no properties at all, so a label with it would only
+// repeat the series labels.
+odf_reader::text_format_properties_ptr point_text_properties(const odf_reader::text_format_properties_ptr & properties)
+{
+	if (!properties) return properties;
+
+	std::wstringstream point, empty;
+	oox_serialize_default_text(point, properties);
+	oox_serialize_default_text(empty, boost::make_shared<odf_reader::text_format_properties>());
+	return point.str() == empty.str() ? odf_reader::text_format_properties_ptr() : properties;
+}
+
 // One styled data point as c:dPt: its index, its fill and its marker. Its label is written with the series labels.
 void serialize_styled_point(std::wostream & _Wostream, odf_reader::chart::series::point & point, size_t index)
 {
@@ -735,18 +748,23 @@ void oox_chart_series::oox_serialize_common(std::wostream & _Wostream)
 			// Every point of the run writes as much as its first one (only the index grows): its c:dPt, and the
 			// c:txPr of its label if it gets one.
 			oox_data_labels::point_label runLabel;
+			runLabel.text_properties = point_text_properties(content_.points_[i].text_properties_);
 			bool bLabel = point_label_flags(content_.points_[i].properties_, runLabel);
 			// A point whose style sets no label flags but has text properties keeps its label font when the series
 			// shows labels: it gets a label of its own that takes every flag from the series.
-			if (!bLabel && content_.points_[i].text_properties_ && data_labels_ && data_labels_->shows_labels())
+			if (!bLabel && runLabel.text_properties && data_labels_ && data_labels_->shows_labels())
 				bLabel = true;
 			size_t nPointText = 0;
 			{
 				std::wstringstream pointText;
 				serialize_styled_point(pointText, content_.points_[i], indPoint);
 				if (bLabel)
-					oox_serialize_default_text(pointText, content_.points_[i].text_properties_);
-				nPointText = pointText.str().size();
+				{
+					oox_serialize_default_text(pointText, runLabel.text_properties);
+					if (data_labels_)
+						nPointText += data_labels_->point_label_settings_size();
+				}
+				nPointText += pointText.str().size();
 			}
 			size_t nRun = (std::min)(nWanted, budget.points);
 			if (nPointText > 0)
@@ -767,9 +785,7 @@ void oox_chart_series::oox_serialize_common(std::wostream & _Wostream)
 				{
 					if (!data_labels_) data_labels_ = oox_data_labels();
 
-					oox_data_labels::point_label label = runLabel;
-					label.text_properties = content_.points_[i].text_properties_;
-					data_labels_->add_dLbl((int)indPoint, label);
+					data_labels_->add_dLbl((int)indPoint, runLabel);
 				}
 			}
 		}

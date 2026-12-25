@@ -108,6 +108,10 @@ public:
 	// True when the series shows a label for its points (value, percentage, category, series name or bubble size).
 	bool shows_labels() const;
 
+	// Length of what each point label writes besides its c:idx, c:txPr and flags: the c:numFmt and c:dLblPos of the
+	// series, which every point label repeats.
+	size_t point_label_settings_size() const;
+
    
 private:
 
@@ -128,6 +132,9 @@ private:
 
 	odf_reader::text_format_properties_ptr					textPr_;
 	std::map<int, point_label>								dLbls_;
+
+	void serialize_num_fmt	(std::wostream & _Wostream) const;
+	void serialize_position	(std::wostream & _Wostream) const;
 
 
 //delete (Delete) §21.2.2.40

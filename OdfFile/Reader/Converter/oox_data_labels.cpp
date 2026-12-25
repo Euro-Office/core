@@ -37,6 +37,8 @@
  * SPDX-FileCopyrightText: Euro-Office contributors
  * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
+#include <sstream>
+
 #include <xml/simple_xml_writer.h>
 
 #include "oox_data_labels.h"
@@ -130,6 +132,41 @@ void oox_data_labels::add_dLbl(int ind, const point_label & label)
 	dLbls_.insert(std::make_pair(ind, label));
 }
 
+void oox_data_labels::serialize_num_fmt(std::wostream & _Wostream) const
+{
+	if (formatCode_.empty()) return;
+
+	CP_XML_WRITER(_Wostream)
+	{
+		CP_XML_NODE(L"c:numFmt")
+		{
+			CP_XML_ATTR(L"formatCode", formatCode_);
+			CP_XML_ATTR(L"sourceLinked", linkData_);
+		}
+	}
+}
+
+void oox_data_labels::serialize_position(std::wostream & _Wostream) const
+{
+	if (position_ < 0 || position_ >= 13) return;
+
+	CP_XML_WRITER(_Wostream)
+	{
+		CP_XML_NODE(L"c:dLblPos")
+		{
+			CP_XML_ATTR(L"val", label_position(position_, positionGroup_));
+		}
+	}
+}
+
+size_t oox_data_labels::point_label_settings_size() const
+{
+	std::wstringstream settings;
+	serialize_num_fmt(settings);
+	serialize_position(settings);
+	return settings.str().size();
+}
+
 void oox_data_labels::oox_serialize(std::wostream & _Wostream)
 {
     CP_XML_WRITER(_Wostream)
@@ -140,21 +177,8 @@ void oox_data_labels::oox_serialize(std::wostream & _Wostream)
 			{
 				set_genereal_dLbls = true;
 			}
-			if (position_ >= 0 && position_ < 13)
-			{
-				CP_XML_NODE(L"c:dLblPos")
-				{
-					CP_XML_ATTR(L"val", label_position(position_, positionGroup_));
-				}
-			}
-			if (false == formatCode_.empty())
-			{
-				CP_XML_NODE(L"c:numFmt")
-				{
-					CP_XML_ATTR(L"formatCode", formatCode_);
-					CP_XML_ATTR(L"sourceLinked", linkData_);
-				}
-			}
+			serialize_position(CP_XML_STREAM());
+			serialize_num_fmt(CP_XML_STREAM());
 			oox_serialize_default_text(CP_XML_STREAM(), textPr_);
 	
 			for (std::map<int, point_label>::iterator it = dLbls_.begin(); it != dLbls_.end(); ++it)
@@ -165,7 +189,11 @@ void oox_data_labels::oox_serialize(std::wostream & _Wostream)
 					{
 						CP_XML_ATTR(L"val", it->first);
 					}
+					// Excel does not take the number format and position of a point label from the series
+					// labels, so every point label repeats them, in the order of CT_DLbl.
+					serialize_num_fmt(CP_XML_STREAM());
 					oox_serialize_default_text(CP_XML_STREAM(), it->second.text_properties);
+					serialize_position(CP_XML_STREAM());
 
 					CP_XML_NODE(L"c:showLegendKey")
 					{
