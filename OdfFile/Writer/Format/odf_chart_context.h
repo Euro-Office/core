@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include <string>
@@ -93,7 +98,7 @@ public:
 					void set_series_value_formula	(const std::wstring & oox_ref, const std::wstring & format_code);
 					void set_series_label_formula	(const std::wstring & oox_ref);
 					void set_category_axis_formula	(const std::wstring & oox_ref, const std::wstring & format_code, int type);
-					void start_data_point_series	(int count);
+					void start_data_point_series	(int count, bool bStyle = true);
 					long get_count_data_points_series();
 
 					void set_series_pie_explosion(int val);

@@ -1402,7 +1402,7 @@ long odf_chart_context::get_count_data_points_series()
 {
 	return impl_->current_data_points_series_count_;
 }
-void odf_chart_context::start_data_point_series(int count)
+void odf_chart_context::start_data_point_series(int count, bool bStyle)
 {
 	office_element_ptr elm;
 	create_element(L"chart", L"data-point", elm, impl_->odf_context_);
@@ -1413,6 +1413,14 @@ void odf_chart_context::start_data_point_series(int count)
 	if (count < 1) 
 		count = get_count_data_points_series();
 	data_point->chart_data_point_attlist_.chart_repeated_ = count;
+
+	if (!bStyle)
+	{
+		// points that only keep their position: no style, so nothing may be set on them
+		office_element_ptr no_style;
+		start_element(elm, no_style, L"");
+		return;
+	}
 //////////	
 	impl_->styles_context_->create_style(L"", style_family::Chart, true, false, -1);		
 	

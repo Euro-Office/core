@@ -1066,7 +1066,7 @@ void OoxConverter::convert(OOX::Spreadsheet::CT_ScatterSer* ser)
 			
 			if (ser->m_marker || ser->m_dPt.size() > 0)
 			{
-				convert(ser->m_marker, ser->m_dPt);
+				convert(ser->m_marker, ser->m_dPt, ser->m_spPr.GetPointer());
 			}
 			convert(dynamic_cast<OOX::Spreadsheet::CBaseSer*>(ser));
 		odf_context()->chart_context()->end_series();
@@ -1080,7 +1080,7 @@ void OoxConverter::convert(OOX::Spreadsheet::CT_ScatterSer* ser)
 			
 			if (ser->m_marker || ser->m_dPt.size() > 0)
 			{
-				convert(ser->m_marker, ser->m_dPt);
+				convert(ser->m_marker, ser->m_dPt, ser->m_spPr.GetPointer());
 			}
 			convert(dynamic_cast<OOX::Spreadsheet::CBaseSer*>(ser));
 		odf_context()->chart_context()->end_series();
@@ -1098,7 +1098,7 @@ void OoxConverter::convert(OOX::Spreadsheet::CT_RadarSer* ser)
 		
 		if (ser->m_marker || ser->m_dPt.size() > 0)
 		{
-			convert(ser->m_marker, ser->m_dPt);
+			convert(ser->m_marker, ser->m_dPt, ser->m_spPr.GetPointer());
 		}
 		
 		convert(dynamic_cast<OOX::Spreadsheet::CBaseSer*>(ser));
@@ -1116,19 +1116,29 @@ void OoxConverter::convert(OOX::Spreadsheet::CT_LineSer* ser)
 		
 		if (ser->m_marker || ser->m_dPt.size() > 0)
 		{
-			convert(ser->m_marker, ser->m_dPt);
+			convert(ser->m_marker, ser->m_dPt, ser->m_spPr.GetPointer());
 		}
 		convert(dynamic_cast<OOX::Spreadsheet::CBaseSer*>(ser));
 	odf_context()->chart_context()->end_series();
 }
-void OoxConverter::convert(OOX::Spreadsheet::CT_Marker* marker, std::vector<OOX::Spreadsheet::CT_DPt*> & dPt)
+void OoxConverter::convert(OOX::Spreadsheet::CT_Marker* marker, std::vector<OOX::Spreadsheet::CT_DPt*> & dPt,
+							PPTX::Logic::SpPr *ser_spPr)
 {	
+	// The series style carries the marker symbol, and its fill is the symbol fill. A marker without its own
+	// shape properties, or with the same ones as the series, adds nothing to it: then the points that have no
+	// c:dPt stay unstyled. A styled data point counts as formatted on its own, so writing the marker on every
+	// point made a reader show one legend entry per point instead of one per series.
+	const bool bMarkerOnPoints = !marker || (marker->m_spPr.IsInit() &&
+		!(ser_spPr && marker->m_spPr->toXML() == ser_spPr->toXML()));
+
 	if (dPt.empty())
 	{
-		odf_context()->chart_context()->start_data_point_series(-1);
-			convert(marker, true);
-		odf_context()->chart_context()->end_element();
-		
+		if (bMarkerOnPoints)
+		{
+			odf_context()->chart_context()->start_data_point_series(-1);
+				convert(marker, true);
+			odf_context()->chart_context()->end_element();
+		}
 		convert(marker, false);
 		return;
 	}
@@ -1146,8 +1156,8 @@ void OoxConverter::convert(OOX::Spreadsheet::CT_Marker* marker, std::vector<OOX:
 
 		if (set_point - current_point > 0)
 		{
-			odf_context()->chart_context()->start_data_point_series(set_point - current_point);
-				convert(marker, true); 
+			odf_context()->chart_context()->start_data_point_series(set_point - current_point, bMarkerOnPoints);
+				if (bMarkerOnPoints) convert(marker, true);
 			odf_context()->chart_context()->end_element();
 		}
 		odf_context()->chart_context()->start_data_point_series(1);
@@ -1166,8 +1176,8 @@ void OoxConverter::convert(OOX::Spreadsheet::CT_Marker* marker, std::vector<OOX:
 	}
 	if (count_point - current_point > 0)
 	{
-		odf_context()->chart_context()->start_data_point_series(count_point - current_point);
-			convert(marker, true);
+		odf_context()->chart_context()->start_data_point_series(count_point - current_point, bMarkerOnPoints);
+			if (bMarkerOnPoints) convert(marker, true);
 		odf_context()->chart_context()->end_element();
 	}
 	convert(marker, false);
