@@ -239,17 +239,6 @@ void text::docx_convert(oox::docx_conversion_context & Context)
 		Context.get_delete_text_state()) 
 			return; //there is no review of notes in ms
 
-	bool add_del_run = false;
-	if (Context.get_drawing_state_content() && Context.get_delete_text_state())
-	{	//0503IG-AddingFormattingText.odt - deleted text in a deleted object
-
-		oox::text_tracked_context::_state  &state = Context.get_text_tracked_context().get_tracked_change(L"");
-		if (state.type == 2)
-		{
-			add_del_run = true;
-			Context.output_stream() << L"<w:del>";
-		}
-	}  
 	if (Context.is_table_content())
 	{
 		int type = Context.get_table_content_context().get_type_current_content_template_index();
@@ -270,13 +259,6 @@ void text::docx_convert(oox::docx_conversion_context & Context)
 
 	Context.output_stream() << XmlUtils::EncodeXmlString( text_, true );//0xf4 0x80 0x80 0x81-??? - Gangs_Aff-Neg.odt
     Context.output_stream() << L"</" << textNode << L">";
-
-	if (add_del_run)
-	{
-		Context.finish_run();
-		Context.output_stream() << L"</w:del>";
-	}
-
 }
 
 void text::xlsx_convert(oox::xlsx_conversion_context & Context)

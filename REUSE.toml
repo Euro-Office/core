@@ -761,6 +761,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/tracked_deleted_index.odt",
     "OdfFile/Test/test_odf/ExampleFiles/tracked_deleted_nested_index.odt",
     "OdfFile/Test/test_odf/ExampleFiles/tracked_deleted_table.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/tracked_deleted_text_box_spans.odt",
     "OdfFile/Test/test_odf/ExampleFiles/tracked_deleted_text_box_table.odt",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"

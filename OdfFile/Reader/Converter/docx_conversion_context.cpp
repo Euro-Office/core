@@ -67,8 +67,20 @@
 
 static int current_id_changes = 1;
 
-namespace cpdoccore { 
+namespace cpdoccore {
 namespace oox {
+
+namespace {
+
+// A drawing (text box, shape) in a tracked deletion is written with its content as is, so each run of that
+// content needs its own w:del. w:del holds whole runs: it opens before the run and closes after it.
+bool in_deleted_drawing_text(docx_conversion_context & context)
+{
+	return context.get_drawing_state_content() && context.get_delete_text_state()
+		&& context.get_text_tracked_context().get_tracked_change(L"").type == 2;
+}
+
+}
 
 text_tracked_context::text_tracked_context(docx_conversion_context & context) :
 	docx_context_(context)
@@ -270,6 +282,16 @@ void docx_conversion_context::add_element_to_run(std::wstring parenStyleId)
 	if (!state_.in_run_)
     {
         state_.in_run_ = true;
+
+		if (in_deleted_drawing_text(*this))
+		{	//0503IG-AddingFormattingText.odt - deleted text in a deleted object
+			text_tracked_context::_state & deletion = text_tracked_context_.get_tracked_change(L"");
+			if (deletion.oox_id == 0)
+				deletion.oox_id = current_id_changes++;
+
+			output_stream() << L"<w:del w:date=\"" << deletion.date << L"\" w:author=\""
+				<< XmlUtils::EncodeXmlString(deletion.author) << L"\" w:id=\"" << deletion.oox_id << L"\">";
+		}
 		output_stream() << L"<w:r>";
 
 		start_changes(true);
@@ -350,6 +372,9 @@ void docx_conversion_context::finish_run()
 	
 	output_stream() << L"</w:r>";
     state_.in_run_ = false;
+
+	if (in_deleted_drawing_text(*this))
+		output_stream() << L"</w:del>";
 }
 void docx_conversion_context::start_math_formula()
 {
