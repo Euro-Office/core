@@ -4,7 +4,7 @@
 // ODT -> DOCX: alphabetical index marks that span text (text:alphabetical-index-mark-start/-end) become XE fields.
 // The text inside an open mark used to be held back and written at the mark's end, for one mark only: nested marks
 // moved text out of order and gave the outer mark an empty entry, a mark ending in the next paragraph moved text
-// into that paragraph, and a mark without an end dropped the rest of the document.
+// into that paragraph, and a mark without an end emptied every paragraph after it.
 
 #include "gtest/gtest.h"
 
@@ -83,6 +83,30 @@ TEST(OdtToDocxIndexRangeMark, NestedEndlessAndCrossParagraphMarksKeepTheText)
 	ASSERT_GE(actual.size(), expected.size()) << document;
 	for (size_t i = 0; i < expected.size(); ++i)
 		EXPECT_EQ(actual[i], expected[i]) << "paragraph " << i;
+
+	NSDirectory::DeleteDirectory(dir);
+}
+
+// A mark in front of the first text of a drop-cap paragraph is converted before that text. It belongs to its paragraph
+// too: its XE field comes after the marked text, and its id stays free for later marks (the mark was left open for the
+// rest of the document). An id whose mark did not end in its paragraph can be used again as well.
+TEST(OdtToDocxIndexRangeMark, DropCapMarksAndReusedIdsGetTheirEntries)
+{
+	const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/index_range_mark.odt");
+	ASSERT_FALSE(dir.empty()) << "ODT -> DOCX conversion failed";
+	const std::wstring document = read_part(dir, L"word/document.xml");
+	EXPECT_TRUE(is_well_formed(document));
+
+	const std::vector<std::wstring> actual = paragraphs(document);
+	ASSERT_GE(actual.size(), 10u) << document;
+	// the drop cap letter has a paragraph of its own; the drop cap code takes the letter out of the text, entry included
+	EXPECT_EQ(actual[6], L"D");
+	const std::wstring marked = L"rop cap{XE \"";
+	EXPECT_EQ(actual[7].compare(0, marked.size(), marked), 0) << actual[7];
+	const std::wstring tail = L"\"} tail.";
+	EXPECT_TRUE(actual[7].size() >= tail.size() && actual[7].compare(actual[7].size() - tail.size(), tail.size(), tail) == 0) << actual[7];
+	EXPECT_EQ(actual[8], L"Reuse again{XE \"again\"} end.");
+	EXPECT_EQ(actual[9], L"Gee twice{XE \"twice\"}.");
 
 	NSDirectory::DeleteDirectory(dir);
 }

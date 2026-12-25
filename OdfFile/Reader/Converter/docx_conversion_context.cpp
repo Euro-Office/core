@@ -607,44 +607,49 @@ void docx_conversion_context::end_bookmark (const std::wstring &name)
 
 void docx_conversion_context::start_alphabetical_index (const std::wstring &id)
 {
+	// A mark belongs to the paragraph it starts in; outside a paragraph it has no range.
+	if (alphabetical_index_paragraph_ == NULL) return;
 	if (mapAlphabeticals.find(id) != mapAlphabeticals.end()) return;
 
-	mapAlphabeticals.insert(std::make_pair(id, std::make_pair(alphabetical_index_paragraph_, std::wstring())));
+	std::pair<size_t, std::wstring> & texts = alphabetical_index_texts_[alphabetical_index_paragraph_];
+	mapAlphabeticals.insert(std::make_pair(id, std::make_pair(alphabetical_index_paragraph_, texts.second.size())));
+	texts.first++;
 }
 void docx_conversion_context::add_alphabetical_index_text (odf_reader::office_element_ptr & elem)
 {
-	// Marks may nest or overlap: the element belongs to the entry of every mark open in this paragraph.
-	std::wstring text;
-	bool bText = false;
-	for (std::map<std::wstring, std::pair<const void*, std::wstring>>::iterator it = mapAlphabeticals.begin(); it != mapAlphabeticals.end(); ++it)
+	// Marks may nest or overlap: the paragraph keeps one text, each open mark the offset where its entry starts.
+	std::map<const void*, std::pair<size_t, std::wstring>>::iterator pFind = alphabetical_index_texts_.find(alphabetical_index_paragraph_);
+	if (pFind == alphabetical_index_texts_.end())
 	{
-		if (it->second.first != alphabetical_index_paragraph_) continue;
-
-		if (!bText)
-		{
-			std::wstringstream strm;
-			elem->text_to_stream(strm);
-			text = strm.str();
-			bText = true;
-		}
-		it->second.second += text;
+		return;
 	}
+	std::wstringstream strm;
+	elem->text_to_stream(strm);
+	pFind->second.second += strm.str();
 }
 void docx_conversion_context::end_alphabetical_index (const std::wstring &id)
 {
-	std::map<std::wstring, std::pair<const void*, std::wstring>>::iterator pFind = mapAlphabeticals.find(id);
+	std::map<std::wstring, std::pair<const void*, size_t>>::iterator pFind = mapAlphabeticals.find(id);
 
 	if (pFind == mapAlphabeticals.end() || pFind->second.first != alphabetical_index_paragraph_)
 	{
 		return; 
 	}
+	std::map<const void*, std::pair<size_t, std::wstring>>::iterator pText = alphabetical_index_texts_.find(pFind->second.first);
+	if (pText == alphabetical_index_texts_.end())
+	{
+		mapAlphabeticals.erase(pFind);
+		return;
+	}
 	finish_run();
 
 	output_stream() << L"<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r>";
-	output_stream() << L"<w:r><w:instrText>XE \"" << pFind->second.second << L"\"</w:instrText></w:r>";
+	output_stream() << L"<w:r><w:instrText>XE \"" << pText->second.second.substr(pFind->second.second) << L"\"</w:instrText></w:r>";
 	output_stream() << L"<w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
 
 	mapAlphabeticals.erase(pFind);
+	if (--pText->second.first == 0)
+		alphabetical_index_texts_.erase(pText);
 }
 const void* docx_conversion_context::set_alphabetical_index_paragraph (const void* paragraph)
 {
@@ -654,8 +659,10 @@ const void* docx_conversion_context::set_alphabetical_index_paragraph (const voi
 }
 void docx_conversion_context::drop_alphabetical_index_marks (const void* paragraph)
 {
-	// A mark that does not end in its own paragraph has no range (as in LibreOffice): it writes no entry.
-	for (std::map<std::wstring, std::pair<const void*, std::wstring>>::iterator it = mapAlphabeticals.begin(); it != mapAlphabeticals.end();)
+	// A mark that does not end in its own paragraph has no range: it writes no entry.
+	if (alphabetical_index_texts_.erase(paragraph) == 0) return;
+
+	for (std::map<std::wstring, std::pair<const void*, size_t>>::iterator it = mapAlphabeticals.begin(); it != mapAlphabeticals.end();)
 	{
 		if (it->second.first == paragraph)
 			it = mapAlphabeticals.erase(it);

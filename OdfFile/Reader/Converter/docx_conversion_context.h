@@ -1180,7 +1180,8 @@ private:
 	
 	std::map<std::wstring, std::wstring>								map_user_fields;
 	std::map<std::wstring, int>											mapBookmarks;
-	std::map<std::wstring, std::pair<const void*, std::wstring>>		mapAlphabeticals; // id -> (paragraph, entry text)
+	std::map<std::wstring, std::pair<const void*, size_t>>				mapAlphabeticals; // id -> (paragraph, start of the entry in its text)
+	std::map<const void*, std::pair<size_t, std::wstring>>				alphabetical_index_texts_; // paragraph -> (open marks, text since the first)
 
 	std::vector<std::wstring>											arBibliography;
 
