@@ -73,3 +73,25 @@ TEST(DocxToOdtIndexMarkEntry, EntriesAreKeptWhole)
 		EXPECT_EQ(raw_attribute(marks[i], L"text:string-value"), L" ") << narrow(marks[i]);
 	}
 }
+
+// The fixture holds three entries: " XE \"Main:Sub\" \\b " (a switch after a sub-entry), " XE Plain " (no quotes)
+// and " XE \" \" " (a quoted blank, which must stay as written).
+TEST(DocxToOdtIndexMarkEntry, SwitchesAndUnquotedEntries)
+{
+	const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/index_mark_entry_forms.docx");
+	ASSERT_FALSE(dir.empty()) << "conversion failed";
+	const std::wstring xml = read_part(dir, L"content.xml");
+	ASSERT_FALSE(xml.empty()) << "content.xml is missing";
+
+	EXPECT_TRUE(is_well_formed(xml));
+
+	const std::vector<std::wstring> marks = index_marks(xml);
+	ASSERT_EQ(marks.size(), 3u);
+
+	const std::wstring keys[] = {L"Main:Sub", L"Plain", L" "};
+	for (size_t i = 0; i < marks.size(); ++i)
+	{
+		EXPECT_EQ(raw_attribute(marks[i], L"text:key1"), keys[i]) << narrow(marks[i]);
+		EXPECT_EQ(raw_attribute(marks[i], L"text:string-value"), L" ") << narrow(marks[i]);
+	}
+}
