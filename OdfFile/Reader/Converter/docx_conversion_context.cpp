@@ -289,7 +289,7 @@ void docx_conversion_context::add_element_to_run(std::wstring parenStyleId)
 			if (deletion.oox_id == 0)
 				deletion.oox_id = current_id_changes++;
 
-			output_stream() << L"<w:del w:date=\"" << deletion.date << L"\" w:author=\""
+			output_stream() << L"<w:del w:date=\"" << XmlUtils::EncodeXmlString(deletion.date) << L"\" w:author=\""
 				<< XmlUtils::EncodeXmlString(deletion.author) << L"\" w:id=\"" << deletion.oox_id << L"\">";
 		}
 		output_stream() << L"<w:r>";
@@ -2713,7 +2713,8 @@ void docx_conversion_context::start_text_changes (const std::wstring &id)
 
 		if (state_.in_paragraph_)
 		{
-			std::wstring format_change = L" w:date=\"" + state.date + L"\" w:author=\"" + XmlUtils::EncodeXmlString(state.author) + L"\"";
+			std::wstring format_change = L" w:date=\"" + XmlUtils::EncodeXmlString(state.date)
+				+ L"\" w:author=\"" + XmlUtils::EncodeXmlString(state.author) + L"\"";
 
 			finish_run();
 			state.in_drawing = get_drawing_state_content();
@@ -2773,7 +2774,7 @@ void docx_conversion_context::start_changes(bool in_para)
 		state.in_para = in_para;
 
 		std::wstring change_attr;
-		change_attr += L" w:date=\"" + state.date + L"\"";
+		change_attr += L" w:date=\"" + XmlUtils::EncodeXmlString(state.date) + L"\"";
 		change_attr += L" w:author=\"" + XmlUtils::EncodeXmlString(state.author) + L"\"";
 
 		if (state.oox_id == 0)

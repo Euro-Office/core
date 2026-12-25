@@ -176,6 +176,7 @@ add_core_gtest(
             ods2xlsx_style_map_conditions.cpp
             ods2xlsx_fraction_style.cpp
             odt2docx_tracked_deleted_table.cpp
+            odt2docx_tracked_change_author.cpp
             pptx2odp_master_name.cpp
             xlsx2ods_chart_many_series.cpp
             docx2odt_endnote_page.cpp
