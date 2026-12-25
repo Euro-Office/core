@@ -188,6 +188,7 @@ add_core_gtest(
             odt2docx_embedded_text_object.cpp
             xlsx2ods_time_style_am_pm.cpp
             odt2docx_svm_image.cpp
+            odt2docx_index_range_mark.cpp
             odt2docx_svm_relative_map_mode.cpp
             odf2ooxml_object_document_released.cpp
             odf_content_part_memory.cpp

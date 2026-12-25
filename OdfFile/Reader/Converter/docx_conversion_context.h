@@ -1033,6 +1033,9 @@ public:
 	void start_alphabetical_index (const std::wstring &id);
 	void end_alphabetical_index	(const std::wstring &id);
 	void add_alphabetical_index_text (odf_reader::office_element_ptr & elem);
+	// The paragraph whose content is being converted; returns the previous one. Index marks belong to it.
+	const void* set_alphabetical_index_paragraph (const void* paragraph);
+	void drop_alphabetical_index_marks (const void* paragraph);
 
 	void set_process_headers_footers(bool Val)				{ process_headers_footers_ = Val; }
 
@@ -1165,7 +1168,7 @@ private:
 	NoteType			current_process_note_;
 	bool				current_process_comment_;
 	std::vector<double> current_fontSize;
-	std::wstring		current_alphabetic_index_;
+	const void*			alphabetical_index_paragraph_ = NULL;
 	int					current_margin_left_;
 	int					current_outline_level_;
     int					new_list_style_number_;	// counter for numbering the names of styles created during the conversion process
@@ -1177,7 +1180,7 @@ private:
 	
 	std::map<std::wstring, std::wstring>								map_user_fields;
 	std::map<std::wstring, int>											mapBookmarks;
-	std::map<std::wstring, std::vector<odf_reader::office_element_ptr>> mapAlphabeticals;
+	std::map<std::wstring, std::pair<const void*, std::wstring>>		mapAlphabeticals; // id -> (paragraph, entry text)
 
 	std::vector<std::wstring>											arBibliography;
 
