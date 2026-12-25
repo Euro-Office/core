@@ -97,8 +97,8 @@ public:
 	bool						bCacheOnly_; // used embedded or only cache values
 
 	_CP_OPT(oox_data_labels)	data_labels_;
-	// Labels with the number formats parse_properties read. A series that shows no labels creates its labels only
-	// when one of its points gets a label of its own, and that label needs the formats too.
+	// Labels with the number formats parse_properties read. Labels created after parse_properties (for a series
+	// without text properties, or when a point gets a label of its own) need the formats too.
 	oox_data_labels new_data_labels() const;
 	
 	void setName(const std::wstring &value);

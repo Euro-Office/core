@@ -10,8 +10,9 @@
 // has its own colour: it repeats the series flags. A point with text properties on
 // a series that shows labels gets a c:dLbl, so its label keeps its font; empty
 // text properties do not count. A point label writes the series position, which
-// Excel does not take from the series labels, and the number format of what it
-// shows itself.
+// Excel does not take from the series labels, and a number format: the one of the
+// series labels when it shows the same kind (value or percentage), else the one of
+// what it shows itself.
 
 #include "gtest/gtest.h"
 
@@ -645,6 +646,36 @@ TEST(OdfToOoxmlChart, PercentagePointTakesThePercentageFormatOfASeriesWithoutLab
 	const std::wstring label = first_element(xml, L"c:dLbl");
 	EXPECT_NE(label.find(L"<c:showPercent val=\"1\"/>"), std::wstring::npos) << label;
 	EXPECT_EQ(L"<c:numFmt formatCode=\"0%\" sourceLinked=\"0\"/>", num_fmt_element(label)) << label;
+	EXPECT_EQ(3u, count_of(xml, L"<c:numFmt ")) << xml;
+	EXPECT_EQ(std::wstring::npos, xml.find(L"<c:dLbls><c:numFmt ")) << xml;
+	EXPECT_EQ(3 * (first_element(xml, L"c:dPt").size() + first_element(label, L"c:txPr").size() +
+				   num_fmt_element(label).size()),
+			  nText - budget.text);
+}
+
+// A series without text properties gets its labels before its points are written. When it shows no labels but has a
+// percentage format "0%" linked to the source, a point that shows its percentage takes that format and the link.
+TEST(OdfToOoxmlChart, PercentagePointTakesTheLinkedPercentageFormatOfASeriesWithoutTextProperties)
+{
+	cpdoccore::oox::oox_pie_series oSeries;
+	oSeries.content_.properties_ = boost::make_shared<cpdoccore::odf_reader::chart_format_properties>();
+	oSeries.content_.properties_->push_back(cpdoccore::odf_reader::_property(L"percentage_num_format", std::wstring(L"0%")));
+	oSeries.content_.properties_->push_back(cpdoccore::odf_reader::_property(L"link-data-style-to-source", true));
+	oSeries.parse_properties();
+	set_labelled_run(oSeries, 3, false);
+	oSeries.content_.points_.back().properties_->push_back(cpdoccore::odf_reader::_property(L"data-label-number", 2));
+	cpdoccore::oox::oox_styled_point_budget budget;
+	const size_t nText = budget.text;
+	oSeries.styledPointBudget_ = &budget;
+
+	std::wstringstream oStream;
+	oSeries.oox_serialize(oStream);
+	const std::wstring xml = oStream.str();
+
+	ASSERT_EQ(3u, count_of(xml, L"<c:dLbl>")) << xml;
+	const std::wstring label = first_element(xml, L"c:dLbl");
+	EXPECT_NE(label.find(L"<c:showPercent val=\"1\"/>"), std::wstring::npos) << label;
+	EXPECT_EQ(L"<c:numFmt formatCode=\"0%\" sourceLinked=\"1\"/>", num_fmt_element(label)) << label;
 	EXPECT_EQ(3u, count_of(xml, L"<c:numFmt ")) << xml;
 	EXPECT_EQ(std::wstring::npos, xml.find(L"<c:dLbls><c:numFmt ")) << xml;
 	EXPECT_EQ(3 * (first_element(xml, L"c:dPt").size() + first_element(label, L"c:txPr").size() +
