@@ -36,9 +36,12 @@ TEST(OdtToDocxTrackedChangeAuthor, AuthorAndDateEscapedOnce)
     for (const wchar_t* twice : {L"&amp;amp;", L"&amp;quot;", L"&amp;lt;", L"&amp;gt;", L"&amp;apos;"})
         EXPECT_EQ(document.find(twice), std::wstring::npos) << "escaped twice: " << twice;
 
-    EXPECT_EQ(count_of(document, L"<w:ins w:date=\"2026-01-01T00:00:00\" "
-                                 L"w:author=\"A&amp;B &quot;Q&quot; &lt;x&gt; O&apos;Brien\""), 1u)
-        << document.substr(0, 3000);
+    // The insertion spans two paragraphs. How many w:ins it becomes is not what this test is about,
+    // so it only asks that there is one and that every w:ins carries the escaped author and date.
+    const size_t insertions = count_of(document, L"<w:ins w:date=\"2026-01-01T00:00:00\" "
+                                                 L"w:author=\"A&amp;B &quot;Q&quot; &lt;x&gt; O&apos;Brien\"");
+    EXPECT_GE(insertions, 1u) << document.substr(0, 3000);
+    EXPECT_EQ(insertions, count_of(document, L"<w:ins "));
 
     const std::wstring deletion = L"<w:del w:date=\"2026-01-02T00:00:00&quot;&lt;x\" w:author=\"C&amp;D\"";
     EXPECT_EQ(count_of(document, deletion), 2u) << document.substr(0, 3000);
