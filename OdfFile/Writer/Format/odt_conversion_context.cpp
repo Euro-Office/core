@@ -906,13 +906,15 @@ void odt_conversion_context::set_field_instr()
 	if (std::wstring::npos != res1 && current_fields.back().type == 0)
 	{
 		current_fields.back().type = fieldXE;
-		std::map<std::wstring, std::wstring> options = parse_instr_options(instr.substr(3));
+		// The entry text follows "XE" (Word writes a space before it, but not always after the
+		// field start); parse_instr_options already strips its quotes.
+		std::map<std::wstring, std::wstring> options = parse_instr_options(instr.substr(res1 + 2));
 		
 		for (std::map<std::wstring, std::wstring>::iterator it = options.begin(); it != options.end(); ++it)
 		{
 			if (it->first == L" ")//field-argument
 			{
-				current_fields.back().value = it->second.substr(0, it->second.length() - 1);	
+				current_fields.back().value = it->second;
 			}
 		}
 	}

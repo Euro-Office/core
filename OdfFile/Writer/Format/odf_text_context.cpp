@@ -578,8 +578,11 @@ office_element_ptr odf_text_context::start_field(int type, const std::wstring& v
 			text_alphabetical_index_mark *index = dynamic_cast<text_alphabetical_index_mark*>(elm.get());
 			if (index)
 			{
-				index->key1_ = value;
-				index->string_value_ = value;
+				// A Word entry is the main key of the mark; the text:string-value that ODF requires
+				// for a mark without a text span is a blank, as LibreOffice writes it. The ODT
+				// reader maps that form back to the same Word entry.
+				if (false == value.empty()) index->key1_ = value;
+				index->string_value_ = L" ";
 			}
 		}break;
 		case fieldPage:
