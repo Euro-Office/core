@@ -96,3 +96,40 @@ TEST(OdtToDocxTrackedInsertionParagraphs, InsertionAndDeletionAroundOneRunAreNes
     EXPECT_TRUE(del != std::wstring::npos && (del_close == std::wstring::npos || del_close < del))
         << "not deleted\n" << document.substr(0, 3000);
 }
+
+// A footnote, an endnote and a comment each hold an insertion from the middle of their first paragraph to the middle
+// of their second. Each part stays well-formed, the text of both paragraphs inside the insertion is inserted, and the
+// text before the start mark, after the end mark and in the body is not.
+TEST(OdtToDocxTrackedInsertionParagraphs, InsertionOverParagraphsOfNotesAndComments)
+{
+    const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/tracked_insertion_note_paragraphs.odt");
+    ASSERT_FALSE(dir.empty()) << "ODT -> DOCX conversion failed";
+
+    struct Part { const wchar_t* name; const wchar_t* prefix; };
+    for (const Part& part : {Part{L"word/footnotes.xml", L"foot"}, Part{L"word/endnotes.xml", L"end"},
+                             Part{L"word/comments.xml", L"comment"}})
+    {
+        const std::wstring xml = read_part(dir, part.name);
+        ASSERT_FALSE(xml.empty()) << part.name << " is missing";
+        EXPECT_TRUE(is_well_formed(xml)) << part.name << "\n" << xml.substr(0, 3000);
+
+        const std::wstring prefix = part.prefix;
+        for (const std::wstring& text : {L">" + prefix + L" one</w:t>", L">" + prefix + L" two</w:t>"})
+        {
+            const size_t pos = xml.find(text);
+            ASSERT_NE(pos, std::wstring::npos) << part.name << ": missing text " << text;
+            EXPECT_TRUE(is_inserted(xml, pos)) << part.name << ": not inserted: " << text << "\n" << xml.substr(0, 3000);
+        }
+        for (const std::wstring& text : {L">" + prefix + L" before </w:t>", L"> " + prefix + L" after</w:t>"})
+        {
+            const size_t pos = xml.find(text);
+            ASSERT_NE(pos, std::wstring::npos) << part.name << ": missing text " << text;
+            EXPECT_FALSE(is_inserted(xml, pos)) << part.name << ": inserted: " << text << "\n" << xml.substr(0, 3000);
+        }
+    }
+
+    const std::wstring document = read_part(dir, L"word/document.xml");
+    ASSERT_FALSE(document.empty()) << "word/document.xml is missing";
+    EXPECT_TRUE(is_well_formed(document)) << document.substr(0, 3000);
+    EXPECT_EQ(document.find(L"<w:ins"), std::wstring::npos) << "body text inserted\n" << document.substr(0, 3000);
+}

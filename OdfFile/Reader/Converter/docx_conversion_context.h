@@ -574,12 +574,14 @@ public:
 		bool						out_active = false;
 		bool						in_para = false;
 		bool						continued = false;	// an insertion that started inside an earlier paragraph
+		bool						in_note = false;	// started inside a footnote, endnote or comment
 		_UINT32						oox_id = 0;
 
 		void clear()
 		{
 			out_active = false;
 			continued = false;
+			in_note = false;
 			type = 0;
 			id.clear();
 			author.clear();

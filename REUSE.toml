@@ -773,6 +773,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/tracked_inserted_table.odt",
     "OdfFile/Test/test_odf/ExampleFiles/tracked_inserted_table_end_after_text.odt",
     "OdfFile/Test/test_odf/ExampleFiles/tracked_insertion_deletion_runs.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/tracked_insertion_note_paragraphs.odt",
     "OdfFile/Test/test_odf/ExampleFiles/tracked_insertion_paragraphs.odt",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
