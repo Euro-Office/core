@@ -81,7 +81,7 @@ protected:
             NSDirectory::DeleteDirectory(temp_);
     }
 
-    boost::shared_ptr<odf_document> read(const std::wstring& fixture)
+    std::shared_ptr<odf_document> read(const std::wstring& fixture)
     {
         temp_ = NSDirectory::CreateDirectoryWithUniqueName(L"ExampleFiles");
         const std::wstring unpacked = temp_ + FILE_SEPARATOR_STR + L"odf";
@@ -110,7 +110,7 @@ protected:
 
 TEST_F(ObjectDocumentReleased, OdsChart)
 {
-    boost::shared_ptr<odf_document> document = read(L"ExampleFiles/chart_bar_two_series.ods");
+    std::shared_ptr<odf_document> document = read(L"ExampleFiles/chart_bar_two_series.ods");
     ASSERT_TRUE(document);
 
     oox::package::xlsx_document output;
@@ -130,7 +130,7 @@ TEST_F(ObjectDocumentReleased, OdsChart)
 
 TEST_F(ObjectDocumentReleased, OdtChart)
 {
-    boost::shared_ptr<odf_document> document = read(L"ExampleFiles/chart_series_name_ampersand.odt");
+    std::shared_ptr<odf_document> document = read(L"ExampleFiles/chart_series_name_ampersand.odt");
     ASSERT_TRUE(document);
 
     oox::package::docx_document output;
@@ -150,11 +150,11 @@ TEST_F(ObjectDocumentReleased, OdtChart)
 
 TEST_F(ObjectDocumentReleased, OdpChart)
 {
-    boost::shared_ptr<odf_document> document = read(L"ExampleFiles/chart_bar_two_series.odp");
+    std::shared_ptr<odf_document> document = read(L"ExampleFiles/chart_bar_two_series.odp");
     ASSERT_TRUE(document);
 
     oox::package::pptx_document output;
-    boost::shared_ptr<oox::pptx_conversion_context> context = Convert(document, &output);
+    std::shared_ptr<oox::pptx_conversion_context> context = Convert(document, &output);
 
     const std::wstring dir = output_dir();
     output.write(dir);
