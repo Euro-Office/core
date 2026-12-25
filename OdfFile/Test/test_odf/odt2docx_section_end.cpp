@@ -300,3 +300,63 @@ TEST(OdtToDocxSectionEnd, SectionInATextBoxAtTheEndOfTheBody)
     const std::wstring body = body_section(document);
     EXPECT_EQ(columns_of(L"<w:p>" + body + L"</w:p>"), L"2") << body;
 }
+
+// A section in a text box ends nothing in the body, also when the paragraph
+// that holds the text box is not the one that ends the section at the end of
+// the body: here a list paragraph followed by more list paragraphs.
+//   BEFORE [Last(Two): {list: LIST-FRAME{text box: [InFrame(Three): IN-FRAME]},
+//                             LIST-LAST}]
+TEST(OdtToDocxSectionEnd, SectionInATextBoxInAListAtTheEndOfTheBody)
+{
+    const std::wstring document = document_xml_of(L"ExampleFiles/section_frame_in_list_at_end.odt");
+    ASSERT_FALSE(document.empty()) << "ODT -> DOCX conversion failed";
+    EXPECT_TRUE(is_well_formed(document));
+
+    EXPECT_EQ(section_columns(document, L"BEFORE"), L"1");
+    EXPECT_EQ(section_columns(document, L"LIST-FRAME"), L"none");
+    EXPECT_EQ(section_columns(document, L"IN-FRAME"), L"none");
+    EXPECT_EQ(section_columns(document, L"LIST-LAST"), L"none");
+    EXPECT_EQ(section_count(document), 2u);
+
+    const std::wstring body = body_section(document);
+    EXPECT_EQ(columns_of(L"<w:p>" + body + L"</w:p>"), L"2") << body;
+}
+
+// The same with a last paragraph without a paragraph style: the paragraph
+// that holds the text box ends nothing either.
+//   BEFORE [Last(Two): UNSTYLED-1
+//                      UNSTYLED-2{text box: [InFrame(Three): IN-FRAME]}]
+TEST(OdtToDocxSectionEnd, SectionInATextBoxOfAnUnstyledParagraphAtTheEndOfTheBody)
+{
+    const std::wstring document = document_xml_of(L"ExampleFiles/section_frame_unstyled_at_end.odt");
+    ASSERT_FALSE(document.empty()) << "ODT -> DOCX conversion failed";
+    EXPECT_TRUE(is_well_formed(document));
+
+    EXPECT_EQ(section_columns(document, L"BEFORE"), L"1");
+    EXPECT_EQ(section_columns(document, L"UNSTYLED-1"), L"none");
+    EXPECT_EQ(section_columns(document, L"UNSTYLED-2"), L"none");
+    EXPECT_EQ(section_count(document), 2u);
+
+    const std::wstring body = body_section(document);
+    EXPECT_EQ(columns_of(L"<w:p>" + body + L"</w:p>"), L"2") << body;
+}
+
+// A section in a text box of a paragraph that is not the last of its section
+// leaves the section to its last paragraph:
+//   BEFORE [Mid(Two): FRAME-1{text box: [InFrame(Three): IN-FRAME]} FRAME-LAST]
+//   AFTER
+TEST(OdtToDocxSectionEnd, SectionInATextBoxBeforeTheLastParagraph)
+{
+    const std::wstring document = document_xml_of(L"ExampleFiles/section_frame_not_last.odt");
+    ASSERT_FALSE(document.empty()) << "ODT -> DOCX conversion failed";
+    EXPECT_TRUE(is_well_formed(document));
+
+    EXPECT_EQ(section_columns(document, L"BEFORE"), L"1");
+    EXPECT_EQ(section_columns(document, L"FRAME-1"), L"none");
+    EXPECT_EQ(section_columns(document, L"FRAME-LAST"), L"2");
+    EXPECT_EQ(section_columns(document, L"AFTER"), L"none");
+    EXPECT_EQ(section_count(document), 3u);
+
+    const std::wstring body = body_section(document);
+    EXPECT_EQ(columns_of(L"<w:p>" + body + L"</w:p>"), L"1") << body;
+}

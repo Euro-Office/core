@@ -881,9 +881,26 @@ std::wostream & section::text_to_stream(std::wostream & _Wostream, bool bXmlEnco
     return serialize_elements_text(_Wostream, content_, bXmlEncode);
 }
 
+namespace {
+
+// A section in a text box belongs to the text box: like the other content of the text box, it ends no section of
+// the text around it, so it marks none of its paragraphs (section::docx_convert adds no section inside a drawing).
+bool in_text_box(const document_context * context)
+{
+	for (size_t i = 0; i < context->levels.size(); i++)
+	{
+		if (context->levels[i] && context->levels[i]->get_type() == typeDrawTextBox)
+			return true;
+	}
+	return false;
+}
+
+}
+
 void section::afterCreate()
 {
-	if (document_context * context = getContext())
+	document_context * context = getContext();
+	if (context && false == in_text_box(context))
     {
         if (p *lastPar = dynamic_cast<p*>(dynamic_cast<p*>(context->get_last_paragraph())))
         {
@@ -899,7 +916,8 @@ void section::afterCreate()
 
 void section::afterReadContent()
 {
-	if (document_context * context = getContext())
+	document_context * context = getContext();
+	if (context && false == in_text_box(context))
 	{
 		if (p *lastPar = dynamic_cast<p*>(dynamic_cast<p*>(context->get_last_paragraph())))
 		{
