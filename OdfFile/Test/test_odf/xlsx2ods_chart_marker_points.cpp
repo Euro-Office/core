@@ -69,8 +69,9 @@ namespace
 		return series;
 	}
 
-	// The start tag of the graphic properties of a chart style.
-	std::wstring graphic_properties(const std::wstring& xml, const std::wstring& style_name)
+	// The start tag of the given properties element (style:graphic-properties, style:chart-properties)
+	// of a chart style.
+	std::wstring style_properties(const std::wstring& xml, const std::wstring& style_name, const std::wstring& element)
 	{
 		const std::wstring key = L"style:name=\"" + style_name + L"\"";
 		const size_t pos = xml.find(key);
@@ -79,8 +80,18 @@ namespace
 		const size_t end = xml.find(L"</style:style>", pos);
 		const std::vector<std::wstring> tags =
 			start_tags(xml.substr(pos, end == std::wstring::npos ? std::wstring::npos : end - pos),
-					   L"style:graphic-properties");
+					   element);
 		return tags.empty() ? L"" : tags.front();
+	}
+
+	std::wstring graphic_properties(const std::wstring& xml, const std::wstring& style_name)
+	{
+		return style_properties(xml, style_name, L"style:graphic-properties");
+	}
+
+	std::wstring chart_properties(const std::wstring& xml, const std::wstring& style_name)
+	{
+		return style_properties(xml, style_name, L"style:chart-properties");
 	}
 
 	std::wstring lower(std::wstring value)
@@ -105,7 +116,7 @@ namespace
 			xml = read_part(dir, L"Object 1/content.xml");
 			ASSERT_FALSE(xml.empty()) << "Object 1/content.xml is missing";
 			series = series_elements(xml);
-			ASSERT_EQ(series.size(), 3u);
+			ASSERT_EQ(series.size(), 4u);
 		}
 
 		std::wstring xml;
@@ -121,7 +132,7 @@ TEST_F(XlsxToOdsChartMarkerPoints, MarkerLikeTheSeriesLeavesThePointsUnstyled)
 	// The marker is not lost: the series style carries its symbol and fill.
 	const std::wstring style = attribute(start_tags(series[0], L"chart:series").front(), L"chart:style-name");
 	EXPECT_EQ(lower(attribute(graphic_properties(xml, style), L"draw:fill-color")), L"#004586");
-	EXPECT_NE(xml.find(L"chart:symbol-name=\"square\""), std::wstring::npos);
+	EXPECT_EQ(attribute(chart_properties(xml, style), L"chart:symbol-name"), L"square");
 }
 
 TEST_F(XlsxToOdsChartMarkerPoints, OnlyThePointWithItsOwnFillIsStyled)
@@ -148,4 +159,17 @@ TEST_F(XlsxToOdsChartMarkerPoints, MarkerWithItsOwnFillStaysOnThePoints)
 	const std::wstring style = attribute(points[0], L"chart:style-name");
 	ASSERT_FALSE(style.empty()) << narrow(points[0]);
 	EXPECT_EQ(lower(attribute(graphic_properties(xml, style), L"draw:fill-color")), L"#7e0021");
+}
+
+TEST_F(XlsxToOdsChartMarkerPoints, MarkerWithoutShapePropertiesLeavesThePointsUnstyled)
+{
+	// c:marker with only c:symbol and c:size: the series style takes the symbol and its size.
+	for (const std::wstring& point : start_tags(series[3], L"chart:data-point"))
+		EXPECT_TRUE(attribute(point, L"chart:style-name").empty()) << narrow(point);
+
+	const std::wstring style = attribute(start_tags(series[3], L"chart:series").front(), L"chart:style-name");
+	const std::wstring properties = chart_properties(xml, style);
+	EXPECT_EQ(attribute(properties, L"chart:symbol-name"), L"arrow-up");
+	EXPECT_EQ(attribute(properties, L"chart:symbol-width"), L"9pt");
+	EXPECT_EQ(lower(attribute(graphic_properties(xml, style), L"draw:fill-color")), L"#ffd320");
 }
