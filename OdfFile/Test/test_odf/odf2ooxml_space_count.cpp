@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // ODF -> OOXML: text:s stands for text:c spaces. The count was used as it was read, so a count of
-// 4294967295 (or "-1", which is read as that) asked for a string of 16 GiB. Counts are now cut at
-// 65535, as LibreOffice does.
+// 4294967295 (or "-1", which is read as that) asked for a string of 4294967295 characters. As in
+// LibreOffice, counts are now cut at 65535, and a count above 2147483647 gives one space.
 
 #include "gtest/gtest.h"
 
@@ -83,7 +83,7 @@ namespace
 	}
 
 	// Runs in the death-test child: converts the file with 512 MB more private data allowed.
-	// Returns 0 when every paragraph came out with at most 65535 spaces.
+	// Returns 0 when both huge counts came out as one space.
 	int convert_huge_counts_under_data_limit()
 	{
 		alarm(60);
@@ -105,8 +105,8 @@ namespace
 		const std::vector<std::wstring> text = paragraphs(read_part(dir, L"word/document.xml"));
 		NSDirectory::DeleteDirectory(dir);
 		const std::vector<std::wstring> expected = {
-			L"Alpha" + std::wstring(65535, L' ') + L"beta",
-			L"Gamma" + std::wstring(65535, L' ') + L"delta",
+			L"Alpha beta",
+			L"Gamma delta",
 			L"Last paragraph."
 		};
 		return text == expected ? 0 : 3;
@@ -130,7 +130,7 @@ TEST(OdfToOoxmlSpaceCount, CountsAboveTheLimitAreCut)
 	EXPECT_EQ(text[2], L"Epsilon" + std::wstring(65535, L' ') + L"zeta");
 }
 
-// Before the fix the child asked for 16 GiB and the conversion failed.
+// Before the fix the child asked for 16 GiB (4294967295 wide characters) and the conversion failed.
 TEST(OdfToOoxmlSpaceCount, HugeCountsStayBounded)
 {
 #if GTEST_HAS_DEATH_TEST && defined(__linux__)
