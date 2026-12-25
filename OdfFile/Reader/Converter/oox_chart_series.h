@@ -97,6 +97,9 @@ public:
 	bool						bCacheOnly_; // used embedded or only cache values
 
 	_CP_OPT(oox_data_labels)	data_labels_;
+	// Labels with the number formats parse_properties read. A series that shows no labels creates its labels only
+	// when one of its points gets a label of its own, and that label needs the formats too.
+	oox_data_labels new_data_labels() const;
 	
 	void setName(const std::wstring &value);
 	
@@ -115,6 +118,10 @@ public:
 	//idx (Index) §21.2.2.84
 	//order (Order) §21.2.2.128
 
+private:
+	std::wstring				labelValueFormatCode_;
+	std::wstring				labelPercentFormatCode_;
+	bool						labelLinkData_;
 };
 ////////////////////////////////////////////////////////////////////////////////////////////////////////
 class oox_bar_series;

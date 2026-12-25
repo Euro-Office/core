@@ -9,9 +9,9 @@
 // thousands of empty elements. The same holds for the c:dLbl of a point that only
 // has its own colour: it repeats the series flags. A point with text properties on
 // a series that shows labels gets a c:dLbl, so its label keeps its font; empty
-// text properties do not count. A point label repeats the series number format
-// and position, which Excel does not take from the series labels, and the number
-// format of what it shows itself.
+// text properties do not count. A point label writes the series position, which
+// Excel does not take from the series labels, and the number format of what it
+// shows itself.
 
 #include "gtest/gtest.h"
 
@@ -568,11 +568,15 @@ TEST(OdfToOoxmlChart, PointShowingTheValueTakesTheValueFormatOnAPercentageSeries
 			  nText - budget.text);
 }
 
-// A point that shows its percentage on a series that shows values takes the percentage format.
+// A point that shows its percentage on a series that shows values takes the percentage format. What it writes counts
+// against the chart budget.
 TEST(OdfToOoxmlChart, PointShowingThePercentageTakesThePercentageFormatOnAValueSeries)
 {
 	cpdoccore::oox::oox_pie_series oSeries;
 	set_series_and_point_label_kinds(oSeries, 1, 2);
+	cpdoccore::oox::oox_styled_point_budget budget;
+	const size_t nText = budget.text;
+	oSeries.styledPointBudget_ = &budget;
 
 	std::wstringstream oStream;
 	oSeries.oox_serialize(oStream);
@@ -584,4 +588,66 @@ TEST(OdfToOoxmlChart, PointShowingThePercentageTakesThePercentageFormatOnAValueS
 	EXPECT_EQ(3u, count_of(xml, L"<c:numFmt formatCode=\"0%\"")) << xml;
 	EXPECT_EQ(1u, count_of(xml, L"<c:numFmt formatCode=\"0.00\"")) << xml;
 	EXPECT_NE(xml.find(L"<c:dLbls><c:numFmt formatCode=\"0.00\""), std::wstring::npos) << xml;
+	EXPECT_EQ(3 * (first_element(xml, L"c:dPt").size() + first_element(label, L"c:txPr").size() +
+				   num_fmt_element(label).size()),
+			  nText - budget.text);
+}
+
+// A point that shows its percentage on a series that shows values "0.00" and has no percentage format writes no
+// number format: with the value format Excel would show 25 % as 0.25. Nothing is charged for it.
+TEST(OdfToOoxmlChart, PercentagePointWritesNoFormatWhenTheSeriesHasNoPercentageFormat)
+{
+	cpdoccore::oox::oox_pie_series oSeries;
+	oSeries.content_.properties_ = boost::make_shared<cpdoccore::odf_reader::chart_format_properties>();
+	oSeries.content_.properties_->push_back(cpdoccore::odf_reader::_property(L"data-label-number", 1));
+	oSeries.content_.properties_->push_back(cpdoccore::odf_reader::_property(L"num_format", std::wstring(L"0.00")));
+	oSeries.parse_properties();
+	set_labelled_run(oSeries, 3, false);
+	oSeries.content_.points_.back().properties_->push_back(cpdoccore::odf_reader::_property(L"data-label-number", 2));
+	cpdoccore::oox::oox_styled_point_budget budget;
+	const size_t nText = budget.text;
+	oSeries.styledPointBudget_ = &budget;
+
+	std::wstringstream oStream;
+	oSeries.oox_serialize(oStream);
+	const std::wstring xml = oStream.str();
+
+	ASSERT_EQ(3u, count_of(xml, L"<c:dLbl>")) << xml;
+	const std::wstring label = first_element(xml, L"c:dLbl");
+	EXPECT_NE(label.find(L"<c:showPercent val=\"1\"/>"), std::wstring::npos) << label;
+	EXPECT_EQ(L"", num_fmt_element(label)) << label;
+	EXPECT_EQ(1u, count_of(xml, L"<c:numFmt ")) << xml;
+	EXPECT_NE(xml.find(L"<c:dLbls><c:numFmt formatCode=\"0.00\""), std::wstring::npos) << xml;
+	EXPECT_EQ(3 * (first_element(xml, L"c:dPt").size() + first_element(label, L"c:txPr").size()), nText - budget.text);
+}
+
+// A series that shows no labels but has a percentage format "0%": its labels are created only for the points that
+// show their percentage, and those labels still take the percentage format. What they write counts against the
+// chart budget.
+TEST(OdfToOoxmlChart, PercentagePointTakesThePercentageFormatOfASeriesWithoutLabels)
+{
+	cpdoccore::oox::oox_pie_series oSeries;
+	oSeries.content_.properties_ = boost::make_shared<cpdoccore::odf_reader::chart_format_properties>();
+	oSeries.content_.properties_->push_back(cpdoccore::odf_reader::_property(L"percentage_num_format", std::wstring(L"0%")));
+	oSeries.content_.text_properties_ = boost::make_shared<cpdoccore::odf_reader::text_format_properties>();
+	oSeries.parse_properties();
+	set_labelled_run(oSeries, 3, false);
+	oSeries.content_.points_.back().properties_->push_back(cpdoccore::odf_reader::_property(L"data-label-number", 2));
+	cpdoccore::oox::oox_styled_point_budget budget;
+	const size_t nText = budget.text;
+	oSeries.styledPointBudget_ = &budget;
+
+	std::wstringstream oStream;
+	oSeries.oox_serialize(oStream);
+	const std::wstring xml = oStream.str();
+
+	ASSERT_EQ(3u, count_of(xml, L"<c:dLbl>")) << xml;
+	const std::wstring label = first_element(xml, L"c:dLbl");
+	EXPECT_NE(label.find(L"<c:showPercent val=\"1\"/>"), std::wstring::npos) << label;
+	EXPECT_EQ(L"<c:numFmt formatCode=\"0%\" sourceLinked=\"0\"/>", num_fmt_element(label)) << label;
+	EXPECT_EQ(3u, count_of(xml, L"<c:numFmt ")) << xml;
+	EXPECT_EQ(std::wstring::npos, xml.find(L"<c:dLbls><c:numFmt ")) << xml;
+	EXPECT_EQ(3 * (first_element(xml, L"c:dPt").size() + first_element(label, L"c:txPr").size() +
+				   num_fmt_element(label).size()),
+			  nText - budget.text);
 }

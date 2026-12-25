@@ -260,6 +260,7 @@ oox_chart_series::oox_chart_series()
 	labelPosGroup_			= oox_data_labels::labelPosLine;
 	is3D_					= false;
 	styledPointBudget_		= nullptr;
+	labelLinkData_			= false;
 }
 void oox_chart_series::setName(const std::wstring &value)
 {
@@ -365,10 +366,20 @@ void oox_chart_series::parse_properties()
 	}
 	// The series labels write the format of what they show; point labels that show the other kind take the other
 	// format, so the labels keep both.
+	labelValueFormatCode_	= strNumFormat.get_value_or(L"");
+	labelPercentFormatCode_	= strPercentFormat.get_value_or(L"");
+	labelLinkData_			= bLinkData.get_value_or(false);
 	if (false == formatCode.empty() && !data_labels_)
 		data_labels_ = oox_data_labels();
 	if (data_labels_)
-		data_labels_->set_formatCodes(strNumFormat.get_value_or(L""), strPercentFormat.get_value_or(L""), bLinkData.get_value_or(false));
+		data_labels_->set_formatCodes(labelValueFormatCode_, labelPercentFormatCode_, labelLinkData_);
+}
+
+oox_data_labels oox_chart_series::new_data_labels() const
+{
+	oox_data_labels labels;
+	labels.set_formatCodes(labelValueFormatCode_, labelPercentFormatCode_, labelLinkData_);
+	return labels;
 }
 
 void oox_chart_series::setValues(int ind, std::vector<std::wstring> & values)
@@ -710,7 +721,7 @@ void oox_chart_series::oox_serialize_common(std::wostream & _Wostream)
 		}
 		if (!content_.text_properties_)
 		{
-			if (!data_labels_) data_labels_ = oox_data_labels();
+			if (!data_labels_) data_labels_ = new_data_labels();
 
 			data_labels_->set_common_dLbl(content_.text_properties_);
 		}
@@ -762,8 +773,11 @@ void oox_chart_series::oox_serialize_common(std::wostream & _Wostream)
 				if (bLabel)
 				{
 					oox_serialize_default_text(pointText, runLabel.text_properties);
+					// Labels created for this point (below) get the formats too.
 					if (data_labels_)
 						nPointText += data_labels_->point_label_settings_size(runLabel);
+					else
+						nPointText += new_data_labels().point_label_settings_size(runLabel);
 				}
 				nPointText += pointText.str().size();
 			}
@@ -784,7 +798,7 @@ void oox_chart_series::oox_serialize_common(std::wostream & _Wostream)
 				// label would repeat the series flags.
 				if (bLabel)
 				{
-					if (!data_labels_) data_labels_ = oox_data_labels();
+					if (!data_labels_) data_labels_ = new_data_labels();
 
 					data_labels_->add_dLbl((int)indPoint, runLabel);
 				}

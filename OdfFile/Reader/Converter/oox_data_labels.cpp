@@ -132,9 +132,8 @@ void oox_data_labels::add_dLbl(int ind, const point_label & label)
 	dLbls_.insert(std::make_pair(ind, label));
 }
 
-// A label that shows the percentage without the value takes the percentage format, every other label the value
-// format; LibreOffice's XLSX export also picks the format of each label by whether it shows the value. Without a
-// percentage format a label keeps the value format.
+// The series labels take the percentage format when they show the percentage without the value, else the value
+// format; without a percentage format they keep the value format.
 const std::wstring & oox_data_labels::format_code(bool showVal, bool showPercent) const
 {
 	if (!showVal && showPercent && !percentFormatCode_.empty())
@@ -142,11 +141,17 @@ const std::wstring & oox_data_labels::format_code(bool showVal, bool showPercent
 	return valueFormatCode_;
 }
 
-// A point label picks its format by what it shows itself, so a point that shows the value on a series that shows
-// percentages does not get the percentage format, nor the other way round.
+// A point label that shows the same kind as the series labels repeats their format. One that shows the other kind
+// takes the format of what it shows itself: the percentage format when it shows the percentage without the value,
+// else the value format. Without a percentage format such a percentage label writes none, so Excel shows a
+// percentage, not the value format applied to the fraction; LibreOffice's XLSX export writes no format either.
 const std::wstring & oox_data_labels::point_format_code(const point_label & label) const
 {
-	return format_code(label.showVal.get_value_or(showVal_), label.showPercent.get_value_or(showPercent_));
+	const bool bSeriesPercent	= !showVal_ && showPercent_;
+	const bool bPointPercent	= !label.showVal.get_value_or(showVal_) && label.showPercent.get_value_or(showPercent_);
+	if (bPointPercent == bSeriesPercent)
+		return format_code(showVal_, showPercent_);
+	return bPointPercent ? percentFormatCode_ : valueFormatCode_;
 }
 
 void oox_data_labels::serialize_num_fmt(std::wostream & _Wostream, const std::wstring & formatCode) const
