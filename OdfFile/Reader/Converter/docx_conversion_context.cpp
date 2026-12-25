@@ -67,12 +67,12 @@
 
 static int current_id_changes = 1;
 
-namespace cpdoccore {
+namespace cpdoccore { 
 namespace oox {
 
 namespace {
 
-// A drawing (text box, shape) in a tracked deletion is written with its content as is, so each run of that
+// A text box or form control in a tracked deletion is written with its content as is, so each run of that
 // content needs its own w:del. w:del holds whole runs: it opens before the run and closes after it.
 bool in_deleted_drawing_text(docx_conversion_context & context)
 {
