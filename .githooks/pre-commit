@@ -1,0 +1,249 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 Euro-Office contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Blocks a commit whose staged changes add a secret. It runs gitleaks, which
+# it downloads on the first commit (pinned version, SHA-256 checked, cached
+# per machine), and basic checks of its own that work without gitleaks:
+# private keys (SSH, PEM, PGP, PuTTY), key store files (Android signing,
+# PKCS#12 certificates), GitHub tokens and the build cache's access keys.
+#
+# Enable once per clone:  git config core.hooksPath .githooks
+#
+# The basic checks adapt patterns from gitleaks (Copyright (c) 2019 Zachary
+# Rice, MIT) and pre-commit-hooks' detect-private-key (Copyright (c) 2014
+# pre-commit dev team: Anthony Sottile, Ken Struys, MIT).
+
+export LC_ALL=C
+unset GIT_DIFF_OPTS
+
+# gitleaks release: SHA-256 of each archive (from its checksums file) and of
+# the binary inside it, which is checked again before every use.
+GITLEAKS_VERSION=8.30.1
+gitleaks_sha256() {
+    case $1 in
+        linux_x64)
+            echo 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb \
+                88f91962aa2f93ac6ab281d553b9e125f5197bbbce38f9f2437f7299c32e5509 ;;
+        linux_arm64)
+            echo e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080 \
+                00e91bbe655bd7c47753e8cfe61cb76ea1a5d7e7702fe161ee40102b46b3823b ;;
+        darwin_x64)
+            echo dfe101a4db2255fc85120ac7f3d25e4342c3c20cf749f2c20a18081af1952709 \
+                cee01fea7173f1b779dff188e1c26ecbcb4027d394acc573b23aaf0be260e291 ;;
+        darwin_arm64)
+            echo b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5 \
+                ba52fb1bfabbcde42f032afad3d6e0b19dff8ed105229a16e7caa338bbc0e84f ;;
+        windows_x64)
+            echo d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e \
+                17157e2ee8b76fc8b1d8bee607a250e34b8a8023c8bc81822d4b5ee4d78fcb7c ;;
+        windows_arm64)
+            echo b95f5e4f5c425cedca7ee203d9afd29597e692c4924a12ed42f970537c72cc0f \
+                200df852fdecbedb19a33960657333cba5e231740bc8968972b507b50f93b194 ;;
+    esac
+}
+
+fail() {
+    echo "pre-commit: commit blocked, the secret check could not run ($1)." >&2
+    exit 1
+}
+
+skip_gitleaks() {
+    echo "pre-commit: $1, so only the basic checks ran." >&2
+    return 1
+}
+
+tmp=$(mktemp -d) || fail "no temporary directory"
+trap 'rm -rf "$tmp"' EXIT
+trap 'exit 1' HUP INT TERM
+
+# Staged files, except deletions.
+git -c core.quotePath=false diff --cached --name-only --diff-filter=d \
+    > "$tmp/names" || fail "git diff failed"
+[ -s "$tmp/names" ] || exit 0
+
+# Private keys: whole staged files, so a key can't hide in an unchanged part
+# of a file or in binary content. Large commits search the whole index, to
+# stay within the command-line limit on Windows.
+# The markers are built here, so this file doesn't contain them itself.
+{
+    printf 'BEGIN %s PRIVATE KEY\n' RSA DSA EC OPENSSH ENCRYPTED
+    printf 'BEGIN PRIVATE %s\n' KEY
+    printf 'BEGIN PGP PRIVATE KEY %s\n' BLOCK
+    printf 'BEGIN SSH2 ENCRYPTED PRIVATE %s\n' KEY
+    printf 'PuTTY-User-Key-File-%s\n' 2 3
+} > "$tmp/markers" || fail "no temporary file"
+count=$(wc -l < "$tmp/names")
+if [ $((count)) -le 500 ]; then
+    set --
+    while IFS= read -r name; do set -- "$@" "$name"; done < "$tmp/names"
+else
+    set -- .
+fi
+git --literal-pathspecs -c core.quotePath=false grep --no-color --cached -l -a -i -F \
+    -f "$tmp/markers" -- "$@" > "$tmp/keys"
+case $? in 0 | 1) ;; *) fail "git grep failed" ;; esac
+
+# Key store files are binary, so they are matched by name.
+grep -i -E '\.(jks|keystore|p12|pfx)"?$|keystore\.properties"?$' \
+    "$tmp/names" > "$tmp/stores"
+case $? in 0 | 1) ;; *) fail "grep failed" ;; esac
+
+# Tokens and access keys: added lines only, as "path<TAB>line<TAB>text".
+# The first word of each rule below is its label, with _ for spaces.
+git -c core.quotePath=false diff --cached --text --no-color --no-ext-diff \
+    --no-textconv --src-prefix=a/ --dst-prefix=b/ -U0 --diff-filter=d \
+    > "$tmp/diff" || fail "git diff failed"
+tr -d '\000' < "$tmp/diff" > "$tmp/diff.txt" || fail "tr failed"
+awk '
+    /^diff --git / { header = 1; next }
+    header && /^\+\+\+ / { file = substr($0, 7); sub(/\t$/, "", file); header = 0; next }
+    header { next }
+    /^@@ / { split($3, start, ","); line = substr(start[1], 2) + 0; next }
+    /^\+/ { print file "\t" line "\t" substr($0, 2); line++; next }
+    /^ / { line++ }
+' "$tmp/diff.txt" > "$tmp/added" || fail "awk failed"
+
+scan() {
+    while read -r rule regex; do
+        grep -E -e "$regex" "$tmp/added" > "$tmp/hits"
+        case $? in
+            0) awk -F '\t' -v rule="$rule" 'BEGIN { gsub(/_/, " ", rule) } { print $1 ":" $2 "\t" rule }' "$tmp/hits" ;;
+            1) ;;
+            *) return 2 ;;
+        esac
+    done <<'EOF'
+GitHub_token  ghp_[0-9A-Za-z]{36}
+GitHub_token  gho_[0-9A-Za-z]{36}
+GitHub_token  gh[us]_[0-9A-Za-z]{36}
+GitHub_token  ghr_[0-9A-Za-z]{36}
+GitHub_token  github_pat_[0-9A-Za-z_]{82}
+password      (S3_ACCESS_KEY|S3_SECRET_KEY|S3_SESSION_TOKEN)[A-Z_]*[]"']*([[:space:]]*[:=][[:space:]]*["']?|[[:space:]]+["'])[0-9A-Za-z+/=_-]{12,}([]"'[:space:];,)}]|$)
+password      (access_key|secret_key)[[:space:]]*[:=][[:space:]]*["'][0-9A-Za-z+/=_-]{12,}["']
+EOF
+}
+lines=$(scan) || fail "grep failed"
+
+# gitleaks: prints the path of a verified binary, downloading it the first
+# time or when the cached copy doesn't match. If it can't be used, says so
+# and the basic checks run alone.
+sha256() {
+    if command -v sha256sum > /dev/null 2>&1; then
+        sha256sum "$1"
+    elif command -v shasum > /dev/null 2>&1; then
+        shasum -a 256 "$1"
+    else
+        openssl dgst -sha256 -r "$1"
+    fi 2> /dev/null | awk '{ print $1 }'
+}
+
+gitleaks_path() {
+    case $(uname -s) in
+        Linux) os=linux ;;
+        Darwin) os=darwin ;;
+        MINGW* | MSYS* | CYGWIN*) os=windows ;;
+        *) os=none ;;
+    esac
+    case $(uname -m) in
+        x86_64 | amd64) arch=x64 ;;
+        aarch64 | arm64) arch=arm64 ;;
+        *) arch=none ;;
+    esac
+    sums=$(gitleaks_sha256 "${os}_$arch")
+    [ -n "$sums" ] || skip_gitleaks "gitleaks isn't available for this system" || return 1
+    want_archive=${sums%% *}
+    want_binary=${sums##* }
+
+    exe=gitleaks
+    ext=tar.gz
+    if [ "$os" = windows ]; then exe=gitleaks.exe; ext=zip; fi
+    cache=${XDG_CACHE_HOME:-$HOME/.cache}/euro-office/gitleaks/$GITLEAKS_VERSION
+    if [ -x "$cache/$exe" ] && [ "$(sha256 "$cache/$exe")" = "$want_binary" ]; then
+        echo "$cache/$exe"
+        return 0
+    fi
+
+    archive=$tmp/gitleaks.$ext
+    url=https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION/gitleaks_${GITLEAKS_VERSION}_${os}_$arch.$ext
+    if command -v curl > /dev/null 2>&1; then
+        curl -fsL --connect-timeout 5 --max-time 60 -o "$archive" "$url" 2> /dev/null
+    elif command -v wget > /dev/null 2>&1; then
+        wget -q -t 1 -T 5 -O "$archive" "$url" 2> /dev/null
+    else
+        false
+    fi || skip_gitleaks "gitleaks could not be downloaded" || return 1
+    [ "$(sha256 "$archive")" = "$want_archive" ] ||
+        skip_gitleaks "the gitleaks download didn't match its checksum" || return 1
+
+    mkdir "$tmp/unpack" || return 1
+    if [ "$ext" = zip ]; then
+        if command -v unzip > /dev/null 2>&1; then
+            unzip -q "$archive" "$exe" -d "$tmp/unpack"
+        else
+            "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$archive" -C "$tmp/unpack" "$exe"
+        fi
+    else
+        tar -xzf "$archive" -C "$tmp/unpack" "$exe"
+    fi > /dev/null 2>&1 || skip_gitleaks "gitleaks could not be unpacked" || return 1
+    [ "$(sha256 "$tmp/unpack/$exe")" = "$want_binary" ] ||
+        skip_gitleaks "the gitleaks download didn't match its checksum" || return 1
+
+    # Copy next to the final name, then rename, so two commits at once
+    # never see a half-written file.
+    chmod +x "$tmp/unpack/$exe" &&
+        mkdir -p "$cache" &&
+        mv "$tmp/unpack/$exe" "$cache/$exe.$$" &&
+        mv -f "$cache/$exe.$$" "$cache/$exe" ||
+        skip_gitleaks "gitleaks could not be saved in $cache" || return 1
+    echo "$cache/$exe"
+}
+
+if gitleaks=$(gitleaks_path); then
+    # One line per finding: "path:line<TAB>rule id". The value is never shown.
+    printf '{{- range . }}{{ .File }}:{{ .StartLine }}\t{{ .RuleID }}\n{{ end -}}' \
+        > "$tmp/template" || fail "no temporary file"
+    # gitleaks runs `git diff` itself: keep personal diff settings (colour,
+    # prefixes) out of it, or it can miss findings.
+    GIT_CONFIG_PARAMETERS="'color.ui=never' 'color.diff=never' 'diff.noprefix=false' 'diff.mnemonicPrefix=false' 'diff.srcPrefix=a/' 'diff.dstPrefix=b/' 'diff.relative=false'" \
+    "$gitleaks" git --pre-commit --staged --redact --no-banner --log-level error \
+        --exit-code 0 --report-format template --report-template "$tmp/template" \
+        --report-path - \
+        > "$tmp/gitleaks" 2> "$tmp/gitleaks.err" || fail "gitleaks failed"
+    # gitleaks exits 0 even when its own git diff fails; it only logs an
+    # error. With --log-level error, any log line means it didn't scan.
+    [ -s "$tmp/gitleaks.err" ] && fail "gitleaks failed"
+else
+    : > "$tmp/gitleaks"
+fi
+
+# Findings as "location<TAB>label". A file the basic checks already report as
+# a whole (key or key store) isn't listed again for gitleaks.
+{
+    awk 'NR == FNR { changed[$0] = 1; next }
+         $0 in changed { print $0 "\tprivate key (whole file)" }' "$tmp/names" "$tmp/keys"
+    awk '{ print $0 "\tkey store file" }' "$tmp/stores"
+    [ -z "$lines" ] || printf '%s\n' "$lines"
+} > "$tmp/basic"
+awk -F '\t' '
+    FILENAME == ARGV[1] { if ($2 ~ /whole file|key store/) whole[$1] = 1; else at[$1] = 1; next }
+    {
+        where = $1; path = where; sub(/:[0-9]+$/, "", path)
+        if (where ~ /:0$/) where = path
+        if ((path in whole) || (where in at)) next
+        rule = $2; gsub(/-/, " ", rule)
+        print where "\t" rule
+    }
+' "$tmp/basic" "$tmp/gitleaks" > "$tmp/extra" || fail "awk failed"
+cat "$tmp/basic" "$tmp/extra" > "$tmp/found"
+[ -s "$tmp/found" ] || exit 0
+
+awk -F '\t' '
+    !seen[$0]++ { n++; where[n] = $1; what[n] = $2; if (length($1) > w) w = length($1) }
+    END {
+        if (w > 60) w = 60
+        printf "pre-commit: commit blocked, %d possible secret%s in the staged changes:\n", n, (n == 1 ? "" : "s")
+        for (i = 1; i <= n; i++) printf "  %-" w "s   %s\n", where[i], what[i]
+    }
+' "$tmp/found" >&2
+echo "Remove them, and revoke any that are real." >&2
+exit 1
