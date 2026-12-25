@@ -74,10 +74,13 @@ public:
 	void set_showSerName	(bool Val){showSerName_		= Val;}
 	void set_showVal		(bool Val){showVal_			= Val;}
 	
-	void set_formatCode		(std::wstring & formatCode, bool linkData)
+	// The number formats of the labels: one for labels that show the value, one for labels that show the percentage
+	// without the value. Either may be empty.
+	void set_formatCodes	(const std::wstring & valueFormatCode, const std::wstring & percentFormatCode, bool linkData)
 	{
-		formatCode_ = formatCode;
-		linkData_ = linkData;
+		valueFormatCode_	= valueFormatCode;
+		percentFormatCode_	= percentFormatCode;
+		linkData_			= linkData;
 	}
 
 	// The c:dLblPos values a chart type accepts (ECMA-376 Part 1, 21.2.2.48, and [MS-OI29500] 2.1.1456).
@@ -108,14 +111,15 @@ public:
 	// True when the series shows a label for its points (value, percentage, category, series name or bubble size).
 	bool shows_labels() const;
 
-	// Length of what each point label writes besides its c:idx, c:txPr and flags: the c:numFmt and c:dLblPos of the
-	// series, which every point label repeats.
-	size_t point_label_settings_size() const;
+	// Length of what the label of a point writes besides its c:idx, c:txPr and flags: its c:numFmt and the c:dLblPos
+	// of the series.
+	size_t point_label_settings_size(const point_label & label) const;
 
    
 private:
 
-	std::wstring formatCode_;
+	std::wstring valueFormatCode_;
+	std::wstring percentFormatCode_;
 	bool linkData_;
 	bool showBubbleSize_;		// (Show Bubble Size) §21.2.2.178
 	bool showCatName_;			// (Show Category Name) §21.2.2.179
@@ -133,7 +137,9 @@ private:
 	odf_reader::text_format_properties_ptr					textPr_;
 	std::map<int, point_label>								dLbls_;
 
-	void serialize_num_fmt	(std::wostream & _Wostream) const;
+	const std::wstring & format_code(bool showVal, bool showPercent) const;
+	const std::wstring & point_format_code(const point_label & label) const;
+	void serialize_num_fmt	(std::wostream & _Wostream, const std::wstring & formatCode) const;
 	void serialize_position	(std::wostream & _Wostream) const;
 
 

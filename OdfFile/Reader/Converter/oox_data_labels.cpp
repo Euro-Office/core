@@ -132,15 +132,32 @@ void oox_data_labels::add_dLbl(int ind, const point_label & label)
 	dLbls_.insert(std::make_pair(ind, label));
 }
 
-void oox_data_labels::serialize_num_fmt(std::wostream & _Wostream) const
+// A label that shows the percentage without the value takes the percentage format, every other label the value
+// format; LibreOffice's XLSX export also picks the format of each label by whether it shows the value. Without a
+// percentage format a label keeps the value format.
+const std::wstring & oox_data_labels::format_code(bool showVal, bool showPercent) const
 {
-	if (formatCode_.empty()) return;
+	if (!showVal && showPercent && !percentFormatCode_.empty())
+		return percentFormatCode_;
+	return valueFormatCode_;
+}
+
+// A point label picks its format by what it shows itself, so a point that shows the value on a series that shows
+// percentages does not get the percentage format, nor the other way round.
+const std::wstring & oox_data_labels::point_format_code(const point_label & label) const
+{
+	return format_code(label.showVal.get_value_or(showVal_), label.showPercent.get_value_or(showPercent_));
+}
+
+void oox_data_labels::serialize_num_fmt(std::wostream & _Wostream, const std::wstring & formatCode) const
+{
+	if (formatCode.empty()) return;
 
 	CP_XML_WRITER(_Wostream)
 	{
 		CP_XML_NODE(L"c:numFmt")
 		{
-			CP_XML_ATTR(L"formatCode", formatCode_);
+			CP_XML_ATTR(L"formatCode", formatCode);
 			CP_XML_ATTR(L"sourceLinked", linkData_);
 		}
 	}
@@ -159,10 +176,10 @@ void oox_data_labels::serialize_position(std::wostream & _Wostream) const
 	}
 }
 
-size_t oox_data_labels::point_label_settings_size() const
+size_t oox_data_labels::point_label_settings_size(const point_label & label) const
 {
 	std::wstringstream settings;
-	serialize_num_fmt(settings);
+	serialize_num_fmt(settings, point_format_code(label));
 	serialize_position(settings);
 	return settings.str().size();
 }
@@ -178,7 +195,7 @@ void oox_data_labels::oox_serialize(std::wostream & _Wostream)
 				set_genereal_dLbls = true;
 			}
 			serialize_position(CP_XML_STREAM());
-			serialize_num_fmt(CP_XML_STREAM());
+			serialize_num_fmt(CP_XML_STREAM(), format_code(showVal_, showPercent_));
 			oox_serialize_default_text(CP_XML_STREAM(), textPr_);
 	
 			for (std::map<int, point_label>::iterator it = dLbls_.begin(); it != dLbls_.end(); ++it)
@@ -190,8 +207,9 @@ void oox_data_labels::oox_serialize(std::wostream & _Wostream)
 						CP_XML_ATTR(L"val", it->first);
 					}
 					// Excel does not take the number format and position of a point label from the series
-					// labels, so every point label repeats them, in the order of CT_DLbl.
-					serialize_num_fmt(CP_XML_STREAM());
+					// labels, so every point label writes them, in the order of CT_DLbl: the position of the
+					// series and the number format of what the point label shows.
+					serialize_num_fmt(CP_XML_STREAM(), point_format_code(it->second));
 					oox_serialize_default_text(CP_XML_STREAM(), it->second.text_properties);
 					serialize_position(CP_XML_STREAM());
 

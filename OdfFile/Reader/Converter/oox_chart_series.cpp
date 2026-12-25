@@ -356,11 +356,6 @@ void oox_chart_series::parse_properties()
 				formatCode = *strPercentFormat;
 		}
 	}
-	if (false == formatCode.empty())
-	{
-		if (!data_labels_)	data_labels_ = oox_data_labels();
-		data_labels_->set_formatCode(formatCode, bLinkData.get_value_or(false));
-	}
 	odf_reader::GetProperty(content_.properties_, L"label-position", intVal);
 	if (intVal && labelPosEnabled_)
 	{
@@ -368,6 +363,12 @@ void oox_chart_series::parse_properties()
 		
 		data_labels_->set_position(*intVal, labelPosGroup_);
 	}
+	// The series labels write the format of what they show; point labels that show the other kind take the other
+	// format, so the labels keep both.
+	if (false == formatCode.empty() && !data_labels_)
+		data_labels_ = oox_data_labels();
+	if (data_labels_)
+		data_labels_->set_formatCodes(strNumFormat.get_value_or(L""), strPercentFormat.get_value_or(L""), bLinkData.get_value_or(false));
 }
 
 void oox_chart_series::setValues(int ind, std::vector<std::wstring> & values)
@@ -762,7 +763,7 @@ void oox_chart_series::oox_serialize_common(std::wostream & _Wostream)
 				{
 					oox_serialize_default_text(pointText, runLabel.text_properties);
 					if (data_labels_)
-						nPointText += data_labels_->point_label_settings_size();
+						nPointText += data_labels_->point_label_settings_size(runLabel);
 				}
 				nPointText += pointText.str().size();
 			}

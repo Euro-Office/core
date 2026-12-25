@@ -10,7 +10,8 @@
 // has its own colour: it repeats the series flags. A point with text properties on
 // a series that shows labels gets a c:dLbl, so its label keeps its font; empty
 // text properties do not count. A point label repeats the series number format
-// and position, which Excel does not take from the series labels.
+// and position, which Excel does not take from the series labels, and the number
+// format of what it shows itself.
 
 #include "gtest/gtest.h"
 
@@ -516,4 +517,71 @@ TEST(OdfToOoxmlChart, PointLabelRepeatsTheSeriesNumberFormatAndPosition)
 	const size_t nSettings = (txPr - numFmt) + (showLegendKey - label.find(L"</c:txPr>") - 9);
 	EXPECT_EQ(3 * (first_element(xml, L"c:dPt").size() + first_element(label, L"c:txPr").size() + nSettings),
 			  nText - budget.text);
+}
+
+namespace
+{
+// A series with value format "0.00" and percentage format "0%" whose labels show dataLabelNumber (1 value,
+// 2 percentage), and a run of three points whose labels show pointLabelNumber.
+void set_series_and_point_label_kinds(cpdoccore::oox::oox_chart_series& oSeries, int dataLabelNumber, int pointLabelNumber)
+{
+	oSeries.content_.properties_ = boost::make_shared<cpdoccore::odf_reader::chart_format_properties>();
+	oSeries.content_.properties_->push_back(cpdoccore::odf_reader::_property(L"data-label-number", dataLabelNumber));
+	oSeries.content_.properties_->push_back(cpdoccore::odf_reader::_property(L"num_format", std::wstring(L"0.00")));
+	oSeries.content_.properties_->push_back(cpdoccore::odf_reader::_property(L"percentage_num_format", std::wstring(L"0%")));
+	oSeries.parse_properties();
+	set_labelled_run(oSeries, 3, false);
+	oSeries.content_.points_.back().properties_->push_back(cpdoccore::odf_reader::_property(L"data-label-number", pointLabelNumber));
+}
+
+// The c:numFmt element of xml, or an empty string.
+std::wstring num_fmt_element(const std::wstring& xml)
+{
+	const size_t begin = xml.find(L"<c:numFmt ");
+	if (begin == std::wstring::npos) return L"";
+	return xml.substr(begin, xml.find(L"/>", begin) + 2 - begin);
+}
+} // namespace
+
+// A point that shows its value on a series that shows percentages takes the value format, not the percentage format
+// of the series labels (Excel would show a value of 10 as 1000%). What it writes counts against the chart budget.
+TEST(OdfToOoxmlChart, PointShowingTheValueTakesTheValueFormatOnAPercentageSeries)
+{
+	cpdoccore::oox::oox_pie_series oSeries;
+	set_series_and_point_label_kinds(oSeries, 2, 1);
+	cpdoccore::oox::oox_styled_point_budget budget;
+	const size_t nText = budget.text;
+	oSeries.styledPointBudget_ = &budget;
+
+	std::wstringstream oStream;
+	oSeries.oox_serialize(oStream);
+	const std::wstring xml = oStream.str();
+
+	ASSERT_EQ(3u, count_of(xml, L"<c:dLbl>")) << xml;
+	const std::wstring label = first_element(xml, L"c:dLbl");
+	EXPECT_NE(label.find(L"<c:showVal val=\"1\"/>"), std::wstring::npos) << label;
+	EXPECT_EQ(3u, count_of(xml, L"<c:numFmt formatCode=\"0.00\"")) << xml;
+	EXPECT_EQ(1u, count_of(xml, L"<c:numFmt formatCode=\"0%\"")) << xml;
+	EXPECT_NE(xml.find(L"<c:dLbls><c:numFmt formatCode=\"0%\""), std::wstring::npos) << xml;
+	EXPECT_EQ(3 * (first_element(xml, L"c:dPt").size() + first_element(label, L"c:txPr").size() +
+				   num_fmt_element(label).size()),
+			  nText - budget.text);
+}
+
+// A point that shows its percentage on a series that shows values takes the percentage format.
+TEST(OdfToOoxmlChart, PointShowingThePercentageTakesThePercentageFormatOnAValueSeries)
+{
+	cpdoccore::oox::oox_pie_series oSeries;
+	set_series_and_point_label_kinds(oSeries, 1, 2);
+
+	std::wstringstream oStream;
+	oSeries.oox_serialize(oStream);
+	const std::wstring xml = oStream.str();
+
+	ASSERT_EQ(3u, count_of(xml, L"<c:dLbl>")) << xml;
+	const std::wstring label = first_element(xml, L"c:dLbl");
+	EXPECT_NE(label.find(L"<c:showPercent val=\"1\"/>"), std::wstring::npos) << label;
+	EXPECT_EQ(3u, count_of(xml, L"<c:numFmt formatCode=\"0%\"")) << xml;
+	EXPECT_EQ(1u, count_of(xml, L"<c:numFmt formatCode=\"0.00\"")) << xml;
+	EXPECT_NE(xml.find(L"<c:dLbls><c:numFmt formatCode=\"0.00\""), std::wstring::npos) << xml;
 }
