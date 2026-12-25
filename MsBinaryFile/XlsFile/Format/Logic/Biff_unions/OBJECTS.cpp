@@ -146,7 +146,7 @@ const bool OBJECTS::loadContent(BinProcessor& proc)
 // OBJECTS = *(MSODRAWING *(TEXTOBJECT / OBJ / CHART)) [MsoDrawingSelection]
 const bool OBJECTS::loadContentRead(BinReaderProcessor& proc)
 {
-	m_MsoDrawing = boost::shared_ptr<MsoDrawing>(new MsoDrawing(is_inside_chart_sheet_));
+	m_MsoDrawing = std::shared_ptr<MsoDrawing>(new MsoDrawing(is_inside_chart_sheet_));
 	
     Parenthesis_OBJECTS_1 parenthesis_objects_1(m_MsoDrawing);
 

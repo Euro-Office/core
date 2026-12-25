@@ -59,6 +59,6 @@ namespace XLSB
         _UINT16     product = 0;
     };
 
-typedef boost::shared_ptr<FRTProductVersion> FRTProductVersionPtr;
+using FRTProductVersionPtr = std::shared_ptr<FRTProductVersion>;
 
 }   // namespace XLSB

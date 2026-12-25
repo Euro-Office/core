@@ -224,7 +224,7 @@ std::vector<_pptx_drawing>& pptx_drawings::get_drawings()
 
 pptx_drawings_ptr pptx_drawings::create()
 {
-    return boost::make_shared<pptx_drawings>();
+    return std::make_shared<pptx_drawings>();
 }
 
 }

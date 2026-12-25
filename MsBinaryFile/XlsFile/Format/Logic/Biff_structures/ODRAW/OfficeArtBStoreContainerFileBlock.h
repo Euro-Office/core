@@ -110,7 +110,7 @@ public:
 
 };
 
-typedef boost::shared_ptr<OfficeArtBStoreContainerFileBlock> OfficeArtBStoreContainerFileBlockPtr;
+using OfficeArtBStoreContainerFileBlockPtr = std::shared_ptr<OfficeArtBStoreContainerFileBlock>;
 
 
 } // namespace XLS

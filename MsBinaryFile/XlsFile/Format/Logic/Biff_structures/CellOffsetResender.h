@@ -59,7 +59,7 @@ public:
 	bool row_starts;
 };
 
-typedef boost::shared_ptr<CellOffsetResender> CellOffsetResenderPtr;
+using CellOffsetResenderPtr = std::shared_ptr<CellOffsetResender>;
 
 } // namespace XLS
 

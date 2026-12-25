@@ -343,7 +343,7 @@ namespace oox {
 	}
 	void xlsx_table_context::start_table(const std::wstring& tableName, const std::wstring& tableStyleName, int id)
 	{
-		xlsx_table_state_ptr  state = boost::make_shared<xlsx_table_state>(xlsx_conversion_context_, tableStyleName, tableName, id);
+		xlsx_table_state_ptr  state = std::make_shared<xlsx_table_state>(xlsx_conversion_context_, tableStyleName, tableName, id);
 		xlsx_table_states_.push_back(state);
 	}
 	void xlsx_table_context::set_protection(bool val, const std::wstring& key, const std::wstring& algorithm)

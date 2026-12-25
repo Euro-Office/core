@@ -54,4 +54,4 @@ public:
 	std::wstring CreateXml();
 	bool Save( std::wstring sFolder );
 };
-typedef boost::shared_ptr<OOXRelsWriter> OOXRelsWriterPtr;
+using OOXRelsWriterPtr = std::shared_ptr<OOXRelsWriter>;

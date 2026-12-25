@@ -258,7 +258,7 @@ rels_file::rels_file(std::wstring const & FileName) : filename_(FileName)
 
 rels_file_ptr rels_file::create(std::wstring const & FileName)
 {
-    return boost::make_shared<rels_file>( boost::ref(FileName) );
+    return std::make_shared<rels_file>( boost::ref(FileName) );
 }
 
 void rels_file::write(const std::wstring & RootPath)
@@ -302,7 +302,7 @@ chart_content::chart_content() : rels_(rels_file::create(L""))
 }
 _CP_PTR(chart_content) chart_content::create()
 {
-    return boost::make_shared<chart_content>();
+    return std::make_shared<chart_content>();
 }
 void chart_content::add_rel(relationship const & r)
 {
@@ -311,16 +311,16 @@ void chart_content::add_rel(relationship const & r)
 //-----------------------------------------------------------------------------------------------
 _CP_PTR(customXml_content) customXml_content::create(const std::wstring &item, const std::wstring &props)
 {
-    return boost::make_shared<customXml_content>(item, props);
+    return std::make_shared<customXml_content>(item, props);
 }
 //-----------------------------------------------------------------------------------------------
 simple_element_ptr simple_element::create(const std::wstring & FileName, const std::wstring & Content)
 {
-    return boost::make_shared<simple_element>(FileName, Content);
+    return std::make_shared<simple_element>(FileName, Content);
 }
 simple_element_ptr simple_element::create(const std::wstring & FileName, const std::string & Content)
 {
-    return boost::make_shared<simple_element>(FileName, Content);
+    return std::make_shared<simple_element>(FileName, Content);
 }
 //-----------------------------------------------------------------------------------------------
 docProps_files::docProps_files()

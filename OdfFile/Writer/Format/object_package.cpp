@@ -371,16 +371,16 @@ namespace odf_writer
 
 		element_ptr simple_element::create(const std::wstring & FileName, const std::wstring & Content, bool utf8)
 		{
-			return boost::make_shared<simple_element>(FileName, Content, utf8);
+			return std::make_shared<simple_element>(FileName, Content, utf8);
 		}
 //-------------------------------------------------------------------------------
 		content_simple_ptr content_simple::create()
 		{
-			return boost::make_shared<content_simple>();
+			return std::make_shared<content_simple>();
 		}
 		content_content_ptr content_content::create()
 		{
-			return boost::make_shared<content_content>();
+			return std::make_shared<content_content>();
 		}
 //-------------------------------------------------------------------------------
 		void manifect_file::add_rels(rels  & r)

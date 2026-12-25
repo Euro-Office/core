@@ -56,7 +56,7 @@ const LONG c_ShapeDrawType_Text		= 0x02;
 const LONG c_ShapeDrawType_All		= c_ShapeDrawType_Graphic | c_ShapeDrawType_Text;
 
 class CShape;
-typedef boost::shared_ptr<CShape> CShapePtr;
+using CShapePtr = std::shared_ptr<CShape>;
 
 class CShape
 {

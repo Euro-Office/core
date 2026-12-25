@@ -54,7 +54,7 @@
 //#include <>
 
 // BOOST
-#include <boost/shared_ptr.hpp>
+#include <memory>
 
 #import "..\..\..\..\..\..\Redist\AVSOfficeStudio\AVSOfficeXlsFile.dll" // no_namespace raw_interfaces_only
 #import "..\..\..\..\..\..\Redist\AVSOfficeStudio\AVSOfficeUtils.dll" // no_namespace raw_interfaces_only

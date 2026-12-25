@@ -59,6 +59,6 @@ public:
 	_UINT16 cchText = 0;
 };
 
-typedef boost::shared_ptr<TxOLastRun> TxOLastRunPtr;
+using TxOLastRunPtr = std::shared_ptr<TxOLastRun>;
 
 } // namespace XLS

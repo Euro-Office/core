@@ -34,7 +34,7 @@
  */
 #pragma once
 
-#include <boost/shared_ptr.hpp>
+#include <memory>
 #include "../../XlsFile/Format/Binary/BinSmartPointers.h"
 #include <string>
 
@@ -133,5 +133,5 @@ namespace OLEPS
 			VT_CLSID = 0x0047,
 		};
 	};
-	typedef boost::shared_ptr<Property> PropertyPtr;
+	using PropertyPtr = std::shared_ptr<Property>;
 } // namespace OLEPS

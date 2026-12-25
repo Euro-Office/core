@@ -45,7 +45,7 @@ namespace XLS
 	class Font;
 
 	class GlobalWorkbookInfo;
-	typedef boost::shared_ptr<GlobalWorkbookInfo> GlobalWorkbookInfoPtr;
+	using GlobalWorkbookInfoPtr = std::shared_ptr<GlobalWorkbookInfo>;
 
 	class XF: public BiffRecord
 	{

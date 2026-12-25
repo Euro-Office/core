@@ -54,7 +54,7 @@ public:
 	static const unsigned short DefaultCodePage = 1250;	
 	unsigned short code_page;
 };
-typedef boost::shared_ptr<PropertyCodePage> PropertyCodePagePtr;
+using PropertyCodePagePtr = std::shared_ptr<PropertyCodePage>;
 
 //-----------------------------------------------------------------------------------------
 class PropertyString : public Property
@@ -69,7 +69,7 @@ public:
 	std::wstring value;
 	unsigned short code_page;
 };
-typedef boost::shared_ptr<PropertyString> PropertyStringPtr;
+using PropertyStringPtr = std::shared_ptr<PropertyString>;
 
 //-----------------------------------------------------------------------------------------
 class PropertyWString : public Property
@@ -82,7 +82,7 @@ public:
 
 	std::wstring value;
 };
-typedef boost::shared_ptr<PropertyWString> PropertyWStringPtr;
+using PropertyWStringPtr = std::shared_ptr<PropertyWString>;
 
 //-----------------------------------------------------------------------------------------
 class PropertyDTM : public Property
@@ -98,7 +98,7 @@ public:
 	_UINT32 dwLowDateTime;
 	_UINT32 dwHighDateTime;
 };
-typedef boost::shared_ptr<PropertyDTM> PropertyDTMPtr;
+using PropertyDTMPtr = std::shared_ptr<PropertyDTM>;
 
 //-----------------------------------------------------------------------------------------
 class PropertyInt : public Property
@@ -111,7 +111,7 @@ public:
 
 	_UINT32			value;
 };
-typedef boost::shared_ptr<PropertyInt> PropertyIntPtr;
+using PropertyIntPtr = std::shared_ptr<PropertyInt>;
 
 //-----------------------------------------------------------------------------------------
 class PropertyBool : public Property
@@ -124,7 +124,7 @@ public:
 
 	bool value;
 };
-typedef boost::shared_ptr<PropertyDTM> PropertyDTMPtr;
+using PropertyDTMPtr = std::shared_ptr<PropertyDTM>;
 
 //----------------------------------------------------------------------------------
 class PropertyVecString : public Property
@@ -138,7 +138,7 @@ public:
 	std::vector<std::wstring> values;
 	unsigned short code_page;
 };
-typedef boost::shared_ptr<PropertyVecString> PropertyVecStringPtr;
+using PropertyVecStringPtr = std::shared_ptr<PropertyVecString>;
 
 //----------------------------------------------------------------------------------
 class PropertyVecHeadingPair : public Property
@@ -157,7 +157,7 @@ public:
 	std::vector<HeadingPair> values;
 	unsigned short code_page;
 };
-typedef boost::shared_ptr<PropertyVecHeadingPair> PropertyVecHeadingPairPtr;
+using PropertyVecHeadingPairPtr = std::shared_ptr<PropertyVecHeadingPair>;
 
 //----------------------------------------------------------------------------------
 class PropertyDigSig : public Property
@@ -237,5 +237,5 @@ public:
 
 	DigSigBlob data;
 };
-typedef boost::shared_ptr<PropertyDigSig> PropertyDigSigPtr;
+using PropertyDigSigPtr = std::shared_ptr<PropertyDigSig>;
 } // namespace OLEPS

@@ -78,6 +78,6 @@ public:
 	BiffStructurePtr clone();
 };
 
-typedef boost::shared_ptr<LongRGB> LongRGBPtr;
+using LongRGBPtr = std::shared_ptr<LongRGB>;
 
 } // namespace XLS

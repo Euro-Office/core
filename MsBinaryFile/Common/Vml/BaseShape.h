@@ -37,7 +37,7 @@
 #include "VmlPath.h"
 #include "../../../OOXML/Common/SimpleTypes_Base.h"
 
-#include <boost/shared_ptr.hpp>
+#include <memory>
 
 namespace ODRAW
 {
@@ -57,7 +57,7 @@ namespace ODRAW
     };
 
 	class CBaseShape;
-	typedef boost::shared_ptr<CBaseShape> CBaseShapePtr;
+	using CBaseShapePtr = std::shared_ptr<CBaseShape>;
 
     class CBaseShape
     {

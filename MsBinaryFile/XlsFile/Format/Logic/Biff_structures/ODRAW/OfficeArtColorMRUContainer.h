@@ -60,7 +60,7 @@ public:
 	std::vector<MSOCR> rgmsocr;
 };
 
-typedef boost::shared_ptr<OfficeArtColorMRUContainer> OfficeArtColorMRUContainerPtr;
+using OfficeArtColorMRUContainerPtr = std::shared_ptr<OfficeArtColorMRUContainer>;
 
 
 } // namespace XLS

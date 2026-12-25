@@ -76,7 +76,7 @@ public:
 
 };
 
-typedef boost::shared_ptr<MsoDrawing> MsoDrawingPtr;
+using MsoDrawingPtr = std::shared_ptr<MsoDrawing>;
 
 } // namespace XLS
 

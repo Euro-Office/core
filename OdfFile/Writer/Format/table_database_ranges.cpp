@@ -35,7 +35,7 @@
 
 #include "table_database_ranges.h"
 
-#include <boost/make_shared.hpp>
+#include <memory>
 
 #include <xml/xmlchar.h>
 #include <xml/attributes.h>

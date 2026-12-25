@@ -227,7 +227,7 @@ void oox_bar_chart::oox_serialize(std::wostream & _Wostream)
 }
 _CP_PTR(oox_chart) oox_bar_chart::create()
 {
-    return boost::make_shared<oox_bar_chart>();
+    return std::make_shared<oox_bar_chart>();
 }
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 void oox_line_chart::add_series(int id)
@@ -262,7 +262,7 @@ void oox_line_chart::oox_serialize(std::wostream & _Wostream)
 }
 _CP_PTR(oox_chart) oox_line_chart::create()
 {
-    return boost::make_shared<oox_line_chart>();
+    return std::make_shared<oox_line_chart>();
 }
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 void oox_area_chart::add_series(int id)
@@ -295,7 +295,7 @@ void oox_area_chart::oox_serialize(std::wostream & _Wostream)
 }
 _CP_PTR(oox_chart) oox_area_chart::create()
 {
-    return boost::make_shared<oox_area_chart>();
+    return std::make_shared<oox_area_chart>();
 }
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 void oox_bubble_chart::add_series(int id)
@@ -332,7 +332,7 @@ void oox_bubble_chart::oox_serialize(std::wostream & _Wostream)
 }
 _CP_PTR(oox_chart) oox_bubble_chart::create()
 {
-    return boost::make_shared<oox_bubble_chart>();
+    return std::make_shared<oox_bubble_chart>();
 }
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 void oox_doughnut_chart::add_series(int id)
@@ -370,7 +370,7 @@ void oox_doughnut_chart::oox_serialize(std::wostream & _Wostream)
 }
 _CP_PTR(oox_chart) oox_doughnut_chart::create()
 {
-    return boost::make_shared<oox_doughnut_chart>();
+    return std::make_shared<oox_doughnut_chart>();
 }
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 void oox_pie_chart::add_series(int id)
@@ -401,7 +401,7 @@ void oox_pie_chart::oox_serialize(std::wostream & _Wostream)
 }
 _CP_PTR(oox_chart) oox_pie_chart::create()
 {
-    return boost::make_shared<oox_pie_chart>();
+    return std::make_shared<oox_pie_chart>();
 }
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 void oox_radar_chart::add_series(int id)
@@ -435,7 +435,7 @@ void oox_radar_chart::oox_serialize(std::wostream & _Wostream)
 }
 _CP_PTR(oox_chart) oox_radar_chart::create(std::wstring radarStyle)
 {
-    return boost::make_shared<oox_radar_chart>(radarStyle);
+    return std::make_shared<oox_radar_chart>(radarStyle);
 }
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 void oox_scatter_chart::add_series(int id)
@@ -472,7 +472,7 @@ void oox_scatter_chart::oox_serialize(std::wostream & _Wostream)
 
 _CP_PTR(oox_chart) oox_scatter_chart::create()
 {
-    return boost::make_shared<oox_scatter_chart>();
+    return std::make_shared<oox_scatter_chart>();
 }
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 void oox_stock_chart::add_series(int id)
@@ -540,7 +540,7 @@ void oox_stock_chart::oox_serialize(std::wostream & _Wostream)
 }
 _CP_PTR(oox_chart) oox_stock_chart::create()
 {
-    return boost::make_shared<oox_stock_chart>();
+    return std::make_shared<oox_stock_chart>();
 }
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 }

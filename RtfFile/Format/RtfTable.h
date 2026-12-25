@@ -66,4 +66,4 @@ public:
 private: 
 	void AddToArray(std::vector<int>& aArray, int nValue);
 };
-typedef boost::shared_ptr<RtfTable> RtfTablePtr;
+using RtfTablePtr = std::shared_ptr<RtfTable>;

@@ -60,7 +60,7 @@ public:
 	int _cy;
 };
 
-typedef boost::shared_ptr<OfficeArtClientAnchorHF> OfficeArtClientAnchorHFPtr;
+using OfficeArtClientAnchorHFPtr = std::shared_ptr<OfficeArtClientAnchorHF>;
 
 
 } // namespace XLS

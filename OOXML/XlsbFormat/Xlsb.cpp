@@ -74,10 +74,10 @@ OOX::Spreadsheet::CXlsb::~CXlsb()
 void OOX::Spreadsheet::CXlsb::init()
 {
 	workbook_code_page = XLS::WorkbookStreamObject::DefaultCodePage;
-	xls_global_info = boost::shared_ptr<XLS::GlobalWorkbookInfo>(new XLS::GlobalWorkbookInfo(workbook_code_page, nullptr));
+	xls_global_info = std::shared_ptr<XLS::GlobalWorkbookInfo>(new XLS::GlobalWorkbookInfo(workbook_code_page, nullptr));
 	xls_global_info->Version = 0x0800;
-    m_binaryReader = boost::shared_ptr<NSBinPptxRW::CBinaryFileReader>(new NSBinPptxRW::CBinaryFileReader);
-	m_binaryWriter = boost::shared_ptr<NSBinPptxRW::CXlsbBinaryWriter>(new NSBinPptxRW::CXlsbBinaryWriter);
+    m_binaryReader = std::shared_ptr<NSBinPptxRW::CBinaryFileReader>(new NSBinPptxRW::CBinaryFileReader);
+	m_binaryWriter = std::shared_ptr<NSBinPptxRW::CXlsbBinaryWriter>(new NSBinPptxRW::CXlsbBinaryWriter);
 	m_bWriteToXlsx = false;
 }
 bool OOX::Spreadsheet::CXlsb::ReadBin(const CPath& oFilePath, XLS::BaseObject* objStream)
@@ -327,7 +327,7 @@ void OOX::Spreadsheet::CXlsb::ReadSheetData()
         //proc.mandatory(*cell_table_temlate.get());
 
 
-        //auto base = boost::static_pointer_cast<BaseObject>(cell_table_temlate);
+        //auto base = std::static_pointer_cast<BaseObject>(cell_table_temlate);
         worksheet->m_oSheetData->fromBin(reader);
         delete[] m_pStream;
         //To optimize from memory, we immediately write all the sheets to a file

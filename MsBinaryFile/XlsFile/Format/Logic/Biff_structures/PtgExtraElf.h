@@ -61,7 +61,7 @@ private:
 	std::vector<RgceElfLocExtra> array_;
 };
 
-typedef boost::shared_ptr<PtgExtraElf> PtgExtraElfPtr;
+using PtgExtraElfPtr = std::shared_ptr<PtgExtraElf>;
 
 } // namespace XLS
 

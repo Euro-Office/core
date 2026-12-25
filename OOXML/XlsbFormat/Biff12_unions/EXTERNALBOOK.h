@@ -60,7 +60,7 @@ namespace XLSB
 
         ExternalReferenceType sbt;
     };
-    typedef boost::shared_ptr<EXTERNALBOOK> EXTERNALBOOKPtr;
+    using EXTERNALBOOKPtr = std::shared_ptr<EXTERNALBOOK>;
 
 } // namespace XLSB
 

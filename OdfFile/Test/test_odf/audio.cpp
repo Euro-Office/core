@@ -49,8 +49,8 @@
 #include "Writer/Converter/PptxConverter.h"
 #include "Writer/Format/office_elements.h"
 
-boost::shared_ptr<cpdoccore::odf_reader::odf_document>		ODP2OOX_AnimationAudioEnvironment::sInputOdf;
-boost::shared_ptr<cpdoccore::oox::pptx_conversion_context>	ODP2OOX_AnimationAudioEnvironment::sConverionContext;
+std::shared_ptr<cpdoccore::odf_reader::odf_document>		ODP2OOX_AnimationAudioEnvironment::sInputOdf;
+std::shared_ptr<cpdoccore::oox::pptx_conversion_context>	ODP2OOX_AnimationAudioEnvironment::sConverionContext;
 
 ODP2OOX_AnimationAudioEnvironment::ODP2OOX_AnimationAudioEnvironment()
 	: ODP2OOX_AnimationEnvironment(
@@ -151,7 +151,7 @@ TEST_F(ODP2OOX_AnimationAudioTest, anim_2)
 
 //////////////////////////////////////////////////////////////////////////
 
-boost::shared_ptr<Oox2Odf::Converter> OOX2ODP_AudioAnimationEnvironment::mConverter;
+std::shared_ptr<Oox2Odf::Converter> OOX2ODP_AudioAnimationEnvironment::mConverter;
 cpdoccore::odf_writer::odp_conversion_context* OOX2ODP_AudioAnimationEnvironment::mContext;
 
 OOX2ODP_AudioAnimationEnvironment::OOX2ODP_AudioAnimationEnvironment()

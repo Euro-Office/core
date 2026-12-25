@@ -42,7 +42,7 @@
 
 #include <boost/foreach.hpp>
 #include <boost/ref.hpp>
-#include <boost/make_shared.hpp>
+#include <memory>
 
 #include "../../../OOXML/Base/Base.h"
 
@@ -136,14 +136,14 @@ void content_types_file::set_media(external_items & mediaitems)
 //--------------------------------------------------------------------------------------------------------------------------
 simple_element_ptr simple_element::create(const std::wstring & FileName, const std::wstring & Content)
 {
-    return boost::make_shared<simple_element>(FileName, Content);
+    return std::make_shared<simple_element>(FileName, Content);
 }
 simple_element::simple_element(const std::wstring & fileName, const std::wstring & content) : filename_(fileName), content_(content), content_utf8_()
 {
 }
 simple_element_ptr simple_element::create(const std::wstring & FileName, const std::string & contentUtf8)
 {
-    return boost::make_shared<simple_element>(FileName, contentUtf8);
+    return std::make_shared<simple_element>(FileName, contentUtf8);
 }
 simple_element::simple_element(const std::wstring & fileName, const std::string & contentUtf8) : filename_(fileName), content_utf8_(contentUtf8)
 {
@@ -175,7 +175,7 @@ rels_file::rels_file(std::wstring const & FileName) : filename_(FileName)
 
 rels_file_ptr rels_file::create(std::wstring const & FileName)
 {
-    return boost::make_shared<rels_file>( boost::ref(FileName) );
+    return std::make_shared<rels_file>( boost::ref(FileName) );
 }
 void rels_file::write(const std::wstring & RootPath)
 {    
@@ -217,7 +217,7 @@ customXml_content::customXml_content()
 }
 _CP_PTR(customXml_content) customXml_content::create()
 {
-    return boost::make_shared<customXml_content>();
+    return std::make_shared<customXml_content>();
 }
 //--------------------------------------------------------------------------------------------
 theme_content::theme_content(char* data, size_t size)
@@ -226,7 +226,7 @@ theme_content::theme_content(char* data, size_t size)
 }
 _CP_PTR(theme_content) theme_content::create(char* data, size_t size)
 {
-    return boost::make_shared<theme_content>(data, size);
+    return std::make_shared<theme_content>(data, size);
 }
 //----------------------------------------------------------------------------------------
 chart_content::chart_content() : rels_file_(rels_file::create(L""))
@@ -234,7 +234,7 @@ chart_content::chart_content() : rels_file_(rels_file::create(L""))
 }
 _CP_PTR(chart_content) chart_content::create()
 {
-    return boost::make_shared<chart_content>();
+    return std::make_shared<chart_content>();
 }
 //----------------------------------------------------------------------------------------
 docProps_files::docProps_files()

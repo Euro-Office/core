@@ -37,7 +37,7 @@
 #include "Records.h"
 
 class CVbaFileStream;
-typedef boost::shared_ptr<CVbaFileStream> CVbaFileStreamPtr;
+using CVbaFileStreamPtr = std::shared_ptr<CVbaFileStream>;
 
 namespace VBA
 {
@@ -56,7 +56,7 @@ namespace VBA
 	private:
 		CVbaFileStreamPtr reader;
 	};
-	typedef boost::shared_ptr<DirStreamObject> DirStreamObjectPtr;
+	using DirStreamObjectPtr = std::shared_ptr<DirStreamObject>;
 
 	class ModuleStreamObject
 	{
@@ -71,7 +71,7 @@ namespace VBA
 	private:
 		CVbaFileStreamPtr reader;
 	};
-	typedef boost::shared_ptr<ModuleStreamObject> ModuleStreamObjectPtr;
+	using ModuleStreamObjectPtr = std::shared_ptr<ModuleStreamObject>;
 
 	class ProjectStreamObject
 	{
@@ -85,7 +85,7 @@ namespace VBA
 	private:
 		CVbaFileStreamPtr reader;
 	};
-	typedef boost::shared_ptr<ProjectStreamObject> ProjectStreamObjectPtr;
+	using ProjectStreamObjectPtr = std::shared_ptr<ProjectStreamObject>;
 
 	class VBFrameObject
 	{
@@ -99,7 +99,7 @@ namespace VBA
 	private:
 		CVbaFileStreamPtr reader;
 	};
-	typedef boost::shared_ptr<VBFrameObject> VBFrameObjectPtr;
+	using VBFrameObjectPtr = std::shared_ptr<VBFrameObject>;
 
 	class FormControlStream
 	{
@@ -115,6 +115,6 @@ namespace VBA
 	private:
 		CVbaFileStreamPtr reader;
 	};
-	typedef boost::shared_ptr<FormControlStream> FormControlStreamPtr;
+	using FormControlStreamPtr = std::shared_ptr<FormControlStream>;
 
 } // namespace VBA

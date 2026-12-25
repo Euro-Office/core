@@ -52,7 +52,7 @@ namespace ODRAW
 {
 
 class OfficeArtBlip;
-typedef boost::shared_ptr<OfficeArtBlip> OfficeArtBlipPtr;
+using OfficeArtBlipPtr = std::shared_ptr<OfficeArtBlip>;
 
 class OfficeArtBlip : public OfficeArtRecord
 {

@@ -61,7 +61,7 @@ public:
 	RkNumber				RK_;
 };
 
-typedef boost::shared_ptr<RkRec> RkRecPtr;
+using RkRecPtr = std::shared_ptr<RkRec>;
 
 } // namespace XLS
 

@@ -121,7 +121,7 @@ public:
     std::wstring _RenderToOOX(RenderParameter oRenderParameter);
     std::wstring RenderToOOX(RenderParameter oRenderParameter);
 };
-typedef boost::shared_ptr<RtfCharSpecial> RtfCharSpecialPtr;
+using RtfCharSpecialPtr = std::shared_ptr<RtfCharSpecial>;
 
 class RtfChar : public IDocumentElement
 {            
@@ -158,5 +158,5 @@ class RtfCharNative : public RtfChar
 public: 
 	std::wstring RenderToRtf(RenderParameter oRenderParameter);
 };
-typedef boost::shared_ptr<RtfCharNative> RtfCharNativePtr;
-typedef boost::shared_ptr<RtfChar> RtfCharPtr;
+using RtfCharNativePtr = std::shared_ptr<RtfCharNative>;
+using RtfCharPtr = std::shared_ptr<RtfChar>;

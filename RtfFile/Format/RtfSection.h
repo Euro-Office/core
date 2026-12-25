@@ -171,7 +171,7 @@ private:
 };
 
 class RtfSectionProperty;
-typedef boost::shared_ptr<RtfSectionProperty>	RtfSectionPropertyPtr;
+using RtfSectionPropertyPtr = std::shared_ptr<RtfSectionProperty>;
 
 class RtfSectionProperty: public IRenderableProperty
 {
@@ -399,7 +399,7 @@ private:
     std::wstring SaveFile( TextItemContainerPtr oTarget, RenderParameter oRenderParameter, bool bHeader);
 };
 
-typedef boost::shared_ptr<RtfDocumentProperty>	RtfDocumentPropertyPtr;
+using RtfDocumentPropertyPtr = std::shared_ptr<RtfDocumentProperty>;
 
 class RtfSection : public TextItemContainer
 {
@@ -414,4 +414,4 @@ public:
 	std::wstring RenderToRtf(RenderParameter oRenderParameter);
 	std::wstring RenderToOOX(RenderParameter oRenderParameter);
 };
-typedef boost::shared_ptr<RtfSection> RtfSectionPtr;
+using RtfSectionPtr = std::shared_ptr<RtfSection>;

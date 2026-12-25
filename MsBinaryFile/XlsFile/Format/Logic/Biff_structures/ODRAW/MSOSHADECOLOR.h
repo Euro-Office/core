@@ -69,7 +69,7 @@ public:
 	double				dPosition;
 };
 
-typedef boost::shared_ptr<MSOSHADECOLOR> MSOSHADECOLORPtr;
+using MSOSHADECOLORPtr = std::shared_ptr<MSOSHADECOLOR>;
 
 
 } // namespace XLS

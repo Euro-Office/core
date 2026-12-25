@@ -60,6 +60,6 @@ public:
 	std::wstring _str;
 };
 
-typedef boost::shared_ptr<AF12Criteria> AF12CriteriaPtr;
+using AF12CriteriaPtr = std::shared_ptr<AF12Criteria>;
 
 } // namespace XLS

@@ -39,7 +39,7 @@
  */
 #pragma once
 
-#include <boost/shared_ptr.hpp>
+#include <memory>
 
 #if defined(GetTempPath)
 #undef GetTempPath
@@ -59,13 +59,13 @@ class CFStream;
 class BinProcessor;
 
 class StreamCacheReader;
-typedef boost::shared_ptr<StreamCacheReader> StreamCacheReaderPtr;
+using StreamCacheReaderPtr = std::shared_ptr<StreamCacheReader>;
 
 class StreamCacheWriter;
-typedef boost::shared_ptr<StreamCacheWriter> StreamCacheWriterPtr;
+using StreamCacheWriterPtr = std::shared_ptr<StreamCacheWriter>;
 
 class BaseObject;
-typedef boost::shared_ptr<BaseObject> BaseObjectPtr;
+using BaseObjectPtr = std::shared_ptr<BaseObject>;
 
 class BaseObject 
 {
@@ -73,7 +73,7 @@ public:
 	BaseObject(){}
     virtual ~BaseObject(){}
 
-	virtual boost::shared_ptr<BaseObject> clone() = 0;
+	virtual std::shared_ptr<BaseObject> clone() = 0;
 
 	virtual const bool read(StreamCacheReaderPtr reader, BaseObject* parent, const bool mandatory) = 0; // Read self and children
 
@@ -110,7 +110,7 @@ typedef enum
 	p_MANDATORY = 1
 } Presence;
 
-typedef boost::shared_ptr<BaseObject> BaseObjectPtr;
+using BaseObjectPtr = std::shared_ptr<BaseObject>;
 typedef std::list<BaseObjectPtr> BaseObjectPtrList;
 
 } // namespace XLS

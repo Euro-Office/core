@@ -69,6 +69,6 @@ public:
 	unsigned short		cb;
 	BiffStructurePtr	xfPropDataBlob;
 };
-typedef boost::shared_ptr<XFProp> XFPropPtr;
+using XFPropPtr = std::shared_ptr<XFProp>;
 
 } // namespace XLS

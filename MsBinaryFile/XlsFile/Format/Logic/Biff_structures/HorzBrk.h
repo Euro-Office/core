@@ -55,7 +55,7 @@ public:
     unsigned short colStart = 0;
     unsigned short colEnd = 0;
 };
-typedef boost::shared_ptr<HorzBrk> HorzBrkPtr;
+using HorzBrkPtr = std::shared_ptr<HorzBrk>;
 
 } // namespace XLS
 

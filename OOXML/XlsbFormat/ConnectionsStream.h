@@ -45,7 +45,7 @@ namespace XLSB
 {
 
     class ConnectionsStream;
-    typedef boost::shared_ptr<ConnectionsStream>		ConnectionsStreamPtr;
+    using ConnectionsStreamPtr = std::shared_ptr<ConnectionsStream>;
 
     class ConnectionsStream: public XLS::CompositeObject
     {

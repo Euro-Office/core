@@ -79,7 +79,7 @@ private:
 
 };
 
-typedef boost::shared_ptr<PtgList> PtgListPtr;
+using PtgListPtr = std::shared_ptr<PtgList>;
 
 
 } // namespace XLS

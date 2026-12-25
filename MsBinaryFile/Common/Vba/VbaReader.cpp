@@ -47,7 +47,7 @@ CVbaReader::CVbaReader(const std::wstring & vbaFileName, const std::wstring & vb
 {
 	vbaExtractFile_ = vbaExtractFile;
 
-	vbaProject_file_ = boost::shared_ptr<CVbaFile>(new CVbaFile(vbaFileName));
+	vbaProject_file_ = std::shared_ptr<CVbaFile>(new CVbaFile(vbaFileName));
 
 	if (vbaProject_file_->isError()) return;
 }

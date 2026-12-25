@@ -75,7 +75,7 @@ public:
 	GlobalWorkbookInfoPtr global_info_;
 };
 
-typedef boost::shared_ptr<CF> CFPtr;
+using CFPtr = std::shared_ptr<CF>;
 
 } // namespace XLS
 

@@ -41,7 +41,7 @@
 
 #include <vector>
 #include <map>
-#include <boost/shared_ptr.hpp>
+#include <memory>
 
 #include "SimpleTypes_Drawing.h"
 
@@ -1465,7 +1465,7 @@ namespace SimpleTypes
 	// CCssStyle 14.1.2.1 (style) (Part 1)
 	//--------------------------------------------------------------------------------
 
-	typedef boost::shared_ptr<CCssProperty>	CCssPropertyPtr;
+	using CCssPropertyPtr = std::shared_ptr<CCssProperty>;
 
 	class CCssStyle
 	{

@@ -104,7 +104,7 @@ private:
     public:
         static typename shared_ptr<V>::Type create()
         {
-            return boost::make_shared<V>();
+            return std::make_shared<V>();
         }
     };
 

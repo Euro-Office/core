@@ -48,7 +48,7 @@ namespace cpdoccore {
 namespace odf_reader {
 
 	class text_format_properties;
-	typedef boost::shared_ptr<text_format_properties> text_format_properties_ptr;
+	using text_format_properties_ptr = std::shared_ptr<text_format_properties>;
 }
 
 namespace oox {

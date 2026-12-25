@@ -38,10 +38,8 @@
 #include <string>
 #include <vector>
 #include <iostream>
-#include <boost/make_shared.hpp>
 #include <sstream>
 #include <map>
-#include <boost/shared_ptr.hpp>
 #include <algorithm>
 #include <list>
 #include <math.h>

@@ -60,6 +60,6 @@ public:
 	XLUnicodeString stListComment;
 };
 
-typedef boost::shared_ptr<List12DisplayName> List12DisplayNamePtr;
+using List12DisplayNamePtr = std::shared_ptr<List12DisplayName>;
 
 } // namespace XLS

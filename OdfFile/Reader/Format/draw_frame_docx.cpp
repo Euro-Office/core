@@ -1239,7 +1239,7 @@ void draw_image::docx_convert(oox::docx_conversion_context & Context)
 	oox::StreamsManPtr prev = Context.get_stream_man();
 	
 	std::wstringstream temp_stream(Context.get_drawing_context().get_text_stream_frame());
-	Context.set_stream_man( boost::shared_ptr<oox::streams_man>( new oox::streams_man(temp_stream) ));
+	Context.set_stream_man( std::shared_ptr<oox::streams_man>( new oox::streams_man(temp_stream) ));
   
 	Context.reset_context_state();
 
@@ -1364,7 +1364,7 @@ void draw_text_box::docx_convert(oox::docx_conversion_context & Context)
  	oox::StreamsManPtr prev = Context.get_stream_man();
 	
 	std::wstringstream temp_stream(Context.get_drawing_context().get_text_stream_frame());
-	Context.set_stream_man( boost::shared_ptr<oox::streams_man>( new oox::streams_man(temp_stream) ));	
+	Context.set_stream_man( std::shared_ptr<oox::streams_man>( new oox::streams_man(temp_stream) ));	
 	
 	Context.reset_context_state();
 	
@@ -1533,7 +1533,7 @@ void draw_g::docx_convert(oox::docx_conversion_context & Context)
 	oox::StreamsManPtr prev = Context.get_stream_man();
 	
 	std::wstringstream temp_stream(drawing.content_group_);
-	Context.set_stream_man( boost::shared_ptr<oox::streams_man>( new oox::streams_man(temp_stream) ));	
+	Context.set_stream_man( std::shared_ptr<oox::streams_man>( new oox::streams_man(temp_stream) ));	
 	
 	Context.reset_context_state();
 		
@@ -1946,7 +1946,7 @@ void draw_control::docx_convert(oox::docx_conversion_context & Context)
  		oox::StreamsManPtr prev = Context.get_stream_man();
 		
 		std::wstringstream temp_stream(Context.get_drawing_context().get_text_stream_shape());
-		Context.set_stream_man( boost::shared_ptr<oox::streams_man>( new oox::streams_man(temp_stream) ));	
+		Context.set_stream_man( std::shared_ptr<oox::streams_man>( new oox::streams_man(temp_stream) ));	
 		
 		Context.reset_context_state();
 

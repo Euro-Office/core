@@ -51,7 +51,7 @@ class IRenderer;
 class COfficeFontPicker;
 
 class CShape;
-typedef boost::shared_ptr<CShape> CShapePtr;
+using CShapePtr = std::shared_ptr<CShape>;
 
 class CPPTShape;
 

@@ -62,7 +62,7 @@ public:
 	std::vector<MSOCR> smca;
 };
 
-typedef boost::shared_ptr<OfficeArtSplitMenuColorContainer> OfficeArtSplitMenuColorContainerPtr;
+using OfficeArtSplitMenuColorContainerPtr = std::shared_ptr<OfficeArtSplitMenuColorContainer>;
 
 
 } // namespace XLS

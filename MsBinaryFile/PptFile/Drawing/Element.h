@@ -61,7 +61,7 @@ class CLayout;
 class CSlide;
 
 class CElement;
-typedef boost::shared_ptr<CElement> CElementPtr;
+using CElementPtr = std::shared_ptr<CElement>;
 
 class CElement
 {

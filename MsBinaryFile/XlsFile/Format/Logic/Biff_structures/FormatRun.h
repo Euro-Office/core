@@ -59,6 +59,6 @@ public:
     FontIndex		ifnt;
 };
 
-typedef boost::shared_ptr<FormatRun> FormatRunPtr;
+using FormatRunPtr = std::shared_ptr<FormatRun>;
 
 } // namespace XLS

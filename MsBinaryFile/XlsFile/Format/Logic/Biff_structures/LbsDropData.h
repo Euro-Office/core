@@ -64,7 +64,7 @@ public:
 
 };
 
-typedef boost::shared_ptr<LbsDropData> LbsDropDataPtr;
+using LbsDropDataPtr = std::shared_ptr<LbsDropData>;
 
 } // namespace XLS
 

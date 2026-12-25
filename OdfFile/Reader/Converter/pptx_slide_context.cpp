@@ -77,7 +77,7 @@ public:
 
 	Impl(const std::wstring & _odfPacket) : odfPacket_(_odfPacket)
     {
-		mediaitems_ = boost::make_shared<mediaitems>(odfPacket_);
+		mediaitems_ = std::make_shared<mediaitems>(odfPacket_);
 
 		clear();
 	}

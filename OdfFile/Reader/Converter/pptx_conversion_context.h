@@ -40,7 +40,7 @@
 #pragma once
 
 #include <boost/noncopyable.hpp>
-#include <boost/shared_ptr.hpp>
+#include <memory>
 
 #include "pptx_text_context.h"
 #include "pptx_slide_context.h"

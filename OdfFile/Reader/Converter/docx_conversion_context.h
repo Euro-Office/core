@@ -45,7 +45,7 @@
 
 #include <boost/unordered_map.hpp>
 #include <unordered_map>
-#include <boost/shared_ptr.hpp>
+#include <memory>
 #include <list>
 
 #include "docx_table_context.h"
@@ -103,15 +103,15 @@ public:
 
     std::wostream & get() { return stream_; }
 
-    static boost::shared_ptr<streams_man> create(std::wostream & strm)
+    static std::shared_ptr<streams_man> create(std::wostream & strm)
     {
-        return boost::shared_ptr<streams_man>( new streams_man(strm) );
+        return std::shared_ptr<streams_man>( new streams_man(strm) );
     }
 
 private:
     std::wostream & stream_;
 };
-typedef boost::shared_ptr<streams_man> StreamsManPtr;
+using StreamsManPtr = std::shared_ptr<streams_man>;
 //------------------------------------------------------------------------------------------------------
 
 class styles_map
@@ -478,7 +478,7 @@ public:
         std::wstring id;
         std::wstring content;
     };
-    typedef boost::shared_ptr<instance>						 instance_ptr;
+    using instance_ptr = std::shared_ptr<instance>;
     typedef boost::unordered_map<std::wstring, instance_ptr> instances_map; 
 
     instances_map & footnotes() { return instances_footnotes_; }
@@ -1126,7 +1126,7 @@ private:
 	tabs_context			tabs_context_;
 	table_content_context	table_content_context_;
        
-    boost::shared_ptr<streams_man> streams_man_;
+    std::shared_ptr<streams_man> streams_man_;
 
     package::docx_document		* output_document_;
     odf_reader::odf_document	* odf_document_;

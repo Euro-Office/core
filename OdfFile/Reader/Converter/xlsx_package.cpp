@@ -99,7 +99,7 @@ pivot_cache_content::pivot_cache_content() : definitions_rels_file_(rels_file::c
 }
 _CP_PTR(pivot_cache_content) pivot_cache_content::create()
 {
-    return boost::make_shared<pivot_cache_content>();
+    return std::make_shared<pivot_cache_content>();
 }
 //--------------------------------------------------------------------------------------------
 pivot_table_content::pivot_table_content() : rels_file_(rels_file::create(L""))
@@ -107,7 +107,7 @@ pivot_table_content::pivot_table_content() : rels_file_(rels_file::create(L""))
 }
 _CP_PTR(pivot_table_content) pivot_table_content::create()
 {
-    return boost::make_shared<pivot_table_content>();
+    return std::make_shared<pivot_table_content>();
 }
 //--------------------------------------------------------------------------------------------
 external_links_content::external_links_content() : rels_file_(rels_file::create(L""))
@@ -115,7 +115,7 @@ external_links_content::external_links_content() : rels_file_(rels_file::create(
 }
 _CP_PTR(external_links_content) external_links_content::create()
 {
-    return boost::make_shared<external_links_content>();
+    return std::make_shared<external_links_content>();
 }
 //--------------------------------------------------------------------------------------------
 sheet_content::sheet_content() : rels_(rels_file::create(L""))
@@ -124,7 +124,7 @@ sheet_content::sheet_content() : rels_(rels_file::create(L""))
 }
 _CP_PTR(sheet_content) sheet_content::create()
 {
-    return boost::make_shared<sheet_content>();
+    return std::make_shared<sheet_content>();
 }
 
 void sheet_content::add_rel(relationship const & r)
@@ -567,7 +567,7 @@ void xl_control_props_files::write(const std::wstring & RootPath)
 //------------------------------------------------------------------------------------------------------
 xl_drawings_ptr xl_drawings::create(const std::vector<drawing_elm> & elms, const std::vector<drawing_elm> & vml_elms)
 {
-    return boost::make_shared<xl_drawings>(boost::ref(elms), boost::ref(vml_elms));
+    return std::make_shared<xl_drawings>(boost::ref(elms), boost::ref(vml_elms));
 }
 
 void xl_drawings::write(const std::wstring & RootPath)
@@ -622,7 +622,7 @@ void xl_drawings::write(const std::wstring & RootPath)
 //////////////////////////////
 xl_comments_ptr xl_comments::create(const std::vector<comment_elm> & elms)
 {
-    return boost::make_shared<xl_comments>(boost::ref(elms));
+    return std::make_shared<xl_comments>(boost::ref(elms));
 }
 
 void xl_comments::write(const std::wstring & RootPath)

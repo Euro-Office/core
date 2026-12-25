@@ -146,7 +146,7 @@ void office_annotation::docx_convert(oox::docx_conversion_context & Context)
  	oox::StreamsManPtr prev = Context.get_stream_man();
 	
 	std::wstringstream temp_stream(Context.get_drawing_context().get_text_stream_frame());
-	Context.set_stream_man( boost::shared_ptr<oox::streams_man>( new oox::streams_man(temp_stream) ));
+	Context.set_stream_man( std::shared_ptr<oox::streams_man>( new oox::streams_man(temp_stream) ));
   
 	bool runState = Context.get_run_state();
 	Context.set_run_state(false);

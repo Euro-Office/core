@@ -80,7 +80,7 @@ private:
 	std::map<std::wstring, CFStreamPtr>	streams;
 	ReadWriteMode						rwMode;
 };
-typedef boost::shared_ptr<CompoundFile> CompoundFilePtr;
+using CompoundFilePtr = std::shared_ptr<CompoundFile>;
 
 
 } // namespace XLS

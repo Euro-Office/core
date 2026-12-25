@@ -40,7 +40,7 @@ namespace XLS
 {
 
 class  MsoDrawing;
-typedef boost::shared_ptr<MsoDrawing> MsoDrawingPtr;
+using MsoDrawingPtr = std::shared_ptr<MsoDrawing>;
 
 class OBJECTS: public CompositeObject
 {

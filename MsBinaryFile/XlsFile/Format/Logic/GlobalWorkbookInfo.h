@@ -54,14 +54,14 @@ class XlsConverter;
 namespace PPTX
 {
 	class Theme;
-	typedef boost::shared_ptr<Theme> ThemePtr;
+	using ThemePtr = std::shared_ptr<Theme>;
 }
 
 namespace XLS
 {
 
 class BaseObject;
-typedef boost::shared_ptr<BaseObject> BaseObjectPtr;
+using BaseObjectPtr = std::shared_ptr<BaseObject>;
 
 static const std::wstring DefaultPalette[] = {
 	L"00000000",	L"00FFFFFF",	L"00FF0000",	L"0000FF00",	L"000000FF",	L"00FFFF00",	L"00FF00FF",	L"0000FFFF",	
@@ -235,7 +235,7 @@ public:
 	MS_LCID_converter lcid_converter;
 };
 
-typedef boost::shared_ptr<GlobalWorkbookInfo> GlobalWorkbookInfoPtr;
+using GlobalWorkbookInfoPtr = std::shared_ptr<GlobalWorkbookInfo>;
 
 
 } // namespace XLS

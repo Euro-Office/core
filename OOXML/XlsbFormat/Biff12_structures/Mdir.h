@@ -57,6 +57,6 @@ namespace XLSB
        
     };
 
-typedef boost::shared_ptr<Mdir> MdirPtr;
+using MdirPtr = std::shared_ptr<Mdir>;
 
 }   // namespace XLSB
