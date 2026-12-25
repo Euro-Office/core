@@ -400,7 +400,9 @@ std::wostream & s::text_to_stream(std::wostream & _Wostream, bool bXmlEncode) co
 {
     if (text_c_)
     {
-        _Wostream << std::wstring(*text_c_, L' ');
+        // LibreOffice reads at most 65535 spaces per text:s
+        const unsigned int max_count = 65535;
+        _Wostream << std::wstring((std::min)(*text_c_, max_count), L' ');
     }
     else
         _Wostream << std::wstring(1, L' ');
