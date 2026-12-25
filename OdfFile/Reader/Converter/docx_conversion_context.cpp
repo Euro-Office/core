@@ -292,9 +292,9 @@ void docx_conversion_context::add_element_to_run(std::wstring parenStyleId)
 			output_stream() << L"<w:del w:date=\"" << XmlUtils::EncodeXmlString(deletion.date) << L"\" w:author=\""
 				<< XmlUtils::EncodeXmlString(deletion.author) << L"\" w:id=\"" << deletion.oox_id << L"\">";
 		}
-		output_stream() << L"<w:r>";
+		start_changes(true);	// before w:r: it opens the w:ins of a change that started outside the paragraph
 
-		start_changes(true);
+		output_stream() << L"<w:r>";
 
 		if (!state_.text_properties_stack_.empty() || parenStyleId.length() > 0)
 		{
@@ -373,6 +373,22 @@ void docx_conversion_context::finish_run()
 	output_stream() << L"</w:r>";
     state_.in_run_ = false;
 
+	// start_changes opened the change of a change mark outside the paragraph before this run: close it after the run
+	if (!current_process_comment_ && !current_process_note_)
+	{
+		for (auto it = map_current_changes_.begin(); it != map_current_changes_.end(); ++it)
+		{
+			text_tracked_context::_state & state = it->second;
+			if (!state.out_active || !state.active || !state.in_para) continue;
+			if (state.in_drawing != get_drawing_state_content()) continue;
+
+			if (state.type == 1)	output_stream() << L"</w:ins>";
+			if (state.type == 2)	output_stream() << L"</w:del>";
+			state.active = false;
+		}
+	}
+
+	// add_element_to_run opened the w:del of a deleted text box before the change above: close it last
 	if (in_deleted_drawing_text(*this))
 		output_stream() << L"</w:del>";
 }
@@ -2785,6 +2801,12 @@ void docx_conversion_context::start_changes(bool in_para)
 		
 		if (state.out_active)
 		{
+			// A change mark outside a paragraph (an inserted table, whole paragraphs): the change is written around
+			// each run it holds (finish_run closes it). w:ins cannot hold a paragraph, and opened between w:tbl and
+			// the first cell it would close inside that cell. Open it only before a run, at the level it started on.
+			if (false == in_para || state.in_drawing != get_drawing_state_content())
+				continue;
+
 			if (state.type == 1)
 			{
 				output_stream() << L"<w:ins" + change_attr + L">";
