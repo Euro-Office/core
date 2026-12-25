@@ -605,6 +605,13 @@ void docx_conversion_context::end_bookmark (const std::wstring &name)
 	output_stream() << L"<w:bookmarkEnd w:id=\"" << std::to_wstring(id) << L"\"/>";
 }
 
+namespace
+{
+	// An index entry is a heading of the index, not body text. Each mark writes the text it covers, so nested marks
+	// would write that text once per mark; the cap keeps the output in proportion to the document.
+	const size_t max_alphabetical_index_entry = 1024;
+}
+
 void docx_conversion_context::start_alphabetical_index (const std::wstring &id)
 {
 	// A mark belongs to the paragraph it starts in; outside a paragraph it has no range.
@@ -624,7 +631,7 @@ void docx_conversion_context::add_alphabetical_index_text (odf_reader::office_el
 		return;
 	}
 	std::wstringstream strm;
-	elem->text_to_stream(strm);
+	elem->text_to_stream(strm, false); // encoded when the entry is written: a cut entry must not end inside an entity
 	pFind->second.second += strm.str();
 }
 void docx_conversion_context::end_alphabetical_index (const std::wstring &id)
@@ -644,7 +651,10 @@ void docx_conversion_context::end_alphabetical_index (const std::wstring &id)
 	finish_run();
 
 	output_stream() << L"<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r>";
-	output_stream() << L"<w:r><w:instrText>XE \"" << pText->second.second.substr(pFind->second.second) << L"\"</w:instrText></w:r>";
+	std::wstring entry = pText->second.second.substr(pFind->second.second, max_alphabetical_index_entry);
+	if (entry.size() == max_alphabetical_index_entry && entry.back() >= 0xD800 && entry.back() <= 0xDBFF)
+		entry.pop_back(); // do not keep half of a surrogate pair
+	output_stream() << L"<w:r><w:instrText>XE \"" << XmlUtils::EncodeXmlString(entry) << L"\"</w:instrText></w:r>";
 	output_stream() << L"<w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
 
 	mapAlphabeticals.erase(pFind);

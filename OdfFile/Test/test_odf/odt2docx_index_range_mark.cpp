@@ -110,3 +110,20 @@ TEST(OdtToDocxIndexRangeMark, DropCapMarksAndReusedIdsGetTheirEntries)
 
 	NSDirectory::DeleteDirectory(dir);
 }
+
+// Every mark writes the text it covers as its entry, so nested marks would write that text once per mark: an entry is
+// cut after 1024 characters. The cut is made before the entry is XML-encoded, so it never splits an entity.
+TEST(OdtToDocxIndexRangeMark, LongEntriesAreCut)
+{
+	const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/index_range_mark.odt");
+	ASSERT_FALSE(dir.empty()) << "ODT -> DOCX conversion failed";
+	const std::wstring document = read_part(dir, L"word/document.xml");
+	EXPECT_TRUE(is_well_formed(document));
+
+	const std::vector<std::wstring> actual = paragraphs(document);
+	ASSERT_GE(actual.size(), 11u) << document;
+	const std::wstring covered = std::wstring(1023, L'y') + L"&amp;";
+	EXPECT_EQ(actual[10], L"Long " + covered + std::wstring(100, L'z') + L"{XE \"" + covered + L"\"} end.");
+
+	NSDirectory::DeleteDirectory(dir);
+}
