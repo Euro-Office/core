@@ -3318,8 +3318,11 @@ void odf_drawing_context::set_parent_style(std::wstring style_name)
 {
 	if (impl_->current_drawing_state_.elements_.empty()) return;
 
-	//add a link to the base Frame style to the style - why is it necessary for tables that aren't inline
-	style* style_ = dynamic_cast<style*>(impl_->current_drawing_state_.elements_[0].style_elm.get()); // to the "head" element
+	// The style of the frame itself: a click hyperlink puts a draw:a without a style before it (start_link_object).
+	const int index = impl_->current_drawing_state_.index_base < 0 ? 0 : impl_->current_drawing_state_.index_base;
+	if (index >= (int)impl_->current_drawing_state_.elements_.size()) return;
+
+	style* style_ = dynamic_cast<style*>(impl_->current_drawing_state_.elements_[index].style_elm.get());
 	
 	if (style_)
 	{

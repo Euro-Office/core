@@ -299,6 +299,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/format_change_same_id.docx",
     "OdfFile/Test/test_odf/ExampleFiles/deletion_same_id_apart.docx",
     "OdfFile/Test/test_odf/ExampleFiles/textbox_with_table.docx",
+    "OdfFile/Test/test_odf/ExampleFiles/textbox_with_link.docx",
     "OdfFile/Test/test_odf/ExampleFiles/image_alt_text.docx",
     "OdfFile/Test/test_odf/ExampleFiles/column_break_after_text.docx",
     "OdfFile/Test/test_odf/ExampleFiles/cell_merged_without_covered_cells.xlsx",

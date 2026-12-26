@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Euro-Office contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// DOCX -> ODT: a text box (here one holding a paragraph and a table, in a DOCX without a styles part) is written
-// as a draw:frame with a draw:text-box. Its automatic style must name the common graphic style "Frame" as parent,
-// and styles.xml must define that style. LibreOffice reads a frame whose automatic style has no parent as a drawing
-// object, and drawing text drops the table.
+// DOCX -> ODT: a text box (here one holding a paragraph and a table, in a DOCX without a styles part; a second
+// fixture adds a click hyperlink) is written as a draw:frame with a draw:text-box. Its automatic style must name the
+// common graphic style "Frame" as parent, and styles.xml must define that style. LibreOffice reads a frame whose
+// automatic style has no parent as a drawing object, and drawing text drops the table.
 
 #include "gtest/gtest.h"
 
@@ -79,6 +79,20 @@ namespace
 	};
 	std::wstring DocxToOdtTextBoxFrame::content;
 	std::wstring DocxToOdtTextBoxFrame::styles;
+
+	// The same text box with a click hyperlink: the frame is written inside a draw:a.
+	class DocxToOdtTextBoxFrameLink : public ::testing::Test
+	{
+	protected:
+		static void SetUpTestSuite()
+		{
+			const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/textbox_with_link.docx");
+			if (!dir.empty())
+				content = read_part(dir, L"content.xml");
+		}
+		static std::wstring content;
+	};
+	std::wstring DocxToOdtTextBoxFrameLink::content;
 }
 
 TEST_F(DocxToOdtTextBoxFrame, TextBoxKeepsItsTable)
@@ -114,4 +128,22 @@ TEST_F(DocxToOdtTextBoxFrame, FrameStyleIsDefined)
 	EXPECT_TRUE(is_well_formed(styles));
 	EXPECT_FALSE(graphic_style(styles, L"Frame").empty());
 	EXPECT_FALSE(graphic_style(styles, L"Graphics").empty());
+}
+
+TEST_F(DocxToOdtTextBoxFrameLink, LinkedTextBoxStyleHasFrameParent)
+{
+	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
+	EXPECT_TRUE(is_well_formed(content));
+
+	const size_t link = content.find(L"<draw:a ");
+	const size_t box = content.find(L"<draw:text-box");
+	ASSERT_NE(link, std::wstring::npos) << "no draw:a for the hyperlink";
+	ASSERT_NE(box, std::wstring::npos) << "no text box written";
+	EXPECT_LT(link, box);
+
+	const std::wstring frame = text_box_frame(content);
+	ASSERT_FALSE(frame.empty()) << "no draw:frame around the text box";
+	const std::wstring style = graphic_style(content, attribute(frame, L"draw:style-name"));
+	ASSERT_FALSE(style.empty()) << "no automatic graphic style for the text box frame";
+	EXPECT_EQ(attribute(style, L"style:parent-style-name"), L"Frame");
 }
