@@ -484,9 +484,18 @@ void line_break::docx_convert(oox::docx_conversion_context & Context)
 		in_drawing = true;
 
 		Context.finish_run();
+
+		// a w:hyperlink cannot span two paragraphs: close the open ones and open them again in the next paragraph
+		const std::vector<std::wstring> open_hyperlinks = Context.get_open_hyperlinks();
+		for (size_t i = 0; i < open_hyperlinks.size(); i++)
+			Context.output_stream() << L"</w:hyperlink>";
+
 		Context.finish_paragraph();
 		Context.start_paragraph();
 		Context.process_paragraph_style(Context.get_current_paragraph_style());
+
+		for (size_t i = 0; i < open_hyperlinks.size(); i++)
+			Context.output_stream() << open_hyperlinks[i];
 	}
 	else
 	{
@@ -947,6 +956,7 @@ void a::docx_convert(oox::docx_conversion_context & Context)
 	Context.split_changes_at_hyperlink();	// a tracked change is not left open across the link start
 	
 	std::wostream& _Wostream = Context.output_stream();
+	std::wstringstream start_tag;
 	if (Context.is_table_content() || ref[0] == L'#')
 	{
 		size_t pos_outline = ref.find(L"|outline");
@@ -964,7 +974,7 @@ void a::docx_convert(oox::docx_conversion_context & Context)
 		{
 			ref = XmlUtils::EncodeXmlString(ref.substr(1));
 		}
-		_Wostream << L"<w:hyperlink w:anchor=\"" << ref << L"\" w:history=\"1\">"; 
+		start_tag << L"<w:hyperlink w:anchor=\"" << ref << L"\" w:history=\"1\">";
 
 		if (Context.is_table_content())
 		{
@@ -978,15 +988,17 @@ void a::docx_convert(oox::docx_conversion_context & Context)
 		std::wstring rId;
 		rId = Context.add_hyperlink(ref, false);
 
-		_Wostream << L"<w:hyperlink r:id=\"" << rId << L"\"";
+		start_tag << L"<w:hyperlink r:id=\"" << rId << L"\"";
 		if (office_target_frame_name_)
 		{
 			std::wstringstream frame;
 			frame << *office_target_frame_name_;
-			_Wostream << L" w:tgtFrame=\"" << XmlUtils::EncodeXmlString(frame.str()) << L"\"";
+			start_tag << L" w:tgtFrame=\"" << XmlUtils::EncodeXmlString(frame.str()) << L"\"";
 		}
-		_Wostream << L">";
+		start_tag << L">";
 	}
+	_Wostream << start_tag.str();
+	Context.push_open_hyperlink(start_tag.str());
 
     style_instance * styleInst = NULL;
  	style_text_properties_ptr tempStyleTextProp;
@@ -1039,6 +1051,7 @@ void a::docx_convert(oox::docx_conversion_context & Context)
 	
 	if (pushed_style)
         Context.pop_text_properties();
+	Context.pop_open_hyperlink();
     _Wostream << L"</w:hyperlink>";
 }
 

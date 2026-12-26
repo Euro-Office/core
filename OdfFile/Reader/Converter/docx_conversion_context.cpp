@@ -737,6 +737,7 @@ void docx_conversion_context::reset_context_state()
 	
 	state_.drawing_text_props_.clear();	
 	state_.text_properties_stack_.clear();
+	state_.open_hyperlinks_.clear();
 	
 	get_styles_context().text_style_ext().clear();
 }

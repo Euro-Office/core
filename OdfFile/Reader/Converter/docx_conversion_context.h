@@ -836,6 +836,10 @@ public:
 	bool get_paragraph_keep		()					{ return state_.is_paragraph_keep_;}
 	void set_paragraph_keep		(bool val)			{ state_.is_paragraph_keep_ = val;	}
 
+	void push_open_hyperlink(const std::wstring & start_tag)	{ state_.open_hyperlinks_.push_back(start_tag); }
+	void pop_open_hyperlink()								{ if (!state_.open_hyperlinks_.empty()) state_.open_hyperlinks_.pop_back(); }
+	const std::vector<std::wstring> & get_open_hyperlinks() const	{ return state_.open_hyperlinks_; }
+
 	bool get_delete_text_state	()					{ return is_delete_text_;	}
 	void set_delete_text_state	(bool Val)			{ is_delete_text_ = Val;	}
 	// true while a table inside deleted content writes only the text of its cells (see table_table::docx_convert)
@@ -1113,6 +1117,9 @@ private:
 		std::wstring drawing_text_props_;
 
 		std::vector< const odf_reader::style_text_properties*> text_properties_stack_;
+
+		// start tags of the w:hyperlink elements open in the current paragraph, outermost first
+		std::vector<std::wstring> open_hyperlinks_;
 	}state_;
 	std::vector<_context_state> keep_state_;
 //---------------------------------------------------------	
