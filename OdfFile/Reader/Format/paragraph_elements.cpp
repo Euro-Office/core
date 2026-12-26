@@ -488,7 +488,10 @@ void line_break::docx_convert(oox::docx_conversion_context & Context)
 		// a w:hyperlink cannot span two paragraphs: close the open one and open it again in the next paragraph
 		const std::vector<std::wstring> & open_hyperlinks = Context.get_open_hyperlinks();
 		if (!open_hyperlinks.empty())
+		{
+			Context.split_changes_at_hyperlink();	// and a tracked change opened inside the link first
 			Context.output_stream() << L"</w:hyperlink>";
+		}
 
 		Context.finish_paragraph();
 		Context.start_paragraph();

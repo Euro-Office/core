@@ -3000,7 +3000,8 @@ void docx_conversion_context::end_changes(bool in_para)
 }
 void docx_conversion_context::split_changes_at_hyperlink()
 {
-	// Called at the start and at the end of a w:hyperlink, after its runs are finished. An insertion that
+	// Called at the start and at the end of a w:hyperlink (also where a line break in a text box closes it to end the
+	// paragraph), after its runs are finished. An insertion that
 	// start_text_changes opened inside the paragraph would otherwise be closed on the other side of the link boundary
 	// (mismatched tags; w:ins cannot hold a w:hyperlink either). Close it here and write it around each run from now
 	// on (start_changes opens it, finish_run closes it). A deletion is written in one piece at its mark.
