@@ -953,6 +953,11 @@ bool odf_drawing_context::change_text_box_2_wordart()
 		odf_element_state state = impl_->current_drawing_state_.elements_[sz_state - 2];
 		state.elm = draw_elm;
 
+		// WordArt is a drawing object, not a frame: drop the "Frame" parent that start_text_box gave the style.
+		style* frame_style = dynamic_cast<style*>(state.style_elm.get());
+		if (frame_style && frame_style->style_parent_style_name_ && *frame_style->style_parent_style_name_ == L"Frame")
+			frame_style->style_parent_style_name_ = boost::none;
+
 		draw->common_draw_attlists_.shape_with_text_and_styles_.common_shape_draw_attlist_.draw_style_name_ = state.style_name;
 
 		impl_->current_level_.erase (impl_->current_level_.end() - 2, impl_->current_level_.end());

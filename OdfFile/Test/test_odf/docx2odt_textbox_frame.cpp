@@ -5,6 +5,8 @@
 // fixture adds a click hyperlink) is written as a draw:frame with a draw:text-box. Its automatic style must name the
 // common graphic style "Frame" as parent, and styles.xml must define that style. LibreOffice reads a frame whose
 // automatic style has no parent as a drawing object, and drawing text drops the table.
+// A text box whose text has a gradient fill becomes WordArt (draw:custom-shape), a drawing object: its style must
+// not name "Frame", or LibreOffice shows plain text instead of the Fontwork.
 
 #include "gtest/gtest.h"
 
@@ -93,6 +95,20 @@ namespace
 		static std::wstring content;
 	};
 	std::wstring DocxToOdtTextBoxFrameLink::content;
+
+	// A text box whose run has a w14:textFill gradient: written as WordArt.
+	class DocxToOdtTextBoxWordArt : public ::testing::Test
+	{
+	protected:
+		static void SetUpTestSuite()
+		{
+			const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/textbox_wordart.docx");
+			if (!dir.empty())
+				content = read_part(dir, L"content.xml");
+		}
+		static std::wstring content;
+	};
+	std::wstring DocxToOdtTextBoxWordArt::content;
 }
 
 TEST_F(DocxToOdtTextBoxFrame, TextBoxKeepsItsTable)
@@ -146,4 +162,18 @@ TEST_F(DocxToOdtTextBoxFrameLink, LinkedTextBoxStyleHasFrameParent)
 	const std::wstring style = graphic_style(content, attribute(frame, L"draw:style-name"));
 	ASSERT_FALSE(style.empty()) << "no automatic graphic style for the text box frame";
 	EXPECT_EQ(attribute(style, L"style:parent-style-name"), L"Frame");
+}
+
+TEST_F(DocxToOdtTextBoxWordArt, WordArtStyleHasNoFrameParent)
+{
+	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
+	EXPECT_TRUE(is_well_formed(content));
+
+	const std::wstring shape = start_tag(content, L"<draw:custom-shape ");
+	ASSERT_FALSE(shape.empty()) << "the text box with gradient text was not written as WordArt";
+	EXPECT_NE(content.find(L"WordArt text"), std::wstring::npos);
+
+	const std::wstring style = graphic_style(content, attribute(shape, L"draw:style-name"));
+	ASSERT_FALSE(style.empty()) << "no automatic graphic style for the WordArt shape";
+	EXPECT_EQ(attribute(style, L"style:parent-style-name"), L"");
 }
