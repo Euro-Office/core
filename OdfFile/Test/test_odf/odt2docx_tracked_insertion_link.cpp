@@ -169,8 +169,9 @@ TEST(OdtToDocxTrackedInsertionLink, InsertionAcrossLineBreakInTextBoxLinkIsWellF
         EXPECT_FALSE(is_inserted(document, pos)) << "inserted: " << word << "\n" << document.substr(0, 4000);
     }
 
-    for (const wchar_t* word : {L">banana", L">cherry", L">elder", L">fig", L">grape", L">lemon", L">mango", L"> nutmeg",
-                                L">umber", L">violet", L">walnut", L"> xigua", L">peach", L">quince", L">raisin"})
+    for (const wchar_t* word : {L">banana", L">cherry", L">elder", L">fig", L">grape", L">lemon", L">mango",
+                                L"> nutmeg", L">umber", L">violet", L">walnut", L"> xigua", L">peach", L">quince",
+                                L">raisin"})
     {
         const size_t pos = document.find(word);
         ASSERT_NE(pos, std::wstring::npos) << "missing text " << word;
