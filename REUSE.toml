@@ -774,6 +774,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/tracked_inserted_table_end_after_text.odt",
     "OdfFile/Test/test_odf/ExampleFiles/tracked_insertion_comment_in_footnote.odt",
     "OdfFile/Test/test_odf/ExampleFiles/tracked_insertion_deletion_runs.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/tracked_insertion_nested_comment.odt",
     "OdfFile/Test/test_odf/ExampleFiles/tracked_insertion_note_paragraphs.odt",
     "OdfFile/Test/test_odf/ExampleFiles/tracked_insertion_paragraphs.odt",
 ]

@@ -2779,7 +2779,7 @@ void docx_conversion_context::start_changes(bool in_para)
 	// A footnote, endnote or comment: only its own changes that continue from an earlier paragraph (or start outside
 	// a paragraph) are written, around each run (finish_run closes them). Paragraph marks and property changes are
 	// not written there, and the changes of the body around the note are left alone.
-	if (current_process_comment_ || current_process_note_)
+	if (current_changes_stream() != 0)
 	{
 		if (false == in_para) return;
 
@@ -2947,8 +2947,8 @@ void docx_conversion_context::end_changes(bool in_para)
 {
 	// A footnote, endnote or comment closes only its own changes, so that a change that started in one of its
 	// paragraphs does not stay open across the paragraph end.
-	const bool in_note = current_process_comment_ || current_process_note_;
 	const _UINT32 stream = current_changes_stream();
+	const bool in_note = stream != 0;
 
 	for (map_changes_iterator it = map_current_changes_.begin(); it != map_current_changes_.end(); ++it)
 	{
