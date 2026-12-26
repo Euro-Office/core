@@ -485,17 +485,17 @@ void line_break::docx_convert(oox::docx_conversion_context & Context)
 
 		Context.finish_run();
 
-		// a w:hyperlink cannot span two paragraphs: close the open ones and open them again in the next paragraph
-		const std::vector<std::wstring> open_hyperlinks = Context.get_open_hyperlinks();
-		for (size_t i = 0; i < open_hyperlinks.size(); i++)
+		// a w:hyperlink cannot span two paragraphs: close the open one and open it again in the next paragraph
+		const std::vector<std::wstring> & open_hyperlinks = Context.get_open_hyperlinks();
+		if (!open_hyperlinks.empty())
 			Context.output_stream() << L"</w:hyperlink>";
 
 		Context.finish_paragraph();
 		Context.start_paragraph();
 		Context.process_paragraph_style(Context.get_current_paragraph_style());
 
-		for (size_t i = 0; i < open_hyperlinks.size(); i++)
-			Context.output_stream() << open_hyperlinks[i];
+		if (!open_hyperlinks.empty())
+			Context.output_stream() << open_hyperlinks.back();
 	}
 	else
 	{
@@ -997,6 +997,9 @@ void a::docx_convert(oox::docx_conversion_context & Context)
 		}
 		start_tag << L">";
 	}
+	// a link inside a link (not valid ODF, but read): close the outer w:hyperlink while the inner one is written
+	if (!Context.get_open_hyperlinks().empty())
+		_Wostream << L"</w:hyperlink>";
 	_Wostream << start_tag.str();
 	Context.push_open_hyperlink(start_tag.str());
 
@@ -1051,8 +1054,10 @@ void a::docx_convert(oox::docx_conversion_context & Context)
 	
 	if (pushed_style)
         Context.pop_text_properties();
-	Context.pop_open_hyperlink();
     _Wostream << L"</w:hyperlink>";
+	Context.pop_open_hyperlink();
+	if (!Context.get_open_hyperlinks().empty())
+		_Wostream << Context.get_open_hyperlinks().back();
 }
 
 void a::xlsx_convert(oox::xlsx_conversion_context & Context)

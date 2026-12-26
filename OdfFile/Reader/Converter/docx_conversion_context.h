@@ -1118,7 +1118,8 @@ private:
 
 		std::vector< const odf_reader::style_text_properties*> text_properties_stack_;
 
-		// start tags of the w:hyperlink elements open in the current paragraph, outermost first
+		// start tags of the links (text:a) open in the current paragraph, outermost first; only the last one is open
+		// in the output: w:hyperlink elements are not nested
 		std::vector<std::wstring> open_hyperlinks_;
 	}state_;
 	std::vector<_context_state> keep_state_;
