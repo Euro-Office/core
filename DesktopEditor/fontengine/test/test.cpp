@@ -444,6 +444,9 @@ TEST_F(CFontReplacementsTest, SkipInstalledFontsAndMissingReplacements)
 	EXPECT_EQ("", Generate("EO Test TrueType = EO Test CFF\n"));
 	EXPECT_EQ("", Generate("eo-test truetype = EO Test CFF\n"));
 	EXPECT_EQ("", Generate("EO Testschrift TT = EO Test CFF\n"));
+	// a dash or comma at the end is ignored too, unlike in the font search
+	EXPECT_EQ("", Generate("EO Test TrueType- = EO Test CFF\n"));
+	EXPECT_EQ("", Generate("EO Test TrueType, = EO Test CFF\n"));
 	// the replacement is not installed
 	EXPECT_EQ("", Generate("Garamond = EB Garamond\n"));
 	// the replacement gets the family name that AllFonts.js lists
@@ -503,6 +506,8 @@ TEST(CFontReplacements, ComparesNamesLikeServerAndSdkjs)
 	EXPECT_TRUE(IsSame(L"Times New Roman", L"TimesNewRoman"));
 	EXPECT_TRUE(IsSame(L"Century Gothic", L"Century-Gothic"));
 	EXPECT_TRUE(IsSame(L"Arial Narrow", L"Arial,Narrow"));
+	EXPECT_TRUE(IsSame(L"Arial", L"Arial-"));
+	EXPECT_TRUE(IsSame(L"Arial,", L"Arial"));
 	EXPECT_FALSE(IsSame(L"Arial", L"Arial Narrow"));
 	EXPECT_FALSE(IsSame(L"Arial Narrow", L"Arial_Narrow"));
 	EXPECT_FALSE(IsSame(L"\u00C6r\u00F8", L"\u00E6r\u00F8"));

@@ -11,7 +11,6 @@
 #include <vector>
 
 #include "../graphics/pro/Fonts.h"
-#include "ApplicationFonts.h"
 
 // Font replacements chosen by the administrator: "use EB Garamond where a document asks for
 // Garamond". allfontsgen writes them to AllFonts.js, where sdkjs looks them up before it searches
@@ -29,6 +28,22 @@ namespace NSFontReplacements
 		if (std::wstring::npos == nStart)
 			return L"";
 		return sValue.substr(nStart, sValue.find_last_not_of(sSpaces) - nStart + 1);
+	}
+
+	// Two names are the same font if they have the same key: case (A-Z), spaces, dashes and commas
+	// are ignored, as in sdkjs and the server. The font search compares names like this as well, but
+	// not a dash or comma at the end of a name (CFontListNamePicker::IsEqualsFontsAdvanced), and an
+	// installed font must not be replaced because of that.
+	inline std::wstring GetKey(const std::wstring& sName)
+	{
+		std::wstring sKey;
+		for (wchar_t c : sName)
+		{
+			if (L'-' == c || L',' == c || L' ' == c)
+				continue;
+			sKey += (c >= L'A' && c <= L'Z') ? (wchar_t)(c - L'A' + L'a') : c;
+		}
+		return sKey;
 	}
 
 	inline bool HasControlCharacter(const std::wstring& sValue)
@@ -64,9 +79,10 @@ namespace NSFontReplacements
 			if (sMissing.empty() || sReplacement.empty() || HasControlCharacter(sMissing) || HasControlCharacter(sReplacement))
 				continue;
 
+			const std::wstring sKey = GetKey(sMissing);
 			for (CList::iterator i = arResult.begin(); i != arResult.end(); ++i)
 			{
-				if (CFontListNamePicker::IsEqualsFontsAdvanced(i->first, sMissing))
+				if (GetKey(i->first) == sKey)
 				{
 					arResult.erase(i);
 					break;
@@ -77,10 +93,11 @@ namespace NSFontReplacements
 		return arResult;
 	}
 
-	// The family name of an installed font, also found under its localized names. Case, spaces,
-	// dashes and commas are ignored, as in the font search. Empty if the font is not installed.
+	// The family name of an installed font, also found under its localized names. Names with the
+	// same key are the same font. Empty if the font is not installed.
 	inline std::wstring FindInstalled(const std::vector<NSFonts::CFontInfo*>& arFonts, const std::wstring& sName)
 	{
+		const std::wstring sKey = GetKey(sName);
 		std::wstring sFound;
 		for (const NSFonts::CFontInfo* pInfo : arFonts)
 		{
@@ -89,9 +106,9 @@ namespace NSFontReplacements
 			if (!sFound.empty())
 				continue;
 
-			bool bIsFound = CFontListNamePicker::IsEqualsFontsAdvanced(pInfo->m_wsFontName, sName);
+			bool bIsFound = GetKey(pInfo->m_wsFontName) == sKey;
 			for (size_t i = 0; !bIsFound && i < pInfo->names.size(); ++i)
-				bIsFound = CFontListNamePicker::IsEqualsFontsAdvanced(pInfo->names[i], sName);
+				bIsFound = GetKey(pInfo->names[i]) == sKey;
 			if (bIsFound)
 				sFound = pInfo->m_wsFontName;
 		}
