@@ -604,6 +604,11 @@ void bookmark_ref::docx_convert(oox::docx_conversion_context& Context)
 	}
 	docx_serialize_field(field_name, content_, Context);
 }
+void bookmark_ref::pptx_convert(oox::pptx_conversion_context & Context)
+{
+	for (size_t i = 0; i < content_.size(); i++)
+		content_[i]->pptx_convert(Context);
+}
 // text:reference-ref
 //////////////////////////////////////////////////////////////////////////////////////////////////
 const wchar_t * reference_ref::ns = L"text";
@@ -1800,6 +1805,11 @@ void sequence_ref::docx_convert(oox::docx_conversion_context & Context)
 
 	Context.output_stream() << L"</w:fldSimple>";
 }
+void sequence_ref::pptx_convert(oox::pptx_conversion_context & Context)
+{
+	if (text_)
+		text_->pptx_convert(Context);
+}
 //------------------------------------------------------------------------------------------------------------
 const wchar_t * sequence::ns = L"text";
 const wchar_t * sequence::name = L"sequence";
@@ -2020,6 +2030,11 @@ void text_drop_down::docx_convert(oox::docx_conversion_context & Context)
 	strm << L"<w:r><w:t>" << XmlUtils::EncodeXmlString(text_) << L"</w:t></w:r>";
 	strm << L"</w:sdtContent></w:sdt>";
 }
+void text_drop_down::pptx_convert(oox::pptx_conversion_context & Context)
+{
+	if (!text_.empty())
+		Context.get_text_context().add_text(text_);
+}
 //-------------------------------------------------------------------------------------------------------------------
 const wchar_t * text_label::ns		= L"text";
 const wchar_t * text_label::name	= L"label";
@@ -2050,6 +2065,11 @@ void sheet_name::docx_convert(oox::docx_conversion_context & Context)
 {
 	docx_serialize_sdt_placeholder(L"sheet name", text_, Context);
 }
+void sheet_name::pptx_convert(oox::pptx_conversion_context & Context)
+{
+	if (text_)
+		text_->pptx_convert(Context);
+}
 void sheet_name::xlsx_serialize(std::wostream & _Wostream, oox::xlsx_conversion_context & Context)
 {
 	_Wostream << L"&amp;A";
@@ -2068,6 +2088,7 @@ const wchar_t * author_name::name = L"author-name";
 
 void author_name::add_attributes( const xml::attributes_wc_ptr & Attributes )
 {
+	CP_APPLY_ATTR(L"text:fixed", text_fixed_);
 }
 void author_name::add_text(const std::wstring & Text)
 {
@@ -2077,12 +2098,19 @@ void author_name::docx_convert(oox::docx_conversion_context & Context)
 {
 	docx_serialize_field(L"AUTHOR", text_, Context);
 }
+void author_name::pptx_convert(oox::pptx_conversion_context & Context)
+{
+	// A fixed field keeps the text it was saved with; a variable one shows the current user, who is unknown here.
+	if (text_ && text_fixed_ && text_fixed_->get())
+		text_->pptx_convert(Context);
+}
 //------------------------------------------------------------------------------------------------------------
 const wchar_t * author_initials::ns = L"text";
 const wchar_t * author_initials::name = L"author-initials";
 
 void author_initials::add_attributes( const xml::attributes_wc_ptr & Attributes )
 {
+	CP_APPLY_ATTR(L"text:fixed", text_fixed_);
 }
 void author_initials::add_text(const std::wstring & Text)
 {
@@ -2091,6 +2119,12 @@ void author_initials::add_text(const std::wstring & Text)
 void author_initials::docx_convert(oox::docx_conversion_context & Context)
 {
 	docx_serialize_field(L"USERINITIALS", text_, Context);
+}
+void author_initials::pptx_convert(oox::pptx_conversion_context & Context)
+{
+	// A fixed field keeps the text it was saved with; a variable one shows the current user, who is unknown here.
+	if (text_ && text_fixed_ && text_fixed_->get())
+		text_->pptx_convert(Context);
 }
 //------------------------------------------------------------------------------------------------------------
 const wchar_t * sender_city::ns = L"text";
@@ -2108,6 +2142,11 @@ void sender_city::docx_convert(oox::docx_conversion_context & Context)
 {
 	docx_serialize_sdt_placeholder(L"Sender city", text_, Context);
 }
+void sender_city::pptx_convert(oox::pptx_conversion_context & Context)
+{
+	if (text_)
+		text_->pptx_convert(Context);
+}
 //------------------------------------------------------------------------------------------------------------
 const wchar_t * sender_email::ns = L"text";
 const wchar_t * sender_email::name = L"sender-email";
@@ -2122,6 +2161,11 @@ void sender_email::add_text(const std::wstring & Text)
 void sender_email::docx_convert(oox::docx_conversion_context & Context)
 {
 	docx_serialize_sdt_placeholder(L"Sender email", text_, Context);
+}
+void sender_email::pptx_convert(oox::pptx_conversion_context & Context)
+{
+	if (text_)
+		text_->pptx_convert(Context);
 }
 //------------------------------------------------------------------------------------------------------------
 const wchar_t * sender_lastname::ns = L"text";
@@ -2138,6 +2182,11 @@ void sender_lastname::docx_convert(oox::docx_conversion_context & Context)
 {
 	docx_serialize_sdt_placeholder(L"Sender last name", text_, Context);
 }
+void sender_lastname::pptx_convert(oox::pptx_conversion_context & Context)
+{
+	if (text_)
+		text_->pptx_convert(Context);
+}
 //------------------------------------------------------------------------------------------------------------
 const wchar_t * sender_firstname::ns = L"text";
 const wchar_t * sender_firstname::name = L"sender-firstname";
@@ -2153,6 +2202,11 @@ void sender_firstname::docx_convert(oox::docx_conversion_context & Context)
 {
 	docx_serialize_sdt_placeholder(L"Sender first name", text_, Context);
 }
+void sender_firstname::pptx_convert(oox::pptx_conversion_context & Context)
+{
+	if (text_)
+		text_->pptx_convert(Context);
+}
 //------------------------------------------------------------------------------------------------------------
 const wchar_t * sender_company::ns = L"text";
 const wchar_t * sender_company::name = L"sender-company";
@@ -2167,6 +2221,11 @@ void sender_company::add_text(const std::wstring & Text)
 void sender_company::docx_convert(oox::docx_conversion_context & Context)
 {
 	docx_serialize_sdt_placeholder(L"Sender company", text_, Context);
+}
+void sender_company::pptx_convert(oox::pptx_conversion_context & Context)
+{
+	if (text_)
+		text_->pptx_convert(Context);
 }
 //------------------------------------------------------------------------------------------------------------
 const wchar_t * database_display::ns = L"text";
@@ -2195,6 +2254,13 @@ void database_display::docx_convert(oox::docx_conversion_context & Context)
 	// The current value of the database column, e.g. "<Last Name>" in a mail merge template.
 	docx_serialize_run(text_, Context);
 }
+void database_display::pptx_convert(oox::pptx_conversion_context & Context)
+{
+	if (text_display_ && *text_display_ == L"none")
+		return;
+	if (text_)
+		text_->pptx_convert(Context);
+}
 //------------------------------------------------------------------------------------------------------------
 const wchar_t * sender_postal_code::ns = L"text";
 const wchar_t * sender_postal_code::name = L"sender-postal-code";
@@ -2217,6 +2283,11 @@ void sender_postal_code::docx_convert(oox::docx_conversion_context & Context)
 {
 	docx_serialize_sdt_placeholder(L"Sender postal code", text_, Context);
 }
+void sender_postal_code::pptx_convert(oox::pptx_conversion_context & Context)
+{
+	if (text_)
+		text_->pptx_convert(Context);
+}
 //------------------------------------------------------------------------------------------------------------
 const wchar_t * sender_street::ns = L"text";
 const wchar_t * sender_street::name = L"sender-street";
@@ -2231,6 +2302,11 @@ void sender_street::add_text(const std::wstring & Text)
 void sender_street::docx_convert(oox::docx_conversion_context & Context)
 {
 	docx_serialize_sdt_placeholder(L"Sender street", text_, Context);
+}
+void sender_street::pptx_convert(oox::pptx_conversion_context & Context)
+{
+	if (text_)
+		text_->pptx_convert(Context);
 }
 
 //------------------------------------------------------------------------------------------------------------
@@ -2247,6 +2323,11 @@ void sender_state_or_province::add_text(const std::wstring & Text)
 void sender_state_or_province::docx_convert(oox::docx_conversion_context & Context)
 {
 	docx_serialize_sdt_placeholder(L"Sender state or province", text_, Context);
+}
+void sender_state_or_province::pptx_convert(oox::pptx_conversion_context & Context)
+{
+	if (text_)
+		text_->pptx_convert(Context);
 }
 //---------------------------------------------------------------------------------------------------
 const wchar_t * text_user_field_get::ns		= L"text";
@@ -2275,6 +2356,13 @@ void text_user_field_get::docx_convert(oox::docx_conversion_context & Context)
 	}
 	
 	docx_serialize_run(text_, Context);
+}
+void text_user_field_get::pptx_convert(oox::pptx_conversion_context & Context)
+{
+	if (text_display_ && *text_display_ == L"none")
+		return;
+	if (text_)
+		text_->pptx_convert(Context);
 }
 //---------------------------------------------------------------------------------------------------
 const wchar_t * text_user_defined::ns	= L"text";
@@ -2306,6 +2394,11 @@ void text_user_defined::docx_convert(oox::docx_conversion_context & Context)
 		docx_serialize_field(XmlUtils::EncodeXmlString(L"DOCPROPERTY \"" + *text_name_ + L"\""), text_, Context, false);
 	else
 		docx_serialize_run(text_, Context);
+}
+void text_user_defined::pptx_convert(oox::pptx_conversion_context & Context)
+{
+	if (text_)
+		text_->pptx_convert(Context);
 }
 //-----------------------------------------------------------------------------------------------
 // text:bibliography-mark

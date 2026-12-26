@@ -90,6 +90,7 @@ add_core_gtest(
             ods2xlsx_cell_type_number_format.cpp
             odt2docx_links.cpp
             odt2docx_list_indent.cpp
+            odp2pptx_field_text.cpp
             odp2pptx_line_height.cpp
             xlsx2ods_row_optimal_height.cpp
             odt2docx_header_footer_not_inherited.cpp
