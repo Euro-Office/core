@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include <string>
@@ -121,7 +126,7 @@ public:
 	void set_predump(const bool& bPreDump);
 	bool get_lasttext();
 
-	void set_line_break(bool& bLineBreak);
+	void add_line_break();
 
 	void set_svg_height_width(const _CP_OPT(odf_types::length)& svg_height,const _CP_OPT(odf_types::length)& svg_width);
 

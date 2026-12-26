@@ -113,7 +113,7 @@ public:
 
 	void seroing_predump();
 
-	void set_line_break(bool& bLineBreak);
+	void add_line_break();
 
 	void set_svg_height_width(const _CP_OPT(odf_types::length)& svg_height,const _CP_OPT(odf_types::length)& svg_width);
 
@@ -1058,9 +1058,9 @@ bool pptx_text_context::get_lasttext()
 	return impl_->get_lasttext();
 }
 
-void pptx_text_context::set_line_break(bool& bLineBreak)
+void pptx_text_context::add_line_break()
 {
-	impl_->set_line_break(bLineBreak);
+	impl_->add_line_break();
 }
 
 void pptx_text_context::set_svg_height_width(const _CP_OPT(odf_types::length) &svg_height, const _CP_OPT(odf_types::length) &svg_width)
@@ -1109,9 +1109,16 @@ void pptx_text_context::Impl::seroing_predump()
 	is_lasttext = false;
 }
 
-void pptx_text_context::Impl::set_line_break(bool& bLineBreak)
+void pptx_text_context::Impl::add_line_break()
 {
-	is_line_break = bLineBreak;
+	// dump_run() writes a pending break as <a:br> alone and drops the text collected with it, so write the text before
+	// the break as its own run first, and the break at once, before the text that follows it.
+	if (false == text_.str().empty())
+		dump_run();
+
+	is_line_break = true;
+	add_text(L"\n");
+	dump_run();
 }
 
 void pptx_text_context::Impl::set_svg_height_width(const _CP_OPT(odf_types::length) &svg_height, const _CP_OPT(odf_types::length) &svg_width)
