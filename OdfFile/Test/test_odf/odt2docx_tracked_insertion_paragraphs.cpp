@@ -133,3 +133,35 @@ TEST(OdtToDocxTrackedInsertionParagraphs, InsertionOverParagraphsOfNotesAndComme
     EXPECT_TRUE(is_well_formed(document)) << document.substr(0, 3000);
     EXPECT_EQ(document.find(L"<w:ins"), std::wstring::npos) << "body text inserted\n" << document.substr(0, 3000);
 }
+
+// A comment inside a footnote has its own changes: the end of its paragraph and its runs must not close the insertion
+// of the footnote around it. Footnote 1 holds an insertion inside one paragraph with a comment in it, footnote 2 an
+// insertion over two paragraphs with a comment in the second.
+TEST(OdtToDocxTrackedInsertionParagraphs, CommentInsideFootnoteInsertionKeepsItsOwnChanges)
+{
+    const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/tracked_insertion_comment_in_footnote.odt");
+    ASSERT_FALSE(dir.empty()) << "ODT -> DOCX conversion failed";
+
+    const std::wstring footnotes = read_part(dir, L"word/footnotes.xml");
+    ASSERT_FALSE(footnotes.empty()) << "word/footnotes.xml is missing";
+    EXPECT_TRUE(is_well_formed(footnotes)) << footnotes.substr(0, 3000);
+    for (const wchar_t* text : {L">bravo</w:t>", L">charlie</w:t>", L">foxtrot</w:t>", L">golf</w:t>", L">hotel</w:t>"})
+    {
+        const size_t pos = footnotes.find(text);
+        ASSERT_NE(pos, std::wstring::npos) << "missing text " << text;
+        EXPECT_TRUE(is_inserted(footnotes, pos)) << "not inserted: " << text << "\n" << footnotes.substr(0, 3000);
+    }
+    for (const wchar_t* text : {L">alpha </w:t>", L"> delta</w:t>", L">echo </w:t>", L"> india</w:t>"})
+    {
+        const size_t pos = footnotes.find(text);
+        ASSERT_NE(pos, std::wstring::npos) << "missing text " << text;
+        EXPECT_FALSE(is_inserted(footnotes, pos)) << "inserted: " << text << "\n" << footnotes.substr(0, 3000);
+    }
+
+    const std::wstring comments = read_part(dir, L"word/comments.xml");
+    ASSERT_FALSE(comments.empty()) << "word/comments.xml is missing";
+    EXPECT_TRUE(is_well_formed(comments)) << comments.substr(0, 3000);
+    EXPECT_NE(comments.find(L">comment one</w:t>"), std::wstring::npos) << comments.substr(0, 3000);
+    EXPECT_NE(comments.find(L">comment two</w:t>"), std::wstring::npos) << comments.substr(0, 3000);
+    EXPECT_EQ(comments.find(L"w:ins"), std::wstring::npos) << "comment text inserted\n" << comments.substr(0, 3000);
+}

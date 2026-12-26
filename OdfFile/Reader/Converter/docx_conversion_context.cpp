@@ -375,13 +375,13 @@ void docx_conversion_context::finish_run()
 
 	// start_changes opened the change of a change mark outside the paragraph before this run: close it after the run.
 	// start_changes opens them in map order, so close them in reverse order (a w:ins and a w:del around the same run).
-	// Only the changes of the text being written: a footnote, endnote or comment has its own.
+	// Only the changes of the text being written: each footnote, endnote or comment has its own.
 	{
-		const bool in_note = current_process_comment_ || current_process_note_;
+		const _UINT32 stream = current_changes_stream();
 		for (auto it = map_current_changes_.rbegin(); it != map_current_changes_.rend(); ++it)
 		{
 			text_tracked_context::_state & state = it->second;
-			if (state.in_note != in_note) continue;
+			if (state.stream != stream) continue;
 			if (!state.out_active || !state.active || !state.in_para) continue;
 			if (state.in_drawing != get_drawing_state_content()) continue;
 
@@ -2724,7 +2724,7 @@ void docx_conversion_context::start_text_changes (const std::wstring &id)
 	if (state_add.id != id) return;
 	
 	map_current_changes_.insert(std::pair<std::wstring, text_tracked_context::_state> (id, state_add));
-	map_current_changes_[id].in_note = current_process_comment_ || current_process_note_;
+	map_current_changes_[id].stream = current_changes_stream();
 
 	if ( state_add.type == 1 || state_add.type == 2 )
 	{
@@ -2787,7 +2787,7 @@ void docx_conversion_context::start_changes(bool in_para)
 		{
 			text_tracked_context::_state  &state = it->second;
 
-			if (!state.in_note || state.active || !state.out_active) continue;
+			if (state.stream != current_changes_stream() || state.active || !state.out_active) continue;
 			if (state.type != 1 && state.type != 2) continue;
 			if (state.in_drawing != get_drawing_state_content()) continue;
 
@@ -2817,7 +2817,7 @@ void docx_conversion_context::start_changes(bool in_para)
 
 		if (state.type == 0)	continue; //unknown change ... TODO
 		if (state.active)		continue;
-		if (state.in_note)		continue;	// a change inside a footnote, endnote or comment
+		if (state.stream != 0)	continue;	// a change inside a footnote, endnote or comment
 
 		state.in_para = in_para;
 
@@ -2948,12 +2948,13 @@ void docx_conversion_context::end_changes(bool in_para)
 	// A footnote, endnote or comment closes only its own changes, so that a change that started in one of its
 	// paragraphs does not stay open across the paragraph end.
 	const bool in_note = current_process_comment_ || current_process_note_;
+	const _UINT32 stream = current_changes_stream();
 
 	for (map_changes_iterator it = map_current_changes_.begin(); it != map_current_changes_.end(); ++it)
 	{
 		text_tracked_context::_state  &state = it->second;
 
-		if (state.in_note != in_note)	continue;
+		if (state.stream != stream)		continue;
 		if (state.type	== 0)			continue; //unknown change ... LibreOffice format change skip
 		if (state.type	== 3)			continue;
 		if (!state.active)				continue;
