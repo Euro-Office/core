@@ -944,6 +944,7 @@ void a::docx_convert(oox::docx_conversion_context & Context)
 	bool addNewRun = false;
    
 	Context.finish_run();    
+	Context.split_changes_at_hyperlink();	// a tracked change is not left open across the link start
 	
 	std::wostream& _Wostream = Context.output_stream();
 	if (Context.is_table_content() || ref[0] == L'#')
@@ -1034,6 +1035,7 @@ void a::docx_convert(oox::docx_conversion_context & Context)
 	}
 
 	Context.finish_run();
+	Context.split_changes_at_hyperlink();	// nor across the link end
 	
 	if (pushed_style)
         Context.pop_text_properties();

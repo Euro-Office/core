@@ -574,6 +574,7 @@ public:
 		bool						out_active = false;
 		bool						in_para = false;
 		bool						continued = false;	// an insertion that started inside an earlier paragraph
+		bool						split = false;		// written around each run since a link start or end in this paragraph
 		_UINT32						stream = 0;		// the text it started in: 0 = body, else one footnote, endnote or comment
 		_UINT32						oox_id = 0;
 
@@ -581,6 +582,7 @@ public:
 		{
 			out_active = false;
 			continued = false;
+			split = false;
 			stream = 0;
 			type = 0;
 			id.clear();
@@ -1072,6 +1074,7 @@ public:
 
 	void		start_changes(bool in_para);
 	void		end_changes(bool in_para);
+	void		split_changes_at_hyperlink();
 
 	void		add_jsaProject(const std::string &content);
 

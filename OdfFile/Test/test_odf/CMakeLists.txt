@@ -183,6 +183,7 @@ add_core_gtest(
             odt2docx_endnote_page.cpp
             odt2docx_tracked_inserted_table.cpp
             odt2docx_tracked_insertion_paragraphs.cpp
+            odt2docx_tracked_insertion_link.cpp
             docx2odt_table_first_cell_page_break.cpp
             docx2odt_run_position.cpp
             odf2ooxml_style_parent_cycle.cpp

@@ -2957,6 +2957,16 @@ void docx_conversion_context::end_changes(bool in_para)
 		if (state.stream != stream)		continue;
 		if (state.type	== 0)			continue; //unknown change ... LibreOffice format change skip
 		if (state.type	== 3)			continue;
+
+		// split_changes_at_hyperlink wrote it around each run since a link in this paragraph: when it is still open
+		// at the paragraph end, its end mark lies in a later paragraph, as for the open insertion below
+		if (in_para && state.split && !state.active && state.in_drawing == get_drawing_state_content())
+		{
+			state.continued = true;
+			state.split = false;
+			continue;
+		}
+
 		if (!state.active)				continue;
 		if (state.in_para != in_para)	continue;
 
@@ -2975,6 +2985,8 @@ void docx_conversion_context::end_changes(bool in_para)
 			state.out_active = true;
 			state.continued = true;
 		}
+		if (in_para)
+			state.split = false;
 	}
 
 	if (in_note) return;	// the paragraph mark and property changes belong to the body paragraph
@@ -2984,6 +2996,30 @@ void docx_conversion_context::end_changes(bool in_para)
 	text_tracked_context_.dumpRPrInsDel_.clear();
 	text_tracked_context_.dumpPPr_.clear();
 	text_tracked_context_.dumpRPr_.clear();
+}
+void docx_conversion_context::split_changes_at_hyperlink()
+{
+	// Called at the start and at the end of a w:hyperlink, after its runs are finished. An insertion that
+	// start_text_changes opened inside the paragraph would otherwise be closed on the other side of the link boundary
+	// (mismatched tags; w:ins cannot hold a w:hyperlink either). Close it here and write it around each run from now
+	// on (start_changes opens it, finish_run closes it). A deletion is written in one piece at its mark.
+	const _UINT32 stream = current_changes_stream();
+
+	for (map_changes_iterator it = map_current_changes_.begin(); it != map_current_changes_.end(); ++it)
+	{
+		text_tracked_context::_state  &state = it->second;
+
+		if (state.stream != stream)		continue;
+		if (state.type != 1)			continue;
+		if (!state.active || state.out_active || !state.in_para)	continue;
+		if (state.in_drawing != get_drawing_state_content())		continue;
+
+		output_stream() << L"</w:ins>";
+
+		state.active = false;
+		state.out_active = true;
+		state.split = true;
+	}
 }
 void docx_conversion_context::end_text_changes (const std::wstring &id)
 {
