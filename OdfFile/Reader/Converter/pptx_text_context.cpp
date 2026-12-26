@@ -139,7 +139,6 @@ private:
 	bool in_comment;
 	bool is_predump;
 	bool is_lasttext;
-	bool is_line_break;
 	bool has_style_name;
 	bool header;
 
@@ -192,7 +191,7 @@ private:
 
 pptx_text_context::Impl::Impl(odf_reader::odf_read_context & odf_contxt_, pptx_conversion_context & pptx_contxt_): 
 		odf_context_(odf_contxt_),	pptx_context_(pptx_contxt_),
-		paragraphs_cout_(0), in_paragraph(false),in_span(false),is_predump(false),is_lasttext(false),is_line_break(false),has_style_name(false),header(false), in_comment(false), field_type_(none)
+		paragraphs_cout_(0), in_paragraph(false),in_span(false),is_predump(false),is_lasttext(false),has_style_name(false),header(false), in_comment(false), field_type_(none)
 {
 	new_list_style_number_=0;
 	local_styles_ptr_ = NULL;
@@ -650,40 +649,19 @@ void pptx_text_context::Impl::dump_run()
 
 	if (content.length() > 0)
 	{
-		if(is_line_break)
+		CP_XML_WRITER(run_)
 		{
-			CP_XML_WRITER(run_)
+			CP_XML_NODE(L"a:r")
 			{
-				CP_XML_NODE(L"a:br")
-				{
-					write_rPr(CP_XML_STREAM());
+				write_rPr(CP_XML_STREAM());
 
-					// CP_XML_NODE(L"a:t")
-					// {
-					// 	//CP_XML_ATTR(L"xml:space", L"preserve");
-					// 	CP_XML_STREAM() << content;
-					// }
-				 }
-				text_.str(std::wstring());
-			}
-			is_line_break = false;
-		}
-		else
-		{
-			CP_XML_WRITER(run_)
-			{
-				CP_XML_NODE(L"a:r")
+				CP_XML_NODE(L"a:t")
 				{
-					write_rPr(CP_XML_STREAM());
-
-					CP_XML_NODE(L"a:t")
-					{
-						//CP_XML_ATTR(L"xml:space", L"preserve");
-						CP_XML_STREAM() << content;
-					}
-				 }
-				text_.str(std::wstring());
-			}
+					//CP_XML_ATTR(L"xml:space", L"preserve");
+					CP_XML_STREAM() << content;
+				}
+			 }
+			text_.str(std::wstring());
 		}
 	}
 	else
@@ -1111,14 +1089,24 @@ void pptx_text_context::Impl::seroing_predump()
 
 void pptx_text_context::Impl::add_line_break()
 {
-	// dump_run() writes a pending break as <a:br> alone and drops the text collected with it, so write the text before
-	// the break as its own run first, and the break at once, before the text that follows it.
-	if (false == text_.str().empty())
+	// Comments are collected as plain text.
+	if (in_comment)
+	{
+		text_ << L"\n";
+		return;
+	}
+	// Write the pending text (and a pending field) as its own run first, then the break, so the text that follows the
+	// break starts a new run.
+	if (false == text_.str().empty() || field_type_ != none)
 		dump_run();
 
-	is_line_break = true;
-	add_text(L"\n");
-	dump_run();
+	CP_XML_WRITER(run_)
+	{
+		CP_XML_NODE(L"a:br")
+		{
+			write_rPr(CP_XML_STREAM());
+		}
+	}
 }
 
 void pptx_text_context::Impl::set_svg_height_width(const _CP_OPT(odf_types::length) &svg_height, const _CP_OPT(odf_types::length) &svg_width)
