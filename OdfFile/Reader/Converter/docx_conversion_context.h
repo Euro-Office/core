@@ -575,7 +575,8 @@ public:
 		bool						in_para = false;
 		bool						continued = false;	// an insertion that started inside an earlier paragraph
 		bool						split = false;		// written per run since a link boundary in this paragraph
-		_UINT32						stream = 0;		// the text it started in: 0 = body, else one footnote, endnote or comment
+		// the text it started in: 0 = body, else one footnote, endnote or comment
+		_UINT32						stream = 0;
 		_UINT32						oox_id = 0;
 
 		void clear()
@@ -837,7 +838,10 @@ public:
 	void set_paragraph_keep		(bool val)			{ state_.is_paragraph_keep_ = val;	}
 
 	void push_open_hyperlink(const std::wstring & start_tag)	{ state_.open_hyperlinks_.push_back(start_tag); }
-	void pop_open_hyperlink()								{ if (!state_.open_hyperlinks_.empty()) state_.open_hyperlinks_.pop_back(); }
+	void pop_open_hyperlink()
+	{
+		if (!state_.open_hyperlinks_.empty()) state_.open_hyperlinks_.pop_back();
+	}
 	const std::vector<std::wstring> & get_open_hyperlinks() const	{ return state_.open_hyperlinks_; }
 
 	bool get_delete_text_state	()					{ return is_delete_text_;	}

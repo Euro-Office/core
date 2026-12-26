@@ -75,7 +75,8 @@ TEST(OdtToDocxTrackedInsertionParagraphs, EveryParagraphOfTheInsertionIsInserted
     ASSERT_NE(ppr_end, std::wstring::npos);
     ASSERT_LT(ppr_end, two);
     const size_t mark = document.find(L"<w:ins ", para);
-    EXPECT_TRUE(mark < ppr_end && is_mark(document, mark)) << "paragraph mark not inserted\n" << document.substr(0, 3000);
+    EXPECT_TRUE(mark < ppr_end && is_mark(document, mark))
+        << "paragraph mark not inserted\n" << document.substr(0, 3000);
 }
 
 // The insertion continues from the first paragraph into the second, and a deletion whose marks lie outside the
@@ -118,7 +119,8 @@ TEST(OdtToDocxTrackedInsertionParagraphs, InsertionOverParagraphsOfNotesAndComme
         {
             const size_t pos = xml.find(text);
             ASSERT_NE(pos, std::wstring::npos) << part.name << ": missing text " << text;
-            EXPECT_TRUE(is_inserted(xml, pos)) << part.name << ": not inserted: " << text << "\n" << xml.substr(0, 3000);
+            EXPECT_TRUE(is_inserted(xml, pos))
+                << part.name << ": not inserted: " << text << "\n" << xml.substr(0, 3000);
         }
         for (const std::wstring& text : {L">" + prefix + L" before </w:t>", L"> " + prefix + L" after</w:t>"})
         {
@@ -193,6 +195,7 @@ TEST(OdtToDocxTrackedInsertionParagraphs, NestedCommentLeavesTheBodyInsertionAlo
     ASSERT_FALSE(comments.empty()) << "word/comments.xml is missing";
     EXPECT_TRUE(is_well_formed(comments)) << comments.substr(0, 3000);
     for (const wchar_t* text : {L">outer</w:t>", L">inner</w:t>", L">after</w:t>"})
-        EXPECT_NE(comments.find(text), std::wstring::npos) << "missing text " << text << "\n" << comments.substr(0, 3000);
+        EXPECT_NE(comments.find(text), std::wstring::npos)
+            << "missing text " << text << "\n" << comments.substr(0, 3000);
     EXPECT_EQ(comments.find(L"w:ins"), std::wstring::npos) << "comment text inserted\n" << comments.substr(0, 3000);
 }
