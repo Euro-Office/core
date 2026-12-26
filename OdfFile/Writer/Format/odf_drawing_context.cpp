@@ -3063,9 +3063,11 @@ void odf_drawing_context::start_text_box()
 
 	start_frame();
 
-	//if (impl_->is_footer_ ==false && impl_->is_header_ ==false)
-	//	set_parent_style(L"Frame");	
-	
+	// In a text document a text box is a frame. LibreOffice reads a draw:frame whose automatic style has no
+	// parent style as a drawing object, and drawing text cannot hold tables, pictures or tracked changes.
+	if (impl_->odf_context_->type == TextDocument)
+		set_parent_style(L"Frame");
+
 	office_element_ptr text_box_elm;
 	create_element(L"draw", L"text-box", text_box_elm, impl_->odf_context_);
 

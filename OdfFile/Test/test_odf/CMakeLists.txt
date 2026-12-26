@@ -69,6 +69,7 @@ add_core_gtest(
             docx2odt_missing_parts.cpp
             xlsx2ods_header_footer_codes.cpp
             docx2odt_deletion_paragraphs.cpp
+            docx2odt_textbox_frame.cpp
             xlsx2ods_page_setup.cpp
             docx2odt_page_background.cpp
             docx2odt_section_footers.cpp
