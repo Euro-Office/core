@@ -46,6 +46,8 @@
 #include "odf_table_context.h"
 #include "odf_text_context.h"
 
+#include <set>
+
 namespace cpdoccore 
 { 
 namespace odf_writer 
@@ -287,7 +289,9 @@ private:
 		// the last text:deletion by text context depth and change id, for the paragraph open at that depth
 		std::map<std::pair<size_t, std::wstring>, _deletion> deletions;
 		int format_change_id = 0;
-		size_t repeated_ids = 0;		// suffix for the id of a deletion that reuses an id elsewhere in its paragraph
+		size_t repeated_ids = 0;		// suffix for the id of a deletion or insertion that reuses an id
+		std::set<std::wstring> insertion_ids;		// ids of the insertion regions written so far
+		std::vector<std::wstring> open_insertions;	// ids of the insertions started and not ended yet
 	}text_changes_state_;
 
 	bool table_row_header_state_ = false;

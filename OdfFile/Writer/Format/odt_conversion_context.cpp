@@ -1625,6 +1625,18 @@ bool odt_conversion_context::start_change (int &id, int type, std::wstring &auth
 			strId += L"_" + std::to_wstring(++text_changes_state_.repeated_ids);
 		}
 	}
+	else if (type == 1)
+	{
+		// An insertion over several paragraphs comes as one w:ins per paragraph, all with the same id. Each
+		// piece gets a region of its own; a repeated id would repeat the region's xml:id, and other
+		// applications then drop the insertion marks.
+		if (!text_changes_state_.insertion_ids.insert(strId).second)
+		{
+			strId += L"_" + std::to_wstring(++text_changes_state_.repeated_ids);
+			text_changes_state_.insertion_ids.insert(strId);
+		}
+		text_changes_state_.open_insertions.push_back(strId);
+	}
 
 	text_changes_state_.current_types.push_back(type);
 //---------------------------------------------------------------------------------
@@ -1707,6 +1719,12 @@ void odt_conversion_context::end_change (int id, int type)
 	//if (!text_changes_state_.main_text_context) return;
 	
 	std::wstring strId = (type == 3 ? L"ctfmt" : L"ct") + std::to_wstring(id);
+
+	if (type == 1 && !text_changes_state_.open_insertions.empty())
+	{
+		strId = text_changes_state_.open_insertions.back();
+		text_changes_state_.open_insertions.pop_back();
+	}
 
 	if (type == 2)//delete
 	{
