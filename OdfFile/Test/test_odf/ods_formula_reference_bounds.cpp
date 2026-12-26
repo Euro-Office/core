@@ -7,8 +7,10 @@
 #include "gtest/gtest.h"
 
 #include "OdfFile/Formulas/formulasconvert.h"
+#include "OdfFile/Reader/Converter/xlsxconversioncontext.h"
 
 #include <string>
+#include <unordered_map>
 
 namespace
 {
@@ -28,7 +30,23 @@ std::wstring link_of_source(odf2oox_converter& converter)
 }
 }
 
-TEST(OdsFormulaReferenceBounds, ExternalReferenceAlone)
+// The external link numbers live in one table for the whole process. Each test leaves that table as it
+// found it, so a document converted later in the same test program still gets its own links from 1.
+class OdsFormulaReferenceBounds : public ::testing::Test
+{
+protected:
+	void SetUp() override { saved_links = links(); }
+	void TearDown() override { links() = saved_links; }
+
+private:
+	static std::unordered_map<std::wstring, int>& links()
+	{
+		return cpdoccore::oox::xlsx_conversion_context::mapExternalLink_;
+	}
+	std::unordered_map<std::wstring, int> saved_links;
+};
+
+TEST_F(OdsFormulaReferenceBounds, ExternalReferenceAlone)
 {
 	odf2oox_converter converter;
 	const std::wstring link = link_of_source(converter);
@@ -36,7 +54,7 @@ TEST(OdsFormulaReferenceBounds, ExternalReferenceAlone)
 	EXPECT_EQ(std::wstring::npos, link.find_first_not_of(L"0123456789")) << link;
 }
 
-TEST(OdsFormulaReferenceBounds, ReferenceBeforeExternalRangeIsKept)
+TEST_F(OdsFormulaReferenceBounds, ReferenceBeforeExternalRangeIsKept)
 {
 	odf2oox_converter converter;
 	const std::wstring link = link_of_source(converter);
@@ -47,7 +65,7 @@ TEST(OdsFormulaReferenceBounds, ReferenceBeforeExternalRangeIsKept)
 			  converter.convert(L"of:=IF([.B2]=0;\"\";VLOOKUP([.A2];[" + source + L"$Sheet1.A1:.B6];2;0))"));
 }
 
-TEST(OdsFormulaReferenceBounds, TwoExternalRangesShareTheLink)
+TEST_F(OdsFormulaReferenceBounds, TwoExternalRangesShareTheLink)
 {
 	odf2oox_converter converter;
 	const std::wstring link = link_of_source(converter);
@@ -58,7 +76,7 @@ TEST(OdsFormulaReferenceBounds, TwoExternalRangesShareTheLink)
 
 // [#REF!] is no file: the references around it keep their cells and no external link is made.
 // The error itself is written as [#REF!], as before; only its neighbours are checked here.
-TEST(OdsFormulaReferenceBounds, ErrorConstantIsNoSource)
+TEST_F(OdsFormulaReferenceBounds, ErrorConstantIsNoSource)
 {
 	odf2oox_converter converter;
 	const std::wstring lookup = converter.convert(L"of:=VLOOKUP([.C2];[#REF!];[.D$1];0)");
@@ -72,7 +90,7 @@ TEST(OdsFormulaReferenceBounds, ErrorConstantIsNoSource)
 	EXPECT_EQ(std::wstring::npos, compare.find(L"'[")) << compare;
 }
 
-TEST(OdsFormulaReferenceBounds, LocalReferenceBetweenExternalOnes)
+TEST_F(OdsFormulaReferenceBounds, LocalReferenceBetweenExternalOnes)
 {
 	odf2oox_converter converter;
 	const std::wstring link = link_of_source(converter);
@@ -82,7 +100,7 @@ TEST(OdsFormulaReferenceBounds, LocalReferenceBetweenExternalOnes)
 }
 
 // An error constant outside brackets has a # too and must not end a file name either.
-TEST(OdsFormulaReferenceBounds, UnbracketedErrorConstantIsNoSource)
+TEST_F(OdsFormulaReferenceBounds, UnbracketedErrorConstantIsNoSource)
 {
 	odf2oox_converter converter;
 	EXPECT_EQ(L"A1+#N/A+B1", converter.convert(L"of:=[.A1]+#N/A+[.B1]"));
