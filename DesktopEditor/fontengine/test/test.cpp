@@ -474,7 +474,7 @@ TEST(CFontReplacements, ParsesTheListLineByLine)
 	NSFontReplacements::CList arList = NSFontReplacements::Parse(
 		L"# comment = ignored\r\n"
 		L"\r\n"
-		L"  Garamond\t=  EB Garamond  \r\n"
+		L"  Garamond\u00A0\t=  EB Garamond \u00A0\r\n"
 		L"no separator\n"
 		L"= no name\n"
 		L"No replacement =\n"
@@ -489,6 +489,23 @@ TEST(CFontReplacements, ParsesTheListLineByLine)
 	};
 	EXPECT_EQ(arExpected, arList);
 	EXPECT_TRUE(NSFontReplacements::Parse(L"").empty());
+}
+
+// The same names are in the tests of server (tests/unit/fontReplacements.tests.js) and sdkjs
+// (tests/common/fonts/font-replacements.js): all three must agree on what the same font is.
+TEST(CFontReplacements, ComparesNamesLikeServerAndSdkjs)
+{
+	auto IsSame = [](const std::wstring& sName1, const std::wstring& sName2)
+	{
+		return 1 == NSFontReplacements::Parse(sName1 + L" = A\n" + sName2 + L" = B").size();
+	};
+	EXPECT_TRUE(IsSame(L"Garamond", L"GARAMOND"));
+	EXPECT_TRUE(IsSame(L"Times New Roman", L"TimesNewRoman"));
+	EXPECT_TRUE(IsSame(L"Century Gothic", L"Century-Gothic"));
+	EXPECT_TRUE(IsSame(L"Arial Narrow", L"Arial,Narrow"));
+	EXPECT_FALSE(IsSame(L"Arial", L"Arial Narrow"));
+	EXPECT_FALSE(IsSame(L"Arial Narrow", L"Arial_Narrow"));
+	EXPECT_FALSE(IsSame(L"\u00C6r\u00F8", L"\u00E6r\u00F8"));
 }
 
 // Fonts come from documents, so hostile paint graphs must be refused (the

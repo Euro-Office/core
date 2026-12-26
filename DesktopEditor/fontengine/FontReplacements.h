@@ -21,9 +21,10 @@ namespace NSFontReplacements
 	// (missing font, font to use instead)
 	typedef std::vector<std::pair<std::wstring, std::wstring>> CList;
 
+	// also removes no-break spaces, which come along when a name is copied from a document
 	inline std::wstring Trim(const std::wstring& sValue)
 	{
-		const wchar_t* sSpaces = L" \t\r";
+		const wchar_t* sSpaces = L" \t\r\u00A0";
 		size_t nStart = sValue.find_first_not_of(sSpaces);
 		if (std::wstring::npos == nStart)
 			return L"";
