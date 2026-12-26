@@ -16,7 +16,7 @@ using cpdoccore::formulasconvert::odf2oox_converter;
 
 const std::wstring source = L"'file:///tmp/base.ods'#";
 
-// The external links are numbered per process, so take the number this file got.
+// The external links are numbered per process, so take the number this source got.
 std::wstring link_of_source(odf2oox_converter& converter)
 {
 	const std::wstring single = converter.convert(L"of:=[" + source + L"$Sheet1.A1]");
@@ -57,6 +57,7 @@ TEST(OdsFormulaReferenceBounds, TwoExternalRangesShareTheLink)
 }
 
 // [#REF!] is no file: the references around it keep their cells and no external link is made.
+// The error itself is written as [#REF!], as before; only its neighbours are checked here.
 TEST(OdsFormulaReferenceBounds, ErrorConstantIsNoSource)
 {
 	odf2oox_converter converter;
@@ -69,4 +70,21 @@ TEST(OdsFormulaReferenceBounds, ErrorConstantIsNoSource)
 	EXPECT_EQ(0u, compare.find(L"IF(M1>")) << compare;
 	EXPECT_NE(std::wstring::npos, compare.find(L",E1*10/L1,\"\")")) << compare;
 	EXPECT_EQ(std::wstring::npos, compare.find(L"'[")) << compare;
+}
+
+TEST(OdsFormulaReferenceBounds, LocalReferenceBetweenExternalOnes)
+{
+	odf2oox_converter converter;
+	const std::wstring link = link_of_source(converter);
+	ASSERT_FALSE(link.empty());
+	EXPECT_EQ(L"SUM('[" + link + L"]Sheet1'!A1,B1,'[" + link + L"]Sheet1'!C1)",
+			  converter.convert(L"of:=SUM([" + source + L"$Sheet1.A1];[.B1];[" + source + L"$Sheet1.C1])"));
+}
+
+// An error constant outside brackets has a # too and must not end a file name either.
+TEST(OdsFormulaReferenceBounds, UnbracketedErrorConstantIsNoSource)
+{
+	odf2oox_converter converter;
+	EXPECT_EQ(L"A1+#N/A+B1", converter.convert(L"of:=[.A1]+#N/A+[.B1]"));
+	EXPECT_EQ(L"IFERROR(A1,#N/A)+B1", converter.convert(L"of:=IFERROR([.A1];#N/A)+[.B1]"));
 }
