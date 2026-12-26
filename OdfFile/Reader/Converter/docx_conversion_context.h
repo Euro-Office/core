@@ -574,7 +574,7 @@ public:
 		bool						out_active = false;
 		bool						in_para = false;
 		bool						continued = false;	// an insertion that started inside an earlier paragraph
-		bool						split = false;		// written around each run since a link start or end in this paragraph
+		bool						split = false;		// written per run since a link boundary in this paragraph
 		_UINT32						stream = 0;		// the text it started in: 0 = body, else one footnote, endnote or comment
 		_UINT32						oox_id = 0;
 

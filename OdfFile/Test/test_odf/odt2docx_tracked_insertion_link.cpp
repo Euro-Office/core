@@ -120,7 +120,8 @@ TEST(OdtToDocxTrackedInsertionLink, InsertionAcrossLinkBoundaryIsWellFormed)
 }
 
 // The insertion that starts inside a link and ends in the next paragraph marks the paragraph marks of both paragraphs
-// as the same text without the link does.
+// as the same text without the link does. The fixture paragraphs have a paragraph style, so each one writes a w:pPr
+// that can hold the mark.
 TEST(OdtToDocxTrackedInsertionLink, ParagraphMarksMatchTheSameTextWithoutLink)
 {
     const std::wstring document = convert_document();
@@ -136,6 +137,8 @@ TEST(OdtToDocxTrackedInsertionLink, ParagraphMarksMatchTheSameTextWithoutLink)
     ASSERT_NE(zulu, std::wstring::npos);
     ASSERT_NE(amber, std::wstring::npos);
 
+    // Without an inserted mark in the twin the comparison below would hold for any output
+    ASSERT_TRUE(has_inserted_mark(document, zulu) || has_inserted_mark(document, amber)) << document.substr(0, 4000);
     EXPECT_EQ(has_inserted_mark(document, victor), has_inserted_mark(document, zulu)) << document.substr(0, 4000);
     EXPECT_EQ(has_inserted_mark(document, whiskey), has_inserted_mark(document, amber)) << document.substr(0, 4000);
 }
