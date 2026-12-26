@@ -64,6 +64,9 @@ public:
 	// additional font folders
 	std::vector<std::wstring>   m_arAdditionalFolders;
 
+	// text file with the administrator's font replacements, see FontReplacements.h (optional)
+	std::wstring                m_sReplacementsPath;
+
 	// working directory (put all artifacts here)
 	std::wstring                m_sDirectory;
 

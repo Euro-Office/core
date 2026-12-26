@@ -13,6 +13,7 @@
 #include "../ApplicationFontsWorker.h"
 #include "../../common/Directory.h"
 #include "../ApplicationFonts.h"
+#include "../FontReplacements.h"
 #include "../../common/File.h"
 
 #include <algorithm>
@@ -371,6 +372,123 @@ TEST(CFontRangesTest, ColorFontWinsEmojiFallback)
 
 	RELEASEINTERFACE(pFonts);
 	NSDirectory::DeleteDirectory(sDir);
+}
+
+// The administrator's font replacements end up in AllFonts.js
+class CFontReplacementsTest : public ::testing::Test
+{
+protected:
+	void SetUp() override
+	{
+		m_sDir = NSDirectory::CreateDirectoryWithUniqueName(NSDirectory::GetTempPath());
+		ASSERT_FALSE(m_sDir.empty());
+		NSDirectory::CreateDirectory(m_sDir + L"/web");
+	}
+	void TearDown() override
+	{
+		NSDirectory::DeleteDirectory(m_sDir);
+	}
+
+	std::string Generate(const std::string& sReplacements, bool bIsWeb = false)
+	{
+		NSFile::CFileBinary oFile;
+		oFile.CreateFileW(m_sDir + L"/replacements.txt");
+		oFile.WriteFile((BYTE*)sReplacements.c_str(), (DWORD)sReplacements.length());
+		oFile.CloseFile();
+		return GenerateFrom(m_sDir + L"/replacements.txt", bIsWeb);
+	}
+
+	// Runs the generator as allfontsgen does and returns the replacements in AllFonts.js
+	std::string GenerateFrom(const std::wstring& sReplacementsPath, bool bIsWeb = false)
+	{
+		CApplicationFontsWorker oWorker;
+		oWorker.m_bIsUseSystemFonts = false;
+		oWorker.m_bIsUseOpenType = true;
+		oWorker.m_bIsNeedThumbnails = false;
+		oWorker.m_bIsCleanDirectory = false;
+		oWorker.m_arAdditionalFolders = { ToWString(FONTENGINE_TEST_FONTS_DIR) };
+		oWorker.m_sDirectory = m_sDir;
+		oWorker.m_sAllFontsJSPath = m_sDir + L"/AllFonts.js";
+		oWorker.m_sWebAllFontsJSPath = m_sDir + L"/AllFontsWeb.js";
+		oWorker.m_sWebFontsDirectory = m_sDir + L"/web";
+		oWorker.m_sReplacementsPath = sReplacementsPath;
+		NSFonts::IApplicationFonts* pFonts = oWorker.Check();
+		RELEASEINTERFACE(pFonts);
+
+		std::string sJS;
+		EXPECT_TRUE(NSFile::CFileBinary::ReadAllTextUtf8A(bIsWeb ? oWorker.m_sWebAllFontsJSPath : oWorker.m_sAllFontsJSPath, sJS));
+		EXPECT_NE(std::string::npos, sJS.find("g_fonts_selection_bin"));
+		size_t nPos = sJS.find("window[\"__fonts_replacements\"]");
+		return (std::string::npos == nPos) ? "" : sJS.substr(nPos);
+	}
+
+	static std::string Expected(const std::string& sPairs)
+	{
+		return "window[\"__fonts_replacements\"] = [\n" + sPairs + "\n];\n";
+	}
+
+	std::wstring m_sDir;
+};
+
+TEST_F(CFontReplacementsTest, AreWrittenToBothFiles)
+{
+	const std::string sList = "Garamond = EO Test TrueType\nConsolas=EO Test CFF\n";
+	const std::string sExpected = Expected("[\"Garamond\",\"EO Test TrueType\"],\n[\"Consolas\",\"EO Test CFF\"]");
+	EXPECT_EQ(sExpected, Generate(sList));
+	EXPECT_EQ(sExpected, Generate(sList, true));
+}
+
+TEST_F(CFontReplacementsTest, SkipInstalledFontsAndMissingReplacements)
+{
+	// the original is installed, also when written differently or under its localized name
+	EXPECT_EQ("", Generate("EO Test TrueType = EO Test CFF\n"));
+	EXPECT_EQ("", Generate("eo-test truetype = EO Test CFF\n"));
+	EXPECT_EQ("", Generate("EO Testschrift TT = EO Test CFF\n"));
+	// the replacement is not installed
+	EXPECT_EQ("", Generate("Garamond = EB Garamond\n"));
+	// the replacement gets the family name that AllFonts.js lists
+	EXPECT_EQ(Expected("[\"Garamond\",\"EO Test CFF\"]"), Generate("Garamond = eo testschrift cff\n"));
+}
+
+TEST_F(CFontReplacementsTest, ChangedListRegeneratesWithTheSameFonts)
+{
+	EXPECT_EQ("", Generate(""));
+	EXPECT_EQ(Expected("[\"Garamond\",\"EO Test TrueType\"]"), Generate("Garamond = EO Test TrueType\n"));
+	EXPECT_EQ(Expected("[\"Garamond\",\"EO Test CFF\"]"), Generate("Garamond = EO Test CFF\n"));
+	EXPECT_EQ("", Generate(""));
+}
+
+TEST_F(CFontReplacementsTest, MissingFileIsNoError)
+{
+	EXPECT_EQ("", GenerateFrom(m_sDir + L"/none.txt"));
+	EXPECT_EQ("", GenerateFrom(L""));
+}
+
+TEST_F(CFontReplacementsTest, NamesCannotBreakTheScript)
+{
+	EXPECT_EQ(Expected(R"(["A\"];alert(1);//\\","EO Test CFF"])"), Generate(R"(A"];alert(1);//\ = EO Test CFF)"));
+}
+
+TEST(CFontReplacements, ParsesTheListLineByLine)
+{
+	NSFontReplacements::CList arList = NSFontReplacements::Parse(
+		L"# comment = ignored\r\n"
+		L"\r\n"
+		L"  Garamond\t=  EB Garamond  \r\n"
+		L"no separator\n"
+		L"= no name\n"
+		L"No replacement =\n"
+		L"Control\x01 = Arial\n"
+		L"Consolas = Courier New\n"
+		L"\u00C6r\u00F8 = A = B\n"
+		L"consolas = Liberation Mono");
+	NSFontReplacements::CList arExpected = {
+		{L"Garamond", L"EB Garamond"},
+		{L"\u00C6r\u00F8", L"A = B"},
+		{L"consolas", L"Liberation Mono"}
+	};
+	EXPECT_EQ(arExpected, arList);
+	EXPECT_TRUE(NSFontReplacements::Parse(L"").empty());
 }
 
 // Fonts come from documents, so hostile paint graphs must be refused (the

@@ -98,6 +98,7 @@ int main(int argc, char** argv)
 	std::wstring strThumbnailsFolder = L"";
 	std::wstring strFontsSelectionBin = L"";
 	std::wstring strOutputDir = L"";
+	std::wstring strReplacementsPath = L"";
 	int nFontFlag = 3;
 
 	for (int i = 0; i < argc; ++i)
@@ -183,6 +184,10 @@ int main(int argc, char** argv)
 			{
 				strOutputDir = CorrectDir(sValue);
 			}
+			else if (sKey == L"--replacements")
+			{
+				strReplacementsPath = CorrectValue(sValue);
+			}
 			else if (sKey == L"--font-format")
 			{
 				// first byte => isSupportCFF
@@ -197,7 +202,7 @@ int main(int argc, char** argv)
 
 	/*
 	--input="./fontsInput" --allfonts="./fonts/AllFonts.js" --allfonts-web="./fonts/AllFonts2.js" --images="./fonts" --selection="./fonts/font_selection.bin" --output-web="./fonts"
-	--use-system="false"
+	--use-system="false" --replacements="./font-replacements.txt"
 	*/
 
 	CApplicationFontsWorker oWorker;
@@ -210,6 +215,7 @@ int main(int argc, char** argv)
 	if (bIsUseSystemFonts)
 		oWorker.m_bIsUseSystemUserFonts = bIsUseSystemUserFonts;
 	oWorker.m_arAdditionalFolders = arFontsDirs;
+	oWorker.m_sReplacementsPath = strReplacementsPath;
 
 	// font_selection.bin
 	// fonts.log
