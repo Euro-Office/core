@@ -290,7 +290,7 @@ private:
 		std::map<std::pair<size_t, std::wstring>, _deletion> deletions;
 		int format_change_id = 0;
 		size_t repeated_ids = 0;		// suffix for the id of a deletion or insertion that reuses an id
-		std::set<std::wstring> insertion_ids;		// ids of the insertion regions written so far
+		std::set<std::wstring> region_ids;		// ids of the insertion and deletion regions written so far
 		std::vector<std::wstring> open_insertions;	// ids of the insertions started and not ended yet
 	}text_changes_state_;
 
