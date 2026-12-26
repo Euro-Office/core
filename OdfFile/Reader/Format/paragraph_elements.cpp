@@ -2101,7 +2101,8 @@ void author_name::docx_convert(oox::docx_conversion_context & Context)
 void author_name::pptx_convert(oox::pptx_conversion_context & Context)
 {
 	// A fixed field keeps the text it was saved with; a variable one shows the current user, who is unknown here.
-	if (text_ && text_fixed_ && text_fixed_->get())
+	// Without text:fixed the field counts as fixed, as LibreOffice reads it.
+	if (text_ && (!text_fixed_ || text_fixed_->get()))
 		text_->pptx_convert(Context);
 }
 //------------------------------------------------------------------------------------------------------------
@@ -2123,7 +2124,8 @@ void author_initials::docx_convert(oox::docx_conversion_context & Context)
 void author_initials::pptx_convert(oox::pptx_conversion_context & Context)
 {
 	// A fixed field keeps the text it was saved with; a variable one shows the current user, who is unknown here.
-	if (text_ && text_fixed_ && text_fixed_->get())
+	// Without text:fixed the field counts as fixed, as LibreOffice reads it.
+	if (text_ && (!text_fixed_ || text_fixed_->get()))
 		text_->pptx_convert(Context);
 }
 //------------------------------------------------------------------------------------------------------------
@@ -2397,6 +2399,16 @@ void text_user_defined::docx_convert(oox::docx_conversion_context & Context)
 }
 void text_user_defined::pptx_convert(oox::pptx_conversion_context & Context)
 {
+	// The current value of the document property, as in docx_convert; the saved text when there is none.
+	if (text_name_)
+	{
+		const std::wstring value = Context.root()->odf_context().DocProps().get_user_defined(*text_name_);
+		if (!value.empty())
+		{
+			Context.get_text_context().add_text(value);
+			return;
+		}
+	}
 	if (text_)
 		text_->pptx_convert(Context);
 }
