@@ -76,8 +76,12 @@ TEST(OdpToPptxFieldText, HiddenUserAndDatabaseFieldsWriteNoText)
 
 TEST(OdpToPptxFieldText, UserDefinedFieldShowsTheDocumentProperty)
 {
-    const std::wstring xml = slide_xml();
-    ASSERT_FALSE(xml.empty()) << "ODP -> PPTX conversion failed";
+    // A packaged file: the document properties are read from its meta.xml.
+    const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/field_text_meta.odp");
+    ASSERT_FALSE(dir.empty()) << "ODP -> PPTX conversion failed";
+    const std::wstring xml = read_part(dir, L"ppt/slides/slide1.xml");
+    ASSERT_FALSE(xml.empty()) << "no slide1.xml";
+    EXPECT_TRUE(is_well_formed(xml));
     // "Custom" has a value in office:meta, "Missing" has none and keeps its saved text.
     EXPECT_TRUE(has_text(xml, L"Property: Meta Value Stored Value"));
     EXPECT_FALSE(has_text(xml, L"Custom Value"));
