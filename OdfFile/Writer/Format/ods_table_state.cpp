@@ -1277,25 +1277,24 @@ void ods_table_state::set_cell_formula(std::wstring & formula)
 	std::wstring odfFormula = formulas_converter_table.convert_formula(formula);
 
 //test external link
-	bool bExternal = !ods_context->externals_.empty();
-	boost::wregex re(L"([\\[]\\d+[\\]])+");
-
-	while(bExternal)
+	if (!ods_context->externals_.empty())
 	{
+		boost::wregex re(L"\\[\\d+\\]");
 		boost::wsmatch result;
-		bExternal = boost::regex_search(odfFormula, result, re);
-		if (!bExternal) break;
-		
-		std::wstring refExternal = result[1].str();
-		int idExternal = XmlUtils::GetInteger(refExternal.substr(1, refExternal.length() - 1)) - 1;
-
-		bExternal = (idExternal >= 0 && idExternal < (int)ods_context->externals_.size());
-
-		while(idExternal >= 0 && idExternal < (int)ods_context->externals_.size())
+		// One pass from left to right: the search goes on behind the inserted name, which may contain
+		// a [n] of its own (file:///C:/data/Book[1].xlsx).
+		size_t from = 0;
+		while (from < odfFormula.length() &&
+			boost::regex_search(odfFormula.cbegin() + from, odfFormula.cend(), result, re))
 		{
-			size_t pos = odfFormula.find(refExternal);
-			if (pos == std::wstring::npos)
-				break;
+			const std::wstring refExternal = result[0].str();
+			const size_t pos = from + result.position(0);
+			const int idExternal = XmlUtils::GetInteger(refExternal.substr(1, refExternal.length() - 2)) - 1;
+			if (idExternal < 0 || idExternal >= (int)ods_context->externals_.size())
+			{
+				from = pos + refExternal.length();
+				continue;
+			}
 
 			// The sheet part may be quoted ('[1]Data') and absolute ($[1]Data, $'[1]Data').
 			size_t start = pos;
@@ -1312,8 +1311,8 @@ void ods_table_state::set_cell_formula(std::wstring & formula)
 				new_formula += L"$";
 			if (bQuoted)
 				new_formula += L"'";
-			pos += refExternal.length();
-			new_formula += odfFormula.substr(pos, odfFormula.length() - pos);
+			from = new_formula.length();
+			new_formula += odfFormula.substr(pos + refExternal.length());
 			odfFormula = new_formula;
 		}
 	}

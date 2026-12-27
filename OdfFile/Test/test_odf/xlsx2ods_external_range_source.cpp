@@ -88,3 +88,46 @@ TEST_F(XlsxToOdsExternalRangeSource, LocalRangeUnchanged)
 {
 	EXPECT_TRUE(has_formula(*xml_, L"of:=SUM([Sheet1.B1:Sheet1.B2])"));
 }
+
+// The file name of the other workbook may contain a [n] of its own (Book[1].xlsx). The conversion finishes and the
+// name is written once per reference.
+namespace
+{
+	const std::wstring source_with_index = L"&apos;file:///C:/data/Book[1].xlsx&apos;#";
+}
+
+class XlsxToOdsExternalNameWithIndex : public ::testing::Test
+{
+protected:
+	static void SetUpTestSuite()
+	{
+		const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/external_link_name_with_index.xlsx");
+		xml_ = new std::wstring(dir.empty() ? L"" : read_part(dir, L"content.xml"));
+	}
+	static void TearDownTestSuite()
+	{
+		delete xml_;
+		xml_ = nullptr;
+	}
+	static std::wstring* xml_;
+};
+
+std::wstring* XlsxToOdsExternalNameWithIndex::xml_ = nullptr;
+
+TEST_F(XlsxToOdsExternalNameWithIndex, ConvertsToWellFormedContent)
+{
+	ASSERT_FALSE(xml_->empty()) << "XLSX -> ODS conversion failed";
+	EXPECT_TRUE(is_well_formed(*xml_));
+}
+
+// SUM([1]Data!A1:B2)
+TEST_F(XlsxToOdsExternalNameWithIndex, RangeNamesSourceOnBothEnds)
+{
+	EXPECT_TRUE(has_formula(*xml_, L"of:=SUM([" + source_with_index + L"Data.A1:" + source_with_index + L"Data.B2])"));
+}
+
+// [1]Data!$A$1*2
+TEST_F(XlsxToOdsExternalNameWithIndex, AbsoluteCellNamesSourceOnce)
+{
+	EXPECT_TRUE(has_formula(*xml_, L"of:=[" + source_with_index + L"$Data.$A$1]*2"));
+}

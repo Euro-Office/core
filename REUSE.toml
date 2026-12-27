@@ -211,6 +211,7 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 [[annotations]]
 path = [
     "OdfFile/Test/test_odf/ExampleFiles/external_link_range_source.xlsx",
+    "OdfFile/Test/test_odf/ExampleFiles/external_link_name_with_index.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/print_area_bad_local_sheet.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/print_area_local_sheet.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/print_area_local_sheet_past_end.xlsx",
