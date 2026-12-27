@@ -284,6 +284,8 @@ namespace OOX
             void ReadCellInfo(XLS::CFRecordPtr& record);
             void WriteCellInfo(XLS::CFRecordPtr& record);
             void ReadValue(XLS::CFRecordPtr& record, XLS::CFRecordType::TypeId typeId);
+			// The type to write to XLSB and, for numbers, the value: dates are numbers there, or text if there is no such date
+			SimpleTypes::Spreadsheet::ECellTypeType getTypeToWrite(bool& isReal, double& realCache) const;
             void ReadComment(XmlUtils::CXmlLiteReader& oReader, CCommentItem* pComment);
 			bool checkArrayCell(XLS::CellRef &cellref, const sharedFormula& ArrFmlas);
 

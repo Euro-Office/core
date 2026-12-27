@@ -679,6 +679,30 @@ namespace OOX
 				m_oValueMetadata = NSFile::CUtf8Converter::GetUnicodeStringFromUTF8((BYTE*)sValue, (LONG)strlen(sValue));
 			}
 		}
+		static bool isDate1904(const OOX::Document* pDocument)
+		{
+			const CXlsx* xlsx = dynamic_cast<const CXlsx*>(pDocument);
+			const CWorkbook* pWorkbook = xlsx ? xlsx->m_pWorkbook : nullptr;
+			return pWorkbook && pWorkbook->m_oWorkbookPr.IsInit() &&
+				pWorkbook->m_oWorkbookPr->m_oDate1904.IsInit() && pWorkbook->m_oWorkbookPr->m_oDate1904->ToBool();
+		}
+		// The number for the text of a t="d" cell, false if the date system of the workbook has no such date
+		static bool dateCellToNumber(const std::wstring& sText, bool bDate1904, double& dResult)
+		{
+			DateReader oReader;
+			double dValue = 0;
+			bool bDate = false, bTime = false;
+			if (!oReader.GetDateCellValue(sText, dValue, bDate, bTime))
+				return false;
+			if (bDate && bDate1904)
+			{
+				dValue -= 1462; // 1904-01-01 is 1462 when counting from 1900 and 0 when counting from 1904
+				if (dValue < 0)
+					return false;
+			}
+			dResult = dValue;
+			return true;
+		}
 		void CCellXLSB::toXLSB(NSBinPptxRW::CXlsbBinaryWriter& oStream, bool bDate1904)
 		{
 			_INT16 nType = XLSB::rt_CellBlank;
@@ -700,16 +724,8 @@ namespace OOX
 					case SimpleTypes::Spreadsheet::celltypeDate: 
 					{
 						std::wstring tmp(m_oValue.m_oValue.m_sBuffer, m_oValue.m_oValue.m_nLen);
-						DateReader dateChecker;
 						double result = 0;
-						bool bTime = false, bDate = false;
-						bool bValid = dateChecker.GetDateCellValue(tmp, result, bDate, bTime);
-						if (bValid && bDate && bDate1904)
-						{
-							result -= 1462; // 1904-01-01 is 1462 when counting from 1900 and 0 when counting from 1904
-							bValid = result >= 0;
-						}
-						if (bValid)
+						if (dateCellToNumber(tmp, bDate1904, result))
 						{
 							nType = XLSB::rt_CellReal;
 							m_oValue.m_dValue = result;
@@ -2765,6 +2781,22 @@ namespace OOX
 				isReal = true;
 			}
 		}
+		SimpleTypes::Spreadsheet::ECellTypeType CCell::getTypeToWrite(bool& isReal, double& realCache) const
+		{
+			if (m_oType.IsInit() && m_oType->GetValue() == SimpleTypes::Spreadsheet::celltypeDate)
+			{
+				isReal = m_oValue.IsInit() && dateCellToNumber(m_oValue->m_sText, isDate1904(m_pMainDocument), realCache);
+				return isReal ? SimpleTypes::Spreadsheet::celltypeNumber : SimpleTypes::Spreadsheet::celltypeStr;
+			}
+			if (m_oType.IsInit())
+			{
+				// t="n" says the type but the value still has to be read
+				if (m_oType->GetValue() == SimpleTypes::Spreadsheet::celltypeNumber && m_oValue.IsInit())
+					readNumberCellValue(m_oValue->m_sText, isReal, realCache);
+				return m_oType->GetValue();
+			}
+			return m_oValue.IsInit() ? processCellType(m_oValue->m_sText, isReal, realCache) : SimpleTypes::Spreadsheet::celltypeStr;
+		}
 		XLS::BaseObjectPtr CCell::toBin(sharedFormula &sharedFormulas)
 		{
 			std::vector<XLS::CellRangeRef> shared_formulas_locations_ref;
@@ -2798,7 +2830,7 @@ namespace OOX
 			XLSB::FMLACELL* pFMLACELL = nullptr;
 			XLSB::SHRFMLACELL* pSHRFMLACELL = nullptr;
 			BiffRecord* pSource = nullptr;
-			XLSB::Cell* oCell;
+			XLSB::Cell* oCell = nullptr;
 			bool isReal = false;
 			double realCache = 0;
 
@@ -2826,19 +2858,7 @@ namespace OOX
 				}
 			}
 
-			if(!m_oType.IsInit())
-			{
-				m_oType.Init();
-				m_oType->SetValue(SimpleTypes::Spreadsheet::celltypeStr);
-				if(m_oValue.IsInit())
-					m_oType->SetValue(processCellType(m_oValue.get().m_sText, isReal, realCache));
-			}
-			else if(m_oType->GetValue() == SimpleTypes::Spreadsheet::celltypeNumber && m_oValue.IsInit())
-			{
-				// t="n" says the type but the value still has to be read
-				readNumberCellValue(m_oValue.get().m_sText, isReal, realCache);
-			}
-			switch (m_oType->GetValue())
+			switch (getTypeToWrite(isReal, realCache))
 			{
 				case SimpleTypes::Spreadsheet::celltypeNumber:
 					{
@@ -3551,7 +3571,7 @@ namespace OOX
             }
             if(SharedFormulasRef::ArrayRefsLocations && SharedFormulasRef::ArrayRefsLocations->size())
             {
-                for(auto i: *SharedFormulasRef::ArrayRefsLocations)
+                for(auto& i: *SharedFormulasRef::ArrayRefsLocations)
                 {
                     if(i.first.inRange(CellReference))
                     {
@@ -3564,19 +3584,7 @@ namespace OOX
             }
             bool isReal = false;
             double realCache = 0;
-            if(!m_oType.IsInit())
-            {
-                m_oType.Init();
-                m_oType->SetValue(SimpleTypes::Spreadsheet::celltypeStr);
-				if(m_oValue.IsInit())
-					m_oType->SetValue(processCellType(m_oValue.get().m_sText, isReal, realCache));
-            }
-            else if(m_oType->GetValue() == SimpleTypes::Spreadsheet::celltypeNumber && m_oValue.IsInit())
-            {
-                // t="n" says the type but the value still has to be read
-                readNumberCellValue(m_oValue.get().m_sText, isReal, realCache);
-            }
-            auto cellType = m_oType->GetValue();
+            auto cellType = getTypeToWrite(isReal, realCache);
             //cell master record
             CFRecordPtr CellRecord;
             // additional entry for shared, array and table formulas
@@ -5323,10 +5331,7 @@ namespace OOX
 				NSBinPptxRW::CXlsbBinaryWriter& oStream = *xlsx->m_pXlsbWriter;
 				if (!xlsx->m_pSheetDataRowPool)
 					xlsx->m_pSheetDataRowPool = std::make_shared<CSheetDataRowPool>();
-				const CWorkbook* pWorkbook = xlsx->m_pWorkbook;
-				const bool bDate1904 = pWorkbook && pWorkbook->m_oWorkbookPr.IsInit() &&
-					pWorkbook->m_oWorkbookPr->m_oDate1904.IsInit() && pWorkbook->m_oWorkbookPr->m_oDate1904->ToBool();
-				CSharedFormulaRows oRows(oStream, *xlsx->m_pSheetDataRowPool, bDate1904);
+				CSharedFormulaRows oRows(oStream, *xlsx->m_pSheetDataRowPool, isDate1904(xlsx));
 				m_oXlsbPos.Init();
 				m_oXlsbPos->SetValue(oStream.GetPositionAbsolute());
 
