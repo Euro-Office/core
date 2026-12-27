@@ -53,7 +53,8 @@ namespace
 	// The start of the next <table:table-row> element at or after pos (not <table:table-rows>).
 	size_t find_row(const std::wstring& xml, size_t pos)
 	{
-		for (pos = xml.find(L"<table:table-row", pos); pos != std::wstring::npos; pos = xml.find(L"<table:table-row", pos + 1))
+		for (pos = xml.find(L"<table:table-row", pos); pos != std::wstring::npos;
+			 pos = xml.find(L"<table:table-row", pos + 1))
 		{
 			const wchar_t next = pos + 16 < xml.size() ? xml[pos + 16] : L'\0';
 			if (next == L' ' || next == L'>' || next == L'/')
@@ -78,8 +79,10 @@ namespace
 				continue;
 
 			const size_t end = table.find(L"</table:table-row>", tag_end);
-			const std::wstring row_element = table.substr(pos, end == std::wstring::npos ? std::wstring::npos : end - pos);
-			for (size_t cell = row_element.find(L"<table:table-cell"); cell != std::wstring::npos && cells.size() < max_cols;
+			const size_t length = end == std::wstring::npos ? std::wstring::npos : end - pos;
+			const std::wstring row_element = table.substr(pos, length);
+			for (size_t cell = row_element.find(L"<table:table-cell");
+				 cell != std::wstring::npos && cells.size() < max_cols;
 				 cell = row_element.find(L"<table:table-cell", cell + 1))
 			{
 				const std::wstring tag = row_element.substr(cell, row_element.find(L'>', cell) + 1 - cell);
@@ -141,7 +144,9 @@ TEST(XlsxToOds, ExternalSheetsWrittenAsSourceTables)
 	}
 }
 
-// The cached values sit in the cells the formulas refer to; rows out of order are left out, not moved.
+// The cached values sit in the cells the formulas refer to, written as LibreOffice writes its cache: numbers and
+// booleans as numbers, text as cell text; errors, values that are no number, cells past column XFD and rows out of
+// order are left out, not moved.
 TEST(XlsxToOds, ExternalCachedValuesKeptInTheirCells)
 {
 	const std::wstring xml = convert_xlsx_content(L"ExampleFiles/external_link_cache.xlsx");
@@ -155,12 +160,25 @@ TEST(XlsxToOds, ExternalCachedValuesKeptInTheirCells)
 	for (const std::wstring& cell : row1)
 		EXPECT_EQ(attr_value(cell, L"office:value-type"), L"") << "row 1 holds a value";
 
-	const std::vector<std::wstring> row2 = row_cells(table, 1);
-	ASSERT_EQ(row2.size(), 4u);
+	EXPECT_TRUE(is_well_formed(xml));
+	const std::vector<std::wstring> row2 = row_cells(table, 1, 8);
+	ASSERT_EQ(row2.size(), 8u);
 	EXPECT_EQ(attr_value(row2[0], L"office:value-type"), L"");
 	EXPECT_EQ(attr_value(row2[1], L"office:value-type"), L"float");
 	EXPECT_EQ(attr_value(row2[1], L"office:value"), L"42");
+	// text as cell text: EO's own reader takes only the cell text of a cache table
 	EXPECT_EQ(attr_value(row2[2], L"office:value-type"), L"string");
-	EXPECT_NE(table.find(L"north"), std::wstring::npos);
+	EXPECT_EQ(attr_value(row2[2], L"office:string-value"), L"");
+	EXPECT_NE(table.find(L"<text:p>north</text:p>"), std::wstring::npos);
+	// a cached TRUE as the number 1, as LibreOffice reads it
+	EXPECT_EQ(attr_value(row2[3], L"office:value-type"), L"float");
+	EXPECT_EQ(attr_value(row2[3], L"office:value"), L"1");
+	EXPECT_EQ(attr_value(row2[4], L"office:value-type"), L"") << "the cached error is written";
+	EXPECT_EQ(attr_value(row2[5], L"office:value-type"), L"") << "a value that is no number is written";
+	EXPECT_EQ(attr_value(row2[6], L"office:value-type"), L"string");
+	EXPECT_NE(table.find(L"<text:p>R&amp;D</text:p>"), std::wstring::npos);
+	EXPECT_EQ(attr_value(row2[7], L"office:value-type"), L"");
+	EXPECT_EQ(table.find(L"#N/A"), std::wstring::npos);
+	EXPECT_EQ(table.find(L"office:value=\"7\""), std::wstring::npos) << "the cell past column XFD is written";
 	EXPECT_EQ(table.find(L"out of order"), std::wstring::npos);
 }

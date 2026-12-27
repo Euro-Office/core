@@ -182,7 +182,7 @@ namespace Oox2Odf
 		
 		odf_writer::ods_conversion_context		*ods_context;
 
-		// External workbooks in the order of their indexes in formulas: the URL written into formulas and the cached values
+		// External workbooks with a path: the URL written into formulas and the cached values
 		std::vector<std::pair<std::wstring, OOX::Spreadsheet::CExternalBook*>> external_books_;
 		void convert_external_caches();
 
