@@ -224,6 +224,7 @@ namespace Oox2Odf
 		size_t tables_around_hdr_ftr = 0;
 		bool in_table();
 
+		void convert_date_field(OOX::Logic::CSdt *oox_sdt);
 		void convert(OOX::Logic::CSdtContent			*oox_sdt);
 		void convert(OOX::Logic::CBackground			*oox_background, int type);
 		void convert(OOX::Logic::CBgPict				*oox_background, int type);
