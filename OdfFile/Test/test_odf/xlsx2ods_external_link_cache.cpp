@@ -130,8 +130,12 @@ TEST(XlsxToOds, ExternalSheetsWrittenAsSourceTables)
 		const std::wstring table_tag = table.substr(0, table.find(L'>') + 1);
 		const std::wstring style = attr_value(table_tag, L"table:style-name");
 		ASSERT_FALSE(style.empty());
-		const size_t style_pos = xml.find(L"<style:style style:name=\"" + style + L"\"");
+		// the writer puts style:family before style:name, so look for the name inside a <style:style> tag
+		const size_t name_pos = xml.find(L" style:name=\"" + style + L"\"");
+		ASSERT_NE(name_pos, std::wstring::npos);
+		const size_t style_pos = xml.rfind(L"<style:style ", name_pos);
 		ASSERT_NE(style_pos, std::wstring::npos);
+		ASSERT_EQ(xml.find(L'>', style_pos), xml.find(L'>', name_pos)) << "style:name is not on a <style:style> tag";
 		const std::wstring style_xml = xml.substr(style_pos, xml.find(L"</style:style>", style_pos) - style_pos);
 		EXPECT_NE(style_xml.find(L"table:display=\"false\""), std::wstring::npos) << "the cache table is visible";
 	}
