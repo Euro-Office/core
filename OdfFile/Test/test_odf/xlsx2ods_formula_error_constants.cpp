@@ -32,6 +32,7 @@ const std::vector<std::pair<std::wstring, std::wstring>> errors = {
 	{L"ERROR.TYPE(#NUM!)", L"of:=ERROR.TYPE(#NUM!)"},
 	{L"INDEX(#REF!,AT$6)<0", L"of:=INDEX(#REF!;[.AT$6])<0"},
 	{L"IF(B1=#N/A,\"#REF!\",B1)", L"of:=IF([.B1]=#N/A;\"#REF!\";[.B1])"},
+	{L"SUM({1,#REF!;#N/A,2})", L"of:=SUM({1;#REF!|#N/A;2})"},
 	// the editor keeps the brackets of an ODF [#REF!] reference
 	{L"[#REF!]", L"of:=[#REF!]"},
 	{L"VLOOKUP(C2,[#REF!],D$1,0)", L"of:=VLOOKUP([.C2];[#REF!];[.D$1];0)"},
@@ -61,11 +62,14 @@ TEST(XlsxToOdsFormulaErrorConstants, ReferenceNamedLikeAnErrorIsKept)
 		EXPECT_EQ(formula.second, converter.convert_formula(formula.first)) << formula.first;
 }
 
-// Conditional formatting and data validation take the same path without "of:="
+// Conditional formatting rules have their own converter, without "of:=". It converts the text inside
+// parentheses as references, so there #N/A and #DIV/0! were changed too.
 TEST(XlsxToOdsFormulaErrorConstants, ConditionKeepsErrorConstant)
 {
 	oox2odf_converter converter;
 	EXPECT_EQ(L"ISERROR(#REF!)+[.A1]", converter.convert_conditional_formula(L"ISERROR(#REF!)+A1"));
+	EXPECT_EQ(L"IF([.A1]=#N/A;1;0)", converter.convert_conditional_formula(L"IF(A1=#N/A,1,0)"));
+	EXPECT_EQ(L"IF([.A1]=#DIV/0!;1;0)", converter.convert_conditional_formula(L"IF(A1=#DIV/0!,1,0)"));
 	EXPECT_EQ(L"[.A1]=#NUM!", converter.convert_conditional_formula(L"A1=#NUM!"));
 }
 

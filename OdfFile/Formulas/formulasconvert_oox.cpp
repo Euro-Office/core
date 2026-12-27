@@ -176,7 +176,7 @@ public:
 		expr = key;
 	}
 
-	// An error constant such as #REF! or #NUM! is no reference: hide it from the reference patterns
+	// An error constant such as #REF! or #NUM! is not a reference: hide it from the reference patterns
 	// ("REF" and "NUM" are also column names) and write it back unchanged.
 	static std::wstring mask_error_constant(boost::wsmatch const & what)
 	{
