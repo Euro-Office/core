@@ -678,6 +678,16 @@ void odf_text_context::end_field()
 	
 	if (current_level_.empty() )return;
 
+	// Close nothing when no field is open: the loop below would close the span and the paragraph.
+	bool bFieldOpen = false;
+	for (size_t i = 0; i < current_level_.size() && !bFieldOpen; i++)
+		bFieldOpen = (current_level_[i].type == 3);
+	if (!bFieldOpen)
+	{
+		in_field_ = false;
+		return;
+	}
+
 	while ((false == current_level_.empty()) && (current_level_.back().type != 3))
 	{
 		end_element();

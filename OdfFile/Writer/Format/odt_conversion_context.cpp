@@ -1276,7 +1276,9 @@ void odt_conversion_context::end_field()
 			else if (current_fields.back().type == fieldSeq)		end_sequence();
 			else if (current_fields.back().type == fieldDropDown)	end_drop_down();
 			else if (current_fields.back().type == fieldUserDefined)end_user_defined();
-			else text_context()->end_field();
+			// A field that wrote no element (IF, ADDIN, an unknown field) has nothing to close; the open text field
+			// belongs to an outer field.
+			else if (current_fields.back().elm)						text_context()->end_field();
 		
 			current_fields.pop_back();
 		}
@@ -1287,7 +1289,9 @@ void odt_conversion_context::end_field()
 	}
 	if (false == current_fields.empty())
 	{
-		if (current_fields.back().type < 0xff	&& current_fields.back().type != fieldHyperlink 
+		// Back in the outer field: its text field is open again only if it wrote one.
+		if (current_fields.back().elm			&& current_fields.back().type < 0xff
+												&& current_fields.back().type != fieldHyperlink
 												&& current_fields.back().type != fieldSeq
 												&& current_fields.back().type != fieldDropDown)
 			text_context()->in_field_ = true;
