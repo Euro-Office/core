@@ -223,13 +223,12 @@ void pptx_text_context::Impl::start_paragraph(const std::wstring & styleName)
 {
     if (paragraphs_cout_++ > 0)
     {	
-		//if (in_list_ == false || in_comment == true)
-		//{
-		//// end of the previous paragraph and beginning of the next
-		////text_ << L"&#10;";
-		//	text_ << L"\n"; 
-		//}
-		//else/* (paragraph_style_name_ != styleName)*/
+		if (in_comment)
+		{
+			// A comment is written as plain text (p:text): one line per paragraph.
+			text_ << L"\n";
+		}
+		else
 		{
 			if(is_lasttext)
 				is_predump = true;
