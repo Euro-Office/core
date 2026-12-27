@@ -177,10 +177,11 @@ public:
 	}
 
 	// An error constant such as #REF! or #NUM! is not a reference: hide it from the reference patterns
-	// ("REF" and "NUM" are also column names) and write it back unchanged.
+	// ("REF" and "NUM" are also column names) and write it back in its usual upper case spelling.
 	static std::wstring mask_error_constant(boost::wsmatch const & what)
 	{
 		std::wstring inner = what[0].str();
+		::boost::algorithm::to_upper(inner);
 		oox_replace_tmp(inner);
 		return inner;
 	}
@@ -188,7 +189,7 @@ public:
 	{
 		expr = boost::regex_replace(
 			expr,
-			boost::wregex(L"#(?:NULL!|DIV/0!|VALUE!|REF!|NAME\\?|NUM!|N/A|GETTING_DATA)"),
+			boost::wregex(L"#(?:NULL!|DIV/0!|VALUE!|REF!|NAME\\?|NUM!|N/A|GETTING_DATA)", boost::regex::icase),
 			&mask_error_constant, boost::match_default | boost::format_all);
 	}
 

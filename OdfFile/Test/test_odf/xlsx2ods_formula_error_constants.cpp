@@ -36,6 +36,11 @@ const std::vector<std::pair<std::wstring, std::wstring>> errors = {
 	// the editor keeps the brackets of an ODF [#REF!] reference
 	{L"[#REF!]", L"of:=[#REF!]"},
 	{L"VLOOKUP(C2,[#REF!],D$1,0)", L"of:=VLOOKUP([.C2];[#REF!];[.D$1];0)"},
+	{L"data!#REF!", L"of:=[data.#REF!]"},
+	// some programs write the error in lower case; it is written back in upper case
+	{L"#ref!", L"of:=#REF!"},
+	{L"data!#ref!", L"of:=[data.#REF!]"},
+	{L"SUM(A1,#num!,#n/a)", L"of:=SUM([.A1];#NUM!;#N/A)"},
 };
 
 // References whose sheet or column is named like an error stay references.
@@ -71,6 +76,7 @@ TEST(XlsxToOdsFormulaErrorConstants, ConditionKeepsErrorConstant)
 	EXPECT_EQ(L"IF([.A1]=#N/A;1;0)", converter.convert_conditional_formula(L"IF(A1=#N/A,1,0)"));
 	EXPECT_EQ(L"IF([.A1]=#DIV/0!;1;0)", converter.convert_conditional_formula(L"IF(A1=#DIV/0!,1,0)"));
 	EXPECT_EQ(L"[.A1]=#NUM!", converter.convert_conditional_formula(L"A1=#NUM!"));
+	EXPECT_EQ(L"IF([.A1]=#N/A;1;0)", converter.convert_conditional_formula(L"IF(A1=#n/a,1,0)"));
 }
 
 // A defined name whose range was deleted refers to #REF! and is read as a formula
