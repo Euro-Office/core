@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "office_forms.h"
 #include "draw_frame.h"
 #include "text_content.h"
@@ -580,33 +585,16 @@ void form_fixed_text::docx_convert_sdt(oox::docx_conversion_context & Context, d
 {
 	if (!draw) return;
 
-	Context.output_stream() << L"<w:sdt>";
-		Context.output_stream() << L"<w:sdtPr>";
-		{
-			if (name_)
-			{
-				Context.output_stream() << L"<w:alias w:val=\"" + XmlUtils::EncodeXmlString(*name_) + L"\"/>";
-			}
-			Context.output_stream() << L"<w:id w:val=\"" + std::to_wstring(Context.get_drawing_context().get_current_shape_id()) + L"\"/>";
-			//<w:lock w:val="sdtLocked"/>
-			//<w:placeholder>
-			// <w:docPart w:val="DefaultPlaceholder_-1854013440"/>
-			//</w:placeholder>
-		}
-		Context.output_stream() << L"</w:sdtPr>";
-		Context.output_stream() << L"<w:sdtContent>";
-		{
-			Context.add_new_run(L"");
-			if (current_value_)
-			{
-				Context.output_stream() << L"<w:t xml:space=\"preserve\">";
-				Context.output_stream() << XmlUtils::EncodeXmlString(*current_value_ );
-				Context.output_stream() << L"</w:t>";
-			}
-			Context.finish_run();
-		}
-		Context.output_stream() << L"</w:sdtContent>";
-	Context.output_stream() << L"</w:sdt>"; 
+	// A label control shows form:label; it has no value a user could enter, so write it as plain text.
+	// An empty form:label falls back to the current value, as for the other controls (draw_control::docx_convert).
+	const _CP_OPT(std::wstring) & text = (label_ && !label_->empty()) ? label_ : current_value_;
+	if (!text || text->empty()) return;
+
+	Context.add_new_run(L"");
+		Context.output_stream() << L"<w:t xml:space=\"preserve\">";
+		Context.output_stream() << XmlUtils::EncodeXmlString(*text);
+		Context.output_stream() << L"</w:t>";
+	Context.finish_run();
 }
 void form_fixed_text::docx_convert_field(oox::docx_conversion_context & Context, draw_control *draw)
 {
@@ -814,6 +802,17 @@ void form_radio::serialize_control_props(std::wostream & strm)
 }
 void form_radio::docx_convert_sdt(oox::docx_conversion_context & Context, draw_control *draw)
 {
+	if (!draw) return;
+
+	// DOCX has no option button content control; the checkbox one would turn the button into a checkbox when the
+	// document is saved again. Write the button state and the label as plain text.
+	Context.add_new_run(L"");
+		Context.output_stream() << L"<w:t xml:space=\"preserve\">";
+		Context.output_stream() << (current_state_ ? L"\u25C9" : L"\u25CB");
+		if (label_)
+			Context.output_stream() << L" " << XmlUtils::EncodeXmlString(*label_);
+		Context.output_stream() << L"</w:t>";
+	Context.finish_run();
 }
 void form_radio::docx_convert_field(oox::docx_conversion_context & Context, draw_control *draw)
 {
