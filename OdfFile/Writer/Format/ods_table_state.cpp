@@ -1297,19 +1297,24 @@ void ods_table_state::set_cell_formula(std::wstring & formula)
 			if (pos == std::wstring::npos)
 				break;
 
-			std::wstring new_formula; 
-			
-			if (pos > 0 && odfFormula[pos - 1] == L'\'')
-			{
-				new_formula = odfFormula.substr(0, pos - 1);
+			// The sheet part may be quoted ('[1]Data') and absolute ($[1]Data, $'[1]Data').
+			size_t start = pos;
+			const bool bQuoted = (start > 0 && odfFormula[start - 1] == L'\'');
+			if (bQuoted) start--;
+			const bool bAbsolute = (start > 0 && odfFormula[start - 1] == L'$');
+			if (bAbsolute) start--;
+			// ODF names the source once per reference, before the sheet: ['file'#$Data.A1:$Data.B2].
+			// The end of a range keeps only its sheet; LibreOffice reads a second source or a $ before
+			// the source as #NAME?.
+			const bool bRangeEnd = (start > 0 && odfFormula[start - 1] == L':');
+
+			std::wstring new_formula = odfFormula.substr(0, start);
+			if (!bRangeEnd)
 				new_formula += L"'" + ods_context->externals_[idExternal].ref + L"'#";
+			if (bAbsolute)
+				new_formula += L"$";
+			if (bQuoted)
 				new_formula += L"'";
-			}
-			else
-			{
-				new_formula = odfFormula.substr(0, pos);
-				new_formula += L"'" + ods_context->externals_[idExternal].ref + L"'#";
-			}
 			pos += refExternal.length();
 			new_formula += odfFormula.substr(pos, odfFormula.length() - pos);
 			odfFormula = new_formula;

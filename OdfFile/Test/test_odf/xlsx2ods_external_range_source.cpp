@@ -1,0 +1,90 @@
+// SPDX-FileCopyrightText: 2026 Euro-Office contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+// XLSX -> ODS: a reference into another workbook names that workbook once, before the sheet
+// (['file:///C:/data/source.xlsx'#$Data.$A$1:$Data.$B$2]). The end of a range keeps only its sheet, and an
+// absolute sheet keeps its $ after the source. A second source on the range end, or a $ before the source,
+// is read as #NAME? by LibreOffice.
+
+#include "gtest/gtest.h"
+
+#include "common.h"
+
+#include <string>
+
+namespace
+{
+	std::wstring convert_external_ranges()
+	{
+		const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/external_link_range_source.xlsx");
+		if (dir.empty())
+			return L"";
+		return read_part(dir, L"content.xml");
+	}
+
+	bool has_formula(const std::wstring& xml, const std::wstring& formula)
+	{
+		return xml.find(L"table:formula=\"" + formula + L"\"") != std::wstring::npos;
+	}
+
+	const std::wstring source = L"&apos;file:///C:/data/source.xlsx&apos;#";
+}
+
+class XlsxToOdsExternalRangeSource : public ::testing::Test
+{
+protected:
+	static void SetUpTestSuite()
+	{
+		xml_ = new std::wstring(convert_external_ranges());
+	}
+	static void TearDownTestSuite()
+	{
+		delete xml_;
+		xml_ = nullptr;
+	}
+	static std::wstring* xml_;
+};
+
+std::wstring* XlsxToOdsExternalRangeSource::xml_ = nullptr;
+
+TEST_F(XlsxToOdsExternalRangeSource, ConvertsToWellFormedContent)
+{
+	ASSERT_FALSE(xml_->empty()) << "XLSX -> ODS conversion failed";
+	EXPECT_TRUE(is_well_formed(*xml_));
+}
+
+// SUM([1]Data!A1:B2)
+TEST_F(XlsxToOdsExternalRangeSource, RangeNamesSourceOnce)
+{
+	EXPECT_TRUE(has_formula(*xml_, L"of:=SUM([" + source + L"Data.A1:Data.B2])"));
+}
+
+// SUM([1]Data!$A$1:$B$2)
+TEST_F(XlsxToOdsExternalRangeSource, AbsoluteRangeKeepsDollarAfterSource)
+{
+	EXPECT_TRUE(has_formula(*xml_, L"of:=SUM([" + source + L"$Data.$A$1:$Data.$B$2])"));
+}
+
+// [1]Data!A1*2
+TEST_F(XlsxToOdsExternalRangeSource, SingleCellNamesSource)
+{
+	EXPECT_TRUE(has_formula(*xml_, L"of:=[" + source + L"Data.A1]*2"));
+}
+
+// SUM('[1]Other Sheet'!A1:A3)
+TEST_F(XlsxToOdsExternalRangeSource, QuotedSheetRangeNamesSourceOnce)
+{
+	EXPECT_TRUE(has_formula(*xml_, L"of:=SUM([" + source + L"&apos;Other Sheet&apos;.A1:&apos;Other Sheet&apos;.A3])"));
+}
+
+// '[1]Other Sheet'!$B$1
+TEST_F(XlsxToOdsExternalRangeSource, AbsoluteQuotedSheetKeepsDollarAfterSource)
+{
+	EXPECT_TRUE(has_formula(*xml_, L"of:=[" + source + L"$&apos;Other Sheet&apos;.$B$1]"));
+}
+
+// SUM(Sheet1!B1:B2): a reference into the same workbook is not touched.
+TEST_F(XlsxToOdsExternalRangeSource, LocalRangeUnchanged)
+{
+	EXPECT_TRUE(has_formula(*xml_, L"of:=SUM([Sheet1.B1:Sheet1.B2])"));
+}
