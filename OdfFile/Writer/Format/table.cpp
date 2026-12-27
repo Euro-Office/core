@@ -271,6 +271,8 @@ void table_table::serialize(std::wostream & _Wostream)
         {
 			attlist_.serialize(CP_GET_XML_NODE());
 			
+			if (table_table_source_) table_table_source_->serialize(CP_XML_STREAM());
+
 			if (table_protection_)table_protection_->serialize(CP_XML_STREAM());
 		
 			if (office_forms_)office_forms_->serialize(CP_XML_STREAM());

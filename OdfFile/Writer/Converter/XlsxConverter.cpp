@@ -287,6 +287,7 @@ void XlsxConverter::convert_sheets()
 				}
 			}
 		}
+		convert_external_caches();
 //----------------------------------------------------------------
 		OoxConverter::convert(xlsx_document->m_pJsaProject);
 	}
@@ -2042,12 +2043,14 @@ void XlsxConverter::convert(OOX::Spreadsheet::CExternalLink *oox_external_link)
 			{
 				std::wstring filePath = fileExternal->Uri().GetPath();
 
-				if (std::wstring::npos == filePath.find(L"file://"))
+				// A path becomes a file URL; a URL keeps its own scheme (https://...)
+				if (std::wstring::npos == filePath.find(L"://"))
 					filePath = L"file://" + filePath;
 				ods_context->add_external_reference(filePath);
+
+				external_books_.push_back(std::make_pair(filePath, oox_external_link->m_oExternalBook.GetPointer()));
 			}
 		}
-		//TODO
 	}
 	if (oox_external_link->m_oFileKey.IsInit() || oox_external_link->m_oInstanceId.IsInit())
 	{
@@ -2055,6 +2058,83 @@ void XlsxConverter::convert(OOX::Spreadsheet::CExternalLink *oox_external_link)
 
 	}
 	xlsx_current_container = old_container;
+}
+
+// The cached values of the external workbooks go after the document's own sheets, as LibreOffice writes and reads
+// them: one hidden table per external sheet, named '<url>'#<sheet> as in the formulas and marked by table:table-source.
+// Without them a saved file has no values for its external references until the linked file can be reached.
+void XlsxConverter::convert_external_caches()
+{
+	for (size_t i = 0; i < external_books_.size(); i++)
+	{
+		const std::wstring & url = external_books_[i].first;
+		OOX::Spreadsheet::CExternalBook *book = external_books_[i].second;
+
+		if (!book || !book->m_oSheetNames.IsInit()) continue;
+
+		for (size_t sheet = 0; sheet < book->m_oSheetNames->m_arrItems.size(); sheet++)
+		{
+			ComplexTypes::Spreadsheet::String *sheet_name = book->m_oSheetNames->m_arrItems[sheet];
+			if (!sheet_name || !sheet_name->m_sVal.IsInit() || sheet_name->m_sVal->empty()) continue;
+
+			OOX::Spreadsheet::CExternalSheetData *sheet_data = nullptr;
+			for (size_t j = 0; book->m_oSheetDataSet.IsInit() && j < book->m_oSheetDataSet->m_arrItems.size(); j++)
+			{
+				OOX::Spreadsheet::CExternalSheetData *data = book->m_oSheetDataSet->m_arrItems[j];
+				if (data && data->m_oSheetId.IsInit() && data->m_oSheetId->GetValue() == sheet)
+				{
+					sheet_data = data;
+					break;
+				}
+			}
+
+			ods_context->start_sheet();
+			ods_context->current_table()->set_table_name(L"'" + url + L"'#" + *sheet_name->m_sVal);
+			ods_context->current_table()->set_table_hidden(true);
+			ods_context->current_table()->set_table_source(url, *sheet_name->m_sVal);
+
+			ods_context->start_columns();
+			ods_context->end_columns();
+
+			ods_context->start_rows();
+			int last_row = 0;
+			for (size_t r = 0; sheet_data && r < sheet_data->m_arrItems.size(); r++)
+			{
+				OOX::Spreadsheet::CExternalRow *row = sheet_data->m_arrItems[r];
+				if (!row || !row->m_oR.IsInit()) continue;
+
+				// rows and cells in ascending order only, as in a worksheet
+				int row_number = (int)row->m_oR->GetValue();
+				if (row_number <= last_row || row_number > 1048576) continue;
+				last_row = row_number;
+
+				ods_context->start_row(row_number, 1, 0, true);
+				int last_col = 0;
+				for (size_t c = 0; c < row->m_arrItems.size(); c++)
+				{
+					OOX::Spreadsheet::CExternalCell *cell = row->m_arrItems[c];
+					if (!cell || !cell->m_oRef.IsInit() || !cell->m_oValue.IsInit()) continue;
+
+					int col = 0, cell_row = 0;
+					odf_writer::utils::parsing_ref(*cell->m_oRef, col, cell_row);
+					if (cell_row != row_number || col <= last_col) continue;
+					last_col = col;
+
+					std::wstring ref = *cell->m_oRef;
+					ods_context->start_cell(ref, -1);
+
+					int value_type = cell->m_oType.IsInit() ? cell->m_oType->GetValue() : SimpleTypes::Spreadsheet::celltypeNumber;
+					ods_context->current_table()->set_cell_type(value_type);
+					ods_context->current_table()->set_cell_value(cell->m_oValue->m_sText);
+
+					ods_context->end_cell();
+				}
+				ods_context->end_row();
+			}
+			ods_context->end_rows();
+			ods_context->end_sheet();
+		}
+	}
 }
 
 void XlsxConverter::convert(OOX::Spreadsheet::WritingElement  *oox_unknown)
