@@ -1288,7 +1288,7 @@ void ods_table_state::set_cell_formula(std::wstring & formula)
 			boost::regex_search(odfFormula.cbegin() + from, odfFormula.cend(), result, re))
 		{
 			const std::wstring refExternal = result[0].str();
-			const size_t pos = from + result.position(0);
+			const size_t pos = static_cast<size_t>(result[0].first - odfFormula.cbegin());
 			const int idExternal = XmlUtils::GetInteger(refExternal.substr(1, refExternal.length() - 2)) - 1;
 			if (idExternal < 0 || idExternal >= (int)ods_context->externals_.size())
 			{

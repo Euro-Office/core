@@ -74,7 +74,8 @@ TEST_F(XlsxToOdsExternalRangeSource, SingleCellNamesSource)
 // SUM('[1]Other Sheet'!A1:A3)
 TEST_F(XlsxToOdsExternalRangeSource, QuotedSheetRangeEndKeepsSource)
 {
-	EXPECT_TRUE(has_formula(*xml_, L"of:=SUM([" + source + L"&apos;Other Sheet&apos;.A1:" + source + L"&apos;Other Sheet&apos;.A3])"));
+	EXPECT_TRUE(has_formula(*xml_,
+		L"of:=SUM([" + source + L"&apos;Other Sheet&apos;.A1:" + source + L"&apos;Other Sheet&apos;.A3])"));
 }
 
 // '[1]Other Sheet'!$B$1
@@ -89,8 +90,15 @@ TEST_F(XlsxToOdsExternalRangeSource, LocalRangeUnchanged)
 	EXPECT_TRUE(has_formula(*xml_, L"of:=SUM([Sheet1.B1:Sheet1.B2])"));
 }
 
+// [2]Data!A1+[1]Data!A1: an index without an external link is left as it is, and the reference after it is still
+// converted.
+TEST_F(XlsxToOdsExternalRangeSource, UnknownIndexSkipped)
+{
+	EXPECT_TRUE(has_formula(*xml_, L"of:=[[2]Data.A1]+[" + source + L"Data.A1]"));
+}
+
 // The file name of the other workbook may contain a [n] of its own (Book[1].xlsx). The conversion finishes and the
-// name is written once per reference.
+// name is written once per cell address.
 namespace
 {
 	const std::wstring source_with_index = L"&apos;file:///C:/data/Book[1].xlsx&apos;#";
