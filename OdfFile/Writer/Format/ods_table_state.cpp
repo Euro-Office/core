@@ -1303,14 +1303,11 @@ void ods_table_state::set_cell_formula(std::wstring & formula)
 			if (bQuoted) start--;
 			const bool bAbsolute = (start > 0 && odfFormula[start - 1] == L'$');
 			if (bAbsolute) start--;
-			// ODF names the source once per reference, before the sheet: ['file'#$Data.A1:$Data.B2].
-			// The end of a range keeps only its sheet; LibreOffice reads a second source or a $ before
-			// the source as #NAME?.
-			const bool bRangeEnd = (start > 0 && odfFormula[start - 1] == L':');
-
+			// The sheet keeps its $ after the source: ['file'#$Data.$A$1]. LibreOffice reads a $ before
+			// the source as #NAME?. The end of a range keeps the source too: a sheet without a source
+			// would name a sheet of this document.
 			std::wstring new_formula = odfFormula.substr(0, start);
-			if (!bRangeEnd)
-				new_formula += L"'" + ods_context->externals_[idExternal].ref + L"'#";
+			new_formula += L"'" + ods_context->externals_[idExternal].ref + L"'#";
 			if (bAbsolute)
 				new_formula += L"$";
 			if (bQuoted)

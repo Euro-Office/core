@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Euro-Office contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// XLSX -> ODS: a reference into another workbook names that workbook once, before the sheet
-// (['file:///C:/data/source.xlsx'#$Data.$A$1:$Data.$B$2]). The end of a range keeps only its sheet, and an
-// absolute sheet keeps its $ after the source. A second source on the range end, or a $ before the source,
-// is read as #NAME? by LibreOffice.
+// XLSX -> ODS: a reference into another workbook names that workbook before the sheet, and an absolute sheet
+// keeps its $ after the workbook (['file:///C:/data/source.xlsx'#$Data.$A$1]). LibreOffice reads a $ before
+// the workbook as #NAME?. The end of a range names the workbook too: a sheet without a workbook would be a
+// sheet of the document itself.
 
 #include "gtest/gtest.h"
 
@@ -54,15 +54,15 @@ TEST_F(XlsxToOdsExternalRangeSource, ConvertsToWellFormedContent)
 }
 
 // SUM([1]Data!A1:B2)
-TEST_F(XlsxToOdsExternalRangeSource, RangeNamesSourceOnce)
+TEST_F(XlsxToOdsExternalRangeSource, RangeEndKeepsSource)
 {
-	EXPECT_TRUE(has_formula(*xml_, L"of:=SUM([" + source + L"Data.A1:Data.B2])"));
+	EXPECT_TRUE(has_formula(*xml_, L"of:=SUM([" + source + L"Data.A1:" + source + L"Data.B2])"));
 }
 
 // SUM([1]Data!$A$1:$B$2)
 TEST_F(XlsxToOdsExternalRangeSource, AbsoluteRangeKeepsDollarAfterSource)
 {
-	EXPECT_TRUE(has_formula(*xml_, L"of:=SUM([" + source + L"$Data.$A$1:$Data.$B$2])"));
+	EXPECT_TRUE(has_formula(*xml_, L"of:=SUM([" + source + L"$Data.$A$1:" + source + L"$Data.$B$2])"));
 }
 
 // [1]Data!A1*2
@@ -72,9 +72,9 @@ TEST_F(XlsxToOdsExternalRangeSource, SingleCellNamesSource)
 }
 
 // SUM('[1]Other Sheet'!A1:A3)
-TEST_F(XlsxToOdsExternalRangeSource, QuotedSheetRangeNamesSourceOnce)
+TEST_F(XlsxToOdsExternalRangeSource, QuotedSheetRangeEndKeepsSource)
 {
-	EXPECT_TRUE(has_formula(*xml_, L"of:=SUM([" + source + L"&apos;Other Sheet&apos;.A1:&apos;Other Sheet&apos;.A3])"));
+	EXPECT_TRUE(has_formula(*xml_, L"of:=SUM([" + source + L"&apos;Other Sheet&apos;.A1:" + source + L"&apos;Other Sheet&apos;.A3])"));
 }
 
 // '[1]Other Sheet'!$B$1
