@@ -1276,8 +1276,8 @@ void odt_conversion_context::end_field()
 			else if (current_fields.back().type == fieldSeq)		end_sequence();
 			else if (current_fields.back().type == fieldDropDown)	end_drop_down();
 			else if (current_fields.back().type == fieldUserDefined)end_user_defined();
-			// A field that wrote no element (IF, ADDIN, an unknown field) has nothing to close; the open text field
-			// belongs to an outer field.
+			// A field that wrote no element (IF, ADDIN, PAGEREF, STYLEREF, an unknown field) has nothing to close; the
+			// open text field belongs to an outer field.
 			else if (current_fields.back().elm)						text_context()->end_field();
 		
 			current_fields.pop_back();

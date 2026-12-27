@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Euro-Office contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// DOCX -> ODT: a complex field nested in a field that writes no ODF element (ADDIN, IF) keeps the rest of its paragraph.
+// DOCX -> ODT: a complex field nested in a field that writes no ODF element (ADDIN, IF) keeps the rest of its
+// paragraph.
 
 #include "gtest/gtest.h"
 
@@ -69,6 +70,9 @@ TEST(DocxToOdt, NestedFieldInResultKeepsTextAfterIt)
 	EXPECT_EQ(paragraph_text(content, L"TAILRESULT"), L"Cite (Smith 2001) TAILRESULT end.");
 }
 
+// Paragraphs 3 and 4 pin the text the converter writes today: the result of the field nested in the instruction
+// ('Mr', '1') still shows up before the outer result, where Word shows only the outer result. These tests guard the
+// text after the field; a later fix of that older behaviour is expected to change these strings.
 // Paragraph 3: 'Dear ' { IF { MERGEFIELD Title } = "Mr" "Sir" "Madam" } 'Sir' ' TAILMERGE end.'
 TEST(DocxToOdt, NestedFieldMergeFieldInIfKeepsTextAfterIt)
 {
