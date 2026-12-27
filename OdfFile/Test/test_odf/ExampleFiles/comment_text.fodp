@@ -34,6 +34,20 @@
      <dc:date>2026-01-02T03:04:06</dc:date>
      <text:p>Plain note</text:p>
     </officeooo:annotation>
+    <officeooo:annotation svg:x="5cm" svg:y="8cm" svg:width="0.9cm" svg:height="0.5cm">
+     <dc:creator>Ann Author</dc:creator>
+     <dc:date>2026-01-02T03:04:07</dc:date>
+     <text:p>a &lt; b &amp; c</text:p>
+    </officeooo:annotation>
+    <officeooo:annotation svg:x="5cm" svg:y="10cm" svg:width="0.9cm" svg:height="0.5cm">
+     <dc:creator>Ann Author</dc:creator>
+     <dc:date>2026-01-02T03:04:08</dc:date>
+     <text:list>
+      <text:list-item><text:p>Item A</text:p></text:list-item>
+      <text:list-item><text:p>Item B</text:p></text:list-item>
+     </text:list>
+     <text:p>After the list</text:p>
+    </officeooo:annotation>
    </draw:page>
   </office:presentation>
  </office:body>

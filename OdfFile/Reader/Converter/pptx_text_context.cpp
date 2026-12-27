@@ -137,6 +137,7 @@ private:
 	bool in_span;
 	bool in_paragraph;
 	bool in_comment;
+	size_t comment_paragraphs_ = 0; // paragraphs of the current comment
 	bool is_predump;
 	bool is_lasttext;
 	bool is_line_break;
@@ -221,19 +222,25 @@ void pptx_text_context::Impl::set_local_styles_container(odf_reader::styles_cont
 
 void pptx_text_context::Impl::start_paragraph(const std::wstring & styleName)
 {
-    if (paragraphs_cout_++ > 0)
-    {	
-		if (in_comment)
-		{
-			// A comment is written as plain text (p:text): one line per paragraph.
+	if (in_comment)
+	{
+		// A comment is written as plain text (p:text): one line per paragraph. Its paragraphs are
+		// counted on their own: end_list_item lowers paragraphs_cout_, so a comment that starts
+		// with a list would otherwise clear its text again at every list item.
+		paragraphs_cout_++;
+		if (comment_paragraphs_++ > 0)
 			text_ << L"\n";
-		}
 		else
 		{
-			if(is_lasttext)
-				is_predump = true;
-			dump_paragraph();
+			text_.str(std::wstring());
+			field_value_.str(std::wstring());
 		}
+	}
+	else if (paragraphs_cout_++ > 0)
+    {
+		if(is_lasttext)
+			is_predump = true;
+		dump_paragraph();
 	}else
 	{
 		text_.str(std::wstring());
@@ -836,6 +843,7 @@ void pptx_text_context::Impl::start_field(field_type type, const std::wstring & 
 void pptx_text_context::Impl::start_comment()
 {
 	in_comment = true;//separate branch - since without formatting
+	comment_paragraphs_ = 0;
 }
 std::wstring pptx_text_context::Impl::end_comment()
 {
