@@ -272,6 +272,9 @@ odf_document::Impl::Impl(const std::wstring & srcPath, const std::wstring & temp
             _CP_LOG << L"[info] parse manifest" << std::endl;
             parse_manifests(content_xml_->get_content());
 
+            _CP_LOG << L"[info] parse meta" << std::endl;
+            parse_meta(content_xml_->get_content());
+
             _CP_LOG << L"[info] parse settings" << std::endl;
             parse_settings(content_xml_->get_content());
 
