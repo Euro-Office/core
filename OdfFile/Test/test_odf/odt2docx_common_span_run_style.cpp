@@ -87,3 +87,37 @@ TEST(OdtToDocxCommonSpanRunStyle, RunInAnAutomaticParagraphKeepsItsStyle)
     ASSERT_FALSE(run.empty()) << xml;
     EXPECT_TRUE(has(run, L"<w:rStyle ")) << run;
 }
+
+// The footnote reference run takes the citation body style; it must not take the bold, underlined,
+// red automatic span written just before it in the same paragraph.
+TEST(OdtToDocxCommonSpanRunStyle, NoteReferenceTakesNothingFromTheRunBefore)
+{
+    const std::wstring xml = document();
+    ASSERT_FALSE(xml.empty()) << "ODT -> DOCX conversion failed";
+
+    const std::wstring run = run_with(xml, L"<w:footnoteReference ");
+    ASSERT_FALSE(run.empty()) << xml;
+    EXPECT_TRUE(has(run, L"<w:rStyle ")) << run;
+    EXPECT_FALSE(has(run, L"<w:b/>")) << run;
+    EXPECT_FALSE(has(run, L"<w:u ")) << run;
+    EXPECT_FALSE(has(run, L"<w:color ")) << run;
+}
+
+// After an automatic span whose parent is a character style, the next styled run gets exactly one
+// w:rStyle, its own.
+TEST(OdtToDocxCommonSpanRunStyle, RunAfterAStyledAutomaticSpanHasOneStyle)
+{
+    const std::wstring xml = document();
+    ASSERT_FALSE(xml.empty()) << "ODT -> DOCX conversion failed";
+
+    const std::wstring before = run_with(xml, L">Auto emphasis<");
+    ASSERT_FALSE(before.empty()) << xml;
+    EXPECT_TRUE(has(before, L"<w:rStyle ")) << before;
+
+    const std::wstring run = run_with(xml, L">Strong again<");
+    ASSERT_FALSE(run.empty()) << xml;
+    const size_t first = run.find(L"<w:rStyle ");
+    ASSERT_NE(first, std::wstring::npos) << run;
+    EXPECT_EQ(run.find(L"<w:rStyle ", first + 1), std::wstring::npos) << run;
+    EXPECT_FALSE(has(run, L"<w:color ")) << run;
+}
