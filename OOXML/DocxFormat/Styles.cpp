@@ -82,7 +82,7 @@ namespace ComplexTypes
 			if ( m_sName.IsInit() )
 			{
 				sResult += L"w:name=\"";
-				sResult += m_sName.get2();
+				sResult += XmlUtils::EncodeXmlString(m_sName.get2());
 				sResult += L"\" ";
 			}
 
@@ -315,6 +315,7 @@ namespace OOX
 
 		CLatentStyles::CLatentStyles()
 		{
+			m_oDefUiPriority.SetValue(99); // the default of the attribute
 		}		
 		CLatentStyles::~CLatentStyles()
 		{
@@ -386,7 +387,9 @@ namespace OOX
 		std::wstring CLatentStyles::toXML() const
 		{
 			std::wstring sResult;
-			sResult += L"<w:latentStyles w:count=\"" + std::to_wstring(m_oCount.GetValue())	+ L"\"";
+			sResult += L"<w:latentStyles";
+			if (m_oCount.GetValue() > 0)
+				sResult += L" w:count=\"" + std::to_wstring(m_oCount.GetValue()) + L"\"";
 			sResult += L" w:defLockedState=\""		+ m_oDefLockedState.ToString()	+ L"\"";
 			sResult += L" w:defQFormat=\""			+ m_oDefQFormat.ToString()		+ L"\"";
 			sResult += L" w:defSemiHidden=\""		+ m_oDefSemiHidden.ToString()	+ L"\"";

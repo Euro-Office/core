@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "StylesWriter.h"
 
 namespace Writers
@@ -54,8 +59,15 @@ namespace Writers
 			m_oWriter.Write(m_pPrDefault);
 		m_oWriter.WriteString(std::wstring(_T("</w:pPrDefault>")));
 		m_oWriter.WriteString(std::wstring(_T("</w:docDefaults>")));
-		m_oWriter.WriteString(g_string_st_Latent1);
-		m_oWriter.WriteString(g_string_st_Latent2);
+		if (!m_sLatentStyles.empty())
+		{
+			m_oWriter.WriteString(m_sLatentStyles);
+		}
+		else
+		{
+			m_oWriter.WriteString(g_string_st_Latent1);
+			m_oWriter.WriteString(g_string_st_Latent2);
+		}
 		m_oWriter.Write(m_Styles);
 		m_oWriter.WriteString(g_string_st_End);
 

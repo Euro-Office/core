@@ -210,6 +210,8 @@ public:
 	BinaryStyleTableReader(NSBinPptxRW::CBinaryFileReader& poBufferedStream, Writers::FileWriter& oFileWriter);
 	int Read();
 	int ReadStyleTableContent(BYTE type, long length, void* poResult);
+	int ReadLatentStyles(BYTE type, long length, void* poResult);
+	int ReadLsdException(BYTE type, long length, void* poResult);
 	int ReadStyle(BYTE type, long length, void* poResult);
 	int ReadStyleContent(BYTE type, long length, void* poResult);
 	int ReadTblStylePr(BYTE type, long length, void* poResult);

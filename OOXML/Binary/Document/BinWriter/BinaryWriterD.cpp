@@ -2762,10 +2762,74 @@ void BinaryStyleTableWriter::WriteStylesContent(OOX::CStyles& styles)
 			m_oBcw.WriteItemEnd(nCurPos);
 		}
 	}
+	//latentStyles
+	if (styles.m_oLatentStyles.IsInit())
+	{
+		nCurPos = m_oBcw.WriteItemStart(c_oSer_st::LatentStyles);
+		WriteLatentStyles(styles.m_oLatentStyles.get());
+		m_oBcw.WriteItemEnd(nCurPos);
+	}
 	//styles
 	nCurPos = m_oBcw.WriteItemStart(c_oSer_st::Styles);
 	WriteStyles(styles.m_arrStyle);
 	m_oBcw.WriteItemEnd(nCurPos);
+}
+void BinaryStyleTableWriter::WriteLatentStyles(const OOX::CLatentStyles& latentStyles)
+{
+	auto writeBool = [this](BYTE type, bool value)
+	{
+		int nCurPos = m_oBcw.WriteItemStart(type);
+		m_oBcw.m_oStream.WriteBOOL(value);
+		m_oBcw.WriteItemEnd(nCurPos);
+	};
+	auto writeLong = [this](BYTE type, int value)
+	{
+		int nCurPos = m_oBcw.WriteItemStart(type);
+		m_oBcw.m_oStream.WriteLONG(value);
+		m_oBcw.WriteItemEnd(nCurPos);
+	};
+
+	writeLong(c_oSer_latentStyles::Count, latentStyles.m_oCount.GetValue());
+	writeBool(c_oSer_latentStyles::DefLockedState, SimpleTypes::onoffTrue == latentStyles.m_oDefLockedState.GetValue());
+	writeBool(c_oSer_latentStyles::DefQFormat, SimpleTypes::onoffTrue == latentStyles.m_oDefQFormat.GetValue());
+	writeBool(c_oSer_latentStyles::DefSemiHidden, SimpleTypes::onoffTrue == latentStyles.m_oDefSemiHidden.GetValue());
+	writeLong(c_oSer_latentStyles::DefUiPriority, latentStyles.m_oDefUiPriority.GetValue());
+	writeBool(c_oSer_latentStyles::DefUnhideWhenUsed, SimpleTypes::onoffTrue == latentStyles.m_oDefUnhideWhenUsed.GetValue());
+
+	for (const ComplexTypes::Word::CLsdException* exception : latentStyles.m_arrLsdException)
+	{
+		if (!exception || !exception->m_sName.IsInit())
+			continue;
+
+		int nCurPos = m_oBcw.WriteItemStart(c_oSer_latentStyles::LsdException);
+		WriteLsdException(*exception);
+		m_oBcw.WriteItemEnd(nCurPos);
+	}
+}
+void BinaryStyleTableWriter::WriteLsdException(const ComplexTypes::Word::CLsdException& exception)
+{
+	auto writeBool = [this](BYTE type, const nullable<SimpleTypes::COnOff>& value)
+	{
+		if (!value.IsInit())
+			return;
+
+		int nCurPos = m_oBcw.WriteItemStart(type);
+		m_oBcw.m_oStream.WriteBOOL(SimpleTypes::onoffTrue == value->GetValue());
+		m_oBcw.WriteItemEnd(nCurPos);
+	};
+
+	m_oBcw.m_oStream.WriteBYTE(c_oSer_lsdException::Name);
+	m_oBcw.m_oStream.WriteStringW(exception.m_sName.get2());
+	writeBool(c_oSer_lsdException::Locked, exception.m_oLocked);
+	writeBool(c_oSer_lsdException::QFormat, exception.m_oQFormat);
+	writeBool(c_oSer_lsdException::SemiHidden, exception.m_oSemiHidden);
+	if (exception.m_oUiPriority.IsInit())
+	{
+		int nCurPos = m_oBcw.WriteItemStart(c_oSer_lsdException::UiPriority);
+		m_oBcw.m_oStream.WriteLONG(exception.m_oUiPriority->GetValue());
+		m_oBcw.WriteItemEnd(nCurPos);
+	}
+	writeBool(c_oSer_lsdException::UnhideWhenUsed, exception.m_oUnhideWhenUsed);
 }
 void BinaryStyleTableWriter::WriteStyles(std::vector<OOX::CStyle*>& styles)
 {

@@ -232,7 +232,27 @@ extern int g_nCurFormatVersion;
 	{
 		DefpPr = 0,
 		DefrPr = 1,
-		Styles = 2
+		Styles = 2,
+		LatentStyles = 3
+	};}
+	namespace c_oSer_latentStyles{enum c_oSer_latentStyles
+	{
+		Count = 0,
+		DefLockedState = 1,
+		DefQFormat = 2,
+		DefSemiHidden = 3,
+		DefUiPriority = 4,
+		DefUnhideWhenUsed = 5,
+		LsdException = 6
+	};}
+	namespace c_oSer_lsdException{enum c_oSer_lsdException
+	{
+		Name = 0,
+		Locked = 1,
+		QFormat = 2,
+		SemiHidden = 3,
+		UiPriority = 4,
+		UnhideWhenUsed = 5
 	};}
 	namespace c_oSer_sts{enum c_oSer_sts
 	{

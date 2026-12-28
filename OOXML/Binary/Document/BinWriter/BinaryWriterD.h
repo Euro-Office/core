@@ -254,6 +254,8 @@ namespace BinDocxRW
 		BinaryStyleTableWriter(ParamsWriter& oParamsWriter);
 		void Write(OOX::CStyles& styles);
 		void WriteStylesContent(OOX::CStyles& styles);
+		void WriteLatentStyles(const OOX::CLatentStyles& latentStyles);
+		void WriteLsdException(const ComplexTypes::Word::CLsdException& exception);
 		void WriteStyles(std::vector<OOX::CStyle*>& styles);
 		void WriteStyle(const OOX::CStyle& style);
 		void WriteTblStylePr(const std::vector<OOX::Logic::CTableStyleProperties*>& aProperties);
