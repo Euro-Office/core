@@ -503,7 +503,7 @@ void docx_conversion_context::start_field(const std::wstring & sInstrText, const
 
 	if (!sName.empty())
 	{
-		output_stream() << L"<w:ffData><w:name w:val=\"" << sName << L"\"/><w:enabled/><w:calcOnExit w:val=\"0\"/></w:ffData>";
+		output_stream() << L"<w:ffData><w:name w:val=\"" << XmlUtils::EncodeXmlString(sName) << L"\"/><w:enabled/><w:calcOnExit w:val=\"0\"/></w:ffData>";
 	}
 	output_stream() << L"</w:fldChar>";
 	output_stream() << L"</w:r>";

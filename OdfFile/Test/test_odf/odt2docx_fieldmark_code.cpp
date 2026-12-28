@@ -90,3 +90,18 @@ TEST(OdtToDocxFieldmarkCode, HeaderFieldKeepsItsInstruction)
     ASSERT_EQ(instr.size(), 1u) << xml;
     EXPECT_EQ(instr[0], L"STYLEREF  1 \\* MERGEFORMAT ") << xml;
 }
+
+// The fieldmark name is written into w:ffData/w:name; characters with a meaning in XML are escaped there, as in the
+// bookmark that carries the same name. A check box gets its spaces replaced by underscores, as before.
+TEST(OdtToDocxFieldmarkCode, FieldNameIsEscaped)
+{
+    const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/fieldmark_name.odt");
+    ASSERT_FALSE(dir.empty()) << "ODT -> DOCX conversion failed";
+    const std::wstring xml = read_part(dir, L"word/document.xml");
+    ASSERT_FALSE(xml.empty()) << "word/document.xml is missing";
+    EXPECT_TRUE(is_well_formed(xml)) << xml;
+    EXPECT_NE(xml.find(L"<w:name w:val=\"A &quot;b&quot; &lt;c&gt; &amp; d\"/>"), std::wstring::npos) << xml;
+    EXPECT_NE(xml.find(L">value</w:t>"), std::wstring::npos) << xml;
+    EXPECT_NE(xml.find(L"<w:name w:val=\"C_&quot;1&quot;_&lt;2&gt;_&amp;_3\"/>"), std::wstring::npos) << xml;
+    EXPECT_NE(xml.find(L"<w:checked/>"), std::wstring::npos) << xml;
+}

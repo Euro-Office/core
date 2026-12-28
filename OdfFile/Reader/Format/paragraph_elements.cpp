@@ -2807,7 +2807,7 @@ void field_fieldmark::docx_convert(oox::docx_conversion_context & Context)
 	{
 		XmlUtils::replace_all( *text_name_, L" ", L"_");
 
-		Context.output_stream() << L"<w:r><w:fldChar w:fldCharType=\"begin\"><w:ffData><w:name w:val=\"" << *text_name_ << L"\"/><w:enabled/>";
+		Context.output_stream() << L"<w:r><w:fldChar w:fldCharType=\"begin\"><w:ffData><w:name w:val=\"" << XmlUtils::EncodeXmlString(*text_name_) << L"\"/><w:enabled/>";
 		Context.output_stream() << L"<w:checkBox>";
 		//Context.output_stream() << L"<w:default w:val=\"" << std::to_wstring(current_state_) << L"\"/>
 		Context.output_stream() << L"<w:sizeAuto/>";
