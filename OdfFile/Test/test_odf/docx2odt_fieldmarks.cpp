@@ -106,7 +106,7 @@ TEST(DocxToOdt, FieldmarkKeepsInstructionOfIf)
 	EXPECT_EQ(count(p, L"<field:fieldmark-start "), 1u);
 	EXPECT_NE(p.find(L"field:type=\"vnd.oasis.opendocument.field.UNHANDLED\""), std::wstring::npos);
 	EXPECT_NE(p.find(L"text:name=\"__Fieldmark__"), std::wstring::npos);
-	EXPECT_EQ(codes(p), L" IF 1 = 1 &quot;yes&quot; &quot;no&quot; ");
+	EXPECT_EQ(codes(p), L"IF 1 = 1 &quot;yes&quot; &quot;no&quot;");
 	EXPECT_EQ(count(p, L"<field:fieldmark-end/>"), 1u);
 	EXPECT_EQ(fieldmark_text(p), L"yes");
 	EXPECT_EQ(strip_tags(p), L"Field yes TAILIF end.");
@@ -117,7 +117,7 @@ TEST(DocxToOdt, FieldmarkKeepsInstructionOfFormula)
 	const std::wstring content = converted_part(L"content.xml");
 	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
 	const std::wstring p = paragraph_xml(content, L"TAILFORMULA");
-	EXPECT_EQ(codes(p), L" = 3 \\* ROMAN ");
+	EXPECT_EQ(codes(p), L"= 3 \\* ROMAN");
 	EXPECT_EQ(fieldmark_text(p), L"III");
 	EXPECT_EQ(strip_tags(p), L"Field III TAILFORMULA end.");
 }
@@ -129,7 +129,7 @@ TEST(DocxToOdt, FieldmarkInstructionIsEscaped)
 	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
 	EXPECT_TRUE(is_well_formed(content));
 	const std::wstring p = paragraph_xml(content, L"TAILADDIN");
-	EXPECT_EQ(codes(p), L" ADDIN EN.CITE &lt;EndNote&gt;&lt;Cite&gt;&lt;Author&gt;Smith &amp; Co&lt;/Author&gt;"
+	EXPECT_EQ(codes(p), L"ADDIN EN.CITE &lt;EndNote&gt;&lt;Cite&gt;&lt;Author&gt;Smith &amp; Co&lt;/Author&gt;"
 						L"&lt;/Cite&gt;&lt;/EndNote&gt;");
 	EXPECT_EQ(fieldmark_text(p), L"(Smith 2001)");
 	EXPECT_EQ(strip_tags(p), L"Field (Smith 2001) TAILADDIN end.");
@@ -141,7 +141,7 @@ TEST(DocxToOdt, FieldmarkNestedInResult)
 	const std::wstring content = converted_part(L"content.xml");
 	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
 	const std::wstring p = paragraph_xml(content, L"TAILNESTRES");
-	EXPECT_EQ(codes(p), L" ADDIN OUTER | MERGEFIELD Inner ");
+	EXPECT_EQ(codes(p), L"ADDIN OUTER|MERGEFIELD Inner");
 	EXPECT_EQ(count(p, L"<field:fieldmark-end/>"), 2u);
 	EXPECT_EQ(fieldmark_text(p), L"Outer Inner");
 	// The inner fieldmark ends before the outer one: start, start, end, end.
@@ -158,8 +158,9 @@ TEST(DocxToOdt, FieldmarkNotForInstructionWithNestedField)
 	const std::wstring content = converted_part(L"content.xml");
 	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
 	const std::wstring p = paragraph_xml(content, L"TAILNESTINSTR");
-	EXPECT_EQ(codes(p), L" MERGEFIELD Gender ");
+	EXPECT_EQ(codes(p), L"MERGEFIELD Gender");
 	EXPECT_EQ(count(p, L"<field:fieldmark-end/>"), 1u);
+	// Known limit (as in docx2odt_nested_fields.cpp): the result "M" of the field in the instruction is written as text.
 	EXPECT_EQ(strip_tags(p), L"Field MSir TAILNESTINSTR end.");
 }
 
@@ -171,7 +172,7 @@ TEST(DocxToOdt, FieldmarkOverTwoParagraphs)
 	EXPECT_TRUE(is_well_formed(content));
 	const std::wstring first = paragraph_xml(content, L"First part");
 	const std::wstring second = paragraph_xml(content, L"TAILTWOPARAS");
-	EXPECT_EQ(codes(first), L" ADDIN TWOPARAS ");
+	EXPECT_EQ(codes(first), L"ADDIN TWOPARAS");
 	EXPECT_EQ(count(first, L"<field:fieldmark-end/>"), 0u);
 	EXPECT_EQ(count(second, L"<field:fieldmark-start "), 0u);
 	EXPECT_EQ(count(second, L"<field:fieldmark-end/>"), 1u);
@@ -194,7 +195,7 @@ TEST(DocxToOdt, FieldmarkForSimpleField)
 	const std::wstring content = converted_part(L"content.xml");
 	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
 	const std::wstring p = paragraph_xml(content, L"TAILSIMPLE");
-	EXPECT_EQ(codes(p), L" MERGEFIELD Name ");
+	EXPECT_EQ(codes(p), L"MERGEFIELD Name");
 	EXPECT_EQ(count(p, L"<field:fieldmark-end/>"), 1u);
 	EXPECT_EQ(fieldmark_text(p), L"Simple");
 	EXPECT_EQ(strip_tags(p), L"Field Simple TAILSIMPLE end.");
@@ -251,7 +252,68 @@ TEST(DocxToOdt, FieldmarkForStyleRefInHeader)
 	ASSERT_FALSE(styles.empty()) << "DOCX -> ODT conversion failed";
 	EXPECT_TRUE(is_well_formed(styles));
 	const std::wstring p = paragraph_xml(styles, L"TAILHEADER");
-	EXPECT_EQ(codes(p), L" STYLEREF &quot;Heading 1&quot; ");
+	EXPECT_EQ(codes(p), L"STYLEREF &quot;Heading 1&quot;");
 	EXPECT_EQ(fieldmark_text(p), L"Chapter One");
 	EXPECT_EQ(strip_tags(p), L"Header Chapter One TAILHEADER end.");
+}
+
+// A second separator in a field starts no second fieldmark.
+TEST(DocxToOdt, FieldmarkOnceForTwoSeparators)
+{
+	const std::wstring content = converted_part(L"content.xml");
+	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
+	const std::wstring p = paragraph_xml(content, L"TAILTWOSEP");
+	EXPECT_EQ(codes(p), L"ADDIN TWOSEP");
+	EXPECT_EQ(count(p, L"<field:fieldmark-start "), 1u);
+	EXPECT_EQ(count(p, L"<field:fieldmark-end/>"), 1u);
+	EXPECT_EQ(strip_tags(p), L"Field One Two TAILTWOSEP end.");
+}
+
+// The separator ends a paragraph and a table follows: the fieldmark starts in the separator's paragraph, not in the
+// first table cell, so that start and end are in the same text.
+TEST(DocxToOdt, FieldmarkStartsAtTheSeparator)
+{
+	const std::wstring content = converted_part(L"content.xml");
+	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
+	EXPECT_TRUE(is_well_formed(content));
+	EXPECT_EQ(codes(paragraph_xml(content, L"SEPTABLE ")), L"ADDIN SEPTABLE");
+	EXPECT_EQ(count(paragraph_xml(content, L"CELLTEXT"), L"<field:fieldmark"), 0u);
+	const std::wstring tail = paragraph_xml(content, L"TAILSEPTABLE");
+	EXPECT_EQ(count(tail, L"<field:fieldmark-start "), 0u);
+	EXPECT_EQ(count(tail, L"<field:fieldmark-end/>"), 1u);
+	EXPECT_EQ(strip_tags(tail), L"TAILSEPTABLE end.");
+}
+
+// SHAPE fields get no fieldmark (LibreOffice skips them too).
+TEST(DocxToOdt, FieldmarkNotForShape)
+{
+	const std::wstring content = converted_part(L"content.xml");
+	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
+	const std::wstring p = paragraph_xml(content, L"TAILSHAPE");
+	EXPECT_EQ(count(p, L"<field:fieldmark"), 0u);
+	EXPECT_EQ(strip_tags(p), L"Field Shaped TAILSHAPE end.");
+}
+
+// A simple field without a result does not take the next run as its result.
+TEST(DocxToOdt, EmptySimpleFieldDoesNotTakeTheNextRun)
+{
+	const std::wstring content = converted_part(L"content.xml");
+	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
+	const std::wstring page = paragraph_xml(content, L"TAILEMPTYPAGE");
+	EXPECT_EQ(count(page, L"<text:page-number"), 0u);
+	EXPECT_EQ(strip_tags(page), L"Field TAILEMPTYPAGE end.");
+}
+
+// An unknown simple field without a result gets an empty fieldmark that ends where it starts.
+TEST(DocxToOdt, FieldmarkForEmptySimpleFieldIsClosed)
+{
+	const std::wstring content = converted_part(L"content.xml");
+	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
+	const std::wstring p = paragraph_xml(content, L"TAILEMPTYSIMPLE");
+	EXPECT_EQ(codes(p), L"MERGEFIELD Empty");
+	EXPECT_EQ(count(p, L"<field:fieldmark-start "), 1u);
+	EXPECT_EQ(count(p, L"<field:fieldmark-end/>"), 1u);
+	EXPECT_EQ(fieldmark_text(p), L"");
+	EXPECT_EQ(strip_tags(p), L"Field TAILEMPTYSIMPLE end.");
+	EXPECT_EQ(count(content, L"<field:fieldmark-start "), count(content, L"<field:fieldmark-end/>"));
 }

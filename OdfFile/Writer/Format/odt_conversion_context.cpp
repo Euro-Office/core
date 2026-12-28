@@ -339,11 +339,9 @@ void odt_conversion_context::start_paragraph(bool styled)
 		pendingBreakType = false;
 	}
 
-	bool bFieldResultStarts = false;
 	if (false == current_fields.empty() && current_fields.back().status == 1 && false == current_fields.back().in_span)
 	{
 		current_fields.back().status = 2;
-		bFieldResultStarts = true;
 		//if (!current_fields.empty() && !current_fields.back().result) return;	//Стандартное_составное_письмо.docx
 		switch (current_fields.back().type)
 		{
@@ -361,7 +359,6 @@ void odt_conversion_context::start_paragraph(bool styled)
 	}
 
 	text_context()->start_paragraph(styled);	
-	if (bFieldResultStarts) start_fieldmark();
 	
 	add_to_root();
 }
@@ -611,15 +608,18 @@ void odt_conversion_context::start_fieldmark()
 	if (current_fields.empty()) return;
 
 	_field_state & field = current_fields.back();
+	if (field.fieldmark) return; // a second separator
 	if (field.type != fieldUnknown && field.type != fieldStyleRef) return;
 	if (field.instr_has_field) return;
 
-	const std::wstring trimmed = boost::algorithm::trim_left_copy(field.instrText);
+	const std::wstring trimmed = boost::algorithm::trim_copy(field.instrText);
 	if (trimmed.empty()) return;
 	// Form fields are fieldmarks of their own type in ODF (vnd.oasis.opendocument.field.FORMCHECKBOX, ...), not
 	// unhandled fields.
 	const std::wstring field_name = boost::algorithm::to_upper_copy(trimmed.substr(0, trimmed.find_first_of(L" \t\\")));
 	if (field_name == L"FORMCHECKBOX" || field_name == L"FORMDROPDOWN") return;
+	// LibreOffice doesn't wrap the shape of a SHAPE field in a fieldmark either.
+	if (field_name == L"SHAPE") return;
 	// Inside the result of a text field the range can't be marked: the result text goes into that field.
 	if (text_context()->in_field_) return;
 
@@ -639,7 +639,7 @@ void odt_conversion_context::start_fieldmark()
 	if (param)
 	{
 		param->field_name_ = L"vnd.oasis.opendocument.field.code";
-		param->field_value_ = field.instrText;
+		param->field_value_ = trimmed; // LibreOffice trims the code too; a reader that adds spaces can't grow it
 		start->add_child_element(param_elm);
 	}
 	text_context()->add_element_in_span_or_par(start_elm);
@@ -1170,6 +1170,9 @@ void odt_conversion_context::separate_field()
 
 	set_field_instr();
 	current_fields.back().result = true;
+	// The result starts here: the fieldmark starts in the paragraph of the separator, so that start and end stay in
+	// the same text (not in a table cell or header that opens before the first result run).
+	start_fieldmark();
 }
 void odt_conversion_context::set_master_page_name(std::wstring master_name)
 {
@@ -1385,6 +1388,13 @@ void odt_conversion_context::end_field()
 	{
 		current_fields.pop_back();
 	}
+	else if (current_fields.back().status == 1 && current_fields.back().in_span)
+	{
+		// A simple field without result runs: no element was started; close its fieldmark, if any, and drop it, so
+		// that it does not take the next run as its result.
+		end_fieldmark();
+		current_fields.pop_back();
+	}
 	if (false == current_fields.empty())
 	{
 		// Back in the outer field: its text field is open again only if it wrote one.
@@ -1533,7 +1543,6 @@ void odt_conversion_context::start_run(bool styled)
 		else
 		{
 			current_fields.back().elm = text_context()->start_field(current_fields.back().type, current_fields.back().value, current_fields.back().format);
-			start_fieldmark();
 		}
 	}	
 	
@@ -1550,16 +1559,10 @@ void odt_conversion_context::start_run(bool styled)
 	{
 		current_fields.back().status = 2;
 		current_fields.back().elm = text_context()->start_field(current_fields.back().type, current_fields.back().value, current_fields.back().format);
-		start_fieldmark();
 	}	
 }
 void odt_conversion_context::end_run()
 {
-	if (!current_fields.empty() && current_fields.back().status == 1 && current_fields.back().in_span)
-	{
-		end_field();
-	}
-	
 	text_context()->end_span();
 
 	//if (current_field_.enabled == true && current_field_.started== false && current_field_.type == 1)
