@@ -309,6 +309,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/text_meta_drop_cap_nested.odt",
     "OdfFile/Test/test_odf/ExampleFiles/cell_repeated_rows_with_content.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/line_break_after_text.docx",
+    "OdfFile/Test/test_odf/ExampleFiles/ref_field_argument.docx",
     "OdfFile/Test/test_odf/ExampleFiles/page_background_image_no_page_size.docx",
     "OdfFile/Test/test_odf/ExampleFiles/page_break_after_text.docx",
     "OdfFile/Test/test_odf/ExampleFiles/table_first_cell_page_break.docx",
