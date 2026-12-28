@@ -792,7 +792,10 @@ void odt_conversion_context::set_field_instr()
 		const size_t name_end = trimmed.find_first_of(L" \t\\");
 		const std::wstring field_name = boost::algorithm::to_upper_copy(trimmed.substr(0, name_end));
 		const std::wstring rest = std::wstring::npos == name_end ? L"" : trimmed.substr(name_end);
-		const std::wstring argument = boost::algorithm::trim_copy(rest.substr(0, rest.find(L'\\')));
+		std::wstring argument = boost::algorithm::trim_copy(rest.substr(0, rest.find(L'\\')));
+		// TITLE "" sets no value (LibreOffice reads the quoted argument).
+		if (argument.size() >= 2 && argument[0] == L'"' && argument[argument.size() - 1] == L'"')
+			argument = argument.substr(1, argument.size() - 2);
 
 		if (field_name == L"TITLE" || field_name == L"SUBJECT")
 		{

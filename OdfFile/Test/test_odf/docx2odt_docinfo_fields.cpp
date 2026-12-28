@@ -176,6 +176,77 @@ TEST(DocxToOdt, DocInfoFieldStyleOnSpanAroundField)
 	EXPECT_EQ(p.find(L"</text:title></text:span>"), field + std::wstring(L"<text:title>Bold Title").size());
 }
 
+// { TITLE "" } sets no title of its own: the field is not fixed.
+TEST(DocxToOdt, DocInfoFieldTitleWithEmptyValueIsNotFixed)
+{
+	const std::wstring content = converted_content();
+	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
+	const std::wstring p = paragraph_xml(content, L"TAILTITLEEMPTY");
+	EXPECT_EQ(start_tag(p, L"text:title"), L"<text:title>");
+	EXPECT_EQ(element_text(p, L"text:title"), L"Doc Title");
+}
+
+// A line break in the result can't go into the field: the result stays as it is, without the field.
+TEST(DocxToOdt, DocInfoFieldWithLineBreakKeepsResult)
+{
+	const std::wstring content = converted_content();
+	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
+	const std::wstring p = paragraph_xml(content, L"TAILBREAK");
+	EXPECT_EQ(start_tag(p, L"text:title"), L"");
+	EXPECT_NE(p.find(L"<text:line-break/>"), std::wstring::npos);
+	EXPECT_EQ(strip_tags(p), L"Field Line OneLine Two TAILBREAK end.");
+}
+
+// A field nested in the result can't go into the field either: its text stays.
+TEST(DocxToOdt, DocInfoFieldWithNestedFieldKeepsResult)
+{
+	const std::wstring content = converted_content();
+	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
+	const std::wstring p = paragraph_xml(content, L"TAILNESTED");
+	EXPECT_EQ(start_tag(p, L"text:title"), L"");
+	EXPECT_EQ(strip_tags(p), L"Field Title 7 TAILNESTED end.");
+}
+
+TEST(DocxToOdt, DocInfoFieldTextIsEscaped)
+{
+	const std::wstring content = converted_content();
+	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
+	EXPECT_TRUE(is_well_formed(content));
+	const std::wstring p = paragraph_xml(content, L"TAILESCAPE");
+	EXPECT_EQ(element_text(p, L"text:title"), L"A &amp; B &lt;C&gt;");
+}
+
+// AUTHORS is not AUTHOR: the field stays text.
+TEST(DocxToOdt, DocInfoFieldLongerWordIsNotTyped)
+{
+	const std::wstring content = converted_content();
+	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
+	const std::wstring p = paragraph_xml(content, L"TAILAUTHORS");
+	EXPECT_EQ(start_tag(p, L"text:author-name"), L"");
+	EXPECT_EQ(strip_tags(p), L"Field Many TAILAUTHORS end.");
+}
+
+// A result of several runs: the field holds all their text, spaces included.
+TEST(DocxToOdt, DocInfoFieldResultOfSeveralRuns)
+{
+	const std::wstring content = converted_content();
+	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
+	const std::wstring p = paragraph_xml(content, L"TAILMULTI");
+	EXPECT_EQ(element_text(p, L"text:subject"), L"Two  spaces more");
+	EXPECT_EQ(strip_tags(p), L"Field Two  spaces more TAILMULTI end.");
+}
+
+// A simple field (w:fldSimple) loses no text, and a field written for it holds text only.
+TEST(DocxToOdt, DocInfoFieldSimpleKeepsText)
+{
+	const std::wstring content = converted_content();
+	ASSERT_FALSE(content.empty()) << "DOCX -> ODT conversion failed";
+	const std::wstring p = paragraph_xml(content, L"TAILSIMPLE");
+	EXPECT_EQ(strip_tags(p), L"Field Simple Title TAILSIMPLE end.");
+	if (false == start_tag(p, L"text:title").empty())
+		EXPECT_EQ(element_text(p, L"text:title"), L"Simple Title");
+}
+
 // The names inside another instruction don't type the field: { ADDIN TITLE AUTHOR } stays text.
 TEST(DocxToOdt, DocInfoFieldNameInsideOtherInstruction)
 {

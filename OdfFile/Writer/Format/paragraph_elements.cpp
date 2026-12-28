@@ -572,13 +572,17 @@ namespace
 {
 	// The text converter adds a field's result runs as spans, but these fields hold text only: LibreOffice and this
 	// converter's reader take no child elements from them. Collect the text, and the style of the first span that
-	// holds text.
-	void collect_field_text(const office_element_ptr_array & content, std::wstring & text, std::wstring & style_name,
+	// holds text. Spaces and tabs become characters: LibreOffice keeps the text of these fields as it is.
+	// Returns false when the content holds anything else (a line break, a link, a nested field, a frame, ...): that
+	// content cannot go into the field without loss.
+	bool collect_field_text(const office_element_ptr_array & content, std::wstring & text, std::wstring & style_name,
 		bool & style_found)
 	{
 		for (size_t i = 0; i < content.size(); i++)
 		{
 			office_element* elm = content[i].get();
+			if (!elm)
+				continue;
 			if (text_text* t = dynamic_cast<text_text*>(elm))
 				text += t->attr_text();
 			else if (text_s* space = dynamic_cast<text_s*>(elm))
@@ -590,24 +594,38 @@ namespace
 				const size_t before = text.size();
 				std::wstring inner_style;
 				bool inner_found = false;
-				collect_field_text(span->content_, text, inner_style, inner_found);
+				if (false == collect_field_text(span->content_, text, inner_style, inner_found))
+					return false;
 				if (false == style_found && text.size() > before)
 				{
 					style_found = true;
 					style_name = span->text_style_name_ ? *span->text_style_name_ : inner_style;
 				}
 			}
+			else
+				return false;
 		}
+		return true;
 	}
 
-	// <node_name attributes>text</node_name>, inside a span with the result's style when it has one.
+	// <node_name attributes>text</node_name>, inside a span with the result's style when it has one; the plain result
+	// when it holds more than text.
 	void serialize_field_text(std::wostream & _Wostream, const std::wstring & node_name,
 		common_field_fixed_attlist & fixed_attlist, const _CP_OPT(std::wstring) & display,
 		const office_element_ptr_array & content)
 	{
 		std::wstring text, style_name;
 		bool style_found = false;
-		collect_field_text(content, text, style_name, style_found);
+		if (false == collect_field_text(content, text, style_name, style_found))
+		{
+			// Keep the result as it is, without the field (as for fields this converter does not know).
+			for (size_t i = 0; i < content.size(); i++)
+			{
+				if (content[i])
+					content[i]->serialize(_Wostream);
+			}
+			return;
+		}
 
 		std::wstringstream field;
 		CP_XML_WRITER(field)
