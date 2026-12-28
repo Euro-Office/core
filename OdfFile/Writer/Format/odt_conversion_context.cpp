@@ -59,6 +59,7 @@
 
 #include "paragraph_elements.h"
 #include "text_elements.h"
+#include "table.h"
 
 namespace cpdoccore { 
 
@@ -1319,16 +1320,64 @@ namespace
 		}
 		return true;
 	}
+	// The content of a note body or a table cell, the elements that hold paragraphs directly.
+	office_element_ptr_array* paragraph_container(office_element* elm)
+	{
+		if (text_note_body* note_body = dynamic_cast<text_note_body*>(elm))			return &note_body->content_;
+		if (table_table_cell* cell = dynamic_cast<table_table_cell*>(elm))			return &cell->content_;
+		if (table_covered_table_cell* covered = dynamic_cast<table_covered_table_cell*>(elm))	return &covered->content_;
+		return NULL;
+	}
+}
+bool odt_conversion_context::remove_current_paragraph(bool remove)
+{
+	std::vector<odf_element_state> & levels = text_context()->current_level_;
+	if (levels.empty())
+		return false;
+	const office_element_ptr paragraph = levels.back().elm;
+
+	if (levels.size() > 1)
+	{
+		// In a note or a table cell: the paragraph is the last child of its parent.
+		office_element_ptr_array* content = paragraph_container(levels[levels.size() - 2].elm.get());
+		if (!content || content->empty() || content->back() != paragraph)
+			return false;
+		if (remove)
+			content->pop_back();
+		return true;
+	}
+	if (text_context_.empty())
+	{
+		// The top level of the document body.
+		if (current_root_elements_.empty() || current_root_elements_.back().elm != paragraph)
+			return false;
+		if (remove)
+			current_root_elements_.pop_back();
+		return true;
+	}
+	// The top level of a text of its own, e.g. a text box: its level 0 elements become the content later.
+	std::vector<odf_element_state> & elements = text_context()->text_elements_list_;
+	for (size_t i = elements.size(); i > 0; i--)
+	{
+		if (elements[i - 1].level != 0)
+			continue;
+		if (elements[i - 1].elm != paragraph)
+			return false;
+		// Everything after it in the list is inside the paragraph.
+		if (remove)
+			elements.erase(elements.begin() + (i - 1), elements.end());
+		return true;
+	}
+	return false;
 }
 bool odt_conversion_context::in_empty_paragraph_before_index()
 {
 	if (current_fields.empty() || current_fields.back().status != 1 || current_fields.back().type < fieldBibliography)
 		return false;
-	if (text_context()->current_level_.size() != 1 || current_root_elements_.empty() ||
-		current_root_elements_.back().elm != text_context()->current_level_.back().elm)
+	if (text_context()->current_level_.empty() || false == is_empty_paragraph(text_context()->current_level_.back()))
 		return false;
 
-	return is_empty_paragraph(text_context()->current_level_.back());
+	return remove_current_paragraph(false);
 }
 void odt_conversion_context::end_paragraph()
 {
@@ -1336,8 +1385,8 @@ void odt_conversion_context::end_paragraph()
 	// paragraph of its own, the index starts with the next paragraph, and the empty paragraph would be an
 	// empty line before the index that the document does not have.
 	// The same for the end of the field in a paragraph of its own after the entries.
-	const office_element_ptr empty_paragraph = in_empty_paragraph_before_index() ?
-		text_context()->current_level_.back().elm : office_element_ptr();
+	if (in_empty_paragraph_before_index())
+		remove_current_paragraph(true);
 	const bool index_ends = false == current_fields.empty() && current_fields.back().status == 3 &&
 		current_fields.back().type >= fieldBibliography;
 	const office_element_ptr empty_last_paragraph = (index_ends && false == text_context()->current_level_.empty() &&
@@ -1345,9 +1394,6 @@ void odt_conversion_context::end_paragraph()
 
 	//if (!current_fields.empty() && !current_fields.back().result) return;	//Стандартное_составное_письмо.docx
 	text_context()->end_paragraph();
-
-	if (empty_paragraph && current_root_elements_.back().elm == empty_paragraph)
-		current_root_elements_.pop_back();
 
 	text_index_body* index_body = (empty_last_paragraph && false == text_context()->current_level_.empty()) ?
 		dynamic_cast<text_index_body*>(text_context()->current_level_.back().elm.get()) : NULL;

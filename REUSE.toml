@@ -1004,6 +1004,7 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
 path = [
+    "OdfFile/Test/test_odf/ExampleFiles/index_field_containers.docx",
     "OdfFile/Test/test_odf/ExampleFiles/index_field_paragraph.docx",
     "OdfFile/Test/test_odf/ExampleFiles/index_field_paragraph.odt",
 ]
