@@ -364,6 +364,8 @@ public:
 	CPDOCCORE_DEFINE_VISITABLE();
     CPDOCCORE_OFFICE_DOCUMENT_IMPL_NAME_FUNCS_; 
 
+    virtual void docx_convert(oox::docx_conversion_context & Context);
+
 	_CP_OPT(std::wstring) ref_name_;
     _CP_OPT(odf_types::reference_format) reference_format_;
    
@@ -389,6 +391,8 @@ public:
 	CPDOCCORE_DEFINE_VISITABLE();
     CPDOCCORE_OFFICE_DOCUMENT_IMPL_NAME_FUNCS_; 
 
+    virtual void docx_convert(oox::docx_conversion_context & Context);
+
     std::wstring text_name_;
 
 private:
@@ -412,6 +416,8 @@ public:
 	CPDOCCORE_DEFINE_VISITABLE();
     CPDOCCORE_OFFICE_DOCUMENT_IMPL_NAME_FUNCS_; 
 
+    virtual void docx_convert(oox::docx_conversion_context & Context);
+
     std::wstring text_name_;
 
 private:
@@ -434,6 +440,8 @@ public:
     
 	CPDOCCORE_DEFINE_VISITABLE();
     CPDOCCORE_OFFICE_DOCUMENT_IMPL_NAME_FUNCS_; 
+
+    virtual void docx_convert(oox::docx_conversion_context & Context);
 
     std::wstring text_name_;
 

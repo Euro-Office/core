@@ -115,6 +115,7 @@ add_core_gtest(
             chart_subtitle.cpp
             xlsx2ods_empty_cells.cpp
             odf_text_meta.cpp
+            odt2docx_reference_ref_field.cpp
             math_property_values.cpp
             pptx2odp_table_styles.cpp
             pptx2odp_master_layout_ids.cpp

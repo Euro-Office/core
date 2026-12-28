@@ -618,6 +618,37 @@ void reference_ref::add_text(const std::wstring & Text)
 {
     content_ = Text;
 }
+namespace
+{
+// Reference marks become bookmarks in DOCX. The prefix keeps them apart from ODF bookmarks of the same name;
+// Word bookmark names cannot contain spaces.
+std::wstring reference_mark_bookmark_name(const std::wstring & name)
+{
+	std::wstring result = L"Ref_" + name;
+	std::replace(result.begin(), result.end(), L' ', L'_');
+	return result;
+}
+}
+void reference_ref::docx_convert(oox::docx_conversion_context & Context)
+{
+	std::wstring field_name = L"REF";
+	if (ref_name_ && !ref_name_->empty())
+		field_name += L" " + XmlUtils::EncodeXmlString(reference_mark_bookmark_name(*ref_name_));
+	field_name += L" \\h";
+
+	if (reference_format_)
+	{
+		switch (reference_format_->get_type())
+		{
+		case reference_format::direction: field_name += L" \\p"; break;
+		case reference_format::number: field_name += L" \\n"; break;
+		}
+	}
+	office_element_ptr_array content;
+	if (!content_.empty())
+		content.push_back(text::create(content_));
+	docx_serialize_field(field_name, content, Context);
+}
 // text:reference-mark
 //////////////////////////////////////////////////////////////////////////////////////////////////
 const wchar_t * reference_mark::ns = L"text";
@@ -626,6 +657,12 @@ const wchar_t * reference_mark::name = L"reference-mark";
 void reference_mark::add_attributes( const xml::attributes_wc_ptr & Attributes )
 {
     CP_APPLY_ATTR(L"text:name", text_name_, std::wstring(L""));
+}
+void reference_mark::docx_convert(oox::docx_conversion_context & Context)
+{
+	if (text_name_.empty()) return;
+	Context.start_bookmark(reference_mark_bookmark_name(text_name_));
+	Context.end_bookmark(reference_mark_bookmark_name(text_name_));
 }
 
 // text:reference-mark-start
@@ -637,6 +674,11 @@ void reference_mark_start::add_attributes( const xml::attributes_wc_ptr & Attrib
 {
     CP_APPLY_ATTR(L"text:name", text_name_, std::wstring(L""));
 }
+void reference_mark_start::docx_convert(oox::docx_conversion_context & Context)
+{
+	if (text_name_.empty()) return;
+	Context.start_bookmark(reference_mark_bookmark_name(text_name_));
+}
 
 // text:reference-mark-end
 //////////////////////////////////////////////////////////////////////////////////////////////////
@@ -646,6 +688,11 @@ const wchar_t * reference_mark_end::name = L"reference-mark-end";
 void reference_mark_end::add_attributes( const xml::attributes_wc_ptr & Attributes )
 {
     CP_APPLY_ATTR(L"text:name", text_name_, std::wstring(L""));
+}
+void reference_mark_end::docx_convert(oox::docx_conversion_context & Context)
+{
+	if (text_name_.empty()) return;
+	Context.end_bookmark(reference_mark_bookmark_name(text_name_));
 }
 //------------------------------------------------------------------------------------------------------------
 const wchar_t * hidden_paragraph::ns = L"text";
