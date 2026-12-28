@@ -285,6 +285,12 @@ void docx_conversion_context::add_element_to_run(std::wstring parenStyleId)
 				if(( textProp) && (textProp->content_.r_style_)) parenStyleId = _T("");
 				textProp->content_.docx_convert(*this);
 			}
+			else
+			{
+				// only the run style: drop the run properties that an earlier run, paragraph or style left behind
+				get_styles_context().text_style().str(std::wstring());
+				get_styles_context().text_style().clear();
+			}
 	        
 			get_styles_context().docx_serialize_text_style( output_stream(), parenStyleId, text_tracked_context_.dumpRPr_);
 		}
