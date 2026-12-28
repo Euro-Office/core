@@ -1,0 +1,96 @@
+// SPDX-FileCopyrightText: 2026 Euro-Office contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+// ODT -> DOCX: the field of an index (TOC, INDEX) begins in the first paragraph of the index and ends in
+// its last one, as Word writes it. A paragraph of its own for the begin or the end is an empty line before
+// or after the entries, and each save of the document as ODT kept it as one more empty paragraph.
+
+#include "gtest/gtest.h"
+
+#include "common.h"
+
+#include <string>
+#include <vector>
+
+namespace
+{
+	// the w:p elements of the document, in order (the fixture has no nested paragraphs)
+	std::vector<std::wstring> paragraphs(const std::wstring& xml)
+	{
+		std::vector<std::wstring> result;
+		for (size_t pos = xml.find(L"<w:p"); pos != std::wstring::npos; pos = xml.find(L"<w:p", pos + 1))
+		{
+			const wchar_t next = pos + 4 < xml.size() ? xml[pos + 4] : L'\0';
+			if (next != L'>' && next != L' ' && next != L'/')
+				continue; // w:pPr, w:pStyle, ...
+			const size_t end = xml.find(L"</w:p>", pos);
+			const size_t close = xml.find(L'>', pos);
+			if (close != std::wstring::npos && xml[close - 1] == L'/')
+				result.push_back(xml.substr(pos, close + 1 - pos));
+			else if (end != std::wstring::npos)
+				result.push_back(xml.substr(pos, end + 6 - pos));
+		}
+		return result;
+	}
+
+	bool has_text(const std::wstring& paragraph)
+	{
+		return paragraph.find(L"<w:t>") != std::wstring::npos || paragraph.find(L"<w:t ") != std::wstring::npos;
+	}
+
+	// the paragraph with a w:t of exactly `text`
+	std::wstring paragraph_with(const std::vector<std::wstring>& paras, const std::wstring& text)
+	{
+		for (const std::wstring& p : paras)
+			if (p.find(L">" + text + L"</w:t>") != std::wstring::npos)
+				return p;
+		return L"";
+	}
+}
+
+TEST(OdtToDocxIndexField, BeginsAndEndsInEntryParagraphs)
+{
+	const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/index_field_paragraph.odt");
+	ASSERT_FALSE(dir.empty()) << "ODT -> DOCX conversion failed";
+	const std::wstring document = read_part(dir, L"word/document.xml");
+	ASSERT_FALSE(document.empty()) << "word/document.xml is missing";
+	EXPECT_TRUE(is_well_formed(document));
+
+	const std::wstring begin = L"w:fldCharType=\"begin\"";
+	const std::wstring end = L"w:fldCharType=\"end\"";
+	const std::vector<std::wstring> paras = paragraphs(document);
+
+	size_t begins = 0, ends = 0;
+	for (const std::wstring& p : paras)
+	{
+		if (p.find(L"w:fldChar") == std::wstring::npos)
+			continue;
+		EXPECT_TRUE(has_text(p)) << "a paragraph with nothing but field characters: " << std::string(p.begin(), p.end());
+		begins += p.find(begin) != std::wstring::npos;
+		ends += p.find(end) != std::wstring::npos;
+	}
+	EXPECT_EQ(begins, 2u);
+	EXPECT_EQ(ends, 2u);
+	// title, 3 + 1 entries and 4 other paragraphs; no paragraph for a field begin or end
+	EXPECT_EQ(paras.size(), 9u);
+
+	const std::wstring first = paragraph_with(paras, L"First entry");
+	ASSERT_FALSE(first.empty());
+	EXPECT_NE(first.find(L" TOC"), std::wstring::npos);
+	EXPECT_LT(first.find(begin), first.find(L">First entry<"));
+	EXPECT_EQ(first.find(end), std::wstring::npos);
+
+	EXPECT_EQ(paragraph_with(paras, L"Second entry").find(L"w:fldChar"), std::wstring::npos);
+
+	const std::wstring last = paragraph_with(paras, L"Third entry");
+	ASSERT_FALSE(last.empty());
+	EXPECT_EQ(last.find(begin), std::wstring::npos);
+	EXPECT_GT(last.find(end), last.find(L">Third entry<"));
+
+	// an index with one entry: begin and end in the same paragraph
+	const std::wstring only = paragraph_with(paras, L"Only entry, 1");
+	ASSERT_FALSE(only.empty());
+	EXPECT_NE(only.find(L" INDEX"), std::wstring::npos);
+	EXPECT_LT(only.find(begin), only.find(L">Only entry, 1<"));
+	EXPECT_GT(only.find(end), only.find(L">Only entry, 1<"));
+}

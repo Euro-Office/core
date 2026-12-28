@@ -402,11 +402,9 @@ void docx_conversion_context::start_sdt(int type)
 	}
 }
 
-void docx_conversion_context::start_index_content()
+void docx_conversion_context::start_index_content(const void * first_paragraph, const void * last_paragraph)
 {
 	if (!in_table_content_) return;
-
-	start_paragraph(false);
 
 	std::wstring sInstrText;
 
@@ -483,18 +481,56 @@ void docx_conversion_context::start_index_content()
 			 sInstrText += L" \\c \"" + table_content_context_.caption_sequence_name + L"\""; 
 		}
 	}
+	// Word writes the field begin into the first paragraph of the index and the end into the last one.
+	// A paragraph of its own for the begin or the end is an empty line before or after the entries.
+	index_field_ = index_field_state();
+	if (first_paragraph)
+	{
+		if (state_.in_paragraph_)
+			finish_paragraph();
+
+		index_field_.begin_paragraph = first_paragraph;
+		index_field_.end_paragraph = last_paragraph;
+		index_field_.instr = sInstrText;
+		return;
+	}
+	start_paragraph(false);
 	start_field(sInstrText, L"");
 	
 	finish_paragraph();
+}
+bool docx_conversion_context::add_index_field_begin(const void * paragraph)
+{
+	if (!paragraph || index_field_.begin_paragraph != paragraph) return false;
+
+	index_field_.begin_paragraph = NULL;
+	start_field(index_field_.instr, L"");
+	return true;
+}
+bool docx_conversion_context::add_index_field_end(const void * paragraph)
+{
+	if (!paragraph || index_field_.end_paragraph != paragraph) return false;
+	if (index_field_.begin_paragraph || index_field_.ended) return false; // the begin is not written yet
+
+	index_field_.end_paragraph = NULL;
+	index_field_.ended = true;
+	end_field();
+	return true;
 }
 void docx_conversion_context::end_index_content()
 {
 	if (!in_table_content_) return;
 
-	start_paragraph(false);
-	end_field();
-	
-	finish_paragraph();
+	if (false == index_field_.ended)
+	{
+		start_paragraph(false);
+		if (index_field_.begin_paragraph) // no paragraph of the index took the begin
+			start_field(index_field_.instr, L"");
+		end_field();
+
+		finish_paragraph();
+	}
+	index_field_ = index_field_state();
 }
 void docx_conversion_context::start_field(const std::wstring & sInstrText, const std::wstring & sName)
 {

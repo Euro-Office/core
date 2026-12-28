@@ -875,8 +875,11 @@ public:
 	void start_sdt	(int type);
 	void end_sdt	();
 
-	void start_index_content();
+	void start_index_content(const void * first_paragraph = NULL, const void * last_paragraph = NULL);
 	void end_index_content();
+	// write the begin or the end of the index field when `paragraph` is the first or the last paragraph of the index
+	bool add_index_field_begin(const void * paragraph);
+	bool add_index_field_end(const void * paragraph);
 
 	void start_index_element();
 	void end_index_element();
@@ -1053,6 +1056,18 @@ public:
 	// body before it, and whether the section properties written next are those of that page
 	const void*	endnote_page_paragraph_ = NULL;
 	bool		endnote_page_section_ = false;
+
+	// the index field of the index being converted (start_index_content): the paragraphs that take its
+	// begin and its end, and whether the end is written
+	struct index_field_state
+	{
+		const void*		begin_paragraph = NULL;
+		const void*		end_paragraph = NULL;
+		std::wstring	instr;
+		bool			ended = false;
+	};
+	index_field_state	index_field_;
+
 	bool		convert_delayed_enabled_;
 
 	void		start_changes(bool in_para);

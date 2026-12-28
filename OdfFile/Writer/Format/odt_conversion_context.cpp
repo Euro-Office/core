@@ -1294,10 +1294,65 @@ void odt_conversion_context::end_field()
 	}
 
 }
+namespace
+{
+	// A text:p with no text and no elements but empty spans, which neither starts a page nor a page style:
+	// a paragraph that only holds the start or the end of a field.
+	bool is_empty_paragraph(const odf_element_state & state)
+	{
+		text_p* para = dynamic_cast<text_p*>(state.elm.get());
+		if (!para)
+			return false;
+		for (size_t i = 0; i < para->paragraph_content_.size(); i++)
+		{
+			text_span* span = dynamic_cast<text_span*>(para->paragraph_content_[i].get());
+			if (!span || false == span->content_.empty())
+				return false;
+		}
+		if (style* style_ = dynamic_cast<style*>(state.style_elm.get()))
+		{
+			if (style_->style_master_page_name_)
+				return false;
+			paragraph_format_properties* props = style_->content_.get_paragraph_properties();
+			if (props && (props->fo_break_before_ || props->fo_break_after_))
+				return false;
+		}
+		return true;
+	}
+}
+bool odt_conversion_context::in_empty_paragraph_before_index()
+{
+	if (current_fields.empty() || current_fields.back().status != 1 || current_fields.back().type < fieldBibliography)
+		return false;
+	if (text_context()->current_level_.size() != 1 || current_root_elements_.empty() ||
+		current_root_elements_.back().elm != text_context()->current_level_.back().elm)
+		return false;
+
+	return is_empty_paragraph(text_context()->current_level_.back());
+}
 void odt_conversion_context::end_paragraph()
 {
+	// Word writes the start of an index field into the first paragraph of the index. When it stands in a
+	// paragraph of its own, the index starts with the next paragraph, and the empty paragraph would be an
+	// empty line before the index that the document does not have.
+	// The same for the end of the field in a paragraph of its own after the entries.
+	const office_element_ptr empty_paragraph = in_empty_paragraph_before_index() ?
+		text_context()->current_level_.back().elm : office_element_ptr();
+	const bool index_ends = false == current_fields.empty() && current_fields.back().status == 3 &&
+		current_fields.back().type >= fieldBibliography;
+	const office_element_ptr empty_last_paragraph = (index_ends && false == text_context()->current_level_.empty() &&
+		is_empty_paragraph(text_context()->current_level_.back())) ? text_context()->current_level_.back().elm : office_element_ptr();
+
 	//if (!current_fields.empty() && !current_fields.back().result) return;	//Стандартное_составное_письмо.docx
 	text_context()->end_paragraph();
+
+	if (empty_paragraph && current_root_elements_.back().elm == empty_paragraph)
+		current_root_elements_.pop_back();
+
+	text_index_body* index_body = (empty_last_paragraph && false == text_context()->current_level_.empty()) ?
+		dynamic_cast<text_index_body*>(text_context()->current_level_.back().elm.get()) : NULL;
+	if (index_body && index_body->index_content_main_.size() > 1 && index_body->index_content_main_.back() == empty_last_paragraph)
+		index_body->index_content_main_.pop_back();
 	// w:del parts of one deletion share a paragraph. A note or text box paragraph inside the
 	// deleted text ends deeper and leaves the deletions of the outer paragraph alone.
 	text_changes_state_.deletions.erase(text_changes_state_.deletions.lower_bound(std::make_pair(text_context_.size(), std::wstring())),
@@ -1416,6 +1471,14 @@ void odt_conversion_context::flush_section()
 }
 void odt_conversion_context::start_run(bool styled)
 {
+	// The text after the start of an index field in the same paragraph is the first entry of the index:
+	// the index starts here, with this paragraph, and the empty part before it is left out.
+	if (in_empty_paragraph_before_index())
+	{
+		const bool paragraph_styled = false == text_context()->current_level_.back().style_name.empty();
+		end_paragraph();
+		start_paragraph(paragraph_styled);
+	}
 	if (!current_fields.empty() && current_fields.back().status == 1 && false == current_fields.back().in_span && current_fields.back().type < 0xff)
 	{
 		current_fields.back().status = 2;

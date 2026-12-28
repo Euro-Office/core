@@ -216,6 +216,9 @@ public:
 
 private:
 	void start_table_header_rows();
+	// The current paragraph holds nothing but the start of an index field (TOC, INDEX, BIBLIOGRAPHY) and
+	// stands at the top level, where it can be left out: the index starts with the next paragraph.
+	bool in_empty_paragraph_before_index();
 	void end_table_header_rows	();
 
 	office_text*				root_text_;
