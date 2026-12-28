@@ -592,7 +592,12 @@ void bookmark_ref::add_child_element(xml::sax* Reader, const std::wstring& Ns, c
 }
 void bookmark_ref::docx_convert(oox::docx_conversion_context& Context)
 {
-	std::wstring field_name = (ref_name_ ? L"REF " + XmlUtils::EncodeXmlString(*ref_name_) : L"REF") + L" \\h";
+	// A reference that shows the page of the bookmark is a PAGEREF field, as LibreOffice writes it.
+	const bool page = reference_format_ && reference_format_->get_type() == reference_format::page;
+	std::wstring field_name = page ? L"PAGEREF" : L"REF";
+	if (ref_name_)
+		field_name += L" " + XmlUtils::EncodeXmlString(*ref_name_);
+	field_name += L" \\h";
 
 	if (reference_format_)
 	{
