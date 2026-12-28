@@ -1119,7 +1119,8 @@ void index_body::docx_convert(oox::docx_conversion_context & Context)
 		index_title_->docx_convert(Context);
 	}
 	// an index in an entry of this one (in a text box) places the begin and end of its own field: keep the
-	// state of this index's field around it (start_sdt and end_sdt keep the rest of the state of this index)
+	// state of this index's field around it (start_sdt and end_sdt of the inner index keep the rest of the
+	// state of this index)
 	const oox::docx_conversion_context::index_field_state outer_index_field = Context.index_field_;
 
 	const paragraph * first = content_.empty() ? NULL : index_entry_paragraph(content_.front());

@@ -39,6 +39,15 @@ namespace
 		return paragraph.find(L"<w:t>") != std::wstring::npos || paragraph.find(L"<w:t ") != std::wstring::npos;
 	}
 
+	// how often `what` occurs in `xml`
+	size_t count(const std::wstring& xml, const std::wstring& what)
+	{
+		size_t n = 0;
+		for (size_t pos = xml.find(what); pos != std::wstring::npos; pos = xml.find(what, pos + 1))
+			n++;
+		return n;
+	}
+
 	// the paragraph with a w:t of exactly `text`
 	std::wstring paragraph_with(const std::vector<std::wstring>& paras, const std::wstring& text)
 	{
@@ -115,13 +124,6 @@ TEST(OdtToDocxIndexField, EmptyIndexKeepsItsFieldBalanced)
 	ASSERT_NE(between, std::wstring::npos);
 	ASSERT_LT(before, between);
 	const std::wstring toc = document.substr(before, between - before);
-	const auto count = [](const std::wstring& xml, const std::wstring& what)
-	{
-		size_t n = 0;
-		for (size_t pos = xml.find(what); pos != std::wstring::npos; pos = xml.find(what, pos + 1))
-			n++;
-		return n;
-	};
 	EXPECT_EQ(count(toc, begin), 1u);
 	EXPECT_EQ(count(toc, separate), 1u);
 	EXPECT_EQ(count(toc, end), 1u);
@@ -149,13 +151,6 @@ TEST(OdtToDocxIndexField, NestedIndexKeepsTheOuterIndex)
 	ASSERT_FALSE(document.empty()) << "word/document.xml is missing";
 	EXPECT_TRUE(is_well_formed(document));
 
-	const auto count = [](const std::wstring& xml, const std::wstring& what)
-	{
-		size_t n = 0;
-		for (size_t pos = xml.find(what); pos != std::wstring::npos; pos = xml.find(what, pos + 1))
-			n++;
-		return n;
-	};
 	// the table of contents is one sdt; the alphabetical index has none
 	EXPECT_EQ(count(document, L"<w:sdt>"), 1u);
 	EXPECT_EQ(count(document, L"</w:sdt>"), 1u);
@@ -183,4 +178,79 @@ TEST(OdtToDocxIndexField, NestedIndexKeepsTheOuterIndex)
 	EXPECT_LT(last, sdtEnd);
 	EXPECT_LT(sdtEnd, heading);
 	EXPECT_LT(heading, after);
+
+	// the outer entry goes on after the text box, and each field ends in its own index: the alphabetical
+	// index's in its entry, the table of contents' in its last entry, inside the sdt
+	const size_t tail = document.find(L"> 2</w:t>");
+	const size_t firstEnd = document.find(L"w:fldCharType=\"end\"");
+	const size_t lastEnd = document.rfind(L"w:fldCharType=\"end\"");
+	ASSERT_NE(tail, std::wstring::npos) << "the text of the outer entry after the text box is lost";
+	EXPECT_LT(inner, tail);
+	EXPECT_LT(tail, last);
+	EXPECT_LT(inner, firstEnd);
+	EXPECT_LT(firstEnd, tail);
+	EXPECT_LT(last, lastEnd);
+	EXPECT_LT(lastEnd, sdtEnd);
+}
+
+// Three indexes, each in a text box of an entry of the one around it: an illustration index, a table of
+// contents in it and another table of contents in that one. Each index writes its own sdt and field and
+// closes both after its own entries, and an inner index starts from its own source only: the caption
+// sequence of the illustration index is not a part of the tables of contents.
+TEST(OdtToDocxIndexField, NestedIndexesCloseTheirOwnSdt)
+{
+	const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/index_field_nested_toc.odt");
+	ASSERT_FALSE(dir.empty()) << "ODT -> DOCX conversion failed";
+	const std::wstring document = read_part(dir, L"word/document.xml");
+	ASSERT_FALSE(document.empty()) << "word/document.xml is missing";
+	EXPECT_TRUE(is_well_formed(document));
+
+	const std::wstring end = L"w:fldCharType=\"end\"";
+	EXPECT_EQ(count(document, L"<w:sdt>"), 3u);
+	EXPECT_EQ(count(document, L"</w:sdt>"), 3u);
+	EXPECT_EQ(count(document, L"<w:sdtContent>"), 3u);
+	EXPECT_EQ(count(document, L"</w:sdtContent>"), 3u);
+	EXPECT_EQ(count(document, L"w:fldCharType=\"begin\""), 3u);
+	EXPECT_EQ(count(document, end), 3u);
+	EXPECT_EQ(count(document, L" TOC"), 3u);
+	// only the field of the illustration index names its caption sequence
+	EXPECT_EQ(count(document, L"Sketch"), 1u);
+
+	const size_t outerOne = document.find(L">Outer one 1<");
+	const size_t middleOne = document.find(L">Middle one 1<");
+	const size_t innerOne = document.find(L">Inner one 1<");
+	const size_t middleTail = document.find(L"> middle tail</w:t>");
+	const size_t middleThree = document.find(L">Middle three 3<");
+	const size_t outerTail = document.find(L"> outer tail</w:t>");
+	const size_t outerThree = document.find(L">Outer three 3<");
+	const size_t heading = document.find(L">Heading after<");
+	const size_t after = document.find(L">After the index<");
+	for (const size_t pos : {outerOne, middleOne, innerOne, middleTail, middleThree, outerTail, outerThree})
+		ASSERT_NE(pos, std::wstring::npos) << "an entry or the text after a text box is lost";
+	ASSERT_NE(heading, std::wstring::npos) << "the text after the index is lost";
+	ASSERT_NE(after, std::wstring::npos) << "the text after the index is lost";
+
+	EXPECT_LT(document.find(L"Sketch"), outerOne);
+	EXPECT_LT(outerOne, middleOne);
+	EXPECT_LT(middleOne, middleTail);
+	EXPECT_LT(middleTail, middleThree);
+	EXPECT_LT(middleThree, outerTail);
+	EXPECT_LT(outerTail, outerThree);
+	EXPECT_LT(outerThree, heading);
+	EXPECT_LT(heading, after);
+	// the text box of the inner index is a text box in a text box: it may be written after the middle one,
+	// but within the outer entry that holds them
+	EXPECT_LT(middleOne, innerOne);
+	EXPECT_LT(innerOne, outerThree);
+
+	// each index ends its field and then its sdt after its last entry, before the text that follows it
+	const struct { size_t last; size_t next; const char* name; } indexes[] = {
+		{innerOne, outerThree, "inner"}, {middleThree, outerTail, "middle"}, {outerThree, heading, "outer"}};
+	for (const auto& index : indexes)
+	{
+		const size_t fieldEnd = document.find(end, index.last);
+		const size_t sdtEnd = document.find(L"</w:sdt>", index.last);
+		EXPECT_LT(fieldEnd, sdtEnd) << index.name;
+		EXPECT_LT(sdtEnd, index.next) << index.name;
+	}
 }

@@ -746,8 +746,21 @@ public:
 		outline_level_styles.clear();
 		bSeparators = false;
 	}
-	// back to the state of an enclosing index: the members clear_all resets belong to one index, the references
-	// and sequences to the document
+	// the members clear_all resets belong to one index, the references and sequences to the document:
+	// save_index copies the state of this index without the document-wide members, restore_index goes back to it
+	table_content_context save_index()
+	{
+		std::map<std::wstring, std::wstring> references;
+		std::vector<std::wstring> document_sequences;
+		references.swap(mapReferences);
+		document_sequences.swap(sequences);
+
+		table_content_context index = *this;
+
+		mapReferences.swap(references);
+		sequences.swap(document_sequences);
+		return index;
+	}
 	void restore_index(const table_content_context & outer)
 	{
 		std::map<std::wstring, std::wstring> references;

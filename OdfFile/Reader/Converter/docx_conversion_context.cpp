@@ -375,12 +375,13 @@ void docx_conversion_context::start_sdt(int type)
 	const bool textOnly = is_delete_text_ && state_.in_paragraph_;
 	index_text_only_.push_back(textOnly);
 	// the source of this index (its template, type and levels) is read into the same context: keep the state of
-	// an enclosing index until this one ends
+	// an enclosing index until this one ends, and read this index's source into a cleared context
 	outer_indexes_.push_back(outer_index_state());
 	if (in_table_content_)
 	{
 		outer_indexes_.back().nested = true;
-		outer_indexes_.back().context = table_content_context_;
+		outer_indexes_.back().context = table_content_context_.save_index();
+		table_content_context_.clear_all();
 	}
 	if (textOnly)
 		return;
