@@ -2756,24 +2756,27 @@ void field_fieldmark_start::docx_convert(oox::docx_conversion_context & Context)
 	// vnd.oasis.opendocument.field.UNHANDLED) keeps its instruction in the code parameter.
 	// Other types keep their own instruction, as LibreOffice's Word export does.
 	const bool unhandled = (*field_type_ == L"vnd.oasis.opendocument.field.UNHANDLED");
+	// Such a field is a plain Word field, without form field data and without a bookmark of the fieldmark name, as in
+	// LibreOffice's Word export. With the bookmark, every save to ODT added one more bookmark next to the field.
+	const std::wstring name = unhandled ? std::wstring() : *text_name_;
 	for (size_t i = 0; unhandled && i < field_params_.size(); i++)
 	{
 		field_param *param = dynamic_cast<field_param*>(field_params_[i].get());
 		if (param && param->field_name_ && *param->field_name_ == L"vnd.oasis.opendocument.field.code"
 			&& param->field_value_ && !param->field_value_->empty())
 		{
-			Context.start_field(*param->field_value_, *text_name_);
+			Context.start_field(*param->field_value_, name);
 			return;
 		}
 	}
 
 	if (std::wstring::npos != field_type_->find(L"vnd.oasis.opendocument.field."))
 	{
-		Context.start_field(field_type_->substr(29), *text_name_);
+		Context.start_field(field_type_->substr(29), name);
 	}
 	else
 	{
-		Context.start_field(*field_type_, *text_name_);
+		Context.start_field(*field_type_, name);
 	}
 
 }

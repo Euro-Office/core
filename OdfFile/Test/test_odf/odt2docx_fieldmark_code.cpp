@@ -91,6 +91,24 @@ TEST(OdtToDocxFieldmarkCode, HeaderFieldKeepsItsInstruction)
     EXPECT_EQ(instr[0], L"STYLEREF  1 \\* MERGEFORMAT ") << xml;
 }
 
+// An unhandled field is a plain field: no form field data and no bookmark with the fieldmark name. Saving such a file
+// back to ODT writes a new fieldmark, so a bookmark here came back next to it and grew by one with every save. A form
+// field keeps its name and its bookmark.
+TEST(OdtToDocxFieldmarkCode, UnhandledFieldHasNoNameOrBookmark)
+{
+    const std::wstring xml = part(L"word/document.xml");
+    ASSERT_FALSE(xml.empty()) << "ODT -> DOCX conversion failed";
+    EXPECT_EQ(xml.find(L"w:name w:val=\"__Fieldmark__1_1\""), std::wstring::npos) << xml;
+    EXPECT_EQ(xml.find(L"w:name=\"__Fieldmark__1_1\""), std::wstring::npos) << xml;
+    EXPECT_EQ(xml.find(L"w:name w:val=\"Bookmark\""), std::wstring::npos) << xml;
+    EXPECT_EQ(xml.find(L"w:name=\"Bookmark\""), std::wstring::npos) << xml;
+    EXPECT_NE(xml.find(L"<w:name w:val=\"__Fieldmark__3_1\"/>"), std::wstring::npos) << xml;
+    EXPECT_NE(xml.find(L"w:name=\"__Fieldmark__3_1\""), std::wstring::npos) << xml;
+    const std::vector<std::wstring> instr = instructions(xml);
+    ASSERT_EQ(instr.size(), 4u) << xml;
+    EXPECT_EQ(instr[0], L" = 3 \\* ROMAN  ") << xml;
+}
+
 // The fieldmark name is written into w:ffData/w:name; characters with a meaning in XML are escaped there, as in the
 // bookmark that carries the same name. A check box gets its spaces replaced by underscores, as before.
 TEST(OdtToDocxFieldmarkCode, FieldNameIsEscaped)
