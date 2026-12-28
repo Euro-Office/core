@@ -830,9 +830,42 @@ void odt_conversion_context::set_field_instr()
 	res1 = instr.find(L"PAGEREF");
 	if (std::wstring::npos != res1 && current_fields.back().type == 0 )
 	{
-		current_fields.back().type = fieldPageRef;
-		if (instr.length() > 9)
-			current_fields.back().value = instr.substr(9, instr.length() - 5);
+		// Inside a table of contents or another index (field types above 0xff) the page number stays text, as in
+		// LibreOffice: an ODF index body holds generated text, not fields.
+		bool bInIndex = false;
+		for (size_t i = 0; i + 1 < current_fields.size(); ++i)
+		{
+			if (current_fields[i].type > 0xff)
+				bInIndex = true;
+		}
+		if (bInIndex)
+		{
+			current_fields.back().type = fieldPageRef; // no element: the result is kept as text
+		}
+		else
+		{
+			// A bookmark reference that shows the page, or with \p "above"/"below", as LibreOffice reads PAGEREF.
+			current_fields.back().type = fieldRef;
+			current_fields.back().format = L"page";
+
+			std::map<std::wstring, std::wstring> options = parse_instr_options(instr.substr(res1 + 7));
+			for (std::map<std::wstring, std::wstring>::iterator it = options.begin(); it != options.end(); ++it)
+			{
+				if (it->first == L" ")//field-argument
+				{
+					current_fields.back().value = it->second;
+					boost::algorithm::trim(current_fields.back().value);
+				}
+				else if (it->first == L"h")
+				{
+					current_fields.back().bHyperlinks = true;
+				}
+				else if (it->first == L"p")
+				{
+					current_fields.back().format = L"direction";
+				}
+			}
+		}
 	}
 	res1 = instr.find(L"REF");
 	if (std::wstring::npos != res1 && current_fields.back().type == 0)
