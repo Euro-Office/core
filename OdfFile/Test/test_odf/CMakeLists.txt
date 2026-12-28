@@ -64,6 +64,7 @@ add_core_gtest(
             docx2odt_numid_zero.cpp
             xlsx2ods_header_footer.cpp
             odt2docx_fields.cpp
+            odt2docx_fieldmark_code.cpp
             chart_series_name.cpp
             xlsx2ods_sheet_background.cpp
             xlsx2ods_system_colours.cpp

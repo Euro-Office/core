@@ -2743,10 +2743,27 @@ void field_fieldmark_start::add_attributes( const xml::attributes_wc_ptr & Attri
     CP_APPLY_ATTR(L"text:name", text_name_);
     CP_APPLY_ATTR(L"field:type", field_type_);
 }
+void field_fieldmark_start::add_child_element( xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name)
+{
+	CP_CREATE_ELEMENT(field_params_);
+}
 void field_fieldmark_start::docx_convert(oox::docx_conversion_context & Context)
 {
 	if (!field_type_) return;
 	if (!text_name_) return;
+
+	// A field the writer had no ODF element for (LibreOffice writes it with the type
+	// vnd.oasis.opendocument.field.UNHANDLED) keeps its instruction in the code parameter.
+	for (size_t i = 0; i < field_params_.size(); i++)
+	{
+		field_param *param = dynamic_cast<field_param*>(field_params_[i].get());
+		if (param && param->field_name_ && *param->field_name_ == L"vnd.oasis.opendocument.field.code"
+			&& param->field_value_ && !param->field_value_->empty())
+		{
+			Context.start_field(*param->field_value_, *text_name_);
+			return;
+		}
+	}
 
 	if (std::wstring::npos != field_type_->find(L"vnd.oasis.opendocument.field."))
 	{
