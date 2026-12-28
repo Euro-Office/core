@@ -2314,16 +2314,14 @@ std::wostream & variable_get::text_to_stream(std::wostream & _Wostream, bool bXm
 		text_->text_to_stream(_Wostream, bXmlEncode);
 	return _Wostream;
 }
-// The value as plain text in a run of the enclosing span. Word has no field that reads an
-// ODF variable: LibreOffice writes a numeric variable this way and a string variable as REF
-// to a bookmark that its SET field opens, but variable_set writes no such bookmark here.
+// The value as plain text in the open run of the enclosing span, so it keeps the span's
+// character style. Word has no field that reads an ODF variable: LibreOffice writes a numeric
+// variable this way and a string variable as REF to a bookmark that its SET field opens, but
+// variable_set writes no such bookmark here.
 void variable_get::docx_convert(oox::docx_conversion_context & Context)
 {
-	if (!text_) return;
-
-	Context.add_new_run();
-	text_->docx_convert(Context);
-	Context.finish_run();
+	if (text_)
+		text_->docx_convert(Context);
 }
 //---------------------------------------------------------------------------------------------------
 const wchar_t * variable_set::ns	= L"text";

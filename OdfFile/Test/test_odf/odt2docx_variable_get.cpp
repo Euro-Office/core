@@ -71,7 +71,7 @@ TEST(OdtToDocxVariableGet, EscapesTheValue)
     EXPECT_NE(paragraph.find(L"END"), std::wstring::npos) << paragraph;
 }
 
-// A variable in a page header, where documents keep their number, title or customer.
+// A variable in a page header, where documents keep their number, title or name.
 TEST(OdtToDocxVariableGet, KeepsTheValueInAPageHeader)
 {
     const std::wstring header = part(L"word/header1.xml");
@@ -80,4 +80,20 @@ TEST(OdtToDocxVariableGet, KeepsTheValueInAPageHeader)
     const std::wstring paragraph = paragraph_with(header, L"HEADER");
     ASSERT_FALSE(paragraph.empty()) << header;
     EXPECT_NE(paragraph.find(L">Header value<"), std::wstring::npos) << paragraph;
+}
+
+// A span with a common character style: the value stays in the span's styled run, and so
+// does the text after it.
+TEST(OdtToDocxVariableGet, KeepsTheCharacterStyleOfTheSpan)
+{
+    const std::wstring document = part(L"word/document.xml");
+    ASSERT_FALSE(document.empty()) << "ODT -> DOCX conversion failed";
+    const std::wstring paragraph = paragraph_with(document, L"Styled: ");
+    ASSERT_FALSE(paragraph.empty()) << document;
+    const std::wstring value = run_with(paragraph, L">123<");
+    ASSERT_FALSE(value.empty()) << paragraph;
+    EXPECT_NE(value.find(L"<w:rStyle "), std::wstring::npos) << value;
+    const std::wstring tail = run_with(paragraph, L" y<");
+    ASSERT_FALSE(tail.empty()) << paragraph;
+    EXPECT_NE(tail.find(L"<w:rStyle "), std::wstring::npos) << tail;
 }
