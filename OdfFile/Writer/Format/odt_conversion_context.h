@@ -261,6 +261,7 @@ private:
 		short			status = 0;//0, 1, 2, 3 - init, prapare, start, finish
 		bool			in_span = false;
 		bool			result = false; //after separate
+		bool			span_around = false; //text:sequence sits in a span that start_run opened
 		bool			bHyperlinks	= false;
 		bool			bHidePageNumbers = false;
 		std::wstring	captionSEQ;

@@ -311,6 +311,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/line_break_after_text.docx",
     "OdfFile/Test/test_odf/ExampleFiles/sequence_simple_field.docx",
     "OdfFile/Test/test_odf/ExampleFiles/simple_sequence_field.docx",
+    "OdfFile/Test/test_odf/ExampleFiles/sequence_field_run_style.docx",
     "OdfFile/Test/test_odf/ExampleFiles/page_background_image_no_page_size.docx",
     "OdfFile/Test/test_odf/ExampleFiles/page_break_after_text.docx",
     "OdfFile/Test/test_odf/ExampleFiles/table_first_cell_page_break.docx",
