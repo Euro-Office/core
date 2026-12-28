@@ -190,6 +190,10 @@ public:
 
 	void start_table_column_group(bool collapsed);
 	void end_table_column_group();
+	// true for the first row (column) after a closed group (table:display="false") that ends deeper than the row's own
+	// outline level: in XLSX, collapsed="1" marks that row, as LibreOffice exports it. Asking clears it.
+	bool take_row_collapsed();
+	bool take_column_collapsed();
 
 	void start_cell(size_t columnsSpanned, size_t rowsSpanned);
     void end_cell();
@@ -240,8 +244,10 @@ public:
 	int			 get_table_id()		const { return tableId_; }
 	bool		 get_table_hidden()	const { return bHidden; }
 
-	std::vector<bool>					group_rows_; //collapsed
-	std::vector<bool>					group_columns_; //collapsed
+	std::vector<bool>					group_rows_; //table:display (true: open)
+	std::vector<bool>					group_columns_; //table:display (true: open)
+	size_t								closed_row_level_ = 0; // deepest closed row group ended since the last row
+	size_t								closed_column_level_ = 0;
 
 	friend class xlsx_conversion_context;
 	friend class xlsx_table_context;

@@ -34,6 +34,7 @@ set(_ooxml_test_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_x14_second_formula.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/common.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/filled_heap.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_data_bar_priority.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/checkbox.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_pivot_field_without_items.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/richvalue.cpp
@@ -53,6 +54,7 @@ set(_ooxml_test_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/pivot_show_data_as.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/odp_notes_master.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xls_export.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/csv_export_colour.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_sort_conditions.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_default_row_height.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/shared_formulas.cpp

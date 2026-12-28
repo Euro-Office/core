@@ -201,7 +201,7 @@ void ods_conversion_context::add_row_repeated()
 {
 	current_table()->add_row_repeated();
 }
-void ods_conversion_context::start_row(int _start_row, int repeated, int level, bool _default)
+void ods_conversion_context::start_row(int _start_row, int repeated, int level, bool _default, bool collapsed)
 {
 	if (_start_row > current_table()->current_row() + 1)
 	{
@@ -211,8 +211,15 @@ void ods_conversion_context::start_row(int _start_row, int repeated, int level, 
 	}
 	if (in_rows_) level += 1;
 //-------------------------------------------------------------------------------------------
+	// collapsed marks the row after a closed group (summary row below the group). Of the groups that end here, it
+	// belongs to the innermost one, as in LibreOffice.
 	while (level < current_table()->current_level())
 	{
+		if (collapsed)
+		{
+			current_table()->set_group_closed();
+			collapsed = false;
+		}
 		current_table()->end_group();
 	}
 	while (level > current_table()->current_level())
@@ -621,7 +628,7 @@ void ods_conversion_context::end_rows()
 		current_table()->end_rows();
 	}
 }
-void ods_conversion_context::add_column(int start_column, int repeated, int level, bool _default)
+void ods_conversion_context::add_column(int start_column, int repeated, int level, bool _default, bool collapsed)
 {
 	if (start_column > current_table()->current_column() + 1)
 	{
@@ -629,8 +636,14 @@ void ods_conversion_context::add_column(int start_column, int repeated, int leve
 		add_column(start_column - repeated_default, repeated_default, 0, true);
 	}
 //-------------------------------------------------------------------------------------------
+	// collapsed marks the column after a closed group, see start_row
 	while (level < current_table()->current_level())
 	{
+		if (collapsed)
+		{
+			current_table()->set_group_closed();
+			collapsed = false;
+		}
 		current_table()->end_group();
 	}
 	while (level > current_table()->current_level())

@@ -2479,7 +2479,8 @@ bool CConditionalFormattingRule::isExtended()
 }
 void CConditionalFormattingRule::toXML2(NSStringUtils::CStringBuilder& writer, bool bExtendedWrite) const
 {
-	if (!isValid()) return;
+	// an x14 rule that extends a sheet rule has no priority of its own
+	if (!m_oType.IsInit() || (!bExtendedWrite && !m_oPriority.IsInit())) return;
 
 	std::wstring node_name = bExtendedWrite ? L"x14:cfRule" : L"cfRule";
 
@@ -4133,7 +4134,9 @@ void CConditionalFormattingRule::ReadAttributes(XLS::BaseObjectPtr& obj)
             {
                 m_oDxfId           = ptr->dxfId;
             }
-            m_oPriority        = ptr->iPri;
+            // -1: the rule extends a sheet rule and has no priority of its own, the sheet rule's applies
+            if(ptr->iPri != -1)
+                m_oPriority    = ptr->iPri;
             m_oStopIfTrue      = ptr->fStopTrue;
             m_oAboveAverage    = ptr->fAbove;
             m_oBottom          = ptr->fBottom;
