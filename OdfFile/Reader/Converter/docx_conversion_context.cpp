@@ -374,6 +374,14 @@ void docx_conversion_context::start_sdt(int type)
 	// entry), so the decision is kept per index.
 	const bool textOnly = is_delete_text_ && state_.in_paragraph_;
 	index_text_only_.push_back(textOnly);
+	// the source of this index (its template, type and levels) is read into the same context: keep the state of
+	// an enclosing index until this one ends
+	outer_indexes_.push_back(outer_index_state());
+	if (in_table_content_)
+	{
+		outer_indexes_.back().nested = true;
+		outer_indexes_.back().context = table_content_context_;
+	}
 	if (textOnly)
 		return;
 
@@ -579,6 +587,22 @@ void docx_conversion_context::end_sdt()
 	const bool textOnly = !index_text_only_.empty() && index_text_only_.back();
 	if (!index_text_only_.empty())
 		index_text_only_.pop_back();
+	outer_index_state outer;
+	if (!outer_indexes_.empty())
+	{
+		outer = outer_indexes_.back();
+		outer_indexes_.pop_back();
+	}
+	if (outer.nested) // the enclosing index goes on: its sdt and field are still open
+	{
+		if (!textOnly && table_content_context_.type_table_content < 4)
+		{
+			output_stream() << L"</w:sdtContent></w:sdt>";
+		}
+		in_table_content_ = true;
+		table_content_context_.restore_index(outer.context);
+		return;
+	}
 	if (textOnly)
 	{
 		if (!in_table_content_) // no enclosing index writes its sdt and field: drop what the source set

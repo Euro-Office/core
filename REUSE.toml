@@ -1007,6 +1007,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/index_field_containers.docx",
     "OdfFile/Test/test_odf/ExampleFiles/index_field_empty.odt",
     "OdfFile/Test/test_odf/ExampleFiles/index_field_guards.docx",
+    "OdfFile/Test/test_odf/ExampleFiles/index_field_nested.odt",
     "OdfFile/Test/test_odf/ExampleFiles/index_field_paragraph.docx",
     "OdfFile/Test/test_odf/ExampleFiles/index_field_paragraph.odt",
 ]

@@ -746,6 +746,20 @@ public:
 		outline_level_styles.clear();
 		bSeparators = false;
 	}
+	// back to the state of an enclosing index: the members clear_all resets belong to one index, the references
+	// and sequences to the document
+	void restore_index(const table_content_context & outer)
+	{
+		std::map<std::wstring, std::wstring> references;
+		std::vector<std::wstring> document_sequences;
+		references.swap(mapReferences);
+		document_sequences.swap(sequences);
+
+		*this = outer;
+
+		mapReferences.swap(references);
+		sequences.swap(document_sequences);
+	}
 	void add_sequence(const std::wstring & name, int outline_level)
 	{
 		//sequences.insert(std::make_pair(name, outline_level));
@@ -1171,6 +1185,14 @@ private:
 	bool in_table_content_;
 	// one entry per open index (start_sdt .. end_sdt): true = inside deleted content, entries only, no sdt and no field paragraphs
 	std::vector<bool> index_text_only_;
+	// one entry per open index (start_sdt .. end_sdt): nested = opened inside another index (in a text box of an
+	// entry); context = the state of that enclosing index, restored at the end of this one
+	struct outer_index_state
+	{
+		bool					nested = false;
+		table_content_context	context;
+	};
+	std::vector<outer_index_state> outer_indexes_;
 
 	bool in_header_;
 	bool is_delete_text_;

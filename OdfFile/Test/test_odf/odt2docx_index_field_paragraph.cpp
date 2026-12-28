@@ -137,3 +137,50 @@ TEST(OdtToDocxIndexField, EmptyIndexKeepsItsFieldBalanced)
 	EXPECT_EQ(count(document, begin), 2u);
 	EXPECT_EQ(count(document, end), 2u);
 }
+
+// An index can hold another index: an entry of a table of contents with a text box that holds an alphabetical
+// index. The inner index ended the state of the outer one, so the outer index lost the end of its sdt, which
+// left document.xml malformed, and everything after it was lost on open.
+TEST(OdtToDocxIndexField, NestedIndexKeepsTheOuterIndex)
+{
+	const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/index_field_nested.odt");
+	ASSERT_FALSE(dir.empty()) << "ODT -> DOCX conversion failed";
+	const std::wstring document = read_part(dir, L"word/document.xml");
+	ASSERT_FALSE(document.empty()) << "word/document.xml is missing";
+	EXPECT_TRUE(is_well_formed(document));
+
+	const auto count = [](const std::wstring& xml, const std::wstring& what)
+	{
+		size_t n = 0;
+		for (size_t pos = xml.find(what); pos != std::wstring::npos; pos = xml.find(what, pos + 1))
+			n++;
+		return n;
+	};
+	// the table of contents is one sdt; the alphabetical index has none
+	EXPECT_EQ(count(document, L"<w:sdt>"), 1u);
+	EXPECT_EQ(count(document, L"</w:sdt>"), 1u);
+	EXPECT_EQ(count(document, L"<w:sdtContent>"), 1u);
+	EXPECT_EQ(count(document, L"</w:sdtContent>"), 1u);
+	// one field per index, each begun and ended
+	EXPECT_EQ(count(document, L"w:fldCharType=\"begin\""), 2u);
+	EXPECT_EQ(count(document, L"w:fldCharType=\"end\""), 2u);
+
+	const size_t toc = document.find(L" TOC");
+	const size_t inner = document.find(L">Inner entry, 3<");
+	const size_t last = document.find(L">Entry three 3<");
+	const size_t sdtEnd = document.find(L"</w:sdt>");
+	const size_t heading = document.find(L">Heading after<");
+	const size_t after = document.find(L">After the index<");
+	ASSERT_NE(toc, std::wstring::npos);
+	ASSERT_NE(inner, std::wstring::npos);
+	ASSERT_NE(last, std::wstring::npos);
+	ASSERT_NE(sdtEnd, std::wstring::npos);
+	ASSERT_NE(heading, std::wstring::npos) << "the text after the index is lost";
+	ASSERT_NE(after, std::wstring::npos) << "the text after the index is lost";
+	EXPECT_NE(document.find(L" INDEX"), std::wstring::npos);
+	EXPECT_LT(toc, inner);
+	EXPECT_LT(inner, last);
+	EXPECT_LT(last, sdtEnd);
+	EXPECT_LT(sdtEnd, heading);
+	EXPECT_LT(heading, after);
+}
