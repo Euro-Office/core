@@ -31,7 +31,44 @@
         "\"https://github\\.com/(?<depName>[\\w.-]+/[\\w.-]+?)\\.git\",\\s*\"(?:--branch|-b)\",\\s*\"(?<currentValue>[^\"]+)\""
       ],
       "datasourceTemplate": "github-tags",
-      "versioningTemplate": "regex:^(?<compatibility>[a-z-]*?)(?<major>\\d+)[.-](?<minor>\\d+)(?:[.-](?<patch>\\d+))?$"
+      "versioningTemplate": "regex:^(?<compatibility>[A-Za-z_-]*?)(?<major>\\d+)[._-](?<minor>\\d+)(?:[._-](?<patch>\\d+))?$"
+    },
+    {
+      "description": "Third-party pins kept in *_REPO / *_COMMIT constants",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^Common/3dParty/[^/]+/nc-build\\.py$/"
+      ],
+      "matchStrings": [
+        "_REPO\\s*=\\s*\"https://github\\.com/(?<depName>[\\w.-]+/[\\w.-]+?)\"\\s*\\w+_COMMIT\\s*=\\s*\"(?<currentDigest>[0-9a-f]{40})\"",
+        "_REPO\\s*=\\s*\"https://github\\.com/(?<depName>[\\w.-]+/[\\w.-]+?)\"\\s*\\w+_COMMIT\\s*=\\s*\"(?<currentValue>v?\\d+\\.[\\d.]+)\""
+      ],
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "regex:^v?(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
+      "description": "Third-party tag pins cloned from hosts other than GitHub",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^Common/3dParty/[^/]+/nc-build\\.py$/"
+      ],
+      "matchStrings": [
+        "\"(?:--branch|-b)\",\\s*\"(?<currentValue>[^\"]+)\",\\s*\"(?<depName>https://(?:aomedia\\.googlesource\\.com|gitlab\\.com|gitlab\\.gnome\\.org)/[\\w./-]+)\""
+      ],
+      "datasourceTemplate": "git-tags",
+      "versioningTemplate": "regex:^(?<compatibility>v)(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
+      "description": "djvulibre commit on SourceForge",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^Common/3dParty/djvulibre/nc-build\\.py$/"
+      ],
+      "matchStrings": [
+        "\"(?<depName>https://git\\.code\\.sf\\.net/p/djvu/djvulibre-git)\",\\s*\"(?<currentDigest>[0-9a-f]{40})\""
+      ],
+      "currentValueTemplate": "master",
+      "datasourceTemplate": "git-refs"
     },
     {
       "description": "ICU release tag",
@@ -138,6 +175,31 @@
       ],
       "prBodyNotes": [
         "\u26a0\ufe0f Also update `ICU_MAJOR_VER`/`ICU_MINOR_VER` in `common.cmake` and `ICU_MAJOR_VER` in `Common/3dParty/icu/icu.pri`."
+      ]
+    },
+    {
+      "description": "scripts/test_3dparty_licences.py fails while 3DPARTY.md names the old version",
+      "matchFileNames": [
+        "Common/3dParty/**"
+      ],
+      "prBodyNotes": [
+        "\u26a0\ufe0f If `3DPARTY.md` lists this dependency, update its version there and check its text in `LICENSES/`."
+      ]
+    },
+    {
+      "description": "x.y.9z are libjpeg-turbo betas",
+      "matchPackageNames": [
+        "libjpeg-turbo/libjpeg-turbo"
+      ],
+      "allowedVersions": "!/\\.9\\d$/"
+    },
+    {
+      "description": "Qt archives are pinned by hash",
+      "matchPackageNames": [
+        "qt/qtbase"
+      ],
+      "prBodyNotes": [
+        "\u26a0\ufe0f Also update the module sha256 sums in `Common/3dParty/qt/nc-build.py`."
       ]
     },
     {

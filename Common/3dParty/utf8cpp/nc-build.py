@@ -29,8 +29,7 @@ utf8cpp_src = nc.work_dir / "utf8cpp"
 def fetch_and_patch():
     nc.create_workdir()
 
-    # v4.2.1
-    nc.shallow_checkout( utf8cpp_src, "https://github.com/nemtrif/utfcpp.git", "3d1ff6dbf54e471c846dff55dda6c8ee10c0ee5c" )
+    nc.shallow_checkout( utf8cpp_src, "https://github.com/nemtrif/utfcpp.git", "3d1ff6dbf54e471c846dff55dda6c8ee10c0ee5c" ) # v4.2.1
 
     nc.create_work_dir_ok_marker()
 

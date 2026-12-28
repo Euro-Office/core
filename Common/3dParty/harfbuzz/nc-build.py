@@ -23,7 +23,6 @@ nc.init_for_dep(
     version = "3",
     deps = [ "freetype" ],)
 
-# Pinned to tag 8.5.0.
 HARFBUZZ_REPO   = "https://github.com/harfbuzz/harfbuzz"
 HARFBUZZ_COMMIT = "8.5.0"
 
