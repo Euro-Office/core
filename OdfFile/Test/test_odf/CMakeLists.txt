@@ -53,6 +53,7 @@ add_core_gtest(
             docx2odt_document_comment.cpp
             docx2odt_nested_fields.cpp
             docx2odt_docinfo_fields.cpp
+            docx2odt_fieldmarks.cpp
             docx2odt_contextual_spacing.cpp
             docx2odt_header_drawing_anchor.cpp
             xlsx2ods_date_cells.cpp

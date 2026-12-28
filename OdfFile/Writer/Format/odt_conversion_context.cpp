@@ -339,9 +339,11 @@ void odt_conversion_context::start_paragraph(bool styled)
 		pendingBreakType = false;
 	}
 
+	bool bFieldResultStarts = false;
 	if (false == current_fields.empty() && current_fields.back().status == 1 && false == current_fields.back().in_span)
 	{
 		current_fields.back().status = 2;
+		bFieldResultStarts = true;
 		//if (!current_fields.empty() && !current_fields.back().result) return;	//Стандартное_составное_письмо.docx
 		switch (current_fields.back().type)
 		{
@@ -359,6 +361,7 @@ void odt_conversion_context::start_paragraph(bool styled)
 	}
 
 	text_context()->start_paragraph(styled);	
+	if (bFieldResultStarts) start_fieldmark();
 	
 	add_to_root();
 }
@@ -599,6 +602,59 @@ void odt_conversion_context::end_bookmark (int id)
 
 		text_context()->add_element_in_span_or_par(bookmark_elm);
 	}
+}
+// A field with no ODF element of its own (IF, ADDIN, STYLEREF, MERGEFIELD, ...) keeps its instruction as LibreOffice
+// writes it: a fieldmark of the type vnd.oasis.opendocument.field.UNHANDLED with the instruction in its code parameter,
+// around the result. Without a field:fieldmark-separator, start to end is the result.
+void odt_conversion_context::start_fieldmark()
+{
+	if (current_fields.empty()) return;
+
+	_field_state & field = current_fields.back();
+	if (field.type != fieldUnknown && field.type != fieldStyleRef) return;
+	if (field.instr_has_field) return;
+
+	const std::wstring trimmed = boost::algorithm::trim_left_copy(field.instrText);
+	if (trimmed.empty()) return;
+	// Form fields are fieldmarks of their own type in ODF (vnd.oasis.opendocument.field.FORMCHECKBOX, ...), not
+	// unhandled fields.
+	const std::wstring field_name = boost::algorithm::to_upper_copy(trimmed.substr(0, trimmed.find_first_of(L" \t\\")));
+	if (field_name == L"FORMCHECKBOX" || field_name == L"FORMDROPDOWN") return;
+	// Inside the result of a text field the range can't be marked: the result text goes into that field.
+	if (text_context()->in_field_) return;
+
+	office_element_ptr start_elm;
+	create_element(L"field", L"fieldmark-start", start_elm, this);
+
+	field_fieldmark_start* start = dynamic_cast<field_fieldmark_start*>(start_elm.get());
+	if (!start) return;
+
+	start->text_name_ = L"__Fieldmark__" + std::to_wstring(++fieldmark_count_);
+	start->field_type_ = L"vnd.oasis.opendocument.field.UNHANDLED";
+
+	office_element_ptr param_elm;
+	create_element(L"field", L"param", param_elm, this);
+
+	field_param* param = dynamic_cast<field_param*>(param_elm.get());
+	if (param)
+	{
+		param->field_name_ = L"vnd.oasis.opendocument.field.code";
+		param->field_value_ = field.instrText;
+		start->add_child_element(param_elm);
+	}
+	text_context()->add_element_in_span_or_par(start_elm);
+	field.fieldmark = true;
+}
+void odt_conversion_context::end_fieldmark()
+{
+	if (current_fields.empty() || false == current_fields.back().fieldmark) return;
+
+	current_fields.back().fieldmark = false;
+
+	office_element_ptr end_elm;
+	create_element(L"field", L"fieldmark-end", end_elm, this);
+	if (end_elm)
+		text_context()->add_element_in_span_or_par(end_elm);
 }
 void odt_conversion_context::start_hyperlink(const std::wstring& link, const std::wstring& location)
 {
@@ -1100,6 +1156,10 @@ void odt_conversion_context::start_field(bool in_span)
 	if (false == current_fields.empty() && current_fields.back().status == 0 && current_fields.back().instrText.empty() )
 		return; //start_field from sdt
 
+	// A field nested in the instruction of the open field: that instruction is saved without it.
+	if (false == current_fields.empty() && current_fields.back().status == 0)
+		current_fields.back().instr_has_field = true;
+
 	_field_state field;
 	current_fields.push_back(field);
 	current_fields.back().in_span = in_span;
@@ -1297,7 +1357,10 @@ void odt_conversion_context::end_field()
 		else if (current_fields.back().type == fieldDropDown)	start_drop_down();
 		else if (current_fields.back().type == fieldUserDefined)start_user_defined();
 		else
+		{
 			current_fields.back().elm = text_context()->start_field(current_fields.back().type, current_fields.back().value, current_fields.back().format);
+			start_fieldmark();
+		}
 	}
 	if (current_fields.back().status == 2)
 	{
@@ -1312,6 +1375,8 @@ void odt_conversion_context::end_field()
 			// A field that wrote no element (IF, ADDIN, PAGEREF, STYLEREF, an unknown field) has nothing to close; the
 			// open text field belongs to an outer field.
 			else if (current_fields.back().elm)						text_context()->end_field();
+
+			end_fieldmark();
 		
 			current_fields.pop_back();
 		}
@@ -1466,7 +1531,10 @@ void odt_conversion_context::start_run(bool styled)
 		else if (current_fields.back().type == fieldDropDown)	start_drop_down();
 		else if (current_fields.back().type == fieldUserDefined)start_user_defined();
 		else
+		{
 			current_fields.back().elm = text_context()->start_field(current_fields.back().type, current_fields.back().value, current_fields.back().format);
+			start_fieldmark();
+		}
 	}	
 	
 	text_context()->start_span(styled);
@@ -1482,6 +1550,7 @@ void odt_conversion_context::start_run(bool styled)
 	{
 		current_fields.back().status = 2;
 		current_fields.back().elm = text_context()->start_field(current_fields.back().type, current_fields.back().value, current_fields.back().format);
+		start_fieldmark();
 	}	
 }
 void odt_conversion_context::end_run()

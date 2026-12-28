@@ -114,6 +114,9 @@ public:
 	void start_user_defined();
 	void end_user_defined();
 
+	void start_fieldmark();
+	void end_fieldmark();
+
 	void start_table_of_content ();
 	void end_table_of_content ();
 
@@ -241,6 +244,7 @@ private:
 	std::map<std::wstring, int>			mapSequenceDecls;
 	std::map<int, std::wstring>			mapBookmarks;
 	std::map<std::wstring, std::wstring>mapUserDefineds;
+	int									fieldmark_count_ = 0;
 
 	void add_to_root();
 
@@ -263,6 +267,8 @@ private:
 		bool			result = false; //after separate
 		bool			bHyperlinks	= false;
 		bool			bHidePageNumbers = false;
+		bool			instr_has_field = false;	// a nested field in the instruction: instrText is incomplete
+		bool			fieldmark = false;		// a field:fieldmark-start was written for it
 		std::wstring	captionSEQ;
 		std::wstring	title;
 		std::vector<std::wstring> arStyleLevels;

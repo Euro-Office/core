@@ -198,6 +198,66 @@ void text_bookmark_end::serialize(std::wostream & _Wostream)
 	}
 }
 //----------------------------------------------------------------------------------
+// field:param
+//----------------------------------------------------------------------------------
+const wchar_t * field_param::ns = L"field";
+const wchar_t * field_param::name = L"param";
+
+void field_param::serialize(std::wostream & _Wostream)
+{
+ 	CP_XML_WRITER(_Wostream)
+    {
+		CP_XML_NODE_SIMPLE()
+        {
+			CP_XML_ATTR_ENCODE_STRING(L"field:name", field_name_);
+			CP_XML_ATTR_ENCODE_STRING(L"field:value", field_value_);
+		}
+	}
+}
+//----------------------------------------------------------------------------------
+// field:fieldmark-start
+//----------------------------------------------------------------------------------
+const wchar_t * field_fieldmark_start::ns = L"field";
+const wchar_t * field_fieldmark_start::name = L"fieldmark-start";
+
+void field_fieldmark_start::create_child_element(const std::wstring & Ns, const std::wstring & Name)
+{
+	CP_CREATE_ELEMENT(field_params_);
+}
+void field_fieldmark_start::add_child_element( const office_element_ptr & child_element)
+{
+	if (child_element) field_params_.push_back(child_element);
+}
+void field_fieldmark_start::serialize(std::wostream & _Wostream)
+{
+ 	CP_XML_WRITER(_Wostream)
+    {
+		CP_XML_NODE_SIMPLE()
+        {
+			CP_XML_ATTR_ENCODE_STRING(L"text:name", text_name_);
+			CP_XML_ATTR_ENCODE_STRING(L"field:type", field_type_);
+
+			for (size_t i = 0; i < field_params_.size(); i++)
+			{
+				if (field_params_[i]) field_params_[i]->serialize(CP_XML_STREAM());
+			}
+		}
+	}
+}
+//----------------------------------------------------------------------------------
+// field:fieldmark-end
+//----------------------------------------------------------------------------------
+const wchar_t * field_fieldmark_end::ns = L"field";
+const wchar_t * field_fieldmark_end::name = L"fieldmark-end";
+
+void field_fieldmark_end::serialize(std::wostream & _Wostream)
+{
+ 	CP_XML_WRITER(_Wostream)
+    {
+		CP_XML_NODE_SIMPLE();
+	}
+}
+//----------------------------------------------------------------------------------
 // text:bookmark-ref
 //----------------------------------------------------------------------------------
 const wchar_t* text_bookmark_ref::ns = L"text";

@@ -220,6 +220,64 @@ public:
     std::wstring text_name_;
 };
 CP_REGISTER_OFFICE_ELEMENT2(text_bookmark_end);
+
+// field:param
+//---------------------------------------------------------------------------------------------------
+class field_param : public office_element_impl<field_param>
+{
+public:
+    static const wchar_t * ns;
+    static const wchar_t * name;
+
+    static const ElementType type = typeFieldParam;
+
+	virtual void create_child_element(const std::wstring & Ns, const std::wstring & Name){}
+	virtual void add_child_element( const office_element_ptr & child_element){}
+
+    virtual void serialize(std::wostream & _Wostream);
+
+    std::wstring field_name_;
+    std::wstring field_value_;
+};
+CP_REGISTER_OFFICE_ELEMENT2(field_param);
+
+// field:fieldmark-start
+//---------------------------------------------------------------------------------------------------
+class field_fieldmark_start : public office_element_impl<field_fieldmark_start>
+{
+public:
+    static const wchar_t * ns;
+    static const wchar_t * name;
+
+    static const ElementType type = typeFieldFieldmarkStart;
+
+	virtual void create_child_element(const std::wstring & Ns, const std::wstring & Name);
+	virtual void add_child_element( const office_element_ptr & child_element);
+
+    virtual void serialize(std::wostream & _Wostream);
+
+    std::wstring text_name_;
+    std::wstring field_type_;
+    office_element_ptr_array field_params_;
+};
+CP_REGISTER_OFFICE_ELEMENT2(field_fieldmark_start);
+
+// field:fieldmark-end
+//---------------------------------------------------------------------------------------------------
+class field_fieldmark_end : public office_element_impl<field_fieldmark_end>
+{
+public:
+    static const wchar_t * ns;
+    static const wchar_t * name;
+
+    static const ElementType type = typeFieldFieldmarkEnd;
+
+	virtual void create_child_element(const std::wstring & Ns, const std::wstring & Name){}
+	virtual void add_child_element( const office_element_ptr & child_element){}
+
+    virtual void serialize(std::wostream & _Wostream);
+};
+CP_REGISTER_OFFICE_ELEMENT2(field_fieldmark_end);
 //-------------------------------------------------------------------------------------------------------------------
 // text:bookmark-ref
 //-------------------------------------------------------------------------------------------------------------------
