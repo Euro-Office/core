@@ -109,6 +109,19 @@ TEST(OdtToDocxFieldmarkCode, UnhandledFieldHasNoNameOrBookmark)
     EXPECT_EQ(instr[0], L" = 3 \\* ROMAN  ") << xml;
 }
 
+// The same for an unhandled field in a header: the STYLEREF field keeps its instruction and gets no name or bookmark.
+TEST(OdtToDocxFieldmarkCode, UnhandledHeaderFieldHasNoNameOrBookmark)
+{
+    const std::wstring xml = part(L"word/header1.xml");
+    ASSERT_FALSE(xml.empty()) << "word/header1.xml is missing";
+    EXPECT_EQ(xml.find(L"w:name w:val=\"Bookmark4\""), std::wstring::npos) << xml;
+    EXPECT_EQ(xml.find(L"w:name=\"Bookmark4\""), std::wstring::npos) << xml;
+    EXPECT_EQ(xml.find(L"<w:ffData>"), std::wstring::npos) << xml;
+    const std::vector<std::wstring> instr = instructions(xml);
+    ASSERT_EQ(instr.size(), 1u) << xml;
+    EXPECT_EQ(instr[0], L"STYLEREF  1 \\* MERGEFORMAT ") << xml;
+}
+
 // The fieldmark name is written into w:ffData/w:name; characters with a meaning in XML are escaped there, as in the
 // bookmark that carries the same name. A check box gets its spaces replaced by underscores, as before.
 TEST(OdtToDocxFieldmarkCode, FieldNameIsEscaped)
