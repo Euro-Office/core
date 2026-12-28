@@ -1819,6 +1819,10 @@ void OoxConverter::convert(PPTX::Logic::CNvPr *oox_cnvPr)
 	{
 		odf_context()->drawing_context()->set_description(oox_cnvPr->descr.get());
 	}
+	if (oox_cnvPr->title.IsInit())
+	{
+		odf_context()->drawing_context()->set_title(oox_cnvPr->title.get());
+	}
 	if (oox_cnvPr->hidden.IsInit())
 	{
 		odf_context()->drawing_context()->set_hidden(oox_cnvPr->hidden.get());
@@ -1827,7 +1831,6 @@ void OoxConverter::convert(PPTX::Logic::CNvPr *oox_cnvPr)
 	{
 		convert(oox_cnvPr->hlinkClick.GetPointer());
 	}
-	//nullable_string		title;
 	//nullable<Hyperlink>	hlinkHover;
 }
 void OoxConverter::convert(PPTX::Logic::CNvSpPr *oox_cnvSpPr)

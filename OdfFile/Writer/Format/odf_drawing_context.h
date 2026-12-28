@@ -238,6 +238,7 @@ public:
 	
 	void set_name			(const std::wstring & name);
 	void set_description	(const std::wstring & descr);
+	void set_title			(const std::wstring & title);
 	void set_hidden			(bool bVal);
 	void set_z_order		(int id);
 	

@@ -159,6 +159,12 @@ void draw_shape::common_pptx_convert(oox::pptx_conversion_context & Context)
 	{
 		Context.get_slide_context().set_property(additional_[i]);
 	}
+	std::vector<_property> alt_text;
+	add_alt_text_properties(svg_title_, svg_desc_, alt_text);
+	for (size_t i = 0; i < alt_text.size(); i++)
+	{
+		Context.get_slide_context().set_property(alt_text[i]);
+	}
 	if (!textStyleName.empty())
 	{
 		odf_reader::style_instance* textStyleInst = 

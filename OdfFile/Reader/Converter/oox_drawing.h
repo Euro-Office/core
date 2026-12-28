@@ -32,10 +32,17 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include <iosfwd>
 #include <iostream>
+
+#include <xml/simple_xml_writer.h>
 
 #include "mediaitems.h"
 #include "oox_drawing_fills.h"
@@ -147,6 +154,8 @@ namespace oox
 	void oox_serialize_ln		(std::wostream & strm, const std::vector<odf_reader::_property> & val, bool always_draw = false, const std::wstring &ns = L"a");
 	void oox_serialize_aLst		(std::wostream & strm, const std::vector<odf_reader::_property> & val, const std::wstring & shapeGeomPreset, int max_count_values = -1, const std::wstring &ns = L"a");
     void oox_serialize_action	(std::wostream & strm, const _action_desc & val);
+	// Writes the alternative text (svg:desc / svg:title) as descr / title attributes of the current cNvPr element.
+	void oox_serialize_alt_text	(CP_ATTR_NODE, const std::vector<odf_reader::_property> & val);
 	void oox_serialize_effects	(std::wostream & strm, const std::vector<odf_reader::_property> & val);
     
 	void vml_serialize_ln		(std::wostream & strm, const std::vector<odf_reader::_property> & val);

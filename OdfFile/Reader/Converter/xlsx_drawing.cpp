@@ -154,6 +154,7 @@ void xml_serialize_image(std::wostream & strm, _xlsx_drawing & val, const std::w
                 {
                     CP_XML_ATTR(L"id", val.id);
                     CP_XML_ATTR(L"name", val.name);
+                    oox_serialize_alt_text(CP_GET_XML_NODE(), val.additional);
 
 					if (val.hidden) CP_XML_ATTR(L"hidden", 1);
 
@@ -201,6 +202,7 @@ void xml_serialize_shape(std::wostream & strm, _xlsx_drawing & val, const std::w
                 {
                     CP_XML_ATTR(L"id", val.id);//numeric value val.rId
                     CP_XML_ATTR(L"name", val.name);
+                    oox_serialize_alt_text(CP_GET_XML_NODE(), val.additional);
 
 					if (val.hidden) CP_XML_ATTR(L"hidden", 1);
 						
@@ -237,6 +239,7 @@ void xml_serialize_object(std::wostream & strm, _xlsx_drawing & val)
                 {
                     CP_XML_ATTR(L"id",		val.id);	//numeric value val.rId
                     CP_XML_ATTR(L"name",	val.name);
+                    oox_serialize_alt_text(CP_GET_XML_NODE(), val.additional);
  					
 					if (val.hidden) CP_XML_ATTR(L"hidden", 1);
 					
@@ -282,6 +285,7 @@ void xml_serialize_group(std::wostream & strm, _xlsx_drawing & val, const std::w
                 {
                     CP_XML_ATTR(L"id",		val.id);
                     CP_XML_ATTR(L"name",	val.name);
+                    oox_serialize_alt_text(CP_GET_XML_NODE(), val.additional);
  				
 					if (val.hidden) CP_XML_ATTR(L"hidden", 1);
                }
@@ -309,6 +313,7 @@ void xml_serialize_chart(std::wostream & strm, _xlsx_drawing & val)
                 {
                     CP_XML_ATTR(L"id",		val.id);
                     CP_XML_ATTR(L"name",	val.name);
+                    oox_serialize_alt_text(CP_GET_XML_NODE(), val.additional);
  					
 					if (val.hidden) CP_XML_ATTR(L"hidden", 1);
                }

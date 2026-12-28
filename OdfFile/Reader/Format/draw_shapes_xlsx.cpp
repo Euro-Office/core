@@ -148,6 +148,12 @@ void draw_shape::common_xlsx_convert(oox::xlsx_conversion_context & Context)
 	{
 		Context.get_drawing_context().set_property(additional_[i]);
 	}
+	std::vector<_property> alt_text;
+	add_alt_text_properties(svg_title_, svg_desc_, alt_text);
+	for (size_t i = 0; i < alt_text.size(); i++)
+	{
+		Context.get_drawing_context().set_property(alt_text[i]);
+	}
 	Context.get_drawing_context().set_is_line_shape(lined_shape_);
 	Context.get_drawing_context().set_is_connector_shape(connector_);
 	

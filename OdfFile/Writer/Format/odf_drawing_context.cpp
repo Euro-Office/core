@@ -203,6 +203,7 @@ struct odf_drawing_state
 		fill_color_			= boost::none;
 		name_				= L"";
 		description_		= L"";
+		title_				= L"";
 		xml_id_				= L"";
 		hidden_				= false;
 		z_order_			= -1;
@@ -248,6 +249,7 @@ struct odf_drawing_state
 
 	std::wstring	name_;
 	std::wstring	description_;
+	std::wstring	title_;
 	std::wstring	xml_id_;
 	int				z_order_;
 	bool			hidden_;
@@ -645,6 +647,17 @@ void odf_drawing_context::end_drawing()
 			draw->common_draw_attlists_.shape_with_text_and_styles_.common_shape_draw_attlist_.drawooo_display_ = L"printer"; // L"none" ??? 
 		if (!impl_->current_drawing_state_.xml_id_.empty())
 			draw->xml_id_ = impl_->current_drawing_state_.xml_id_;
+
+		if (draw_frame* frame = dynamic_cast<draw_frame*>(draw))
+		{
+			if (frame->svg_title_.empty()) frame->svg_title_ = impl_->current_drawing_state_.title_;
+			if (frame->svg_desc_.empty()) frame->svg_desc_ = impl_->current_drawing_state_.description_;
+		}
+		else if (draw_shape* shape = dynamic_cast<draw_shape*>(draw))
+		{
+			if (shape->svg_title_.empty()) shape->svg_title_ = impl_->current_drawing_state_.title_;
+			if (shape->svg_desc_.empty()) shape->svg_desc_ = impl_->current_drawing_state_.description_;
+		}
 		
 		if (impl_->anchor_settings_.style_wrap_ && impl_->current_graphic_properties)
 			impl_->current_graphic_properties->style_wrap_ = *impl_->anchor_settings_.style_wrap_;
@@ -1438,6 +1451,12 @@ void odf_drawing_context::set_description (const std::wstring & description)
 	if (description.empty()) return;
 
 	impl_->current_drawing_state_.description_ = description;
+}
+void odf_drawing_context::set_title (const std::wstring & title)
+{
+	if (title.empty()) return;
+
+	impl_->current_drawing_state_.title_ = title;
 }
 void odf_drawing_context::set_hidden (bool bVal)
 {

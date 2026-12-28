@@ -104,6 +104,12 @@ void draw_frame::pptx_convert(oox::pptx_conversion_context & Context)
 
 		Context.get_slide_context().set_name(name);
 		Context.get_slide_context().set_id(drawId);
+		std::vector<_property> alt_text;
+		add_alt_text_properties(svg_title_, svg_desc_, alt_text);
+		for (size_t i = 0; i < alt_text.size(); i++)
+		{
+			Context.get_slide_context().set_property(alt_text[i]);
+		}
 		//////////////////////////////////////////////////////////////////////////
 		const _CP_OPT(length) svg_widthVal = common_draw_attlists_.rel_size_.common_draw_size_attlist_.svg_width_;
 		const _CP_OPT(length) svg_heightVal = common_draw_attlists_.rel_size_.common_draw_size_attlist_.svg_height_;

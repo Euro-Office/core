@@ -1101,6 +1101,7 @@ void draw_shape::docx_convert(oox::docx_conversion_context & Context)
 
 	drawing.sub_type	= sub_type_;
 	drawing.additional	= additional_;//properties can be added here...
+	add_alt_text_properties(svg_title_, svg_desc_, drawing.additional);
 
 	if (drawing.lined == false)
 	{

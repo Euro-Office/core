@@ -93,6 +93,8 @@ public:
   
 	office_element_ptr_array			content_;
 	office_element_ptr					enhanced_geometry_;
+	office_element_ptr					svg_title_;
+	office_element_ptr					svg_desc_;
 
 	bool								bad_shape_;
 	bool								word_art_;
