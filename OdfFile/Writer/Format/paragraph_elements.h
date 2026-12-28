@@ -510,6 +510,72 @@ public:
 };
 CP_REGISTER_OFFICE_ELEMENT2(text_title);
 
+// text:subject
+//---------------------------------------------------------------------------------------------------
+class text_subject : public office_element_impl<text_subject>
+{
+public:
+    static const wchar_t * ns;
+    static const wchar_t * name;
+
+    static const ElementType type = typeTextSubject;
+
+	virtual void create_child_element(const std::wstring & Ns, const std::wstring & Name);
+    virtual void add_child_element( const office_element_ptr & child_element);
+
+    virtual void serialize(std::wostream & _Wostream);
+
+    virtual void add_text(const std::wstring & Text);
+
+    common_field_fixed_attlist common_field_fixed_attlist_;
+    office_element_ptr_array content_;
+};
+CP_REGISTER_OFFICE_ELEMENT2(text_subject);
+
+// text:author-name
+//---------------------------------------------------------------------------------------------------
+class text_author_name : public office_element_impl<text_author_name>
+{
+public:
+    static const wchar_t * ns;
+    static const wchar_t * name;
+
+    static const ElementType type = typeTextAuthorName;
+
+	virtual void create_child_element(const std::wstring & Ns, const std::wstring & Name);
+    virtual void add_child_element( const office_element_ptr & child_element);
+
+    virtual void serialize(std::wostream & _Wostream);
+
+    virtual void add_text(const std::wstring & Text);
+
+    common_field_fixed_attlist common_field_fixed_attlist_;
+    office_element_ptr_array content_;
+};
+CP_REGISTER_OFFICE_ELEMENT2(text_author_name);
+
+// text:author-initials
+//---------------------------------------------------------------------------------------------------
+class text_author_initials : public office_element_impl<text_author_initials>
+{
+public:
+    static const wchar_t * ns;
+    static const wchar_t * name;
+
+    static const ElementType type = typeTextAuthorInitials;
+
+	virtual void create_child_element(const std::wstring & Ns, const std::wstring & Name);
+    virtual void add_child_element( const office_element_ptr & child_element);
+
+    virtual void serialize(std::wostream & _Wostream);
+
+    virtual void add_text(const std::wstring & Text);
+
+    common_field_fixed_attlist common_field_fixed_attlist_;
+    office_element_ptr_array content_;
+};
+CP_REGISTER_OFFICE_ELEMENT2(text_author_initials);
+
 // text:placeholder
 //---------------------------------------------------------------------------------------------------
 class text_placeholder : public office_element_impl<text_placeholder>
@@ -653,6 +719,7 @@ public:
     virtual void add_text(const std::wstring & Text);
 
 	common_field_fixed_attlist		common_field_fixed_attlist_;
+	_CP_OPT(std::wstring)			text_display_; // full, path, name, name-and-extension
 
     office_element_ptr_array text_;    
 };

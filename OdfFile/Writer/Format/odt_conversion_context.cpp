@@ -783,9 +783,39 @@ void odt_conversion_context::set_field_instr()
 	{
 		current_fields.back().type = fieldStyleRef;
 	}
+	else
+	{
+		// Document information fields, typed by their first word: "TITLE" or "AUTHOR" also occur inside other
+		// instructions. As in LibreOffice's DOCX import, AUTHOR, USERNAME and USERINITIALS stay fixed (Word updates
+		// them only on request), TITLE and SUBJECT are fixed when the instruction sets a new value.
+		const std::wstring trimmed = boost::algorithm::trim_left_copy(instr);
+		const size_t name_end = trimmed.find_first_of(L" \t\\");
+		const std::wstring field_name = boost::algorithm::to_upper_copy(trimmed.substr(0, name_end));
+		const std::wstring rest = std::wstring::npos == name_end ? L"" : trimmed.substr(name_end);
+		const std::wstring argument = boost::algorithm::trim_copy(rest.substr(0, rest.find(L'\\')));
+
+		if (field_name == L"TITLE" || field_name == L"SUBJECT")
+		{
+			current_fields.back().type = field_name == L"TITLE" ? fieldTitle : fieldSubject;
+			current_fields.back().value = argument;
+		}
+		else if (field_name == L"FILENAME")
+		{
+			current_fields.back().type = fieldFileName;
+			current_fields.back().format = std::wstring::npos != rest.find(L"\\p") ? L"full" : L"name-and-extension";
+		}
+		else if (field_name == L"AUTHOR" || field_name == L"USERNAME")
+		{
+			current_fields.back().type = fieldAuthorName;
+		}
+		else if (field_name == L"USERINITIALS")
+		{
+			current_fields.back().type = fieldAuthorInitials;
+		}
+	}
 
 	size_t res1 = instr.find(L"HYPERLINK");
-	if (std::wstring::npos != res1 && !bStyleRef)
+	if (std::wstring::npos != res1 && current_fields.back().type == fieldUnknown)
 	{
 		current_fields.back().type = fieldHyperlink;
 		current_fields.back().in_span = false;

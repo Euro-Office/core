@@ -36,6 +36,7 @@
 #include "paragraph_elements.h"
 
 #include <ostream>
+#include <sstream>
 #include <string>
 
 #include <boost/algorithm/string.hpp>
@@ -560,16 +561,84 @@ void common_field_fixed_attlist::serialize(CP_ATTR_NODE)
     CP_XML_ATTR_OPT(L"text:fixed", text_fixed_);
 }
 //----------------------------------------------------------------------------------
+// document information fields (text:title, text:subject, text:file-name, text:author-name, text:author-initials)
+//----------------------------------------------------------------------------------
+namespace
+{
+	// The text converter adds a field's result runs as spans, but these fields hold text only: LibreOffice and this
+	// converter's reader take no child elements from them. Collect the text, and the style of the first span that
+	// holds text.
+	void collect_field_text(const office_element_ptr_array & content, std::wstring & text, std::wstring & style_name,
+		bool & style_found)
+	{
+		for (size_t i = 0; i < content.size(); i++)
+		{
+			office_element* elm = content[i].get();
+			if (text_text* t = dynamic_cast<text_text*>(elm))
+				text += t->attr_text();
+			else if (text_s* space = dynamic_cast<text_s*>(elm))
+				text += std::wstring(space->text_c_ ? *space->text_c_ : 1, L' ');
+			else if (dynamic_cast<text_tab*>(elm))
+				text += L'\t';
+			else if (text_span* span = dynamic_cast<text_span*>(elm))
+			{
+				const size_t before = text.size();
+				std::wstring inner_style;
+				bool inner_found = false;
+				collect_field_text(span->content_, text, inner_style, inner_found);
+				if (false == style_found && text.size() > before)
+				{
+					style_found = true;
+					style_name = span->text_style_name_ ? *span->text_style_name_ : inner_style;
+				}
+			}
+		}
+	}
+
+	// <node_name attributes>text</node_name>, inside a span with the result's style when it has one.
+	void serialize_field_text(std::wostream & _Wostream, const std::wstring & node_name,
+		common_field_fixed_attlist & fixed_attlist, const _CP_OPT(std::wstring) & display,
+		const office_element_ptr_array & content)
+	{
+		std::wstring text, style_name;
+		bool style_found = false;
+		collect_field_text(content, text, style_name, style_found);
+
+		std::wstringstream field;
+		CP_XML_WRITER(field)
+		{
+			CP_XML_NODE(node_name)
+			{
+				fixed_attlist.serialize(CP_GET_XML_NODE());
+				CP_XML_ATTR_OPT(L"text:display", display);
+				CP_XML_STREAM() << XmlUtils::EncodeXmlString(text, true);
+			}
+		}
+		if (style_name.empty())
+		{
+			_Wostream << field.str();
+			return;
+		}
+		CP_XML_WRITER(_Wostream)
+		{
+			CP_XML_NODE(L"text:span")
+			{
+				CP_XML_ATTR_ENCODE_STRING(L"text:style-name", style_name);
+				CP_XML_STREAM() << field.str();
+			}
+		}
+	}
+	const _CP_OPT(std::wstring) no_display;
+}
+//----------------------------------------------------------------------------------
 // text:title
 //----------------------------------------------------------------------------------
 const wchar_t * text_title::ns = L"text";
 const wchar_t * text_title::name = L"title";
 
-void text_title::serialize(std::wostream & _Wostream) 
+void text_title::serialize(std::wostream & _Wostream)
 {
-
-	//common_field_fixed_attlist_.add_attributes(Attributes);
-    
+	serialize_field_text(_Wostream, L"text:title", common_field_fixed_attlist_, no_display, content_);
 }
 
 void text_title::create_child_element( const std::wstring & Ns, const std::wstring & Name)
@@ -585,6 +654,72 @@ void text_title::add_text(const std::wstring & Text)
 {
     office_element_ptr elm = text_text::create(Text) ;
     content_.push_back( elm );
+}
+//----------------------------------------------------------------------------------
+// text:subject
+//----------------------------------------------------------------------------------
+const wchar_t * text_subject::ns = L"text";
+const wchar_t * text_subject::name = L"subject";
+
+void text_subject::serialize(std::wostream & _Wostream)
+{
+	serialize_field_text(_Wostream, L"text:subject", common_field_fixed_attlist_, no_display, content_);
+}
+void text_subject::create_child_element(const std::wstring & Ns, const std::wstring & Name)
+{
+}
+void text_subject::add_child_element(const office_element_ptr & child_element)
+{
+	content_.push_back(child_element);
+}
+void text_subject::add_text(const std::wstring & Text)
+{
+	office_element_ptr elm = text_text::create(Text);
+	content_.push_back(elm);
+}
+//----------------------------------------------------------------------------------
+// text:author-name
+//----------------------------------------------------------------------------------
+const wchar_t * text_author_name::ns = L"text";
+const wchar_t * text_author_name::name = L"author-name";
+
+void text_author_name::serialize(std::wostream & _Wostream)
+{
+	serialize_field_text(_Wostream, L"text:author-name", common_field_fixed_attlist_, no_display, content_);
+}
+void text_author_name::create_child_element(const std::wstring & Ns, const std::wstring & Name)
+{
+}
+void text_author_name::add_child_element(const office_element_ptr & child_element)
+{
+	content_.push_back(child_element);
+}
+void text_author_name::add_text(const std::wstring & Text)
+{
+	office_element_ptr elm = text_text::create(Text);
+	content_.push_back(elm);
+}
+//----------------------------------------------------------------------------------
+// text:author-initials
+//----------------------------------------------------------------------------------
+const wchar_t * text_author_initials::ns = L"text";
+const wchar_t * text_author_initials::name = L"author-initials";
+
+void text_author_initials::serialize(std::wostream & _Wostream)
+{
+	serialize_field_text(_Wostream, L"text:author-initials", common_field_fixed_attlist_, no_display, content_);
+}
+void text_author_initials::create_child_element(const std::wstring & Ns, const std::wstring & Name)
+{
+}
+void text_author_initials::add_child_element(const office_element_ptr & child_element)
+{
+	content_.push_back(child_element);
+}
+void text_author_initials::add_text(const std::wstring & Text)
+{
+	office_element_ptr elm = text_text::create(Text);
+	content_.push_back(elm);
 }
 //----------------------------------------------------------------------------------
 // text:placeholder
@@ -784,20 +919,9 @@ void text_time::add_text(const std::wstring & Text)
 const wchar_t * text_file_name::ns = L"text";
 const wchar_t * text_file_name::name = L"file-name";
 
-void text_file_name::serialize(std::wostream & _Wostream) 
+void text_file_name::serialize(std::wostream & _Wostream)
 {
- 	CP_XML_WRITER(_Wostream)
-    {
-		CP_XML_NODE_SIMPLE()
-        { 	
-			common_field_fixed_attlist_.serialize(CP_GET_XML_NODE());
-			
-			for (size_t i = 0; i < text_.size(); i++)
-			{
-				text_[i]->serialize(CP_XML_STREAM());
-			}
-		}
-	}
+	serialize_field_text(_Wostream, L"text:file-name", common_field_fixed_attlist_, text_display_, text_);
 }
 
 
