@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // ODT -> DOCX conversion of field:fieldmark-start with a vnd.oasis.opendocument.field.code parameter. LibreOffice
-// writes a Word field it has no ODF element for (a formula, IF, STYLEREF, a citation manager's ADDIN field) as a
-// fieldmark of type vnd.oasis.opendocument.field.UNHANDLED and keeps the field instruction in that parameter.
-// Before, the parameters were not read and the instruction became "UNHANDLED", so the field was lost.
+// writes a Word field it has no ODF element for (a formula, a citation manager's ADDIN field; older versions also IF
+// and STYLEREF) as a fieldmark of type vnd.oasis.opendocument.field.UNHANDLED and keeps the field instruction in that
+// parameter. Before, the parameters were not read and the instruction became "UNHANDLED", so the field was lost.
 
 #include "gtest/gtest.h"
 #include "common.h"
@@ -44,7 +44,7 @@ TEST(OdtToDocxFieldmarkCode, UnhandledFieldKeepsItsInstruction)
     ASSERT_FALSE(xml.empty()) << "ODT -> DOCX conversion failed";
     EXPECT_TRUE(is_well_formed(xml));
     const std::vector<std::wstring> instr = instructions(xml);
-    ASSERT_EQ(instr.size(), 3u) << xml;
+    ASSERT_EQ(instr.size(), 4u) << xml;
     EXPECT_EQ(instr[0], L" = 3 \\* ROMAN  ") << xml;
     EXPECT_NE(xml.find(L">III</w:t>"), std::wstring::npos) << xml;
 }
@@ -55,7 +55,7 @@ TEST(OdtToDocxFieldmarkCode, InstructionWithMarkupIsEscaped)
     ASSERT_FALSE(xml.empty()) << "ODT -> DOCX conversion failed";
     EXPECT_TRUE(is_well_formed(xml));
     const std::vector<std::wstring> instr = instructions(xml);
-    ASSERT_EQ(instr.size(), 3u) << xml;
+    ASSERT_EQ(instr.size(), 4u) << xml;
     EXPECT_EQ(instr[1], L"ADDIN EN.CITE &lt;EndNote&gt;&lt;Cite&gt;&lt;Author&gt;Foo &amp; Bar&lt;/Author&gt;"
                         L"&lt;/Cite&gt;&lt;/EndNote&gt; ") << xml;
     EXPECT_NE(xml.find(L">(Foo and Bar)</w:t>"), std::wstring::npos) << xml;
@@ -67,8 +67,18 @@ TEST(OdtToDocxFieldmarkCode, FieldWithoutCodeKeepsItsType)
     const std::wstring xml = part(L"word/document.xml");
     ASSERT_FALSE(xml.empty()) << "ODT -> DOCX conversion failed";
     const std::vector<std::wstring> instr = instructions(xml);
-    ASSERT_EQ(instr.size(), 3u) << xml;
+    ASSERT_EQ(instr.size(), 4u) << xml;
     EXPECT_EQ(instr[2], L"FORMTEXT ") << xml;
+}
+
+// The code parameter is read only for the UNHANDLED type; a form field keeps its type as the instruction.
+TEST(OdtToDocxFieldmarkCode, FormFieldWithCodeKeepsItsType)
+{
+    const std::wstring xml = part(L"word/document.xml");
+    ASSERT_FALSE(xml.empty()) << "ODT -> DOCX conversion failed";
+    const std::vector<std::wstring> instr = instructions(xml);
+    ASSERT_EQ(instr.size(), 4u) << xml;
+    EXPECT_EQ(instr[3], L"FORMTEXT ") << xml;
 }
 
 TEST(OdtToDocxFieldmarkCode, HeaderFieldKeepsItsInstruction)

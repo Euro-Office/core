@@ -2754,7 +2754,9 @@ void field_fieldmark_start::docx_convert(oox::docx_conversion_context & Context)
 
 	// A field the writer had no ODF element for (LibreOffice writes it with the type
 	// vnd.oasis.opendocument.field.UNHANDLED) keeps its instruction in the code parameter.
-	for (size_t i = 0; i < field_params_.size(); i++)
+	// Other types keep their own instruction, as LibreOffice's Word export does.
+	const bool unhandled = (*field_type_ == L"vnd.oasis.opendocument.field.UNHANDLED");
+	for (size_t i = 0; unhandled && i < field_params_.size(); i++)
 	{
 		field_param *param = dynamic_cast<field_param*>(field_params_[i].get());
 		if (param && param->field_name_ && *param->field_name_ == L"vnd.oasis.opendocument.field.code"
