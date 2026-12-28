@@ -234,6 +234,31 @@ TEST(CEcmaStandardTest, RoundTripAesAndRc4)
 	}
 }
 
+// The header's hash size is not checked against the algorithm. With SHA-1 the AES-256 key needs both
+// halves, so a key built from bytes past the hash is wrong. With SHA-384 only ASAN sees the read.
+TEST(CEcmaStandardTest, IgnoresHashSizeLargerThanTheHash)
+{
+	for (auto [eHash, nHashSize] : {std::pair(CRYPT_METHOD::SHA1, 20), std::pair(CRYPT_METHOD::SHA384, 48)})
+	{
+		_ecmaCryptData oData;
+		oData.bAgile = false;
+		oData.cipherAlgorithm = oData.dataCipherAlgorithm = CRYPT_METHOD::AES_ECB;
+		oData.hashAlgorithm = oData.dataHashAlgorithm = eHash;
+		oData.hashSize = oData.dataHashSize = nHashSize;
+		oData.keySize = oData.dataKeySize = 32;
+		oData.spinCount = 50000;
+
+		const std::vector<unsigned char> arPlain = LcgBytes(100, 6);
+		std::vector<unsigned char> arPackage = EncryptPackage(oData, arPlain);
+
+		oData.hashSize = oData.dataHashSize = 64;
+		ECMADecryptor oDecryptor;
+		oDecryptor.SetCryptData(oData);
+		ASSERT_TRUE(oDecryptor.SetPassword(c_sPassword)) << eHash;
+		EXPECT_EQ(arPlain, DecryptPackage(oDecryptor, arPackage)) << eHash;
+	}
+}
+
 // ODF encryption (.odt, .ods, .odp)
 
 TEST(COdfTest, DecryptsReferenceData)

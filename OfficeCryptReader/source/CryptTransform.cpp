@@ -411,6 +411,9 @@ CryptBuffer GenerateHashKey(CryptBuffer & salt, CryptBuffer & password, int hash
 	CryptBuffer pHashBuf1 = HashAppend(derivedKey1, empty, algorithm);
 	CryptBuffer pHashBuf2 = HashAppend(derivedKey2, empty, algorithm);
 
+	// hashSize is read from the file and can be larger than what the algorithm produces
+	hashSize = (std::min)(hashSize, pHashBuf1.size);
+
 	CryptBuffer pHashBuf3(2 * hashSize);
 	
 	memcpy(pHashBuf3.ptr + 0,			pHashBuf1.ptr, hashSize);
