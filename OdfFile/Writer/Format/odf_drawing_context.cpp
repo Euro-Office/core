@@ -451,6 +451,12 @@ void odf_drawing_context::start_group()
 	if (!impl_->current_drawing_state_.xml_id_.empty())
 		group->xml_id_ = impl_->current_drawing_state_.xml_id_;
 	
+	// the alternative text belongs to the group, not to its first shape
+	group->svg_title_ = impl_->current_drawing_state_.title_;
+	group->svg_desc_ = impl_->current_drawing_state_.description_;
+	impl_->current_drawing_state_.title_.clear();
+	impl_->current_drawing_state_.description_.clear();
+
 	impl_->current_drawing_state_.z_order_	= -1;
 
 //----------------------------------------------------------------------------------------------------	
@@ -2200,6 +2206,20 @@ void odf_drawing_context::set_group_z_order(int Val)
 	if (Val >= 0)
 		group->common_draw_attlists_.shape_with_text_and_styles_.common_shape_draw_attlist_.draw_z_index_ = Val;
 
+}
+void odf_drawing_context::set_group_title(const std::wstring & title)
+{
+	if (impl_->group_list_.empty() || title.empty()) return;
+
+	draw_g* group = dynamic_cast<draw_g*>(impl_->current_group_->elm.get());
+	if (group) group->svg_title_ = title;
+}
+void odf_drawing_context::set_group_description(const std::wstring & description)
+{
+	if (impl_->group_list_.empty() || description.empty()) return;
+
+	draw_g* group = dynamic_cast<draw_g*>(impl_->current_group_->elm.get());
+	if (group) group->svg_desc_ = description;
 }
 void odf_drawing_context::set_group_name(const std::wstring & name)
 {

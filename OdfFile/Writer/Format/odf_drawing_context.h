@@ -134,6 +134,8 @@ public:
 		void set_group_flip_V	(bool bVal);
 		void set_group_z_order	(int Val);
 		void set_group_name		(const std::wstring & name);
+		void set_group_title	(const std::wstring & title);
+		void set_group_description(const std::wstring & description);
 		void set_group_xml_id	(const std::wstring& xml_id);
 
 		void set_group_rotate	(int iVal);

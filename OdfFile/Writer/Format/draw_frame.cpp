@@ -184,6 +184,16 @@ void draw_g::serialize(std::wostream & _Wostream)
 
 			common_draw_attlists_.serialize(CP_GET_XML_NODE());
 
+			// svg:title and svg:desc come before the shapes of a group
+			if (!svg_title_.empty())
+			{
+				CP_XML_NODE(L"svg:title") { CP_XML_CONTENT(XmlUtils::EncodeXmlString(svg_title_)); }
+			}
+			if (!svg_desc_.empty())
+			{
+				CP_XML_NODE(L"svg:desc") { CP_XML_CONTENT(XmlUtils::EncodeXmlString(svg_desc_)); }
+			}
+
 			for (size_t i = 0; i < content_.size(); i++)
 			{
 				content_[i]->serialize(CP_XML_STREAM());

@@ -168,6 +168,9 @@ public:
 	odf_types::union_common_draw_attlists   common_draw_attlists_;  
     _CP_OPT(std::wstring)                   xml_id_;
 
+	std::wstring svg_title_;
+	std::wstring svg_desc_;
+
     office_element_ptr_array content_;
 };
 

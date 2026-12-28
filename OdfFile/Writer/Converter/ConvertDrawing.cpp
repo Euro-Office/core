@@ -701,7 +701,9 @@ void OoxConverter::convert(PPTX::Logic::NvGrpSpPr *oox_nvGrpSpPr)
 	odf_context()->drawing_context()->set_group_z_order(oox_nvGrpSpPr->cNvPr.id);
 
 	if (oox_nvGrpSpPr->cNvPr.descr.IsInit())
-		odf_context()->drawing_context()->set_description(oox_nvGrpSpPr->cNvPr.descr.get());
+		odf_context()->drawing_context()->set_group_description(oox_nvGrpSpPr->cNvPr.descr.get());
+	if (oox_nvGrpSpPr->cNvPr.title.IsInit())
+		odf_context()->drawing_context()->set_group_title(oox_nvGrpSpPr->cNvPr.title.get());
 
 	if (oox_nvGrpSpPr->cNvPr.id != -1)
 	{

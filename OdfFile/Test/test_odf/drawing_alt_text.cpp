@@ -114,6 +114,23 @@ namespace
 		EXPECT_EQ(no_alt.find(L"<svg:title"), std::wstring::npos);
 		EXPECT_EQ(no_alt.find(L"<svg:desc"), std::wstring::npos);
 	}
+
+	// drawing_alt_text_group.{pptx,docx}: the group Group1 has the title "Group title" and the description
+	// "Group description"; its first shape NoAlt has no alternative text. The group keeps it, NoAlt gets none.
+	void expect_group_alt_text(const std::wstring& content)
+	{
+		const std::wstring group = odf_drawing(content, L"Group1");
+		ASSERT_EQ(group.compare(0, 8, L"<draw:g "), 0) << std::string(group.begin(), group.end());
+		// svg:title and svg:desc are the first children of draw:g
+		const std::wstring alt_group = L"<svg:title>Group title</svg:title><svg:desc>Group description</svg:desc>";
+		EXPECT_EQ(group.compare(group.find(L'>') + 1, alt_group.size(), alt_group), 0)
+			<< std::string(group.begin(), group.end());
+
+		const std::wstring no_alt = odf_drawing(content, L"NoAlt");
+		ASSERT_FALSE(no_alt.empty()) << "no drawing NoAlt";
+		EXPECT_EQ(no_alt.find(L"<svg:title"), std::wstring::npos) << std::string(no_alt.begin(), no_alt.end());
+		EXPECT_EQ(no_alt.find(L"<svg:desc"), std::wstring::npos) << std::string(no_alt.begin(), no_alt.end());
+	}
 }
 
 TEST(OdsToXlsx, DrawingAltTextIsKept)
@@ -168,4 +185,22 @@ TEST(PptxToOdp, DrawingAltTextIsKept)
 	const std::wstring content = read_part(dir, L"content.xml");
 	ASSERT_FALSE(content.empty()) << "content.xml is missing";
 	expect_odf_alt_text(content);
+}
+
+TEST(PptxToOdp, GroupAltTextStaysOnTheGroup)
+{
+	const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/drawing_alt_text_group.pptx");
+	ASSERT_FALSE(dir.empty()) << "PPTX -> ODP conversion failed";
+	const std::wstring content = read_part(dir, L"content.xml");
+	ASSERT_FALSE(content.empty()) << "content.xml is missing";
+	expect_group_alt_text(content);
+}
+
+TEST(DocxToOdt, GroupAltTextStaysOnTheGroup)
+{
+	const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/drawing_alt_text_group.docx");
+	ASSERT_FALSE(dir.empty()) << "DOCX -> ODT conversion failed";
+	const std::wstring content = read_part(dir, L"content.xml");
+	ASSERT_FALSE(content.empty()) << "content.xml is missing";
+	expect_group_alt_text(content);
 }
