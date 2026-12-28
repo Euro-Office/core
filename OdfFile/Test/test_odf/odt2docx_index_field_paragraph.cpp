@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Euro-Office contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// ODT -> DOCX: the field of an index (TOC, INDEX) begins in the first paragraph of the index and ends in
-// its last one, as Word writes it. A paragraph of its own for the begin or the end is an empty line before
-// or after the entries, and each save of the document as ODT kept it as one more empty paragraph.
+// ODT -> DOCX: the field of an index (TOC, INDEX) begins in the first paragraph of the index, as Word writes
+// it, and ends in its last one. A paragraph of its own for the begin or the end is an empty line before or
+// after the entries, and each save of the document as ODT kept it as one more empty paragraph. An index
+// with no entries keeps its begin and end in paragraphs of their own.
 
 #include "gtest/gtest.h"
 
@@ -93,4 +94,46 @@ TEST(OdtToDocxIndexField, BeginsAndEndsInEntryParagraphs)
 	EXPECT_NE(only.find(L" INDEX"), std::wstring::npos);
 	EXPECT_LT(only.find(begin), only.find(L">Only entry, 1<"));
 	EXPECT_GT(only.find(end), only.find(L">Only entry, 1<"));
+}
+
+TEST(OdtToDocxIndexField, EmptyIndexKeepsItsFieldBalanced)
+{
+	const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/index_field_empty.odt");
+	ASSERT_FALSE(dir.empty()) << "ODT -> DOCX conversion failed";
+	const std::wstring document = read_part(dir, L"word/document.xml");
+	ASSERT_FALSE(document.empty()) << "word/document.xml is missing";
+	EXPECT_TRUE(is_well_formed(document));
+
+	const std::wstring begin = L"w:fldCharType=\"begin\"";
+	const std::wstring separate = L"w:fldCharType=\"separate\"";
+	const std::wstring end = L"w:fldCharType=\"end\"";
+
+	// a table of contents with no entries: its field begins and ends between the paragraphs around it
+	const size_t before = document.find(L">Before contents<");
+	const size_t between = document.find(L">Between indexes<");
+	ASSERT_NE(before, std::wstring::npos);
+	ASSERT_NE(between, std::wstring::npos);
+	ASSERT_LT(before, between);
+	const std::wstring toc = document.substr(before, between - before);
+	const auto count = [](const std::wstring& xml, const std::wstring& what)
+	{
+		size_t n = 0;
+		for (size_t pos = xml.find(what); pos != std::wstring::npos; pos = xml.find(what, pos + 1))
+			n++;
+		return n;
+	};
+	EXPECT_EQ(count(toc, begin), 1u);
+	EXPECT_EQ(count(toc, separate), 1u);
+	EXPECT_EQ(count(toc, end), 1u);
+	EXPECT_NE(toc.find(L" TOC"), std::wstring::npos);
+	EXPECT_LT(toc.find(begin), toc.find(end));
+
+	// the index after it still takes the begin and the end of its field in its one entry
+	const std::wstring only = paragraph_with(paragraphs(document), L"Only entry, 1");
+	ASSERT_FALSE(only.empty());
+	EXPECT_NE(only.find(L" INDEX"), std::wstring::npos);
+	EXPECT_LT(only.find(begin), only.find(L">Only entry, 1<"));
+	EXPECT_GT(only.find(end), only.find(L">Only entry, 1<"));
+	EXPECT_EQ(count(document, begin), 2u);
+	EXPECT_EQ(count(document, end), 2u);
 }

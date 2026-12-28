@@ -481,8 +481,9 @@ void docx_conversion_context::start_index_content(const void * first_paragraph, 
 			 sInstrText += L" \\c \"" + table_content_context_.caption_sequence_name + L"\""; 
 		}
 	}
-	// Word writes the field begin into the first paragraph of the index and the end into the last one.
-	// A paragraph of its own for the begin or the end is an empty line before or after the entries.
+	// Word writes the field begin into the first paragraph of the index; a paragraph of its own for it is an
+	// empty line before the entries. The end goes into the last entry, so that a save adds no paragraph after
+	// them (Word itself often ends the field in a paragraph of its own, which the ODT import keeps).
 	index_field_ = index_field_state();
 	if (first_paragraph)
 	{

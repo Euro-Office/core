@@ -1298,7 +1298,7 @@ void odt_conversion_context::end_field()
 namespace
 {
 	// A text:p with no text and no elements but empty spans, which neither starts a page nor a page style:
-	// a paragraph that only holds the start or the end of a field.
+	// a paragraph that only holds the start of a field.
 	bool is_empty_paragraph(const odf_element_state & state)
 	{
 		text_p* para = dynamic_cast<text_p*>(state.elm.get());
@@ -1384,21 +1384,13 @@ void odt_conversion_context::end_paragraph()
 	// Word writes the start of an index field into the first paragraph of the index. When it stands in a
 	// paragraph of its own, the index starts with the next paragraph, and the empty paragraph would be an
 	// empty line before the index that the document does not have.
-	// The same for the end of the field in a paragraph of its own after the entries.
+	// A paragraph that only holds the end of the field stays: Word shows it as an empty last line of the index.
 	if (in_empty_paragraph_before_index())
 		remove_current_paragraph(true);
-	const bool index_ends = false == current_fields.empty() && current_fields.back().status == 3 &&
-		current_fields.back().type >= fieldBibliography;
-	const office_element_ptr empty_last_paragraph = (index_ends && false == text_context()->current_level_.empty() &&
-		is_empty_paragraph(text_context()->current_level_.back())) ? text_context()->current_level_.back().elm : office_element_ptr();
 
 	//if (!current_fields.empty() && !current_fields.back().result) return;	//Стандартное_составное_письмо.docx
 	text_context()->end_paragraph();
 
-	text_index_body* index_body = (empty_last_paragraph && false == text_context()->current_level_.empty()) ?
-		dynamic_cast<text_index_body*>(text_context()->current_level_.back().elm.get()) : NULL;
-	if (index_body && index_body->index_content_main_.size() > 1 && index_body->index_content_main_.back() == empty_last_paragraph)
-		index_body->index_content_main_.pop_back();
 	// w:del parts of one deletion share a paragraph. A note or text box paragraph inside the
 	// deleted text ends deeper and leaves the deletions of the outer paragraph alone.
 	text_changes_state_.deletions.erase(text_changes_state_.deletions.lower_bound(std::make_pair(text_context_.size(), std::wstring())),
