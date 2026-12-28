@@ -46,14 +46,9 @@ class ThirdPartyLicenceTexts(unittest.TestCase):
             if not sources:
                 continue
             version = sources[-1]
-            icu = re.fullmatch(r"release-(\d+)-(\d+)", version)
-            if icu:
-                pins = [r'icu_major = "%s"' % icu.group(1), r'icu_minor = "%s"' % icu.group(2)]
-            else:
-                # A whole quoted string: the version, a commit the short hash starts, or CEF's "+chromium-" suffix
-                pins = [r'"(%s|%s)([0-9a-f]*|\+[^"]*)"' % (re.escape(version), re.escape(version.removeprefix("v")))]
-            for pin in pins:
-                self.assertTrue(re.search(pin, builds), "%s: no nc-build.py pins %s" % (entry.group(1), version))
+            # A whole quoted string: the version, a commit the short hash starts, or CEF's "+chromium-" suffix
+            pin = r'"(%s|%s)([0-9a-f]*|\+[^"]*)"' % (re.escape(version), re.escape(version.removeprefix("v")))
+            self.assertTrue(re.search(pin, builds), "%s: no nc-build.py pins %s" % (entry.group(1), version))
 
 
 if __name__ == "__main__":

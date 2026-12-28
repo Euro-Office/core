@@ -6,6 +6,7 @@
 import sys
 import shutil
 import os
+import re
 from pathlib import Path
 
 script_path = Path(sys.argv[0]).resolve()
@@ -165,7 +166,7 @@ def link_android_shared_libs( lib_dir : Path, cxx : str ):
     # data. Their names must differ from the system's ICU (libicuuc.so), which is
     # already loaded in every app process and would be used instead, and Android
     # only loads unversioned lib<name>.so files: libicuuc.a -> libicuuc74.so.
-    major = icu_major
+    major = re.search( r"\d+", icu_tag ).group()
     libraries = [
         ( "icudata", [] ),
         ( "icuuc", [ "icudata" ] ),
