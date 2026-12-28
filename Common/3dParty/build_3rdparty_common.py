@@ -76,7 +76,12 @@ def init_for_dep(
     force_redo = forceredo
     # Every dep, so one that is added later gets it too and an old install
     # (local marker or remote archive) built without the baseline flag misses.
-    dep_version = f"{ version }{ baseline_version_tag() }-{ hashlib.sha256( Path( sys.argv[ 0 ] ).read_bytes() ).hexdigest()[ :12 ] }"
+    # The deps' build scripts too: this dep is compiled against them, so their new pin
+    # has to rebuild it. Direct deps only, no dep has deps of its own dependencies.
+    script = Path( sys.argv[ 0 ] ).resolve()
+    scripts = [ script ] + [ script.parents[ 1 ] / d / "nc-build.py" for d in deps or [] ]
+    digest = hashlib.sha256( b"".join( s.read_bytes() for s in scripts ) ).hexdigest()[ :12 ]
+    dep_version = f"{ version }{ baseline_version_tag() }-{ digest }"
     debug_mode = debugmode
     log_cleared = False
     
