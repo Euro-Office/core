@@ -165,6 +165,7 @@ add_core_gtest(
             odp2pptx_rotation.cpp
             docx2odt_line_break_after_text.cpp
             docx2odt_sequence_simple_field.cpp
+            docx2odt_simple_sequence_field.cpp
             odt2docx_character_style_based_on.cpp
             odt2docx_ruby.cpp
             docx2odt_style_based_on.cpp

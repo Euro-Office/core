@@ -18,7 +18,11 @@ namespace
 		const size_t m = content.find(marker);
 		if (m == std::wstring::npos)
 			return L"";
-		const size_t b = content.rfind(L"<text:p ", m);
+		// The last "<text:p " or "<text:p>" before the marker, not "<text:page..." or "<text:placeholder...".
+		size_t b = content.rfind(L"<text:p ", m);
+		const size_t plain = content.rfind(L"<text:p>", m);
+		if (b == std::wstring::npos || (plain != std::wstring::npos && plain > b))
+			b = plain;
 		const size_t e = content.find(L"</text:p>", m);
 		if (b == std::wstring::npos || e == std::wstring::npos)
 			return L"";
