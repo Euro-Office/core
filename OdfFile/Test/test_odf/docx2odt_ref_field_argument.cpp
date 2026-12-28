@@ -35,8 +35,9 @@ namespace
 }
 
 // Bookmarks "target", "refFigure" and "pTarget"; fields:
-//   ONE   "REF target \h"       THREE "REF pTarget \h"     FIVE "REF target \n \h"
-//   TWO   "REF refFigure \h"    FOUR  " REF target \h "
+//   ONE   "REF target \h"       THREE "REF pTarget \h"     FIVE "REF target \h \n"
+//   TWO   "REF refFigure \h"    FOUR  " REF target \h "    SIX  "REF target \h \p"
+// FIVE and SIX are the instructions the ODT reader writes for reference-format number and direction.
 TEST(DocxToOdt, RefFieldArgument)
 {
 	const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/ref_field_argument.docx");
@@ -66,4 +67,8 @@ TEST(DocxToOdt, RefFieldArgument)
 	const std::wstring five = bookmark_ref_tag(content, L"FIVE");
 	EXPECT_TRUE(has(five, L"text:ref-name=\"target\"")) << five;
 	EXPECT_TRUE(has(five, L"text:reference-format=\"number\"")) << five;
+
+	const std::wstring six = bookmark_ref_tag(content, L"SIX");
+	EXPECT_TRUE(has(six, L"text:ref-name=\"target\"")) << six;
+	EXPECT_TRUE(has(six, L"text:reference-format=\"direction\"")) << six;
 }

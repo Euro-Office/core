@@ -839,9 +839,8 @@ void odt_conversion_context::set_field_instr()
 	{
 		current_fields.back().type = fieldRef;
 
-		// The options follow the field name, however many spaces come before it: Word writes " REF name \h", the ODT
-		// reader "REF name \h". A fixed offset dropped the bookmark name of the second form and read its first letter
-		// as a switch.
+		// The options follow the field name, however many spaces come before it: Word writes " REF name \h ", the ODT
+		// reader "REF name \h".
 		const std::wstring options_str = instr.substr(res1 + 3);
 		std::map<std::wstring, std::wstring> options = parse_instr_options(options_str);
 
