@@ -94,6 +94,36 @@ TEST(OdtToDocxReferenceRef, FieldIsARefToTheMarkBookmark)
     EXPECT_EQ(joined(paragraph(xml, L"See above end"), L"w:instrText"), L"REF Ref_point \\h \\p") << xml;
 }
 
+// The switches LibreOffice writes for each reference format; a page reference is a PAGEREF field.
+TEST(OdtToDocxReferenceRef, FormatsMapLikeLibreOffice)
+{
+    const std::wstring xml = document();
+    ASSERT_FALSE(xml.empty()) << "ODT -> DOCX conversion failed";
+    EXPECT_EQ(joined(paragraph(xml, L"On page 1."), L"w:instrText"), L"PAGEREF Ref_point \\h") << xml;
+    EXPECT_EQ(joined(paragraph(xml, L"Num 2 a"), L"w:instrText"), L"REF Ref_total_value \\h \\r") << xml;
+    EXPECT_EQ(joined(paragraph(xml, L"Num 3 b"), L"w:instrText"), L"REF Ref_total_value \\h \\n") << xml;
+    EXPECT_EQ(joined(paragraph(xml, L"Num 4 c"), L"w:instrText"), L"REF Ref_total_value \\h \\w") << xml;
+    EXPECT_EQ(joined(paragraph(xml, L"Num 5 d"), L"w:instrText"), L"REF Ref_total_value \\h \\n") << xml;
+}
+
+// A field whose target does not exist keeps its text and still points to the would-be bookmark.
+TEST(OdtToDocxReferenceRef, MissingTargetKeepsText)
+{
+    const std::wstring xml = document();
+    ASSERT_FALSE(xml.empty()) << "ODT -> DOCX conversion failed";
+    const std::wstring p = paragraph(xml, L"Missing Error: Reference source not found end");
+    EXPECT_EQ(joined(p, L"w:instrText"), L"REF Ref_gone \\h") << xml;
+    EXPECT_EQ(xml.find(L"w:name=\"Ref_gone\""), std::wstring::npos) << xml;
+}
+
+// All of the shown text is kept, not only its last text node.
+TEST(OdtToDocxReferenceRef, ShownTextWithSpaceElementIsKept)
+{
+    const std::wstring xml = document();
+    ASSERT_FALSE(xml.empty()) << "ODT -> DOCX conversion failed";
+    EXPECT_FALSE(paragraph(xml, L"Caption Fig. 1 end").empty()) << xml;
+}
+
 TEST(OdtToDocxReferenceRef, MarksBecomeBookmarks)
 {
     const std::wstring xml = document();
@@ -109,4 +139,14 @@ TEST(OdtToDocxReferenceRef, MarksBecomeBookmarks)
     const std::wstring total = paragraph(xml, L"Total: 30");
     EXPECT_LT(total.find(L"w:name=\"Ref_total_value\""), total.find(L">30<")) << total;
     EXPECT_GT(total.find(L"<w:bookmarkEnd w:id=\"" + range + L"\"/>"), total.find(L">30<")) << total;
+}
+
+TEST(OdtToDocxReferenceRef, UnnamedMarksAreSkipped)
+{
+    const std::wstring xml = document();
+    ASSERT_FALSE(xml.empty()) << "ODT -> DOCX conversion failed";
+    const std::wstring p = paragraph(xml, L"Blank mark range end");
+    ASSERT_FALSE(p.empty()) << xml;
+    EXPECT_EQ(p.find(L"<w:bookmarkStart"), std::wstring::npos) << p;
+    EXPECT_EQ(p.find(L"<w:bookmarkEnd"), std::wstring::npos) << p;
 }

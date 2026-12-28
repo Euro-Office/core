@@ -55,7 +55,8 @@ public:
     value,
     number,
     number_all_superior,
-    number_no_superior
+    number_no_superior,
+    page
     };
 
     reference_format() {}

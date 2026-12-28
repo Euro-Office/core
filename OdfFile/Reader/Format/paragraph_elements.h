@@ -369,11 +369,11 @@ public:
 	_CP_OPT(std::wstring) ref_name_;
     _CP_OPT(odf_types::reference_format) reference_format_;
    
-    std::wstring content_;
+    office_element_ptr_array content_;
 
 private:
     virtual void add_attributes( const xml::attributes_wc_ptr & Attributes );
-    virtual void add_child_element( xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name) {}
+    virtual void add_child_element( xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name);
     virtual void add_text(const std::wstring & Text);
 };
 CP_REGISTER_OFFICE_ELEMENT2(reference_ref);

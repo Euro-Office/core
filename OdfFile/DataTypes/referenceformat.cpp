@@ -67,6 +67,9 @@ std::wostream & operator << (std::wostream & _Wostream, const reference_format &
     case reference_format::number_no_superior:
         _Wostream << L"number-no-superior";
         break;
+    case reference_format::page:
+        _Wostream << L"page";
+        break;
     default:
     case reference_format::text:
         _Wostream << L"text";
@@ -98,6 +101,8 @@ reference_format reference_format::parse(const std::wstring & Str)
         return reference_format(number_all_superior);
     else if (tmp == L"number-no-superior")
         return reference_format(number_no_superior);
+    else if (tmp == L"page")
+        return reference_format(page);
     else
     {
         return reference_format(text);

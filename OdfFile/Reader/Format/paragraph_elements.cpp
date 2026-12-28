@@ -616,7 +616,11 @@ void reference_ref::add_attributes( const xml::attributes_wc_ptr & Attributes )
 }
 void reference_ref::add_text(const std::wstring & Text)
 {
-    content_ = Text;
+	content_.push_back(text::create(Text));
+}
+void reference_ref::add_child_element(xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name)
+{
+	CP_CREATE_ELEMENT(content_);
 }
 namespace
 {
@@ -631,23 +635,24 @@ std::wstring reference_mark_bookmark_name(const std::wstring & name)
 }
 void reference_ref::docx_convert(oox::docx_conversion_context & Context)
 {
-	std::wstring field_name = L"REF";
+	// The same field and switches LibreOffice writes for a reference to a reference mark.
+	const reference_format::type format = reference_format_ ? reference_format_->get_type() : reference_format::text;
+
+	std::wstring field_name = (format == reference_format::page) ? L"PAGEREF" : L"REF";
 	if (ref_name_ && !ref_name_->empty())
 		field_name += L" " + XmlUtils::EncodeXmlString(reference_mark_bookmark_name(*ref_name_));
 	field_name += L" \\h";
 
-	if (reference_format_)
+	switch (format)
 	{
-		switch (reference_format_->get_type())
-		{
-		case reference_format::direction: field_name += L" \\p"; break;
-		case reference_format::number: field_name += L" \\n"; break;
-		}
+	case reference_format::direction: field_name += L" \\p"; break;
+	case reference_format::number: field_name += L" \\r"; break;
+	case reference_format::number_no_superior:
+	case reference_format::chapter: field_name += L" \\n"; break;
+	case reference_format::number_all_superior: field_name += L" \\w"; break;
+	default: break;
 	}
-	office_element_ptr_array content;
-	if (!content_.empty())
-		content.push_back(text::create(content_));
-	docx_serialize_field(field_name, content, Context);
+	docx_serialize_field(field_name, content_, Context);
 }
 // text:reference-mark
 //////////////////////////////////////////////////////////////////////////////////////////////////
