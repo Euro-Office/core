@@ -173,8 +173,41 @@ void odp_page_state::set_anim_id (int val)
 
 	//anim_levels.back().attlist->smil_begin_ = L"id" + std::to_wstring(val) + L".begin";
 }
+// Puts the queued slide transitions into a new par, begun with the slide, under the innermost
+// open animation level.
+static void add_transitions_par(odp_page_state & state)
+{
+	draw_page* page = dynamic_cast<draw_page*>(state.page_elm_.get());
+	if (!page || state.transactions.empty() || state.anim_levels.empty()) return;
+
+	std::wstring slide_id = L"slide" + std::to_wstring(state.page_id_) + L"id";
+	page->attlist_.draw_id_ = slide_id;
+
+	const size_t level = state.anim_levels.size();
+	state.start_timing_par();
+	if (state.anim_levels.size() == level) return;
+
+	state.anim_levels.back().attlist->smil_begin_ = slide_id + L".begin";
+	while (!state.transactions.empty())
+	{
+		state.anim_levels.back().elm->add_child_element(state.transactions[0]);
+		state.transactions.erase(state.transactions.begin());
+	}
+	state.end_timing_par();
+}
 void odp_page_state::finalize_page()
 {
+	draw_page* page = dynamic_cast<draw_page*>(page_elm_.get());
+	if (transactions.empty() == false && page && page->animation_ && anim_levels.empty())
+	{
+		// The slide timing has no timing root node, so the transitions are still queued. A page
+		// keeps one anim:par: add them to the slide timing instead of replacing it.
+		anim_state timing;
+		timing.elm = page->animation_;
+		anim_levels.push_back(timing);
+			add_transitions_par(*this);
+		anim_levels.pop_back();
+	}
 	if (transactions.empty() == false)
 	{
 		start_timing();
@@ -202,27 +235,7 @@ void odp_page_state::set_anim_type(const odf_types::presentation_node_type& val)
 	
 	anim_levels.back().attlist->presentation_node_type_ = val;
 	if (val.get_type() == presentation_node_type::timing_root)
-	{
-		if (transactions.empty() == false)
-		{
-			std::wstring slide_id = L"slide" + std::to_wstring(page_id_) + L"id";
-
-			draw_page* page = dynamic_cast<draw_page*>(page_elm_.get());
-			if (page)
-			{
-				page->attlist_.draw_id_ = slide_id;
-
-				start_timing_par();
-				anim_levels.back().attlist->smil_begin_ = slide_id + L".begin";
-				while (!transactions.empty())
-				{
-					anim_levels.back().elm->add_child_element(transactions[0]);
-					transactions.erase(transactions.begin());
-				}
-				end_timing_par();
-			}
-		}
-	}
+		add_transitions_par(*this);
 }
 void odp_page_state::set_anim_duration(int val)
 {
