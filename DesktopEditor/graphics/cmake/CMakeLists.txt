@@ -178,8 +178,7 @@ target_sources(graphics PRIVATE
 
     # !disable_cximage_all {
         ${DESKTOP_EDITOR_ROOT_DIR}/raster/JBig2/source/JBig2File.cpp
-        ${DESKTOP_EDITOR_ROOT_DIR}/raster/Jp2/J2kFile.cpp
-        ${DESKTOP_EDITOR_ROOT_DIR}/raster/Jp2/Reader.cpp
+        ${DESKTOP_EDITOR_ROOT_DIR}/raster/Jp2/Jp2File.cpp
         ${DESKTOP_EDITOR_ROOT_DIR}/raster/PICT/PICFile.cpp
         ${GRAPHICS_ROOT_DIR}/pro/libpsd_pri.c
         ${GRAPHICS_ROOT_DIR}/pro/libpsd_pri2.c
@@ -505,6 +504,43 @@ if( APPLE )
 endif()
 
 set_default_options(graphics)
+
+# JPEG 2000 (raster/Jp2): the OpenJPEG sources, as in PdfFile. Their symbols
+# stay inside the library (graphics.map)
+set(OPENJPEG_LIB_JP2 "${OPENJPEG_SOURCES_DIR}/src/lib/openjp2")
+set(GRAPHICS_OPENJPEG_SOURCES
+    ${OPENJPEG_LIB_JP2}/bio.c
+    ${OPENJPEG_LIB_JP2}/cidx_manager.c
+    ${OPENJPEG_LIB_JP2}/cio.c
+    ${OPENJPEG_LIB_JP2}/dwt.c
+    ${OPENJPEG_LIB_JP2}/event.c
+    ${OPENJPEG_LIB_JP2}/function_list.c
+    ${OPENJPEG_LIB_JP2}/ht_dec.c
+    ${OPENJPEG_LIB_JP2}/image.c
+    ${OPENJPEG_LIB_JP2}/invert.c
+    ${OPENJPEG_LIB_JP2}/j2k.c
+    ${OPENJPEG_LIB_JP2}/jp2.c
+    ${OPENJPEG_LIB_JP2}/mct.c
+    ${OPENJPEG_LIB_JP2}/mqc.c
+    ${OPENJPEG_LIB_JP2}/openjpeg.c
+    ${OPENJPEG_LIB_JP2}/opj_clock.c
+    ${OPENJPEG_LIB_JP2}/opj_malloc.c
+    ${OPENJPEG_LIB_JP2}/phix_manager.c
+    ${OPENJPEG_LIB_JP2}/pi.c
+    ${OPENJPEG_LIB_JP2}/ppix_manager.c
+    ${OPENJPEG_LIB_JP2}/sparse_array.c
+    ${OPENJPEG_LIB_JP2}/t1.c
+    ${OPENJPEG_LIB_JP2}/t2.c
+    ${OPENJPEG_LIB_JP2}/tcd.c
+    ${OPENJPEG_LIB_JP2}/tgt.c
+    ${OPENJPEG_LIB_JP2}/thix_manager.c
+    ${OPENJPEG_LIB_JP2}/thread.c
+    ${OPENJPEG_LIB_JP2}/tpix_manager.c
+)
+target_sources(graphics PRIVATE ${GRAPHICS_OPENJPEG_SOURCES})
+set_property(SOURCE ${GRAPHICS_OPENJPEG_SOURCES} ${DESKTOP_EDITOR_ROOT_DIR}/raster/Jp2/Jp2File.cpp
+    APPEND PROPERTY INCLUDE_DIRECTORIES ${OPENJPEG_LIB_JP2} ${DESKTOP_EDITOR_ROOT_DIR}/raster/Jp2/openjpeg)
+target_compile_definitions(graphics PRIVATE USE_JPIP OPJ_STATIC)
 
 if (WIN32)
     target_sources(graphics PRIVATE ${FREETYPE_SOURCES_DIR}/src/base/ftsystem.c) # freetype.pri

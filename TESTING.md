@@ -165,10 +165,14 @@ Done:
       icons of both kinds in both channel orders, PSD raw and RLE at 8 and 16 bits, with
       transparency, with a layer section that is skipped, and truncated or corrupt RLE
       data.
+      And the JPEG 2000 decoder (`raster/Jp2`) on OpenJPEG: JP2 files and raw codestreams,
+      gray at 8 and 16 bits, RGB in both channel orders, alpha, 4:2:0 YCbCr (marked as
+      sYCC or recognized by its subsampling), `OpenFile`, Motion JPEG 2000 no longer taken
+      for an image, and empty or truncated input.
       Deps: kernel, graphics, UnicodeConverter, jpeg, png, tiff, webp and webpmux (to
       build and read the test images). `GTEST_MAIN`. Images are built in memory, except
-      the HEIF ones: core cannot encode HEIF, so `heif/` holds small fixtures from
-      `heif/generate.py`, read in place.
+      the HEIF and JPEG 2000 ones: core cannot encode those, so `heif/` and `jp2/` hold
+      small fixtures from their `generate.py`, read in place.
 - [x] `DesktopEditor/fontengine/test` — new suite (`fontengine_test`), not a `.pro`
       migration. Covers the FreeType based font engine in libgraphics: `CApplicationFonts`
       (font list, localized family names read from FreeType's internal sfnt name table) and

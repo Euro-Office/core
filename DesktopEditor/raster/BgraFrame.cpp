@@ -44,7 +44,7 @@
 #include "../graphics/Image.h"
 
 #if CXIMAGE_SUPPORT_JP2
-#include "Jp2/J2kFile.h"
+#include "Jp2/Jp2File.h"
 #include "JBig2/source/JBig2File.h"
 #endif
 
@@ -453,8 +453,7 @@ bool CBgraFrame::OpenFile(const std::wstring& strFileName, unsigned int nFileTyp
 #if CXIMAGE_SUPPORT_JP2
 	if (CXIMAGE_FORMAT_JP2 == m_nFileType)
 	{
-		Jpeg2000::CJ2kFile oJ2;
-		return oJ2.Open(this, strFileName, std::wstring(L""), !m_bIsRGBA);
+		return NSJp2::Open(this, strFileName, m_bIsRGBA);
 	}
 #endif
 
@@ -519,8 +518,7 @@ bool CBgraFrame::Decode(BYTE* pBuffer, int nSize, unsigned int nFileType)
 #if CXIMAGE_SUPPORT_JP2
 	if (CXIMAGE_FORMAT_JP2 == m_nFileType)
 	{
-		Jpeg2000::CJ2kFile oJ2;
-		return oJ2.Open(this, pBuffer, nSize, std::wstring(L""), !m_bIsRGBA);
+		return NSJp2::Open(this, pBuffer, nSize, m_bIsRGBA);
 	}
 #endif
 

@@ -31,6 +31,9 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-only
 
+# SPDX-FileCopyrightText: Euro-Office contributors
+# Modified by Euro-Office contributors, see MODIFICATIONS.txt
+
 LIB_GRAPHICS_PRI_PATH=$$PWD/../..
 
 DEFINES -= UNICODE
@@ -310,9 +313,10 @@ SOURCES += \
 	$$LIB_GRAPHICS_PRI_PATH/raster/JBig2/source/LeptonLib/skew.cpp
 
 SOURCES += \
-	$$LIB_GRAPHICS_PRI_PATH/raster/Jp2/J2kFile.cpp \
-	$$LIB_GRAPHICS_PRI_PATH/raster/Jp2/Reader.cpp \
+	$$LIB_GRAPHICS_PRI_PATH/raster/Jp2/Jp2File.cpp \
 	$$LIB_GRAPHICS_PRI_PATH/raster/JBig2/source/JBig2File.cpp
+
+include($$LIB_GRAPHICS_PRI_PATH/raster/Jp2/openjpeg/openjpeg.pri)
 
 SOURCES += \
 	$$LIB_GRAPHICS_PRI_PATH/raster/PICT/PICFile.cpp

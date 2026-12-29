@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #include "../../agg-2.4/src/agg_arc.cpp"
 #include "../../agg-2.4/src/agg_bezier_arc.cpp"
 #include "../../agg-2.4/src/agg_arrowhead.cpp"
@@ -68,8 +73,7 @@
 
 #include "../../raster/ImageFileFormatChecker.cpp"
 #include "../../raster/BgraFrame.cpp"
-#include "../../raster/Jp2/J2kFile.cpp"
-#include "../../raster/Jp2/Reader.cpp"
+#include "../../raster/Jp2/Jp2File.cpp"
 #include "../../raster/Metafile/Common/MetaFileTypes.cpp"
 #include "../../raster/Metafile/Common/MetaFileUtils.cpp"
 #include "../../raster/Metafile/Emf/EmfClip.cpp"

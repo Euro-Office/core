@@ -427,25 +427,6 @@ bool CImageFileFormatChecker::isJp2File(BYTE* pBuffer,DWORD dwBytes)
 
 	return false;
 }
-bool CImageFileFormatChecker::isMj2File(BYTE* pBuffer,DWORD dwBytes)
-{
-	if (eFileType)return false;
-
-	if ( (32 <= dwBytes) &&(0x00 == pBuffer[0] && 0x00 == pBuffer[1]  && 0x00 == pBuffer[2] && 0x0c == pBuffer[3]
-							&& 0x6a == pBuffer[4] && 0x50 == pBuffer[5]  && 0x20 == pBuffer[6] && 0x20 == pBuffer[7]
-
-							&& 0x0d == pBuffer[8] && 0x0a == pBuffer[9]  && 0x87 == pBuffer[10] && 0x0a == pBuffer[11]
-							&& 0x00 == pBuffer[12] && 0x00 == pBuffer[13]  && 0x00 == pBuffer[14] && 0x18 == pBuffer[15]
-
-							&& 0x66 == pBuffer[16] && 0x74 == pBuffer[17]  && 0x79 == pBuffer[18] && 0x70 == pBuffer[19]
-							&& 0x6d == pBuffer[20] && 0x6a == pBuffer[21]  && 0x70 == pBuffer[22] && 0x32 == pBuffer[23]
-
-							&& 0x00 == pBuffer[24] && 0x00 == pBuffer[25]  && 0x00 == pBuffer[26] && 0x00 == pBuffer[27]
-							&& 0x6d == pBuffer[28] && 0x6a == pBuffer[29]  && 0x70 == pBuffer[30] && 0x32 == pBuffer[31]))
-		return true;
-
-	return false;
-}
 bool CImageFileFormatChecker::isIpodFile(BYTE* pBuffer,DWORD dwBytes)
 {
 	if (eFileType)return false;
@@ -574,10 +555,6 @@ bool CImageFileFormatChecker::isImageFile(const std::wstring& fileName)
 	{
 		eFileType = _CXIMAGE_FORMAT_JP2;
 	}
-	else if (isMj2File(buffer,sizeRead))
-	{
-		eFileType = _CXIMAGE_FORMAT_JP2;
-	}
 	else if (isSfwFile(buffer,sizeRead))
 	{
 		eFileType = _CXIMAGE_FORMAT_UNKNOWN;
@@ -698,10 +675,6 @@ bool CImageFileFormatChecker::isImageFile(BYTE* buffer, DWORD sizeRead)
 		eFileType = _CXIMAGE_FORMAT_JP2;
 	}
 	if (isJp2File(buffer, sizeRead))
-	{
-		eFileType = _CXIMAGE_FORMAT_JP2;
-	}
-	if (isMj2File(buffer, sizeRead))
 	{
 		eFileType = _CXIMAGE_FORMAT_JP2;
 	}

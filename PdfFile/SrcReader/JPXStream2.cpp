@@ -42,11 +42,7 @@
 
 #include "../../DesktopEditor/raster/BgraFrame.h"
 
-#ifdef USE_GRAPHICS_JPEG2000
-#include "../../DesktopEditor/raster/Jp2/J2kFile.h"
-#else
 #include "../../DesktopEditor/raster/Jp2/openjpeg/opj_bgraframe.h"
-#endif
 
 using namespace PdfReader;
 
