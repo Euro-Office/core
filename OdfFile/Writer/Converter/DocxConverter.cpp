@@ -5658,6 +5658,16 @@ bool DocxConverter::convert(OOX::Logic::CTableProperty *oox_table_pr, odf_writer
 				odt_context->table_context()->set_optimal_column_width(true);
 				table_properties->content_.style_use_optimal_column_width_ = true;
 			}
+			else if ( oox_table_pr->m_oTblW->m_oType->GetValue() == SimpleTypes::tblwidthPct )
+			{
+				// A percentage of the text width: "50%", or fiftieths of a percent ("2500").
+				// The ODT reader turns style:rel-width into this, so dropping it here made
+				// every relative table a fixed-width one on save.
+				const double value = oox_table_pr->m_oTblW->m_oW->GetValue();
+				const double pct = oox_table_pr->m_oTblW->m_oW->IsPercent() ? value : value / 50.;
+				if (std::isfinite(pct) && pct > 0)
+					table_properties->content_.style_rel_width_ = odf_types::percent(pct);
+			}
 		}
 	}
 
