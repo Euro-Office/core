@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "pptx_animation_context.h"
 
 #include <xml/simple_xml_writer.h>
@@ -68,6 +73,29 @@
 
 namespace cpdoccore {
 namespace oox {
+
+	// p:spTgt of an animation target: the shape, or one paragraph of its text (p:txEl/p:pRg)
+	static void serialize_shape_target(std::wostream& strm, size_t shapeId, const _CP_OPT(size_t)& paragraphIndex)
+	{
+		CP_XML_WRITER(strm)
+		{
+			CP_XML_NODE(L"p:spTgt")
+			{
+				CP_XML_ATTR(L"spid", shapeId);
+				if (paragraphIndex)
+				{
+					CP_XML_NODE(L"p:txEl")
+					{
+						CP_XML_NODE(L"p:pRg")
+						{
+							CP_XML_ATTR(L"st", paragraphIndex.value());
+							CP_XML_ATTR(L"end", paragraphIndex.value());
+						}
+					}
+				}
+			}
+		}
+	}
 
 	pptx_animation_context::Impl::Impl()
 	{
@@ -282,9 +310,10 @@ namespace oox {
 		impl_->set_description_->Fill = value;
 	}
 
-	void pptx_animation_context::set_set_shape_id(size_t value)
+	void pptx_animation_context::set_set_shape_id(size_t value, const _CP_OPT(size_t)& paragraph_index)
 	{
 		impl_->set_description_->ShapeID = value;
+		impl_->set_description_->ParagraphIndex = paragraph_index;
 	}
 
 	void pptx_animation_context::set_set_attribute_name(const std::wstring& value)
@@ -339,9 +368,10 @@ namespace oox {
 		impl_->anim_effect_description_->Decel = value;
 	}
 
-	void pptx_animation_context::set_anim_effect_shape_id(size_t value)
+	void pptx_animation_context::set_anim_effect_shape_id(size_t value, const _CP_OPT(size_t)& paragraph_index)
 	{
 		impl_->anim_effect_description_->ShapeID = value;
+		impl_->anim_effect_description_->ParagraphIndex = paragraph_index;
 	}
 
 	void pptx_animation_context::end_anim_effect()
@@ -392,9 +422,10 @@ namespace oox {
 		impl_->animate_motion_description_->SmilFill = value;
 	}
 
-	void pptx_animation_context::set_animate_motion_shape_id(size_t value)
+	void pptx_animation_context::set_animate_motion_shape_id(size_t value, const _CP_OPT(size_t)& paragraph_index)
 	{
 		impl_->animate_motion_description_->ShapeID = value;
+		impl_->animate_motion_description_->ParagraphIndex = paragraph_index;
 	}
 
 	void pptx_animation_context::set_animate_motion_svg_path(const std::wstring& value)
@@ -425,9 +456,10 @@ namespace oox {
 		impl_->anim_description_->ValueType = value;
 	}
 
-	void pptx_animation_context::set_animate_shape_id(size_t value)
+	void pptx_animation_context::set_animate_shape_id(size_t value, const _CP_OPT(size_t)& paragraph_index)
 	{
 		impl_->anim_description_->ShapeID = value;
+		impl_->anim_description_->ParagraphIndex = paragraph_index;
 	}
 
 	void pptx_animation_context::set_animate_duration(int value)
@@ -576,9 +608,10 @@ namespace oox {
 		}
 	}
 
-	void pptx_animation_context::set_animate_color_shape_id(size_t value)
+	void pptx_animation_context::set_animate_color_shape_id(size_t value, const _CP_OPT(size_t)& paragraph_index)
 	{
 		impl_->anim_clr_description_->ShapeID = value;
+		impl_->anim_clr_description_->ParagraphIndex = paragraph_index;
 	}
 
 	void pptx_animation_context::end_animate_color()
@@ -593,9 +626,10 @@ namespace oox {
 		impl_->anim_scale_description_ = boost::make_shared<Impl::_anim_scale>();
 	}
 
-	void pptx_animation_context::set_animate_scale_shape_id(size_t value)
+	void pptx_animation_context::set_animate_scale_shape_id(size_t value, const _CP_OPT(size_t)& paragraph_index)
 	{
 		impl_->anim_scale_description_->ShapeID = value;
+		impl_->anim_scale_description_->ParagraphIndex = paragraph_index;
 	}
 
 	void pptx_animation_context::set_animate_scale_duration(int value)
@@ -650,9 +684,10 @@ namespace oox {
 		impl_->anim_rotate_description_ = boost::make_shared<Impl::_anim_rotate>();
 	}
 
-	void pptx_animation_context::set_animate_rotate_shape_id(size_t value)
+	void pptx_animation_context::set_animate_rotate_shape_id(size_t value, const _CP_OPT(size_t)& paragraph_index)
 	{
 		impl_->anim_rotate_description_->ShapeID = value;
+		impl_->anim_rotate_description_->ParagraphIndex = paragraph_index;
 	}
 
 	void pptx_animation_context::set_animate_rotate_duration(int value)
@@ -940,11 +975,7 @@ namespace oox {
 
 					CP_XML_NODE(L"p:tgtEl")
 					{
-						CP_XML_NODE(L"p:spTgt")
-						{
-							size_t shapeId = ShapeID ? ShapeID.value() : 0;
-							CP_XML_ATTR(L"spid", shapeId);
-						}
+						serialize_shape_target(CP_XML_STREAM(), ShapeID ? ShapeID.value() : 0, ParagraphIndex);
 					}
 
 					if (AttributeName)
@@ -1008,10 +1039,7 @@ namespace oox {
 					{
 						CP_XML_NODE(L"p:tgtEl")
 						{
-							CP_XML_NODE(L"p:spTgt")
-							{
-								CP_XML_ATTR(L"spid", ShapeID.value());
-							}
+							serialize_shape_target(CP_XML_STREAM(), ShapeID.value(), ParagraphIndex);
 						}
 					}
 				}
@@ -1037,11 +1065,7 @@ namespace oox {
 					}
 					CP_XML_NODE(L"p:tgtEl")
 					{
-						CP_XML_NODE(L"p:spTgt")
-						{
-							size_t shapeID = ShapeID ? ShapeID.value() : 0;
-							CP_XML_ATTR(L"spid", shapeID);
-						}
+						serialize_shape_target(CP_XML_STREAM(), ShapeID ? ShapeID.value() : 0, ParagraphIndex);
 					}
 				}
 			}
@@ -1087,11 +1111,7 @@ namespace oox {
 					}
 					CP_XML_NODE(L"p:tgtEl")
 					{
-						CP_XML_NODE(L"p:spTgt")
-						{
-							size_t shapeID = ShapeID ? ShapeID.value() : 0;
-							CP_XML_ATTR(L"spid", shapeID);
-						}
+						serialize_shape_target(CP_XML_STREAM(), ShapeID ? ShapeID.value() : 0, ParagraphIndex);
 					}
 
 					if (AttributeName)
@@ -1166,11 +1186,7 @@ namespace oox {
 					}
 					CP_XML_NODE(L"p:tgtEl")
 					{
-						size_t shapeID = ShapeID ? ShapeID.value() : 0;
-						CP_XML_NODE(L"p:spTgt")
-						{
-							CP_XML_ATTR(L"spid", shapeID);
-						}
+						serialize_shape_target(CP_XML_STREAM(), ShapeID ? ShapeID.value() : 0, ParagraphIndex);
 					}
 					if (AttributeName)
 					{
@@ -1255,11 +1271,7 @@ namespace oox {
 					}
 					CP_XML_NODE(L"p:tgtEl")
 					{
-						CP_XML_NODE(L"p:spTgt")
-						{
-							size_t shapeID = ShapeID ? ShapeID.value() : 0;
-							CP_XML_ATTR(L"spid", shapeID);
-						}
+						serialize_shape_target(CP_XML_STREAM(), ShapeID ? ShapeID.value() : 0, ParagraphIndex);
 					}
 
 					if (AttributeName)
@@ -1332,11 +1344,7 @@ namespace oox {
 					}
 					CP_XML_NODE(L"p:tgtEl")
 					{
-						CP_XML_NODE(L"p:spTgt")
-						{
-							size_t shapeID = ShapeID ? ShapeID.value() : 0;
-							CP_XML_ATTR(L"spid", shapeID);
-						}
+						serialize_shape_target(CP_XML_STREAM(), ShapeID ? ShapeID.value() : 0, ParagraphIndex);
 					}
 
 					if (AttributeName)

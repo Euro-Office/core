@@ -99,6 +99,10 @@ public:
 	typedef std::unordered_map<std::wstring, size_t> id_map;
 	id_map id_map_;
 
+	// NOTE: Key - xml:id of a text:p, value - OOX ShapeID of its shape and the index of the paragraph in the shape text
+	typedef std::unordered_map<std::wstring, std::pair<size_t, size_t>> paragraph_id_map;
+	paragraph_id_map paragraph_id_map_;
+
     void add_drawing(_pptx_drawing const & d, bool isInternal, std::wstring const & rid, std::wstring const & ref, _rels_type type)
     {
         pptx_drawings_->add(d, isInternal, rid, ref, type);
@@ -118,6 +122,7 @@ public:
 	{
 		objects_.clear();
 		id_map_.clear();
+		paragraph_id_map_.clear();
 		
 		background_fill_		= boost::none;
 
@@ -206,6 +211,12 @@ void pptx_slide_context::Impl::process_drawings()
 		drawing.type		= objects_[i].type_;			
 		drawing.name		= objects_[i].name_;
 		drawing.id			= get_id(objects_[i].xml_id_);	
+
+		for (size_t j = 0; j < objects_[i].paragraph_ids_.size(); j++)
+		{
+			paragraph_id_map_.insert(std::make_pair(objects_[i].paragraph_ids_[j].first,
+				std::make_pair(drawing.id, objects_[i].paragraph_ids_[j].second)));
+		}
 		drawing.lined		= objects_[i].lined_;
 		drawing.connector	= objects_[i].connector_;
 		
@@ -295,6 +306,7 @@ void pptx_slide_context::default_set()
     impl_->object_description_.name_		= L"";
 	impl_->object_description_.descriptor_  = L"";
 	impl_->object_description_.xml_id_		= L"";
+	impl_->object_description_.paragraph_ids_.clear();
 	impl_->object_description_.anchor_		= L"";
 
 	impl_->object_description_.additional_.clear();
@@ -496,6 +508,10 @@ void pptx_slide_context::set_name(std::wstring name)
 void pptx_slide_context::set_id(std::wstring const& id)
 {
 	impl_->object_description_.xml_id_ = id;
+}
+void pptx_slide_context::set_paragraph_id(std::wstring const& id, size_t paragraph_index)
+{
+	impl_->object_description_.paragraph_ids_.push_back(std::make_pair(id, paragraph_index));
 }
 void pptx_slide_context::set_hidden(bool val)
 {
@@ -1015,6 +1031,21 @@ size_t pptx_slide_context::get_id(const std::wstring& id)
 		return 0;
 
 	return it->second;
+}
+size_t pptx_slide_context::get_id(const std::wstring& id, _CP_OPT(size_t)& paragraph_index)
+{
+	paragraph_index = boost::none;
+
+	size_t shape_id = get_id(id);
+	if (shape_id != 0)
+		return shape_id;
+
+	Impl::paragraph_id_map::iterator it = impl_->paragraph_id_map_.find(id);
+	if (it == impl_->paragraph_id_map_.end())
+		return 0;
+
+	paragraph_index = it->second.second;
+	return it->second.first;
 }
 
 void pptx_slide_context::serialize_background(std::wostream & strm, bool always)

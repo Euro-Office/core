@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "pptx_drawings.h"
@@ -71,6 +76,7 @@ public:
 
 	void set_name		(std::wstring name);
 	void set_id			(std::wstring const & id);
+	void set_paragraph_id	(std::wstring const & id, size_t paragraph_index);
 	void set_anchor		(std::wstring anchor, double x_pt, double y_pt);
 	void set_property	(odf_reader::_property p);
 	std::vector<odf_reader::_property> & get_properties();
@@ -156,6 +162,8 @@ public:
 	pptx_animation_context &	get_animation_context() { return pptx_animation_context_; }
 	void						generate_id(const std::wstring& id);
 	size_t						get_id(const std::wstring& id);
+	// as get_id; for the id of a paragraph returns its shape and sets paragraph_index
+	size_t						get_id(const std::wstring& id, _CP_OPT(size_t)& paragraph_index);
 private:
 	void default_set();
 	bool is_slide_filepath(const std::wstring& filename);

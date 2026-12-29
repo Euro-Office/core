@@ -1304,6 +1304,7 @@ void anim_transitionFilter::pptx_convert(oox::pptx_conversion_context & Context)
 	_CP_OPT(int)	deceleration;
 
 	size_t shapeId = 0;
+	_CP_OPT(size_t) paragraphIndex;
 
 	if (common_attlist_.smil_dur_)
 		time = common_attlist_.smil_dur_->get_value();
@@ -1312,7 +1313,7 @@ void anim_transitionFilter::pptx_convert(oox::pptx_conversion_context & Context)
 		transition = filter_attlist_.smil_mode_.value();
 
 	if (common_attlist_.smil_target_element_)
-		shapeId = Context.get_slide_context().get_id(common_attlist_.smil_target_element_.value());
+		shapeId = Context.get_slide_context().get_id(common_attlist_.smil_target_element_.value(), paragraphIndex);
 
 	if (common_attlist_.smil_begin_)
 		delay = pptx_convert_smil_begin(common_attlist_.smil_begin_.value());
@@ -1332,7 +1333,7 @@ void anim_transitionFilter::pptx_convert(oox::pptx_conversion_context & Context)
 	if (delay)		animationContext.set_anim_effect_delay(delay.value());
 	if (acceleration)animationContext.set_anim_effect_accel(acceleration.value());
 	if (deceleration)animationContext.set_anim_effect_decel(deceleration.value());
-	animationContext.set_anim_effect_shape_id(shapeId);
+	animationContext.set_anim_effect_shape_id(shapeId, paragraphIndex);
 	animationContext.end_anim_effect();
 }
 
@@ -1416,6 +1417,7 @@ void anim_set::pptx_convert(oox::pptx_conversion_context& Context)
 	_CP_OPT(std::wstring)		attribute_name;
 	_CP_OPT(std::wstring)		to_value;
 	size_t						shapeID = 0;
+	_CP_OPT(size_t) paragraphIndex;
 
 	if (common_attlist_.smil_direction_)
 	{	
@@ -1449,7 +1451,7 @@ void anim_set::pptx_convert(oox::pptx_conversion_context& Context)
 
 	if (common_attlist_.smil_target_element_)
 	{
-		shapeID = Context.get_slide_context().get_id(common_attlist_.smil_target_element_.value());
+		shapeID = Context.get_slide_context().get_id(common_attlist_.smil_target_element_.value(), paragraphIndex);
 	}
 
 	if (common_attlist_.smil_attribute_name_)
@@ -1494,7 +1496,7 @@ void anim_set::pptx_convert(oox::pptx_conversion_context& Context)
 	if (fill)				animationContext.set_set_fill(fill.value());
 	if (attribute_name)		animationContext.set_set_attribute_name(attribute_name.value());
 	if (to_value)			animationContext.set_set_to_value(to_value.value());
-	animationContext.set_set_shape_id(shapeID);
+	animationContext.set_set_shape_id(shapeID, paragraphIndex);
 	animationContext.end_set();
 }
 
@@ -1514,11 +1516,12 @@ void anim_animate_motion::pptx_convert(oox::pptx_conversion_context& Context)
 	oox::pptx_animation_context& animationContext = Context.get_slide_context().get_animation_context();
 
 	size_t shapeID = 0;
+	_CP_OPT(size_t) paragraphIndex;
 	_CP_OPT(std::wstring) path;
 	_CP_OPT(std::wstring) fill;
 
 	if (common_attlist_.smil_target_element_)
-		shapeID = Context.get_slide_context().get_id(common_attlist_.smil_target_element_.value());
+		shapeID = Context.get_slide_context().get_id(common_attlist_.smil_target_element_.value(), paragraphIndex);
 
 	if (animate_motion_attlist_.svg_path_)
 	{
@@ -1546,7 +1549,7 @@ void anim_animate_motion::pptx_convert(oox::pptx_conversion_context& Context)
 	if (fill)												animationContext.set_animate_motion_fill(fill.value());
 	if (path)												animationContext.set_animate_motion_svg_path(path.value());
 
-	animationContext.set_animate_motion_shape_id(shapeID);
+	animationContext.set_animate_motion_shape_id(shapeID, paragraphIndex);
 	
 	animationContext.end_animate_motion();
 }
@@ -1573,6 +1576,7 @@ void anim_animate_color::pptx_convert(oox::pptx_conversion_context& Context)
 	_CP_OPT(bool)		  autoRev = false;
 	_CP_OPT(std::wstring) dir = std::wstring(L"cw"); // clockwise (cw)
 	size_t				  shapeID = 0;
+	_CP_OPT(size_t) paragraphIndex;
 
 	if (animate_color_attlist_.anim_color_interpolation_)
 	{
@@ -1617,7 +1621,7 @@ void anim_animate_color::pptx_convert(oox::pptx_conversion_context& Context)
 		byValue = animate_color_attlist_.smil_by_.value();
 
 	if (common_attlist_.smil_target_element_)
-		shapeID = Context.get_slide_context().get_id(common_attlist_.smil_target_element_.value());
+		shapeID = Context.get_slide_context().get_id(common_attlist_.smil_target_element_.value(), paragraphIndex);
 
 	oox::pptx_animation_context& animationContext = Context.get_slide_context().get_animation_context();
 
@@ -1631,7 +1635,7 @@ void anim_animate_color::pptx_convert(oox::pptx_conversion_context& Context)
 	if (autoRev)			animationContext.set_animate_color_auto_rev(autoRev.value());
 	if (dir)				animationContext.set_animate_color_dir(dir.value());
 	if (fill)				animationContext.set_animate_color_fill(fill.value());
-	animationContext.set_animate_color_shape_id(shapeID);
+	animationContext.set_animate_color_shape_id(shapeID, paragraphIndex);
 	animationContext.end_animate_color();
 }
 
@@ -1654,6 +1658,7 @@ void anim_animate::pptx_convert(oox::pptx_conversion_context& Context)
 	_CP_OPT(int)								duration;
 	_CP_OPT(std::wstring)						attributeName;
 	size_t										shapeID = 0;
+	_CP_OPT(size_t) paragraphIndex;
 	_CP_OPT(std::wstring)						from;
 	_CP_OPT(std::wstring)						to;
 	_CP_OPT(std::wstring)						by;
@@ -1681,7 +1686,7 @@ void anim_animate::pptx_convert(oox::pptx_conversion_context& Context)
 	}
 
 	if (common_attlist_.smil_target_element_)
-		shapeID = Context.get_slide_context().get_id(common_attlist_.smil_target_element_.value());
+		shapeID = Context.get_slide_context().get_id(common_attlist_.smil_target_element_.value(), paragraphIndex);
 	
 	if (animate_attlist_.smil_values_)
 		values = pptx_convert_smil_values(animate_attlist_.smil_values_.value());
@@ -1735,7 +1740,7 @@ void anim_animate::pptx_convert(oox::pptx_conversion_context& Context)
 	if (additive)			animationContext.set_animate_additive(additive.value());
 	if (autoRev)			animationContext.set_animate_auto_reverse(autoRev.value());
 	if (delay)				animationContext.set_animate_delay(delay.value());
-	animationContext.set_animate_shape_id(shapeID);
+	animationContext.set_animate_shape_id(shapeID, paragraphIndex);
 
 	if (keyTimes.size() == values.size())
 	{
@@ -1787,6 +1792,7 @@ static std::vector<int> smil_list_to_oox_vector(const std::wstring& list, int pp
 void anim_animate_transform::pptx_convert(oox::pptx_conversion_context& Context)
 {
 	size_t shapeID = 0;
+	_CP_OPT(size_t) paragraphIndex;
 	_CP_OPT(int) duration;
 	_CP_OPT(std::wstring) fill;
 	_CP_OPT(std::wstring) delay;
@@ -1795,7 +1801,7 @@ void anim_animate_transform::pptx_convert(oox::pptx_conversion_context& Context)
 	_CP_OPT(std::wstring) attributeName;
 
 	if(common_attlist_.smil_target_element_)
-		shapeID = Context.get_slide_context().get_id(common_attlist_.smil_target_element_.value());
+		shapeID = Context.get_slide_context().get_id(common_attlist_.smil_target_element_.value(), paragraphIndex);
 
 	if (common_attlist_.smil_dur_)
 		duration = common_attlist_.smil_dur_.value().get_value();
@@ -1826,7 +1832,7 @@ void anim_animate_transform::pptx_convert(oox::pptx_conversion_context& Context)
 		{
 
 			animationContext.start_animate_scale();
-			animationContext.set_animate_scale_shape_id(shapeID);
+			animationContext.set_animate_scale_shape_id(shapeID, paragraphIndex);
 			if (duration)		animationContext.set_animate_scale_duration(duration.value());
 			if (fill)			animationContext.set_animate_scale_fill(fill.value());
 			if (delay)			animationContext.set_animate_scale_delay(delay.value());
@@ -1885,7 +1891,7 @@ void anim_animate_transform::pptx_convert(oox::pptx_conversion_context& Context)
 			}
 
 			animationContext.start_animate_rotate();
-			animationContext.set_animate_rotate_shape_id(shapeID);
+			animationContext.set_animate_rotate_shape_id(shapeID, paragraphIndex);
 			if (duration)		animationContext.set_animate_rotate_duration(duration.value());
 			if (fill)			animationContext.set_animate_rotate_fill(fill.value());
 			if (delay)			animationContext.set_animate_rotate_delay(delay.value());

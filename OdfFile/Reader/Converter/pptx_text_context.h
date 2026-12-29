@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include <string>
@@ -94,6 +99,8 @@ public:
 
 	void			start_object();
 	std::wstring	end_object();
+	// index of the next a:p of the current object (number of a:p written since start_object)
+	size_t			get_paragraph_index();
 
 	hyperlink_data get_hyperlink();
 	void start_hyperlink();

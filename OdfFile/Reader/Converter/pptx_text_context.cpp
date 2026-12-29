@@ -63,6 +63,7 @@ public:
 	Impl(odf_reader::odf_read_context & odf_context_,	pptx_conversion_context & pptx_context_);
 public:
 	styles_context & get_styles_context() { return styles_context_; }
+	size_t get_written_paragraphs() const { return written_paragraphs_; }
 
 	void add_text(const std::wstring & text);
 	void add_paragraph(const std::wstring & para);
@@ -154,6 +155,7 @@ private:
 	void			dump_field();
   
 	size_t paragraphs_cout_; //???? only because of the starting point?
+	size_t written_paragraphs_; // a:p written since start_object
    
 	std::wstringstream text_;		//incoming text
     std::wstringstream paragraph_;	//permanently discarded paragraphs
@@ -192,7 +194,7 @@ private:
 
 pptx_text_context::Impl::Impl(odf_reader::odf_read_context & odf_contxt_, pptx_conversion_context & pptx_contxt_): 
 		odf_context_(odf_contxt_),	pptx_context_(pptx_contxt_),
-		paragraphs_cout_(0), in_paragraph(false),in_span(false),is_predump(false),is_lasttext(false),is_line_break(false),has_style_name(false),header(false), in_comment(false), field_type_(none)
+		paragraphs_cout_(0), written_paragraphs_(0), in_paragraph(false),in_span(false),is_predump(false),is_lasttext(false),is_line_break(false),has_style_name(false),header(false), in_comment(false), field_type_(none)
 {
 	new_list_style_number_=0;
 	local_styles_ptr_ = NULL;
@@ -525,6 +527,7 @@ std::wstring pptx_text_context::Impl::dump_paragraph(/*bool last*/)
 		{
 			CP_XML_NODE(L"a:p")
 			{
+				written_paragraphs_++;
 				write_pPr(CP_XML_STREAM());
 
 				if (str_run.length() > 0)
@@ -712,6 +715,7 @@ void pptx_text_context::Impl::end_base_style()
 void pptx_text_context::Impl::start_object()
 {
     paragraphs_cout_ = 0;
+	written_paragraphs_ = 0;
    
 	run_.str(std::wstring());
 	paragraph_.str(std::wstring());
@@ -738,6 +742,7 @@ std::wstring pptx_text_context::Impl::end_object()
 	}
   
 	paragraphs_cout_ = 0;
+	written_paragraphs_ = 0;
     
 	run_.str(std::wstring());
 	paragraph_.str(std::wstring());
@@ -1009,6 +1014,10 @@ void pptx_text_context::end_hyperlink()
 std::wstring pptx_text_context::end_object()
 {
 	return impl_->end_object();
+}
+size_t pptx_text_context::get_paragraph_index()
+{
+	return impl_->get_written_paragraphs();
 }
 
 hyperlink_data pptx_text_context::get_hyperlink()
