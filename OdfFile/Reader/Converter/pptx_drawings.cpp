@@ -158,7 +158,7 @@ public:
 					CP_XML_NODE(L"p:cNvPr")
 					{
 						CP_XML_ATTR(L"id", drawing.id);
-						CP_XML_ATTR(L"name", drawing.name);
+						CP_XML_ATTR_ENCODE_STRING(L"name", drawing.name);
 					}
 					CP_XML_NODE(L"p:cNvGrpSpPr");
 					CP_XML_NODE(L"p:nvPr");

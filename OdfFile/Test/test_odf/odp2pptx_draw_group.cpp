@@ -168,3 +168,26 @@ TEST_F(OdpToPptxGroup, GroupWithPlaceholderStaysFlat)
     EXPECT_NE(xml.find(L"<p:ph type=\"title\""), std::wstring::npos);
     EXPECT_NE(find_drawing(xml, L"D"), std::wstring::npos);
 }
+
+// Slide 3: a group named "R & D" and a group whose only child (an empty frame) is not written, with an
+// entrance effect on that empty group. The name is escaped, and the dropped group leaves no effect that
+// targets a missing shape.
+TEST_F(OdpToPptxGroup, GroupNameIsEscapedAndDroppedGroupHasNoTarget)
+{
+    ASSERT_FALSE(dir_->empty()) << "ODP -> PPTX conversion failed";
+    const std::wstring xml = slide(3);
+    ASSERT_FALSE(xml.empty()) << "ppt/slides/slide3.xml is missing";
+    EXPECT_TRUE(is_well_formed(xml));
+
+    EXPECT_EQ(count(xml, L"<p:grpSp>"), 1u);
+    EXPECT_NE(find_drawing(xml, L"R &amp; D"), std::wstring::npos);
+    EXPECT_EQ(find_drawing(xml, L"empty"), std::wstring::npos);
+
+    for (size_t target = xml.find(L"<p:spTgt "); target != std::wstring::npos;
+         target = xml.find(L"<p:spTgt ", target + 1))
+    {
+        const long long spid = attr_after(xml, target, L"p:spTgt", L"spid");
+        EXPECT_NE(xml.find(L"<p:cNvPr id=\"" + std::to_wstring(spid) + L"\""), std::wstring::npos)
+            << "effect targets the missing shape " << spid;
+    }
+}

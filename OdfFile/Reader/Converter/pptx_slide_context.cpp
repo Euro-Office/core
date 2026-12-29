@@ -257,6 +257,8 @@ void pptx_slide_context::Impl::process_group(drawing_object_description& obj)
 	_pptx_drawing group = _pptx_drawing();
 	group.type			= typeGroupShape;
 	group.group_mark_	= 1;
+	// A group that is not written must not leave its id behind: an effect on it would target a missing shape.
+	const bool bNewId	= !obj.xml_id_.empty() && id_map_.find(obj.xml_id_) == id_map_.end();
 	group.id			= get_id(obj.xml_id_);
 	group.name			= obj.name_.empty() ? L"Group " + std::to_wstring(group.id) : obj.name_;
 
@@ -268,6 +270,8 @@ void pptx_slide_context::Impl::process_group(drawing_object_description& obj)
 	if (drawings.size() == begin + 1)
 	{
 		drawings.pop_back(); // no child was written
+		if (bNewId)
+			id_map_.erase(obj.xml_id_);
 		return;
 	}
 
