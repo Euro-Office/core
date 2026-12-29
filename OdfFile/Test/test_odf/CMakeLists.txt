@@ -198,6 +198,7 @@ add_core_gtest(
             ods2xlsx_number_style_mixed_kinds.cpp
             xlsx2ods_number_format_sections.cpp
             pptx2odp_guide_formulas.cpp
+            pptx2odp_guide_names.cpp
             ${CORE_ROOT_DIR}/Common/OfficeFileFormatChecker2.cpp
     WORKING_DIRECTORY "${_test_odf_run_dir}"
 )
