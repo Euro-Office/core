@@ -82,3 +82,11 @@ TEST_F(PptxToOdpGuideFormulas, TanConvertsTheAngle)
 {
 	EXPECT_EQ(formula(L"f11"), L"?f1*tan(pi*(2700000)/10800000)");
 }
+
+// An arc angle given as a guide whose name starts with a digit ("3cd4" = 270 degrees) is a
+// guide, not the number 3: it gets a helper equation. A negative number stays a number.
+TEST_F(PptxToOdpGuideFormulas, ArcAngleGuideStartingWithDigit)
+{
+	EXPECT_EQ(formula(L"f100000"), L"1*16200000/60000");
+	EXPECT_NE(content_.find(L"M 0 0 G ?f1 ?f2 ?f100000 -90 L "), std::wstring::npos);
+}

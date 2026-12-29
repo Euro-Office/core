@@ -2877,18 +2877,22 @@ void OoxConverter::convert(PPTX::Logic::TxBody *oox_txBody, PPTX::Logic::ShapeSt
 	odf_context()->end_text_context();	
 }
 
+// An arc angle is a number (60000ths of a degree) or a guide name, which may start with a
+// digit ("3cd4"): only a whole number is converted here, a guide gets a helper equation.
 static std::wstring convert_arc_angle(const std::wstring& angle, odf_writer::odf_drawing_context* dc)
 {
-	std::wstring result = L"0";
+	size_t i = (!angle.empty() && (angle[0] == L'-' || angle[0] == L'+')) ? 1 : 0;
+	bool number = i < angle.size();
+	for (; i < angle.size(); i++)
+	{
+		if (angle[i] < L'0' || angle[i] > L'9')
+			number = false;
+	}
 
-	int angleInt = XmlUtils::GetInteger(angle);
+	if (number)
+		return std::to_wstring(XmlUtils::GetInteger(angle) / 60000);
 
-	if (angleInt == 0 && angle != L"0")
-		result = dc->add_helper_formula(L"*/ 1 " + angle + L" 60000");
-	else
-		result = std::to_wstring(angleInt / 60000);
-
-	return result;
+	return dc->add_helper_formula(L"*/ 1 " + angle + L" 60000");
 }
 
 void OoxConverter::convert(PPTX::Logic::ArcTo *oox_geom_path)
