@@ -6096,6 +6096,9 @@ bool DocxConverter::convert(OOX::Logic::CTableCellProperties *oox_table_cell_pr,
 	}
 	bool res = convert(oox_table_cell_pr, cell_properties);
 
+	// A cell without w:tcPr gets here when the table has a default cell style; it has no width of its own.
+	if (oox_table_cell_pr == nullptr) return true;
+
 	// The width of a cell that spans several grid columns is the width of all of them, not of its first column.
 	const bool spans_columns = oox_table_cell_pr->m_oGridSpan.IsInit() &&
 		oox_table_cell_pr->m_oGridSpan->m_oVal.IsInit() && *oox_table_cell_pr->m_oGridSpan->m_oVal > 1;
@@ -6103,10 +6106,13 @@ bool DocxConverter::convert(OOX::Logic::CTableCellProperties *oox_table_cell_pr,
 	if (!spans_columns && oox_table_cell_pr->m_oTcW.IsInit() && oox_table_cell_pr->m_oTcW->m_oW.IsInit() &&
 		oox_table_cell_pr->m_oTcW->m_oType.IsInit() && oox_table_cell_pr->m_oTcW->m_oType->GetValue() == SimpleTypes::tblwidthDxa)
 	{
-		// The cell starts in grid column col. The covered cells behind an earlier spanning cell of the row are only
+		// The cell is written to column col. The covered cells behind an earlier spanning cell of the row are only
 		// added when this cell starts, so the table's current column may still be a column to the left of it.
+		// A cell inside w:sdt is not counted in col (it stays 0); the current column, which counts the cells
+		// written so far, is right for it.
 		//custom cell width :( //2222010_53102Reader final.docx - still a bit crooked
-		odt_context->table_context()->change_column_width(col - 1, oox_table_cell_pr->m_oTcW->m_oW->GetValue()/ 20.);//dxa type
+		const int index = (std::max)(col - 1, odt_context->table_context()->current_column());
+		odt_context->table_context()->change_column_width(index, oox_table_cell_pr->m_oTcW->m_oW->GetValue()/ 20.);//dxa type
 	}
 
 	return true;

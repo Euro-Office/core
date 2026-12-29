@@ -321,6 +321,8 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/table_grid_narrow_columns.docx",
     "OdfFile/Test/test_odf/ExampleFiles/table_grid_span_narrow_column.docx",
     "OdfFile/Test/test_odf/ExampleFiles/table_grid_cell_after_span.docx",
+    "OdfFile/Test/test_odf/ExampleFiles/table_grid_cell_without_props.docx",
+    "OdfFile/Test/test_odf/ExampleFiles/table_grid_cell_in_sdt.docx",
     "OdfFile/Test/test_odf/ExampleFiles/table_rel_width.docx",
     "OdfFile/Test/test_odf/ExampleFiles/custom_props_typed.docx",
     "OdfFile/Test/test_odf/ExampleFiles/doc_props.odp",

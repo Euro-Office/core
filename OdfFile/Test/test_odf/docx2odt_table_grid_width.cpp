@@ -150,4 +150,39 @@ TEST_F(DocxToOdtTableCellAfterSpan, CellWidthGoesToItsOwnColumn)
 	for (size_t i = 0; i < expected.size(); i++)
 		EXPECT_NEAR(columns[i], expected[i], 0.006) << "column " << i + 1;
 }
+// A table with borders gives every cell a default cell style, so a cell without w:tcPr is converted too; it has no
+// width of its own and the columns keep the grid widths (2000 and 3000 twips).
+class DocxToOdtTableCellWithoutProperties : public ConvertedTable
+{
+protected:
+	DocxToOdtTableCellWithoutProperties() : ConvertedTable(L"ExampleFiles/table_grid_cell_without_props.docx") {}
+};
+
+TEST_F(DocxToOdtTableCellWithoutProperties, ColumnsKeepTheGridWidths)
+{
+	const std::vector<double> expected = { 3.528, 5.292 };
+	const std::vector<double> columns = column_widths(content, table);
+
+	ASSERT_EQ(columns.size(), expected.size());
+	for (size_t i = 0; i < expected.size(); i++)
+		EXPECT_NEAR(columns[i], expected[i], 0.006) << "column " << i + 1;
+}
+
+// The second cell of the row is inside a content control (w:sdt). Its width (5000 twips) belongs to the second
+// column and must not replace the narrow first one (71 twips).
+class DocxToOdtTableCellInContentControl : public ConvertedTable
+{
+protected:
+	DocxToOdtTableCellInContentControl() : ConvertedTable(L"ExampleFiles/table_grid_cell_in_sdt.docx") {}
+};
+
+TEST_F(DocxToOdtTableCellInContentControl, CellWidthGoesToItsOwnColumn)
+{
+	const std::vector<double> expected = { 0.125, 8.819 };
+	const std::vector<double> columns = column_widths(content, table);
+
+	ASSERT_EQ(columns.size(), expected.size());
+	for (size_t i = 0; i < expected.size(); i++)
+		EXPECT_NEAR(columns[i], expected[i], 0.006) << "column " << i + 1;
+}
 } // namespace
