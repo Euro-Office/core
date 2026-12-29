@@ -5954,7 +5954,11 @@ bool DocxConverter::convert(OOX::Logic::CTableCellProperties *oox_table_cell_pr,
 		else
 			table_cell_properties->content_.fo_wrap_option_ = odf_types::wrap_option(odf_types::wrap_option::Wrap);
 	}
-	if (oox_table_cell_pr->m_oTcW.IsInit() && oox_table_cell_pr->m_oTcW->m_oW.IsInit() &&
+	// The width of a cell that spans several grid columns is the width of all of them, not of its first column.
+	const bool spans_columns = oox_table_cell_pr->m_oGridSpan.IsInit() &&
+		oox_table_cell_pr->m_oGridSpan->m_oVal.IsInit() && *oox_table_cell_pr->m_oGridSpan->m_oVal > 1;
+
+	if (!spans_columns && oox_table_cell_pr->m_oTcW.IsInit() && oox_table_cell_pr->m_oTcW->m_oW.IsInit() &&
 		oox_table_cell_pr->m_oTcW->m_oType.IsInit() && oox_table_cell_pr->m_oTcW->m_oType->GetValue() == SimpleTypes::tblwidthDxa)
 	{
 		//custom cell width :( //2222010_53102Reader final.docx - still a bit crooked
