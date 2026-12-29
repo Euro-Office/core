@@ -371,6 +371,18 @@ public:
 	{
 		return m_pFile->GetStructure();
 	}
+	BYTE* GetAttachments()
+	{
+		if (m_nType == 0)
+			return ((CPdfFile*)m_pFile)->GetAttachments();
+		return NULL;
+	}
+	BYTE* GetAttachment(int nIndex)
+	{
+		if (m_nType == 0)
+			return ((CPdfFile*)m_pFile)->GetAttachment(nIndex);
+		return NULL;
+	}
 	BYTE* GetInteractiveFormsInfo()
 	{
 		if (m_nType == 0)

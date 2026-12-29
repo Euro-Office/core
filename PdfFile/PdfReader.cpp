@@ -67,6 +67,8 @@
 #include "lib/xpdf/SecurityHandler.h"
 #include "lib/goo/GList.h"
 
+#include <set>
+
 NSFonts::IFontManager* InitFontManager(NSFonts::IApplicationFonts* pAppFonts)
 {
 	NSFonts::IFontManager* m_pFontManager = pAppFonts->GenerateFontManager();
@@ -1139,6 +1141,91 @@ BYTE* CPdfReader::GetStructure()
 		}
 		nStartPage += pDoc->getNumPages();
 	}
+
+	oRes.WriteLen();
+
+	BYTE* bRes = oRes.GetBuffer();
+	oRes.ClearWithoutAttack();
+	return bRes;
+}
+BYTE* CPdfReader::GetAttachments()
+{
+	// Only the opened document, not the ones merged into it
+	if (m_vPDFContext.empty() || !m_vPDFContext[0]->m_pDocument)
+		return nullptr;
+
+	Catalog* pCatalog = m_vPDFContext[0]->m_pDocument->getCatalog();
+	if (!pCatalog)
+		return nullptr;
+
+	NSWasm::CData oRes;
+	oRes.SkipLen();
+
+	// The same file can be in the name tree and in an annotation on a page
+	std::set<std::pair<int, int>> setRefs;
+	for (int i = 0, nCount = pCatalog->getNumEmbeddedFiles(); i < nCount; ++i)
+	{
+		Object* pRef = pCatalog->getEmbeddedFileStreamRef(i);
+		if (!setRefs.insert(std::make_pair(pRef->getRefNum(), pRef->getRefGen())).second)
+			continue;
+
+		Object oStream;
+		if (!pCatalog->getEmbeddedFileStreamObj(i, &oStream))
+			continue;
+
+		int nSize = -1;
+		Object oParams, oSize;
+		if (oStream.streamGetDict()->lookup("Params", &oParams)->isDict() && oParams.dictLookup("Size", &oSize)->isInt())
+			nSize = oSize.getInt();
+		oSize.free();
+		oParams.free();
+		oStream.free();
+
+		oRes.AddInt(i);
+		oRes.AddSInt(nSize);
+		oRes.WriteString(NSStringExt::CConverter::GetUtf8FromUTF32(pCatalog->getEmbeddedFileName(i), pCatalog->getEmbeddedFileNameLength(i)));
+	}
+
+	oRes.WriteLen();
+
+	BYTE* bRes = oRes.GetBuffer();
+	oRes.ClearWithoutAttack();
+	return bRes;
+}
+BYTE* CPdfReader::GetAttachment(int nIndex)
+{
+	if (m_vPDFContext.empty() || !m_vPDFContext[0]->m_pDocument)
+		return nullptr;
+
+	Catalog* pCatalog = m_vPDFContext[0]->m_pDocument->getCatalog();
+	if (!pCatalog || nIndex < 0 || nIndex >= pCatalog->getNumEmbeddedFiles())
+		return nullptr;
+
+	Object oStream;
+	if (!pCatalog->getEmbeddedFileStreamObj(nIndex, &oStream))
+		return nullptr;
+
+	// A small compressed stream can unpack to a size that does not fit in memory
+	const size_t nMaxSize = 512 * 1024 * 1024;
+	const int nBlockSize = 4096;
+
+	NSWasm::CData oRes;
+	oRes.SkipLen();
+
+	BYTE pBlock[nBlockSize];
+	size_t nTotal = 0;
+	int nRead = 0;
+	oStream.streamReset();
+	while ((nRead = oStream.getStream()->getBlock((char*)pBlock, nBlockSize)) > 0)
+	{
+		nTotal += nRead;
+		if (nTotal > nMaxSize)
+			break;
+		oRes.Write(pBlock, nRead);
+	}
+	oStream.free();
+	if (nTotal > nMaxSize)
+		return nullptr;
 
 	oRes.WriteLen();
 
