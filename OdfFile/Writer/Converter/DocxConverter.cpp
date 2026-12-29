@@ -5482,20 +5482,11 @@ void DocxConverter::convert(OOX::Logic::CTblGrid	*oox_table_grid)
 		if (oox_table_grid->m_arrGridCol[i] == nullptr) continue;
 		double width = -1;
 
-		const double pt_per_cm = 28.3464567;
-
+		// The grid width is the column width. Adding padding here would widen the narrow columns again on
+		// every save of an ODT.
 		if (oox_table_grid->m_arrGridCol[i]->m_oW.IsInit())
 		{
-			if( oox_table_grid->m_arrGridCol[i]->m_oW->ToPoints() / pt_per_cm < 7.0 ) // check bug 51597
-			{
-				int twips = oox_table_grid->m_arrGridCol[i]->m_oW->ToTwips();
-				const double points = (twips + 37) / 20.0;
-				width = points;
-			}
-			else
-			{
-				width = oox_table_grid->m_arrGridCol[i]->m_oW->ToPoints();
-			}
+			width = oox_table_grid->m_arrGridCol[i]->m_oW->ToPoints();
 		}
 
 		odt_context->add_table_column(width);
