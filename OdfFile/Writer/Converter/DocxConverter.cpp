@@ -6108,8 +6108,8 @@ bool DocxConverter::convert(OOX::Logic::CTableCellProperties *oox_table_cell_pr,
 	{
 		// The cell is written to column col. The covered cells behind an earlier spanning cell of the row are only
 		// added when this cell starts, so the table's current column may still be a column to the left of it.
-		// A cell inside w:sdt is not counted in col (it stays 0); the current column, which counts the cells
-		// written so far, is right for it.
+		// A cell inside w:sdt is not counted in the row's column numbers (its m_nNumCol stays 0, so col is 1);
+		// the current column, which counts the cells written so far, is right for it.
 		//custom cell width :( //2222010_53102Reader final.docx - still a bit crooked
 		const int index = (std::max)(col - 1, odt_context->table_context()->current_column());
 		odt_context->table_context()->change_column_width(index, oox_table_cell_pr->m_oTcW->m_oW->GetValue()/ 20.);//dxa type

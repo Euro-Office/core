@@ -150,6 +150,7 @@ TEST_F(DocxToOdtTableCellAfterSpan, CellWidthGoesToItsOwnColumn)
 	for (size_t i = 0; i < expected.size(); i++)
 		EXPECT_NEAR(columns[i], expected[i], 0.006) << "column " << i + 1;
 }
+
 // A table with borders gives every cell a default cell style, so a cell without w:tcPr is converted too; it has no
 // width of its own and the columns keep the grid widths (2000 and 3000 twips).
 class DocxToOdtTableCellWithoutProperties : public ConvertedTable
