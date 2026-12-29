@@ -1135,6 +1135,13 @@ void OoxConverter::convert(PPTX::Logic::CustGeom *oox_cust_geom)
 {
 	if (!oox_cust_geom) return;
 
+	// Adjust values first: guides may refer to them by name.
+	for (size_t i = 0; i < oox_cust_geom->avLst.size(); i++)
+	{
+		odf_context()->drawing_context()->add_modifier(oox_cust_geom->avLst[i].fmla.get_value_or(L"0"),
+													   oox_cust_geom->avLst[i].name.get_value_or(L""));
+	}
+
 	if (oox_cust_geom->gdLst.size())
 	{
 		size_t last_gd_index = oox_cust_geom->gdLst.size() - 1;
@@ -1152,10 +1159,6 @@ void OoxConverter::convert(PPTX::Logic::CustGeom *oox_cust_geom)
 	for (size_t i = 0; i < oox_cust_geom->pathLst.size(); i++)
 	{
 		convert(&oox_cust_geom->pathLst[i]);
-	}
-	for (size_t i = 0; i < oox_cust_geom->avLst.size(); i++)
-	{
-		odf_context()->drawing_context()->add_modifier(oox_cust_geom->avLst[i].fmla.get_value_or(L"0"));
 	}
 	for (size_t i = 0; i < oox_cust_geom->ahLst.size(); i++)
 	{

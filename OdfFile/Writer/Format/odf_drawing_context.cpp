@@ -240,6 +240,7 @@ struct odf_drawing_state
 		used_equation_names_.clear();
 		defined_guides_.clear();
 		next_equation_index_ = 100000;
+		modifier_references_.clear();
 	}
 	std::vector<odf_element_state>	elements_;
 
@@ -281,6 +282,7 @@ struct odf_drawing_state
 	std::set<std::wstring>					used_equation_names_;
 	std::set<std::wstring>					defined_guides_;
 	int										next_equation_index_;
+	std::map<std::wstring, std::wstring>	modifier_references_;	// a:avLst name -> "$" + index in draw:modifiers
 //----------------------------------------------------------
 	int oox_shape_preset_;
 	bool in_group_;
@@ -1752,12 +1754,21 @@ static const wchar_t* get_builtin_guide(const std::wstring& guide)
 	return it == builtin.end() ? NULL : it->second;
 }
 
+// A whole numeric literal: guide names may start with a digit ("3cd4", "2a1").
 static bool is_number(const std::wstring& s)
 {
 	size_t i = (!s.empty() && (s[0] == L'-' || s[0] == L'+')) ? 1 : 0;
-	if (i < s.size() && s[i] == L'.')
-		i++;
-	return i < s.size() && s[i] >= L'0' && s[i] <= L'9';
+	bool digits = false, dot = false;
+	for (; i < s.size(); i++)
+	{
+		if (s[i] >= L'0' && s[i] <= L'9')
+			digits = true;
+		else if (s[i] == L'.' && !dot)
+			dot = true;
+		else
+			return false;
+	}
+	return digits;
 }
 
 // One operand of a guide formula (in_formula) or one parameter of draw:enhanced-path,
@@ -1786,6 +1797,11 @@ static std::wstring convert_guide_operand(odf_drawing_state& state, const std::w
 	}
 	if (operand.compare(0, 3, L"adj") == 0)
 		return L"$" + operand.substr(3);
+
+	// Other adjust values of the shape ("hf", "vf") are draw:modifiers too.
+	std::map<std::wstring, std::wstring>::const_iterator modifier = state.modifier_references_.find(operand);
+	if (modifier != state.modifier_references_.end())
+		return modifier->second;
 
 	// Not a plain guide name, or (outside formulas, where every guide is already written) not a
 	// guide of this shape: keep the former handling.
@@ -1841,7 +1857,7 @@ void odf_drawing_context::add_path_element(std::wstring command, std::wstring st
 	if (command == L"N") 
 		impl_->current_drawing_state_.path_last_command_.clear();
 }
-void odf_drawing_context::add_modifier (std::wstring modifier)
+void odf_drawing_context::add_modifier (std::wstring modifier, const std::wstring& name)
 {
 	if (!impl_->current_drawing_state_.oox_shape_) return;
 
@@ -1849,8 +1865,22 @@ void odf_drawing_context::add_modifier (std::wstring modifier)
 
 	if ( std::wstring::npos != modifier.find(L"val ") )
 		modifier = modifier.substr(4);
-	
-	impl_->current_drawing_state_.oox_shape_->modifiers += modifier + L" ";
+
+	std::wstring& modifiers = impl_->current_drawing_state_.oox_shape_->modifiers;
+	if (!name.empty() && name.compare(0, 3, L"adj") != 0)
+	{
+		std::vector<std::wstring> items;
+		boost::algorithm::split(items, modifiers, boost::algorithm::is_any_of(L" "), boost::algorithm::token_compress_on);
+		size_t index = 0;
+		for (size_t i = 0; i < items.size(); i++)
+		{
+			if (!items[i].empty())
+				index++;
+		}
+		impl_->current_drawing_state_.modifier_references_[name] = L"$" + std::to_wstring(index);
+	}
+
+	modifiers += modifier + L" ";
 }
 int GetFormulaType2(const WCHAR& c1, const WCHAR& c2) 
 {
@@ -1908,6 +1938,16 @@ void odf_drawing_context::add_formula (std::wstring name, std::wstring fmla)
 
 	size_t nStart = 0;
 	size_t nCurrent = 0;
+
+	// Operands are separated by any run of white space ("*/ vc  vf 100000").
+	for (size_t i = 0; i < fmla.size(); i++)
+	{
+		if (fmla[i] == L'\t' || fmla[i] == L'\r' || fmla[i] == L'\n')
+			fmla[i] = L' ';
+	}
+	while (fmla.find(L"  ") != std::wstring::npos)
+		XmlUtils::replace_all(fmla, L"  ", L" ");
+	boost::algorithm::trim(fmla);
 
 	XmlUtils::replace_all(fmla, L" * ", L"*");
 	XmlUtils::replace_all(fmla, L" - ", L"-");

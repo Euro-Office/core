@@ -94,3 +94,55 @@ TEST_F(PptxToOdpGuideNames, PathAndTextAreaReferences)
 	EXPECT_EQ(formula(L"f100006"), L"logheight/2");
 	EXPECT_EQ(attribute(L"draw:text-areas=\""), L"?f100000 0 logwidth ?f100006");
 }
+
+// Guides may refer to adjust values by name ("hf", "vf" in the preset stars): they are
+// draw:modifiers, referenced as "$" + position. Operands may be separated by more than one
+// space, and a guide name may start with a digit ("2a1").
+namespace
+{
+	class PptxToOdpAdjustNames : public ::testing::Test
+	{
+	protected:
+		static void SetUpTestSuite()
+		{
+			const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/custom_geometry_adjust_names.pptx");
+			if (!dir.empty())
+				content_ = read_part(dir, L"content.xml");
+		}
+
+		static std::wstring attribute(const std::wstring& key)
+		{
+			const size_t pos = content_.find(key);
+			if (pos == std::wstring::npos)
+				return L"<missing>";
+			const size_t begin = pos + key.size();
+			return content_.substr(begin, content_.find(L'"', begin) - begin);
+		}
+
+		static std::wstring formula(const std::wstring& name)
+		{
+			return attribute(L"<draw:equation draw:name=\"" + name + L"\" draw:formula=\"");
+		}
+
+		static std::wstring content_;
+	};
+
+	std::wstring PptxToOdpAdjustNames::content_;
+}
+
+TEST_F(PptxToOdpAdjustNames, NamedAdjustValuesAreModifiers)
+{
+	ASSERT_FALSE(content_.empty()) << "PPTX -> ODP conversion failed or content.xml is missing";
+	EXPECT_TRUE(is_well_formed(content_));
+	EXPECT_EQ(attribute(L"draw:modifiers=\""), L"105146 110557 ");
+	EXPECT_EQ(formula(L"f100000"), L"(logwidth/2)*$0/100000");
+	EXPECT_EQ(formula(L"f100001"), L"(logheight/2)*$1/100000");
+	EXPECT_EQ(attribute(L"draw:enhanced-path=\""), L"M 0 0 L ?f100000 ?f100001 $0 logheight Z N ");
+}
+
+TEST_F(PptxToOdpAdjustNames, GuideNameStartingWithDigit)
+{
+	EXPECT_EQ(formula(L"f100002"), L"1000");
+	EXPECT_EQ(formula(L"f100003"), L"?f100002*2/1");
+	EXPECT_EQ(formula(L"f100004"), L"100000+0-?f100003");
+}
