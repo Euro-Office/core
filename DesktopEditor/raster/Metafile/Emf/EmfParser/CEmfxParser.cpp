@@ -418,6 +418,9 @@ namespace MetaFile
 
 		m_oStream.Skip(lHeaderOffset);
 
+		if ((unsigned long long)ulHeaderSize + lBitsOffset + ulBitsSize > m_oStream.CanRead())
+			return false;
+
 		BYTE* pHeaderBuffer = m_oStream.GetCurPtr();
 		m_oStream.Skip(ulHeaderSize + lBitsOffset);
 		BYTE* pBitsBuffer = m_oStream.GetCurPtr();

@@ -1,4 +1,9 @@
-﻿// ximage.cpp : main implementation file
+﻿/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+// ximage.cpp : main implementation file
 /* 07/08/2001 v1.00 - Davide Pizzolato - www.xdp.it
  * CxImage version 7.0.2 07/Feb/2011
  */
@@ -227,16 +232,13 @@ void* CxImage::Create(uint32_t dwWidth, uint32_t dwHeight, uint32_t wBpp, uint32
 //    head.biYPelsPerMeter = 0; See SetYDPI
 //    head.biClrImportant = 0;  See SetClrImportant
 
-	pDib = malloc(GetSize()); // alloc memory block to store our bitmap
+	pDib = calloc(1, GetSize()); // alloc memory block to store our bitmap
     if (!pDib){
 		strcpy(info.szLastError,"CxImage::Create can't allocate memory");
 		return NULL;
 	}
     pDibLimit = (void*)((uint8_t*)pDib + GetSize());
 
-	//clear the palette
-	RGBQUAD* pal=GetPalette();
-	if (pal) memset(pal,0,GetPaletteSize());
 	//Destroy the existing selection
 #if CXIMAGE_SUPPORT_SELECTION
 	if (pSelection) SelectionDelete();

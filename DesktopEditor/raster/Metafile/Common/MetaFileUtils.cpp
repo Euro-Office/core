@@ -439,11 +439,11 @@ namespace MetaFile
 			{
 				int nStride = nWidth + nAdd;
 				int lUncompressedLen = nStride * abs(nHeight);
-				pUncompressedBuffer = new BYTE[lUncompressedLen];
+				pUncompressedBuffer = new BYTE[lUncompressedLen]();
 				if (!pUncompressedBuffer)
 					return false;
 
-				for (int nPos = 0, nUncompressedPos = 0, nLinePos = 0; nPos < lBufLen; nPos += 2)
+				for (int nPos = 0, nUncompressedPos = 0, nLinePos = 0; nPos + 1 < lBufLen; nPos += 2)
 				{
 					BYTE nCount = pBuffer[nPos];
 					BYTE nColor = pBuffer[nPos + 1];
@@ -896,6 +896,9 @@ namespace MetaFile
 					else if (0 == unColorUsed && BI_BITCOUNT_3 == ushBitCount && nAvailableLen >= 1024)
 						unColorUsed = 256;
 				}
+
+				if (unColorUsed > (unBufferLen - unHeaderSize) / 4)
+					return;
 
 				unHeaderSize += 4 * unColorUsed; // RGBQuad
 				ReadImageInfoHeader(pImageBuffer + 4, unHeaderSize - 4, pImageBuffer + unHeaderSize, unBufferLen - unHeaderSize, ppDstBuffer, punWidth, punHeight, unColorUsed);

@@ -483,6 +483,9 @@ namespace MetaFile
 
 		m_oStream.Skip(lHeaderOffset);
 
+		if ((unsigned long long)ulHeaderSize + lBitsOffset + ulBitsSize > m_oStream.CanRead())
+			return false;
+
 		BYTE* pHeaderBuffer = m_oStream.GetCurPtr();
 		m_oStream.Skip(ulHeaderSize + lBitsOffset);
 		BYTE* pBitsBuffer = m_oStream.GetCurPtr();
@@ -1682,6 +1685,9 @@ namespace MetaFile
 
 	void CEmfParser::Read_EMR_COMMENT()
 	{
+		if (m_ulRecordSize < 8)
+			return;
+
 		m_oStream.Skip(4);
 
 		std::string sType = std::string((char*)m_oStream.GetCurPtr(), 4);

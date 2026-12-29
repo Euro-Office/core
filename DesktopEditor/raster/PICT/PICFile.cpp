@@ -45,6 +45,14 @@
 #include <unistd.h>
 #endif
 
+// Same limit as CxImage (CXIMAGE_MAX_MEMORY) for the decoded BGRA buffer
+static const unsigned long long c_nMaxFrameBytes = 1073741824;
+
+static bool IsFrameSizeAllowed(const Aggplus::Rect& rect)
+{
+	return 4ULL * rect.Width * rect.Height <= c_nMaxFrameBytes;
+}
+
 CPictFile::CPictFile()
 {
 	m_pRenderer = NSGraphics::Create();
@@ -143,7 +151,7 @@ bool CPictFile::DecodeHeader()
 		rect.Height	= ReadShortValue() - rect.Y;
 		rect.Width	= ReadShortValue() - rect.X;
 
-		if (!rect.IsPositive())
+		if (!rect.IsPositive() || !IsFrameSizeAllowed(rect))
 			return false;
 
 		m_oImgData.m_nWidth  = rect.Width;
@@ -169,7 +177,7 @@ bool CPictFile::DecodeHeader()
 		if (!ReadRectangle(&rect))
 			return false;
 
-		if (!rect.IsPositive())
+		if (!rect.IsPositive() || !IsFrameSizeAllowed(rect))
 			return false;
 
 		m_oImgData.m_nWidth  = rect.Width;
@@ -239,7 +247,7 @@ bool CPictFile::DecodeData()
 				}
 
 				Aggplus::Rect frame;
-				if (ReadRectangle(&frame) == 0)
+				if (ReadRectangle(&frame) == 0 || !IsFrameSizeAllowed(frame))
 					return false;
 				if (((frame.GetLeft() & 0x8000) != 0) || ((frame.GetTop() & 0x8000) != 0))
 					break;
@@ -722,7 +730,7 @@ bool CPictFile::DecodeData()
 					fseek(m_pFile, 6, SEEK_CUR);
 
 				Aggplus::Rect frame;
-				if (ReadRectangle(&frame) == 0)
+				if (ReadRectangle(&frame) == 0 || !IsFrameSizeAllowed(frame))
 					return false;
 
 				Image tile_image(m_oImgData);
@@ -996,7 +1004,10 @@ bool CPictFile::DecodeData()
 		if (!m_oImgData.m_pPixelData)
 			m_oImgData.m_pPixelData	= (BYTE*)malloc(4 * m_oImgData.m_nHeight * m_oImgData.m_nWidth);
 		if (m_oFrame.get_Data())
+		{
+			m_oImgData.Realloc(m_oFrame.get_Width(), m_oFrame.get_Height(), false);
 			memcpy(m_oImgData.m_pPixelData, m_oFrame.get_Data(), 4 * m_oImgData.m_nHeight * m_oImgData.m_nWidth);
+		}
 		else
 			memset(m_oImgData.m_pPixelData, 255, m_oImgData.m_nWidth * m_oImgData.m_nHeight * 4);
 	}

@@ -1,6 +1,6 @@
 /*
  * SPDX-FileCopyrightText: Euro-Office contributors
- * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ * Modified by Euro-Office contributors in December 2026, see MODIFICATIONS.txt
  */
 
 /**
@@ -516,6 +516,22 @@ static psd_status psd_combine_multichannel8_channel(psd_context * context)
 #endif // ifdef PSD_SUPPORT_MULTICHANNEL
 
 
+// Planes the combine step reads for a colour mode
+static psd_int psd_color_mode_planes(psd_color_mode color_mode)
+{
+	switch(color_mode)
+	{
+		case psd_color_mode_rgb:
+		case psd_color_mode_lab:
+		case psd_color_mode_multichannel:
+			return 3;
+		case psd_color_mode_cmyk:
+			return 4;
+		default:
+			return 1;
+	}
+}
+
 // The last section of a Photoshop file contains the image pixel data. Image data is
 // stored in planar order: first all the red data, then all the green data, etc. Each plane is
 // stored in scan-line order, with no pad bytes,
@@ -553,7 +569,7 @@ psd_status psd_get_image_data(psd_context * context)
 	}
 	// The decoded channels and the merged image must fit in memory (same
 	// limit as CxImage), and their sizes in a psd_int
-	if(context->width <= 0 || context->height <= 0 || context->channels <= 0 ||
+	if(context->width <= 0 || context->height <= 0 || context->channels < psd_color_mode_planes(context->color_mode) ||
 		(long long)context->width * context->height * 4 > 1073741824 ||
 		(long long)context->width * context->height * (context->depth == 16 ? 2 : 1) * context->channels > 1073741824)
 		return psd_status_image_data_error;
@@ -566,6 +582,7 @@ psd_status psd_get_image_data(psd_context * context)
 	image_data = (psd_uchar *)psd_malloc(length);
 	if(image_data == NULL)
 		return psd_status_malloc_failed;
+	memset(image_data, 0, length);
 	context->temp_image_data = image_data;
 	
 	left_size = context->stream.file_length - context->stream.current_pos;

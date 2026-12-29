@@ -1,4 +1,9 @@
 ﻿/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+/*
  * File:	ximapcx.cpp
  * Purpose:	Platform Independent PCX Image Class Loader and Writer
  * 05/Jan/2002 Davide Pizzolato - www.xdp.it
@@ -52,6 +57,9 @@ bool CxImagePCX::Decode(CxFile *hFile)
 
     if (Width <= 0 || Height <= 0)
         cx_throw("Error: Not a PCX file");
+
+    if (pcxHeader.BytesPerLine * 8 < Width * (uint8_t)pcxHeader.BitsPerPixel)
+        cx_throw("Error: BytesPerLine is smaller than the width");
 
 	if (info.nEscape == -1){
 		head.biWidth = Width;

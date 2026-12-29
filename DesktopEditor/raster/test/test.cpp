@@ -16,6 +16,7 @@
 #include "../BgraFrame.h"
 #include "../ImageFileFormatChecker.h"
 #include "../Metafile/MetaFile.h"
+#include "../../common/Base64.h"
 #include "../../common/File.h"
 
 #include <algorithm>
@@ -1881,4 +1882,548 @@ TEST(CSvgUseOnlyTest, DrawsTheShape)
 	// inside the filled shape, and the empty background above it
 	EXPECT_EQ(c_oBlack, Pixel(oFrame, 50, 40));
 	EXPECT_EQ(0, Alpha(oFrame, 50, 5));
+}
+
+// Malformed input to the BMP, PCX, ICO, PSD and PICT decoders and to EMF
+// records: the decoder either fails or returns a picture whose pixels come
+// from the file or are black
+
+namespace
+{
+	const CColor c_oSampleColor = {0x11, 0x22, 0x33};
+
+	// Pixels that are not the given opaque color
+	int CountOtherPixels(CBgraFrame& oFrame, const CColor& oColor)
+	{
+		int nCount = 0;
+		for (int nY = 0; nY < oFrame.get_Height(); ++nY)
+		{
+			for (int nX = 0; nX < oFrame.get_Width(); ++nX)
+			{
+				const BYTE* p = PixelData(oFrame, nX, nY);
+				if (!(CColor{p[2], p[1], p[0]} == oColor) || 255 != p[3])
+					++nCount;
+			}
+		}
+		return nCount;
+	}
+
+	// Fills and frees a few blocks of nSize bytes, so that a later buffer of
+	// that size does not start out zeroed by chance
+	void LeaveNonZeroBlocks(size_t nSize)
+	{
+		std::vector<void*> arBlocks;
+		for (int i = 0; i < 8; ++i)
+		{
+			volatile BYTE* pBlock = (volatile BYTE*)malloc(nSize);
+			for (size_t j = 0; j < nSize; ++j)
+				pBlock[j] = 0xA5;
+			arBlocks.push_back((void*)pBlock);
+		}
+		for (void* pBlock : arBlocks)
+			free(pBlock);
+	}
+
+	void PutUInt16BE(std::vector<BYTE>& arData, unsigned int nValue)
+	{
+		arData.push_back((BYTE)(nValue >> 8));
+		arData.push_back((BYTE)nValue);
+	}
+
+	std::vector<BYTE> BitmapInfoHeader(int nWidth, int nHeight, int nBitCount, unsigned int nCompression, unsigned int nColorsUsed)
+	{
+		std::vector<BYTE> arData;
+		PutUInt32LE(arData, 40);
+		PutUInt32LE(arData, nWidth);
+		PutUInt32LE(arData, nHeight);
+		PutUInt16LE(arData, 1);
+		PutUInt16LE(arData, nBitCount);
+		PutUInt32LE(arData, nCompression);
+		for (int i = 0; i < 3; ++i)
+			PutUInt32LE(arData, 0);   // image size, resolution
+		PutUInt32LE(arData, nColorsUsed);
+		PutUInt32LE(arData, 0);
+		return arData;
+	}
+
+	// 16x16 uncompressed bitmap of c_oSampleColor; bWithPixels = false ends
+	// the file after the headers
+	std::vector<BYTE> MakeBmp(int nBitCount, bool bWithPixels)
+	{
+		const int nSize = 16;
+		std::vector<BYTE> arPixels;
+		for (int i = 0; i < nSize * nSize; ++i)
+		{
+			arPixels.insert(arPixels.end(), {(BYTE)c_oSampleColor.b, (BYTE)c_oSampleColor.g, (BYTE)c_oSampleColor.r});
+			if (32 == nBitCount)
+				arPixels.push_back(255);
+		}
+
+		std::vector<BYTE> arData = Bytes("BM");
+		PutUInt32LE(arData, 54 + (unsigned int)arPixels.size());
+		PutUInt32LE(arData, 0);
+		PutUInt32LE(arData, 54);
+		const std::vector<BYTE> arInfo = BitmapInfoHeader(nSize, nSize, nBitCount, 0, 0);
+		arData.insert(arData.end(), arInfo.begin(), arInfo.end());
+		if (bWithPixels)
+			arData.insert(arData.end(), arPixels.begin(), arPixels.end());
+		return arData;
+	}
+
+	// Run-length encoded PCX with 8 bit planes of the given values; all values
+	// are below 0xC0, so each is written as it is
+	std::vector<BYTE> MakePcx(int nWidth, int nHeight, int nBytesPerLine, const std::vector<BYTE>& arPlaneValues)
+	{
+		std::vector<BYTE> arData = {0x0A, 5, 1, 8};
+		PutUInt16LE(arData, 0);
+		PutUInt16LE(arData, 0);
+		PutUInt16LE(arData, nWidth - 1);
+		PutUInt16LE(arData, nHeight - 1);
+		PutUInt16LE(arData, 72);
+		PutUInt16LE(arData, 72);
+		arData.insert(arData.end(), 48 + 1, 0);  // 16 color palette, reserved
+		arData.push_back((BYTE)arPlaneValues.size());
+		PutUInt16LE(arData, nBytesPerLine);
+		PutUInt16LE(arData, 1);
+		arData.insert(arData.end(), 58, 0);
+		for (int nY = 0; nY < nHeight; ++nY)
+			for (BYTE nValue : arPlaneValues)
+				arData.insert(arData.end(), nBytesPerLine, nValue);
+		return arData;
+	}
+
+	// 4x4 8 bit bitmap icon whose pixels are the palette indexes 0 to 15, top
+	// row last. arPalette holds the BGRA entries in the file, nColorsUsed is the
+	// count in the header.
+	std::vector<BYTE> MakePaletteIco(unsigned int nColorsUsed, const std::vector<BYTE>& arPalette, bool bWithPixels = true)
+	{
+		std::vector<BYTE> arImage = BitmapInfoHeader(4, 8, 8, 0, nColorsUsed);
+		arImage.insert(arImage.end(), arPalette.begin(), arPalette.end());
+		if (bWithPixels)
+		{
+			for (BYTE nIndex = 0; nIndex < 16; ++nIndex)
+				arImage.push_back(nIndex);
+			arImage.insert(arImage.end(), 4 * 4, 0);  // opaque AND mask
+		}
+
+		std::vector<BYTE> arData = IcoHeader(4, 4, (unsigned int)arImage.size());
+		arData.insert(arData.end(), arImage.begin(), arImage.end());
+		return arData;
+	}
+
+	CColor PaletteIcoColor(int nIndex)
+	{
+		return {0x80 + nIndex, 0x40 + nIndex, nIndex};
+	}
+
+	std::vector<BYTE> PaletteIcoEntries(int nCount)
+	{
+		std::vector<BYTE> arPalette;
+		for (int i = 0; i < nCount; ++i)
+		{
+			const CColor c = PaletteIcoColor(i);
+			arPalette.insert(arPalette.end(), {(BYTE)c.b, (BYTE)c.g, (BYTE)c.r, 0});
+		}
+		return arPalette;
+	}
+
+	// Version 2 picture of nWidth x nHeight followed by arOpcodes
+	std::vector<BYTE> MakePict(int nWidth, int nHeight, const std::vector<BYTE>& arOpcodes = {})
+	{
+		std::vector<BYTE> arData;
+		PutUInt16BE(arData, 0);       // size
+		PutUInt16BE(arData, 0);       // top
+		PutUInt16BE(arData, 0);       // left
+		PutUInt16BE(arData, nHeight); // bottom
+		PutUInt16BE(arData, nWidth);  // right
+		arData.insert(arData.end(), {0x00, 0x11, 0x02, 0xFF});  // version 2
+		arData.insert(arData.end(), {0x0C, 0x00});              // header
+		arData.insert(arData.end(), 24, 0);
+		arData.insert(arData.end(), arOpcodes.begin(), arOpcodes.end());
+		arData.insert(arData.end(), {0x00, 0xFF});              // end
+		return arData;
+	}
+
+	std::vector<BYTE> PictRect(int nWidth, int nHeight)
+	{
+		std::vector<BYTE> arData;
+		PutUInt16BE(arData, 0);
+		PutUInt16BE(arData, 0);
+		PutUInt16BE(arData, nHeight);
+		PutUInt16BE(arData, nWidth);
+		return arData;
+	}
+
+	std::vector<BYTE> PictOpcode(unsigned int nOpcode, const std::vector<BYTE>& arData)
+	{
+		std::vector<BYTE> arOpcode;
+		PutUInt16BE(arOpcode, nOpcode);
+		arOpcode.insert(arOpcode.end(), arData.begin(), arData.end());
+		return arOpcode;
+	}
+
+	std::vector<BYTE> PictClipRegion(int nWidth, int nHeight)
+	{
+		std::vector<BYTE> arData;
+		PutUInt16BE(arData, 10);
+		const std::vector<BYTE> arRect = PictRect(nWidth, nHeight);
+		arData.insert(arData.end(), arRect.begin(), arRect.end());
+		return PictOpcode(0x0001, arData);
+	}
+
+	std::vector<BYTE> EmfRecord(unsigned int nType, const std::vector<BYTE>& arData, unsigned int nSize = 0)
+	{
+		std::vector<BYTE> arRecord;
+		PutUInt32LE(arRecord, nType);
+		PutUInt32LE(arRecord, 0 != nSize ? nSize : 8 + (unsigned int)arData.size());
+		arRecord.insert(arRecord.end(), arData.begin(), arData.end());
+		return arRecord;
+	}
+
+	// 100x100 EMF with the given records and an end record
+	std::vector<BYTE> MakeEmf(const std::vector<std::vector<BYTE>>& arRecords)
+	{
+		std::vector<BYTE> arBody;
+		for (const std::vector<BYTE>& arRecord : arRecords)
+			arBody.insert(arBody.end(), arRecord.begin(), arRecord.end());
+		const std::vector<BYTE> arEof = EmfRecord(14, {0, 0, 0, 0, 0, 0, 0, 0, 20, 0, 0, 0});
+		arBody.insert(arBody.end(), arEof.begin(), arEof.end());
+
+		std::vector<BYTE> arHeader;
+		for (unsigned int nValue : {0u, 0u, 99u, 99u, 0u, 0u, 2646u, 2646u})  // bounds, frame
+			PutUInt32LE(arHeader, nValue);
+		PutUInt32LE(arHeader, 0x464D4520);
+		PutUInt32LE(arHeader, 0x00010000);
+		PutUInt32LE(arHeader, 88 + (unsigned int)arBody.size());
+		PutUInt32LE(arHeader, (unsigned int)arRecords.size() + 2);
+		PutUInt16LE(arHeader, 2);  // handles
+		PutUInt16LE(arHeader, 0);
+		for (unsigned int nValue : {0u, 0u, 0u, 1024u, 768u, 270u, 203u})
+			PutUInt32LE(arHeader, nValue);
+
+		std::vector<BYTE> arData = EmfRecord(1, arHeader);
+		arData.insert(arData.end(), arBody.begin(), arBody.end());
+		return arData;
+	}
+
+	// EMR_STRETCHDIBITS drawing a 4x4 DIB; nBitsSize is the pixel data size
+	// the record states, arBits what it holds
+	std::vector<BYTE> StretchDiBits(const std::vector<BYTE>& arBmi, const std::vector<BYTE>& arBits, unsigned int nBitsSize)
+	{
+		std::vector<BYTE> arData;
+		for (unsigned int nValue : {0u, 0u, 99u, 99u, 0u, 0u, 0u, 0u, 4u, 4u})  // bounds, destination, source
+			PutUInt32LE(arData, nValue);
+		PutUInt32LE(arData, 80);
+		PutUInt32LE(arData, (unsigned int)arBmi.size());
+		PutUInt32LE(arData, 80 + (unsigned int)arBmi.size());
+		PutUInt32LE(arData, nBitsSize);
+		PutUInt32LE(arData, 0);           // DIB_RGB_COLORS
+		PutUInt32LE(arData, 0x00CC0020);  // SRCCOPY
+		PutUInt32LE(arData, 100);
+		PutUInt32LE(arData, 100);
+		arData.insert(arData.end(), arBmi.begin(), arBmi.end());
+		arData.insert(arData.end(), arBits.begin(), arBits.end());
+		return EmfRecord(81, arData);
+	}
+
+	std::vector<BYTE> Bgra32Bits()
+	{
+		std::vector<BYTE> arBits;
+		for (int i = 0; i < 16; ++i)
+			arBits.insert(arBits.end(), {(BYTE)c_oSampleColor.b, (BYTE)c_oSampleColor.g, (BYTE)c_oSampleColor.r, 255});
+		return arBits;
+	}
+
+	// 8 bit run-length encoded DIB with palette entries c_oSampleColor (0) and
+	// white (1)
+	std::vector<BYTE> Rle8Bmi()
+	{
+		std::vector<BYTE> arBmi = BitmapInfoHeader(4, 4, 8, 1, 2);
+		arBmi.insert(arBmi.end(), {(BYTE)c_oSampleColor.b, (BYTE)c_oSampleColor.g, (BYTE)c_oSampleColor.r, 0, 255, 255, 255, 0});
+		return arBmi;
+	}
+
+	std::wstring EmfToSvg(std::vector<BYTE> arData)
+	{
+		// the font list is built once, writing text needs it
+		static NSFonts::IApplicationFonts* pFonts = nullptr;
+		if (nullptr == pFonts)
+		{
+			pFonts = NSFonts::NSApplication::Create();
+			pFonts->Initialize();
+		}
+		MetaFile::IMetaFile* pMetafile = MetaFile::Create(pFonts);
+		std::wstring wsSvg;
+		if (pMetafile->LoadFromBuffer(arData.data(), (unsigned int)arData.size()))
+			wsSvg = pMetafile->ConvertToSvg();
+		pMetafile->Release();
+		return wsSvg;
+	}
+
+	// Decodes the first PNG image of an SVG
+	bool DecodeSvgImage(const std::wstring& wsSvg, CBgraFrame& oFrame)
+	{
+		const std::wstring wsPrefix = L"data:image/png;base64,";
+		const size_t nStart = wsSvg.find(wsPrefix);
+		if (std::wstring::npos == nStart)
+			return false;
+		const size_t nDataStart = nStart + wsPrefix.size();
+		const std::string sBase64(wsSvg.begin() + nDataStart, wsSvg.begin() + wsSvg.find(L'"', nDataStart));
+		int nSize = NSBase64::Base64DecodeGetRequiredLength((int)sBase64.size());
+		std::vector<BYTE> arPng(nSize);
+		NSBase64::Base64Decode(sBase64.c_str(), (int)sBase64.size(), arPng.data(), &nSize);
+		arPng.resize(nSize);
+		return Decode(arPng, oFrame);
+	}
+
+	// EMF+ records inside comments: a header, and a rectangle filled with an
+	// opaque color
+	std::vector<BYTE> EmfPlusFillRect()
+	{
+		std::vector<BYTE> arData;
+		PutUInt16LE(arData, 0x4001);       // header
+		PutUInt16LE(arData, 1);            // dual
+		PutUInt32LE(arData, 28);
+		PutUInt32LE(arData, 16);
+		PutUInt32LE(arData, 0xDBC01002);
+		PutUInt32LE(arData, 0);
+		PutUInt32LE(arData, 96);
+		PutUInt32LE(arData, 96);
+		PutUInt16LE(arData, 0x400A);       // fill rects
+		PutUInt16LE(arData, 0xC000);       // color, 16 bit rectangles
+		PutUInt32LE(arData, 28);
+		PutUInt32LE(arData, 16);
+		PutUInt32LE(arData, 0xFF000000 | (c_oSampleColor.r << 16) | (c_oSampleColor.g << 8) | c_oSampleColor.b);
+		PutUInt32LE(arData, 1);
+		for (unsigned int nValue : {10u, 10u, 50u, 50u})
+			PutUInt16LE(arData, nValue);
+		return arData;
+	}
+
+	std::vector<BYTE> EmfComment(const std::vector<BYTE>& arEmfPlus)
+	{
+		std::vector<BYTE> arData;
+		PutUInt32LE(arData, 4 + (unsigned int)arEmfPlus.size());
+		std::vector<BYTE> arType = Bytes("EMF+");
+		arData.insert(arData.end(), arType.begin(), arType.end());
+		arData.insert(arData.end(), arEmfPlus.begin(), arEmfPlus.end());
+		return EmfRecord(70, arData);
+	}
+
+	const std::wstring c_wsSampleFill = L"rgb(17, 34, 51)";
+}
+
+TEST(CBmpTest, DecodesUncompressedBitmaps)
+{
+	for (int nBitCount : {24, 32})
+	{
+		CBgraFrame oFrame;
+		ASSERT_TRUE(Decode(MakeBmp(nBitCount, true), oFrame)) << nBitCount;
+		ASSERT_EQ(16, oFrame.get_Width());
+		ASSERT_EQ(16, oFrame.get_Height());
+		EXPECT_EQ(0, CountOtherPixels(oFrame, c_oSampleColor)) << nBitCount;
+	}
+}
+
+TEST(CBmpTest, TruncatedPixelDataDecodesAsBlack)
+{
+	for (int nBitCount : {24, 32})
+	{
+		LeaveNonZeroBlocks(16 * 16 * 4);
+		LeaveNonZeroBlocks(40 + 16 * 16 * 3);
+		CBgraFrame oFrame;
+		ASSERT_TRUE(Decode(MakeBmp(nBitCount, false), oFrame)) << nBitCount;
+		EXPECT_EQ(0, CountOtherPixels(oFrame, c_oBlack)) << nBitCount;
+	}
+}
+
+TEST(CPcxTest, DecodesColorPlanes)
+{
+	CBgraFrame oFrame;
+	ASSERT_TRUE(Decode(MakePcx(4, 2, 4, {0x11, 0x22, 0x33}), oFrame));
+	ASSERT_EQ(4, oFrame.get_Width());
+	ASSERT_EQ(2, oFrame.get_Height());
+	EXPECT_EQ(0, CountOtherPixels(oFrame, c_oSampleColor));
+}
+
+TEST(CPcxTest, RejectsBytesPerLineSmallerThanWidth)
+{
+	for (const std::vector<BYTE>& arPlanes : {std::vector<BYTE>{0x11, 0x22, 0x33}, std::vector<BYTE>{0x11, 0x22, 0x33, 0x80}})
+	{
+		CBgraFrame oFrame;
+		EXPECT_FALSE(Decode(MakePcx(1024, 2, 1, arPlanes), oFrame)) << arPlanes.size();
+	}
+}
+
+TEST(CIcoTest, DecodesPaletteIcon)
+{
+	CBgraFrame oFrame;
+	ASSERT_TRUE(Decode(MakePaletteIco(16, PaletteIcoEntries(16)), oFrame));
+	ASSERT_EQ(4, oFrame.get_Width());
+	ASSERT_EQ(4, oFrame.get_Height());
+	for (int nY = 0; nY < 4; ++nY)
+		for (int nX = 0; nX < 4; ++nX)
+			EXPECT_EQ(PaletteIcoColor((3 - nY) * 4 + nX), Pixel(oFrame, nX, nY)) << nX << ", " << nY;
+}
+
+TEST(CIcoTest, PaletteShorterThanColorDepthDecodesAsBlack)
+{
+	// One palette entry in an 8 bit icon: the other indexes are black
+	CBgraFrame oFrame;
+	ASSERT_TRUE(Decode(MakePaletteIco(1, PaletteIcoEntries(1)), oFrame));
+	ASSERT_EQ(4, oFrame.get_Width());
+	EXPECT_EQ(PaletteIcoColor(0), Pixel(oFrame, 0, 3));
+	EXPECT_EQ(1, CountOtherPixels(oFrame, c_oBlack));
+}
+
+TEST(CIcoTest, RejectsTruncatedPalette)
+{
+	CBgraFrame oFrame;
+	EXPECT_FALSE(Decode(MakePaletteIco(256, {}, false), oFrame));
+}
+
+TEST(CPsdTest, RejectsFewerChannelsThanTheColorMode)
+{
+	// RGB needs three planes
+	for (BYTE nChannels : {1, 2})
+	{
+		std::vector<BYTE> arData = MakePsd();
+		arData[13] = nChannels;
+		CBgraFrame oFrame;
+		EXPECT_FALSE(Decode(arData, oFrame)) << (int)nChannels;
+	}
+}
+
+TEST(CPictTest, DecodesEmptyPicture)
+{
+	const std::vector<BYTE> arData = MakePict(8, 8);
+	EXPECT_EQ(_CXIMAGE_FORMAT_PIC, FileType(arData));
+	CBgraFrame oFrame;
+	ASSERT_TRUE(Decode(arData, oFrame));
+	ASSERT_EQ(8, oFrame.get_Width());
+	ASSERT_EQ(8, oFrame.get_Height());
+	EXPECT_EQ(0, CountOtherPixels(oFrame, c_oWhite));
+}
+
+TEST(CPictTest, ClipRegionLargerThanDrawingKeepsTheDrawingSize)
+{
+	// A frame rectangle draws into an 8x8 picture, then the clip region grows
+	// to 64x64
+	const std::vector<BYTE> arRect = PictRect(4, 4);
+	std::vector<BYTE> arOpcodes = PictOpcode(0x0030, arRect);
+	const std::vector<BYTE> arClip = PictClipRegion(64, 64);
+	arOpcodes.insert(arOpcodes.end(), arClip.begin(), arClip.end());
+
+	CBgraFrame oFrame;
+	ASSERT_TRUE(Decode(MakePict(8, 8, arOpcodes), oFrame));
+	EXPECT_EQ(8, oFrame.get_Width());
+	EXPECT_EQ(8, oFrame.get_Height());
+}
+
+TEST(CPictTest, RejectsPicturesAboveTheSizeLimit)
+{
+	// 4 * 16385 * 16384 bytes is just above 1 GiB
+	CBgraFrame oFrame;
+	EXPECT_FALSE(Decode(MakePict(16385, 16384), oFrame));
+	EXPECT_FALSE(Decode(MakePict(8, 8, PictClipRegion(16385, 16384)), oFrame));
+}
+
+TEST(CEmfTest, DrawsBitmapRecords)
+{
+	const std::vector<BYTE> arBits = Bgra32Bits();
+	CBgraFrame oFrame;
+	ASSERT_TRUE(DecodeSvgImage(EmfToSvg(MakeEmf({StretchDiBits(BitmapInfoHeader(4, 4, 32, 0, 0), arBits, (unsigned int)arBits.size())})), oFrame));
+	ASSERT_EQ(4, oFrame.get_Width());
+	EXPECT_EQ(0, CountOtherPixels(oFrame, c_oSampleColor));
+
+	ASSERT_TRUE(DecodeSvgImage(EmfToSvg(MakeEmf({StretchDiBits(Rle8Bmi(), {16, 0, 0, 1}, 4)})), oFrame));
+	ASSERT_EQ(4, oFrame.get_Width());
+	EXPECT_EQ(0, CountOtherPixels(oFrame, c_oSampleColor));
+}
+
+TEST(CEmfTest, SkipsBitmapRecordsShorterThanTheirPixelData)
+{
+	const std::wstring wsSvg = EmfToSvg(MakeEmf({StretchDiBits(BitmapInfoHeader(4, 4, 32, 0, 0), {}, 64)}));
+	ASSERT_FALSE(wsSvg.empty());
+	EXPECT_EQ(std::wstring::npos, wsSvg.find(L"<image"));
+}
+
+TEST(CEmfTest, TruncatedRle8DecodesAsFirstPaletteColor)
+{
+	// The run covers the bottom row only
+	LeaveNonZeroBlocks(16);
+	CBgraFrame oFrame;
+	ASSERT_TRUE(DecodeSvgImage(EmfToSvg(MakeEmf({StretchDiBits(Rle8Bmi(), {4, 1, 0, 1}, 4)})), oFrame));
+	ASSERT_EQ(4, oFrame.get_Width());
+	ASSERT_EQ(4, oFrame.get_Height());
+	for (int nX = 0; nX < 4; ++nX)
+		EXPECT_EQ(c_oWhite, Pixel(oFrame, nX, 3)) << nX;
+	EXPECT_EQ(4, CountOtherPixels(oFrame, c_oSampleColor));
+}
+
+TEST(CEmfTest, WritesSingleByteTextAsText)
+{
+	std::vector<BYTE> arFont;
+	PutUInt32LE(arFont, 1);  // object index
+	for (unsigned int nValue : {(unsigned int)-20, 0u, 0u, 0u, 400u})
+		PutUInt32LE(arFont, nValue);
+	arFont.insert(arFont.end(), {0, 0, 0, 0, 0, 0, 0, 0});  // ANSI_CHARSET
+	std::vector<BYTE> arFaceName(64, 0);
+	for (size_t i = 0; i < 5; ++i)
+		arFaceName[2 * i] = (BYTE)"Arial"[i];
+	arFont.insert(arFont.end(), arFaceName.begin(), arFaceName.end());
+
+	std::vector<BYTE> arSelect;
+	PutUInt32LE(arSelect, 1);
+
+	const std::string sText = "Text1234";
+	std::vector<BYTE> arText;
+	for (unsigned int nValue : {0u, 0u, 99u, 99u, 1u})  // bounds, graphics mode
+		PutUInt32LE(arText, nValue);
+	PutUInt32LE(arText, 0x3F800000);  // 1.0f
+	PutUInt32LE(arText, 0x3F800000);
+	for (unsigned int nValue : {10u, 50u, (unsigned int)sText.size(), 76u, 0u, 0u, 0u, 0u, 0u, 76u + (unsigned int)sText.size()})
+		PutUInt32LE(arText, nValue);  // reference, chars, string offset, options, rectangle, dx offset
+	arText.insert(arText.end(), sText.begin(), sText.end());
+	for (size_t i = 0; i < sText.size(); ++i)
+		PutUInt32LE(arText, 10);
+
+	const std::wstring wsSvg = EmfToSvg(MakeEmf({EmfRecord(82, arFont), EmfRecord(37, arSelect), EmfRecord(83, arText)}));
+	EXPECT_NE(std::wstring::npos, wsSvg.find(L">Text1234<")) << std::string(wsSvg.begin(), wsSvg.end());
+}
+
+TEST(CEmfTest, CommentRecordShorterThanItsHeaderIsSkipped)
+{
+	const std::vector<BYTE> arEmfPlus = EmfPlusFillRect();
+	EXPECT_NE(std::wstring::npos, EmfToSvg(MakeEmf({EmfComment(arEmfPlus)})).find(c_wsSampleFill));
+
+	// A comment record of 8 bytes, followed by bytes that look like the start
+	// of EMF+ data
+	std::vector<BYTE> arShort = EmfRecord(70, {});
+	std::vector<BYTE> arAfter = Bytes("EMF+");
+	PutUInt32LE(arAfter, 12);
+	PutUInt32LE(arAfter, 0);
+	arAfter.insert(arAfter.end(), arEmfPlus.begin(), arEmfPlus.end());
+	arShort.insert(arShort.end(), arAfter.begin(), arAfter.end());
+	const std::wstring wsSvg = EmfToSvg(MakeEmf({arShort}));
+	ASSERT_FALSE(wsSvg.empty());
+	EXPECT_EQ(std::wstring::npos, wsSvg.find(c_wsSampleFill));
+}
+
+TEST(CEmfTest, EmfPlusImageObjectShorterThanItsHeaderIsSkipped)
+{
+	// An image object that holds the version and the bitmap type only, then
+	// the rectangle fill
+	std::vector<BYTE> arEmfPlus;
+	PutUInt16LE(arEmfPlus, 0x4008);  // object
+	PutUInt16LE(arEmfPlus, 0x0500);  // image, index 0
+	PutUInt32LE(arEmfPlus, 20);
+	PutUInt32LE(arEmfPlus, 8);
+	PutUInt32LE(arEmfPlus, 0xDBC01002);
+	PutUInt32LE(arEmfPlus, 1);       // bitmap
+	const std::vector<BYTE> arFill = EmfPlusFillRect();
+	arEmfPlus.insert(arEmfPlus.begin(), arFill.begin(), arFill.begin() + 28);  // header first
+	arEmfPlus.insert(arEmfPlus.end(), arFill.begin() + 28, arFill.end());
+
+	EXPECT_NE(std::wstring::npos, EmfToSvg(MakeEmf({EmfComment(arEmfPlus)})).find(c_wsSampleFill));
 }

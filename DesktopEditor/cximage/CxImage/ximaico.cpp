@@ -107,17 +107,13 @@ bool CxImageICO::Decode(CxFile *hFile)
 				Create(icon_list[page].bWidth,icon_list[page].bHeight, c, CXIMAGE_FORMAT_ICO);	//image creation
 
 				// read the palette
-				RGBQUAD pal[256];
-				if (bih.biClrUsed)
-                {
-                    uint32_t _count = bih.biClrUsed; if (_count > 256) _count = 256;
-                    hFile->Read(pal,_count*sizeof(RGBQUAD), 1);
-                }
-				else
-                {
-                    uint32_t _count = head.biClrUsed; if (_count > 256) _count = 256;
-                    hFile->Read(pal,_count*sizeof(RGBQUAD), 1);
-                }
+				RGBQUAD pal[256] = {};
+				uint32_t _count = bih.biClrUsed ? bih.biClrUsed : head.biClrUsed;
+				if (_count > 256) _count = 256;
+				if (_count && !hFile->Read(pal,_count*sizeof(RGBQUAD), 1)) {
+					free(icon_list);
+					return false;
+				}
 
 				SetPalette(pal,head.biClrUsed);	//palette assign
 
@@ -125,7 +121,7 @@ bool CxImageICO::Decode(CxFile *hFile)
 				if (c<=24){
 					hFile->Read(info.pImage, head.biSizeImage, 1);
 				} else { // 32 bit icon
-					uint8_t* buf=(uint8_t*)malloc(4*head.biHeight*head.biWidth);
+					uint8_t* buf=(uint8_t*)calloc(1, 4*head.biHeight*head.biWidth);
 					uint8_t* src = buf;
 					hFile->Read(buf, 4*head.biHeight*head.biWidth, 1);
 #if CXIMAGE_SUPPORT_ALPHA
