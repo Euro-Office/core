@@ -1520,12 +1520,11 @@ void PptxConverter::convert_slides()
 
 		odp_context->add_page_name(get_page_name(slide->cSld.GetPointer(), Slide));
 		convert_slide	(slide->cSld.GetPointer(), current_txStyles, true, bShowMasterSp, Slide);
-		// The transition first: the timing root then takes it as its first par. Converted after
-		// the timing, it got a timing root of its own that replaced the slide's animations.
-		convert			(slide->transition.GetPointer());
 		convert			(slide->timing.GetPointer());
 		convert			(slide->comments.GetPointer());
 		convert			(slide->Note.GetPointer());
+		
+		convert			(slide->transition.GetPointer());
 
 		if (!bShow)
 			odp_context->hide_slide();

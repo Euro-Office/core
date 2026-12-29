@@ -40,6 +40,8 @@
 
 #include "logging.h"
 
+#include <algorithm>
+
 #include <boost/algorithm/string.hpp>
 #include <boost/date_time.hpp>
 
@@ -173,8 +175,8 @@ void odp_page_state::set_anim_id (int val)
 
 	//anim_levels.back().attlist->smil_begin_ = L"id" + std::to_wstring(val) + L".begin";
 }
-// Puts the queued slide transitions into a new par, begun with the slide, under the innermost
-// open animation level.
+// Puts the queued slide transitions into a new par, begun with the slide, as the first child par
+// of the innermost open animation level.
 static void add_transitions_par(odp_page_state & state)
 {
 	draw_page* page = dynamic_cast<draw_page*>(state.page_elm_.get());
@@ -183,6 +185,7 @@ static void add_transitions_par(odp_page_state & state)
 	std::wstring slide_id = L"slide" + std::to_wstring(state.page_id_) + L"id";
 	page->attlist_.draw_id_ = slide_id;
 
+	anim_par* parent = dynamic_cast<anim_par*>(state.anim_levels.back().elm.get());
 	const size_t level = state.anim_levels.size();
 	state.start_timing_par();
 	if (state.anim_levels.size() == level) return;
@@ -194,14 +197,19 @@ static void add_transitions_par(odp_page_state & state)
 		state.transactions.erase(state.transactions.begin());
 	}
 	state.end_timing_par();
+
+	// Readers take the slide transition from the first par of the slide timing; the new par was
+	// appended after any pars the timing already has.
+	if (parent && parent->anim_par_.size() > 1)
+		std::rotate(parent->anim_par_.begin(), parent->anim_par_.end() - 1, parent->anim_par_.end());
 }
 void odp_page_state::finalize_page()
 {
 	draw_page* page = dynamic_cast<draw_page*>(page_elm_.get());
 	if (transactions.empty() == false && page && page->animation_ && anim_levels.empty())
 	{
-		// The slide timing has no timing root node, so the transitions are still queued. A page
-		// keeps one anim:par: add them to the slide timing instead of replacing it.
+		// The slide transition is converted after the slide timing, so it is still queued. A page
+		// keeps one anim:par: add it to the slide timing instead of replacing that.
 		anim_state timing;
 		timing.elm = page->animation_;
 		anim_levels.push_back(timing);
