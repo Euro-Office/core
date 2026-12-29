@@ -28,6 +28,11 @@ CASES = [
     ('quoted_comma_large', '0",-"', '1234567'),
     ('quoted_comma_decimals', '0.00","', '1.5'),
     ('quoted_comma_date', 'dd","mm","yyyy', '45000'),
+    ('date_day_month_comma', 'd, mmmm', '45000'),        # two date parts with a comma or a locale section
+    ('date_day_month_quoted', 'd", "mmmm', '45000'),
+    ('date_year_month_comma', 'yyyy, mmm', '45000'),
+    ('date_locale_day_month', '[$-409]d", "mmmm', '45000'),
+    ('date_locale_month_day', '[$-412]mmm d', '45000'),
     ('thousands_round', '#,##0,', '12999'),               # 12.999 thousands: 13, as Excel shows it
     ('thousands_half', '#,##0,', '12500'),
     ('thousands_below_one', '#,##0,', '999'),

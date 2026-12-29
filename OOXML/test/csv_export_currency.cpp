@@ -86,6 +86,24 @@ TEST(CsvExportCurrency, DatesAndTimesStay)
 	EXPECT_EQ(cells["time_escaped_colon"], "12:00");
 }
 
+// Two date parts with a comma or a locale section are a date, not the serial number 45000. The month name comes from
+// the locale: check the day or year and the start of the name. The CSV quotes a cell that contains a comma.
+TEST(CsvExportCurrency, TwoPartDatesStay)
+{
+	std::string error;
+	std::map<std::string, std::string> cells = ExportNumbers(error);
+	ASSERT_TRUE(error.empty()) << error;
+
+	const char* dayFirst[] = {"date_day_month_comma", "date_day_month_quoted", "date_locale_day_month"};
+	for (const char* name : dayFirst)
+		EXPECT_EQ(cells[name].rfind("\"15, Mar", 0), 0u) << name << ": " << cells[name];
+	EXPECT_EQ(cells["date_year_month_comma"].rfind("\"2023, Mar", 0), 0u) << cells["date_year_month_comma"];
+
+	const std::string& monthFirst = cells["date_locale_month_day"];
+	EXPECT_TRUE(monthFirst.rfind("Mar", 0) == 0 && monthFirst.size() > 3 &&
+				monthFirst.compare(monthFirst.size() - 3, 3, " 15") == 0) << monthFirst;
+}
+
 // A comma inside quoted text is text, not a thousands scaling comma. The CSV quotes a cell that contains a comma.
 TEST(CsvExportCurrency, QuotedComma)
 {

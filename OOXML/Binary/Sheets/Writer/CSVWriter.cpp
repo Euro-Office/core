@@ -321,6 +321,14 @@ int CSVWriter::Impl::detect_format_unguarded(std::wstring & format_code)
 		{
 			return SimpleTypes::Spreadsheet::celltypeDate;
 		}
+		// Two date parts with a comma or a locale section and no digit placeholder are a date too: d, mmmm or
+		// [$-412]mmm d. Before the parts were counted as letter runs, the comma or a 2 of the locale id counted as a
+		// part and kept these formats from being written as the serial number.
+		if (b2 && result2.size() == 2 && strDateTimeCode.find_first_of(L"#0?") == std::wstring::npos &&
+			(strFormatCode.find(L',') != std::wstring::npos || strFormatCode.find(L"[$-") != std::wstring::npos))
+		{
+			return SimpleTypes::Spreadsheet::celltypeDate;
+		}
 		if (!strCurrencyLetter.empty() && language_code != 0xF400 && language_code != 0xF800)
 		{
 			size_t start = format_code.find(L"[");
