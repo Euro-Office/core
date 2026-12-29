@@ -45,6 +45,7 @@
 #include "../../../OOXML/XlsxFormat/Drawing/Pos.h"
 #include "../../../OOXML/XlsxFormat/Worksheets/Worksheet.h"
 #include "../../../OOXML/XlsxFormat/Comments/Comments.h"
+#include "../../../OOXML/XlsxFormat/Comments/ThreadedComments.h"
 #include "../../../OOXML/XlsxFormat/SharedStrings/SharedStrings.h"
 #include "../../../OOXML/XlsxFormat/Styles/Styles.h"
 #include "../../../OOXML/XlsxFormat/Styles/NumFmts.h"
@@ -1667,6 +1668,11 @@ void XlsxConverter::convert(OOX::Spreadsheet::CCommentItem * oox_comment)
 	std::wstring author = oox_comment->m_sAuthor.IsInit() ? oox_comment->m_sAuthor.get() : L"";
 
 	ods_context->start_comment(col, row, author);	
+	// Legacy comments have no date; a threaded comment keeps it in dT.
+	if (oox_comment->m_pThreadedComment && oox_comment->m_pThreadedComment->dT.IsInit())
+	{
+		ods_context->set_comment_date(oox_comment->m_pThreadedComment->dT->ToString());
+	}
 	if (oox_comment->m_dLeftMM.IsInit() &&  oox_comment->m_dTopMM.IsInit() && oox_comment->m_dWidthMM.IsInit() && oox_comment->m_dHeightMM.IsInit())
 	{
 		ods_context->set_comment_rect(oox_comment->m_dLeftMM.get(), oox_comment->m_dTopMM.get(), oox_comment->m_dWidthMM.get(), oox_comment->m_dHeightMM.get());

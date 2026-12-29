@@ -127,6 +127,7 @@ add_core_gtest(
             audio.cpp
             interactions.cpp
             xlsx2ods_table_print_titles.cpp
+            xlsx2ods_comment_date.cpp
             odt2docx_page_background_transparent.cpp
             ods2xlsx_trailing_cell_style.cpp
             ods2xlsx_print_area_names.cpp

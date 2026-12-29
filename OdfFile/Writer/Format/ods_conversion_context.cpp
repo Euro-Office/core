@@ -354,6 +354,10 @@ void ods_conversion_context::set_comment_visible(bool val)
 {
 	current_table()->set_comment_visible(val);
 }
+void ods_conversion_context::set_comment_date(const std::wstring & date)
+{
+	current_table()->set_comment_date(date);
+}
 void ods_conversion_context::set_comment_rect(double l, double t, double w, double h)//in mm
 {
 	current_table()->set_comment_rect(l,t,w,h);
