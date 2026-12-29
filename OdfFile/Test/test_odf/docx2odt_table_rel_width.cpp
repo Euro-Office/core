@@ -53,7 +53,7 @@ protected:
 		ASSERT_FALSE(content.empty()) << "content.xml is missing";
 		for (size_t at = content.find(L"<table:table "); at != std::wstring::npos; at = content.find(L"<table:table ", at + 1))
 			styles.push_back(attribute(content, at, content.find(L'>', at), L"table:style-name"));
-		ASSERT_EQ(styles.size(), 3u) << "expected three tables";
+		ASSERT_EQ(styles.size(), 6u) << "expected six tables";
 	}
 
 	std::wstring content;
@@ -78,5 +78,23 @@ TEST_F(DocxToOdtTableRelWidth, AbsoluteWidthStays)
 	for (const std::wstring& style : styles)
 		EXPECT_EQ(style_property(content, style, L"style:width"), L"10.58cm") << style;
 	EXPECT_EQ(style_property(content, styles[2], L"style:rel-width"), L"");
+}
+
+// w:w="99999999" is far above 100 %: written as 100 %, not in exponent notation.
+TEST_F(DocxToOdtTableRelWidth, HugePercentIsClamped)
+{
+	EXPECT_EQ(style_property(content, styles[3], L"style:rel-width"), L"100%");
+}
+
+// The table style has a pct width; the table's own twips width replaces it.
+TEST_F(DocxToOdtTableRelWidth, OwnWidthReplacesStyleRelWidth)
+{
+	EXPECT_EQ(style_property(content, styles[4], L"style:rel-width"), L"");
+}
+
+// Without a width of its own the table keeps its table style's pct width.
+TEST_F(DocxToOdtTableRelWidth, StyleRelWidthIsInherited)
+{
+	EXPECT_EQ(style_property(content, styles[5], L"style:rel-width"), L"100%");
 }
 } // namespace

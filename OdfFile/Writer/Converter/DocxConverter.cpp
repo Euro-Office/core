@@ -5645,6 +5645,9 @@ bool DocxConverter::convert(OOX::Logic::CTableProperty *oox_table_pr, odf_writer
 	{
 		if (oox_table_pr->m_oTblW->m_oType.IsInit() && oox_table_pr->m_oTblW->m_oW.IsInit())
 		{
+			// The table's own width replaces a relative width copied from its table style.
+			table_properties->content_.style_rel_width_ = boost::none;
+
 			if ( oox_table_pr->m_oTblW->m_oType->GetValue() == SimpleTypes::tblwidthDxa &&
 				oox_table_pr->m_oTblW->m_oW->GetValue() > 0 )
 			{
@@ -5660,13 +5663,14 @@ bool DocxConverter::convert(OOX::Logic::CTableProperty *oox_table_pr, odf_writer
 			}
 			else if ( oox_table_pr->m_oTblW->m_oType->GetValue() == SimpleTypes::tblwidthPct )
 			{
-				// A percentage of the text width: "50%", or fiftieths of a percent ("2500").
+				// A percentage of the available width: "50%", or fiftieths of a percent ("2500").
 				// The ODT reader turns style:rel-width into this, so dropping it here made
-				// every relative table a fixed-width one on save.
+				// every relative table a fixed-width one on save. Kept within 1-100 %, the
+				// range LibreOffice reads, which also keeps the value in plain notation.
 				const double value = oox_table_pr->m_oTblW->m_oW->GetValue();
 				const double pct = oox_table_pr->m_oTblW->m_oW->IsPercent() ? value : value / 50.;
 				if (std::isfinite(pct) && pct > 0)
-					table_properties->content_.style_rel_width_ = odf_types::percent(pct);
+					table_properties->content_.style_rel_width_ = odf_types::percent((std::min)(100., (std::max)(1., pct)));
 			}
 		}
 	}
