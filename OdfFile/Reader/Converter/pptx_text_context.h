@@ -99,8 +99,9 @@ public:
 
 	void			start_object();
 	std::wstring	end_object();
-	// index of the next a:p of the current object (number of a:p written since start_object)
-	size_t			get_paragraph_index();
+	// xml:id of the current paragraph: recorded with its shape and the index of its a:p when the a:p is
+	// written (an empty paragraph without a style gets no a:p and is not recorded)
+	void			set_paragraph_id(const std::wstring & id);
 
 	hyperlink_data get_hyperlink();
 	void start_hyperlink();

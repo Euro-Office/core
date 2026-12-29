@@ -75,3 +75,46 @@ TEST_F(OdpToPptxAnimParagraphTarget, TargetsAreTheTextBox)
         spids.insert((*it)[1]);
     EXPECT_EQ(spids, std::set<std::wstring>{boxId});
 }
+
+namespace
+{
+    // The fixture: text box "Box" with the paragraphs "A", an empty paragraph without a style (pe), "B" (pb)
+    // and a last empty paragraph without a style (pz); four on-click appear effects on pe, pb, pz and on the
+    // box. The empty paragraphs get no a:p, so the text body has two.
+    class OdpToPptxAnimEmptyParagraphTarget : public ::testing::Test
+    {
+    protected:
+        static void SetUpTestSuite()
+        {
+            const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/anim_paragraph_target_empty.odp");
+            if (!dir.empty())
+                slide_ = read_part(dir, L"ppt/slides/slide1.xml");
+        }
+
+        static size_t count(const std::wstring& what)
+        {
+            size_t n = 0;
+            for (size_t pos = slide_.find(what); pos != std::wstring::npos; pos = slide_.find(what, pos + 1))
+                n++;
+            return n;
+        }
+
+        static std::wstring slide_;
+    };
+    std::wstring OdpToPptxAnimEmptyParagraphTarget::slide_;
+}
+
+// p:pRg counts the a:p of the text body: an effect on a paragraph that has no a:p must not take the index
+// of the next paragraph or point past the last one.
+TEST_F(OdpToPptxAnimEmptyParagraphTarget, EffectsOnEmptyParagraphsDoNotMoveToOtherParagraphs)
+{
+    ASSERT_FALSE(slide_.empty()) << "ODP -> PPTX conversion failed";
+    EXPECT_TRUE(is_well_formed(slide_));
+    EXPECT_EQ(count(L"<a:p>"), 2u) << "the empty paragraphs get no a:p";
+    EXPECT_EQ(count(L"<p:pRg st=\"1\" end=\"1\"/>"), 1u) << "only the effect on B targets the second a:p";
+    EXPECT_EQ(count(L"<p:pRg st=\"2\""), 0u) << "an effect points past the last a:p";
+    EXPECT_EQ(count(L"<p:txEl>"), 1u);
+    const std::wregex wholeShape(L"<p:spTgt spid=\"[0-9]+\"/>");
+    EXPECT_EQ(std::distance(std::wsregex_iterator(slide_.begin(), slide_.end(), wholeShape), std::wsregex_iterator()), 1)
+        << "effect on the whole text box";
+}

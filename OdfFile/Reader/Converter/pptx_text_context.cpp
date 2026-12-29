@@ -63,7 +63,7 @@ public:
 	Impl(odf_reader::odf_read_context & odf_context_,	pptx_conversion_context & pptx_context_);
 public:
 	styles_context & get_styles_context() { return styles_context_; }
-	size_t get_written_paragraphs() const { return written_paragraphs_; }
+	void set_paragraph_id(const std::wstring & id) { paragraph_id_ = id; }
 
 	void add_text(const std::wstring & text);
 	void add_paragraph(const std::wstring & para);
@@ -156,6 +156,7 @@ private:
   
 	size_t paragraphs_cout_; //???? only because of the starting point?
 	size_t written_paragraphs_; // a:p written since start_object
+	std::wstring paragraph_id_; // xml:id of the current paragraph, recorded when its a:p is written
    
 	std::wstringstream text_;		//incoming text
     std::wstringstream paragraph_;	//permanently discarded paragraphs
@@ -515,6 +516,9 @@ void pptx_text_context::Impl::write_rPr(std::wostream & strm)
 }
 std::wstring pptx_text_context::Impl::dump_paragraph(/*bool last*/)
 {				
+	const std::wstring paragraph_id = paragraph_id_;
+	paragraph_id_.clear();
+
 	if (in_comment) return L""; 
 
 	end_span();
@@ -527,6 +531,9 @@ std::wstring pptx_text_context::Impl::dump_paragraph(/*bool last*/)
 		{
 			CP_XML_NODE(L"a:p")
 			{
+				// only a paragraph that gets an a:p can be an animation target (p:pRg counts a:p)
+				if (!paragraph_id.empty())
+					pptx_context_.get_slide_context().set_paragraph_id(paragraph_id, written_paragraphs_);
 				written_paragraphs_++;
 				write_pPr(CP_XML_STREAM());
 
@@ -716,6 +723,7 @@ void pptx_text_context::Impl::start_object()
 {
     paragraphs_cout_ = 0;
 	written_paragraphs_ = 0;
+	paragraph_id_.clear();
    
 	run_.str(std::wstring());
 	paragraph_.str(std::wstring());
@@ -743,6 +751,7 @@ std::wstring pptx_text_context::Impl::end_object()
   
 	paragraphs_cout_ = 0;
 	written_paragraphs_ = 0;
+	paragraph_id_.clear();
     
 	run_.str(std::wstring());
 	paragraph_.str(std::wstring());
@@ -1015,9 +1024,9 @@ std::wstring pptx_text_context::end_object()
 {
 	return impl_->end_object();
 }
-size_t pptx_text_context::get_paragraph_index()
+void pptx_text_context::set_paragraph_id(const std::wstring & id)
 {
-	return impl_->get_written_paragraphs();
+	impl_->set_paragraph_id(id);
 }
 
 hyperlink_data pptx_text_context::get_hyperlink()

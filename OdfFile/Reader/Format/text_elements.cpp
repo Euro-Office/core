@@ -611,7 +611,7 @@ void paragraph::pptx_convert(oox::pptx_conversion_context & Context)
 	
 	// an animation can target the paragraph: remember it with the shape it is in (not as the shape's own id)
 	if (attrs_.xml_id_ && attrs_.xml_id_.value() != L"")
-		Context.get_slide_context().set_paragraph_id(attrs_.xml_id_.value(), Context.get_text_context().get_paragraph_index());
+		Context.get_text_context().set_paragraph_id(attrs_.xml_id_.value());
 	
   	for (size_t i = 0; i < content_.size(); i++)
     {
