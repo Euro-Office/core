@@ -75,8 +75,8 @@ TEST_F(PptxToOdpGuideNames, ForwardReference)
 	EXPECT_EQ(formula(L"f8"), L"25");
 }
 
-// The arc start angle needs a helper guide; its name "gd8" is already taken, so it
-// gets its own equation and only the arc refers to it.
+// The arc start angle needs a helper equation; it gets a name of its own and only the
+// arc refers to it.
 TEST_F(PptxToOdpGuideNames, ReusedGuideNameGetsItsOwnEquation)
 {
 	EXPECT_EQ(formula(L"f100002"), L"1*5400000/60000");
@@ -95,8 +95,8 @@ TEST_F(PptxToOdpGuideNames, PathAndTextAreaReferences)
 	EXPECT_EQ(attribute(L"draw:text-areas=\""), L"?f100000 0 logwidth ?f100006");
 }
 
-// Guides may refer to adjust values by name ("hf", "vf" in the preset stars): they are
-// draw:modifiers, referenced as "$" + position. Operands may be separated by more than one
+// Guides may refer to adjust values by name ("hf", "vf" in the preset stars, "adj1", "adj"):
+// they are draw:modifiers, referenced as "$" + position. Operands may be separated by more than one
 // space, and a guide name may start with a digit ("2a1").
 namespace
 {
@@ -134,7 +134,7 @@ TEST_F(PptxToOdpAdjustNames, NamedAdjustValuesAreModifiers)
 {
 	ASSERT_FALSE(content_.empty()) << "PPTX -> ODP conversion failed or content.xml is missing";
 	EXPECT_TRUE(is_well_formed(content_));
-	EXPECT_EQ(attribute(L"draw:modifiers=\""), L"105146 110557 ");
+	EXPECT_EQ(attribute(L"draw:modifiers=\""), L"105146 110557 50000 25000 ");
 	EXPECT_EQ(formula(L"f100000"), L"(logwidth/2)*$0/100000");
 	EXPECT_EQ(formula(L"f100001"), L"(logheight/2)*$1/100000");
 	EXPECT_EQ(attribute(L"draw:enhanced-path=\""), L"M 0 0 L ?f100000 ?f100001 $0 logheight Z N ");
@@ -153,4 +153,23 @@ TEST_F(PptxToOdpAdjustNames, GuideNameStartingWithAdj)
 	EXPECT_EQ(formula(L"f100005"), L"max(?f100002,?f100003)");
 	EXPECT_EQ(formula(L"f100006"), L"(logheight/3)*?f100005/100000");
 	EXPECT_EQ(content_.find(L"$m"), std::wstring::npos);
+}
+
+// "adj1" and "adj" are the third and fourth adjust values here: their position counts, not the
+// digits in the name.
+TEST_F(PptxToOdpAdjustNames, AdjustValueNamesUseTheirPosition)
+{
+	EXPECT_EQ(formula(L"f100007"), L"$2*$3/1");
+}
+
+// A divisor guide gets two helper equations (its absolute value, then the divisor or 1). They
+// have names of their own, so the guide "gd12", defined before them, keeps its equation "f12".
+TEST_F(PptxToOdpAdjustNames, HelperEquationsKeepGuideNames)
+{
+	EXPECT_EQ(formula(L"f7"), L"7");
+	EXPECT_EQ(formula(L"f12"), L"12");
+	EXPECT_EQ(formula(L"f100008"), L"abs(?f7)");
+	EXPECT_EQ(formula(L"f100009"), L"if(?f100008,?f7,1)");
+	EXPECT_EQ(formula(L"f100010"), L"1*2/?f100009");
+	EXPECT_EQ(formula(L"f100011"), L"?f12+0-0");
 }

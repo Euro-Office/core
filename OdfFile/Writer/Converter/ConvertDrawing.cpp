@@ -1100,7 +1100,7 @@ void OoxConverter::convert(PPTX::Logic::PrstGeom *oox_geom)
 	}
 }
 
-static std::wstring process_gd_formula(const PPTX::Logic::Gd& gd, odf_writer::odf_drawing_context* drawing_context, size_t& last_gd_index)
+static std::wstring process_gd_formula(const PPTX::Logic::Gd& gd, odf_writer::odf_drawing_context* drawing_context)
 {
 	std::vector<std::wstring> args;
 	boost::algorithm::split(args, gd.fmla.get_value_or(L""), boost::is_any_of("\t "), boost::token_compress_on);
@@ -1111,18 +1111,9 @@ static std::wstring process_gd_formula(const PPTX::Logic::Gd& gd, odf_writer::od
 	{
 		if (boost::algorithm::starts_with(args[3], L"gd"))
 		{
-			const std::wstring abs_name = std::wstring(L"gd") + std::to_wstring(last_gd_index + 1);
-			const std::wstring abs_fmla = L"abs " + args[3];
-
-			const std::wstring cmp_name = std::wstring(L"gd") + std::to_wstring(last_gd_index + 2);
-			const std::wstring cmp_fmla = L"?: " + abs_name + L" " + args[3] + L" 1";
-
-			last_gd_index += 2;
-
-			drawing_context->add_formula(abs_name, abs_fmla);
-			drawing_context->add_formula(cmp_name, cmp_fmla);
-
-			args[3] = cmp_name;
+			// The divisor, or 1 when it is 0. Helper equations get names of their own.
+			const std::wstring abs_ref = drawing_context->add_helper_formula(L"abs " + args[3]);
+			args[3] = drawing_context->add_helper_formula(L"?: " + abs_ref + L" " + args[3] + L" 1");
 
 			fmla = boost::algorithm::join(args, L" ");
 		}
@@ -1144,13 +1135,11 @@ void OoxConverter::convert(PPTX::Logic::CustGeom *oox_cust_geom)
 
 	if (oox_cust_geom->gdLst.size())
 	{
-		size_t last_gd_index = oox_cust_geom->gdLst.size() - 1;
-
 		for (size_t i = 0; i < oox_cust_geom->gdLst.size(); i++)
 		{
 			const PPTX::Logic::Gd& gd = oox_cust_geom->gdLst[i];
 
-			const std::wstring fmla = process_gd_formula(gd, odf_context()->drawing_context(), last_gd_index);
+			const std::wstring fmla = process_gd_formula(gd, odf_context()->drawing_context());
 
 			odf_context()->drawing_context()->add_formula(gd.name.get_value_or(L""), fmla);
 		}
@@ -2895,10 +2884,7 @@ static std::wstring convert_arc_angle(const std::wstring& angle, odf_writer::odf
 	int angleInt = XmlUtils::GetInteger(angle);
 
 	if (angleInt == 0 && angle != L"0")
-	{
-		result = std::wstring(L"gd") + std::to_wstring(dc->get_formulas_count());
-		dc->add_formula(result, L"*/ 1 " + angle + L" 60000");
-	}
+		result = dc->add_helper_formula(L"*/ 1 " + angle + L" 60000");
 	else
 		result = std::to_wstring(angleInt / 60000);
 
