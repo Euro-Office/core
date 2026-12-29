@@ -75,7 +75,7 @@ namespace PPTX
 		std::wstring EffectDag::toXML() const
 		{
 			XmlUtils::CAttribute oAttr;
-			oAttr.Write(_T("name"), name);
+			oAttr.Write2(_T("name"), name);
 			oAttr.WriteLimitNullable(_T("type"), type);
 
 			XmlUtils::CNodeValue oValue;
@@ -89,7 +89,7 @@ namespace PPTX
 
 			pWriter->StartNode(m_name.empty() ? L"a:effectDag" : m_name);
 				pWriter->StartAttributes();
-					pWriter->WriteAttribute(L"name", name);
+					pWriter->WriteAttribute2(L"name", name);
 					pWriter->WriteAttribute(L"type", type);
 				pWriter->EndAttributes();
 
