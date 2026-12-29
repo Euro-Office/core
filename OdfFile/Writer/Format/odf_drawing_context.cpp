@@ -1848,7 +1848,7 @@ void odf_drawing_context::add_formula (std::wstring name, std::wstring fmla)
 			odf_fmla = val[0] + L"+" + val[1] + L"-" + val[2]; 
 			break;
 		case 2:
-			odf_fmla = val[0] + L"+" + val[1]; 
+			odf_fmla = L"(" + val[0] + L"+" + val[1] + L")/" + val[2];
 			break;
 		case 3:
 			odf_fmla = L"if(";
@@ -1863,8 +1863,25 @@ void odf_drawing_context::add_formula (std::wstring name, std::wstring fmla)
 		case 5:
 			odf_fmla = L"(10800000 * atan2(" + val[1] + L", " + val[0] + L"))/pi";
 			break;
+		case 6: // cat2 x y z = x * cos(atan2(z, y))
+			odf_fmla = val[0] + L"*cos(atan2(" + val[2] + L"," + val[1] + L"))";
+			break;
 		case 7:
 			odf_fmla = val[0] + L"*cos(pi*(" + val[1] + L")/10800000)";
+			break;
+		case 8:
+			odf_fmla = L"max(" + val[0] + L"," + val[1] + L")";
+			break;
+		case 9: // mod x y z = sqrt(x*x + y*y + z*z)
+			odf_fmla = L"sqrt(" + val[0] + L"*" + val[0] + L"+" + val[1] + L"*" + val[1]
+				+ L"+" + val[2] + L"*" + val[2] + L")";
+			break;
+		case 10: // pin x y z = x if y < x, z if y > z, else y
+			odf_fmla = L"if(" + val[0] + L"-" + val[1] + L"," + val[0]
+				+ L",if(" + val[1] + L"-" + val[2] + L"," + val[2] + L"," + val[1] + L"))";
+			break;
+		case 11: // sat2 x y z = x * sin(atan2(z, y))
+			odf_fmla = val[0] + L"*sin(atan2(" + val[2] + L"," + val[1] + L"))";
 			break;
 		case 12:
 			odf_fmla = val[0] + L"*sin(pi*(" + val[1] + L")/10800000)";
@@ -1872,8 +1889,14 @@ void odf_drawing_context::add_formula (std::wstring name, std::wstring fmla)
 		case 13:
 			odf_fmla = L"sqrt(" + val[0] + L")";
 			break;
+		case 14:
+			odf_fmla = val[0] + L"*tan(pi*(" + val[1] + L")/10800000)";
+			break;
 		case 15:
 			odf_fmla = val[0];
+			break;
+		case 16:
+			odf_fmla = L"min(" + val[0] + L"," + val[1] + L")";
 			break;
 		default:
 			odf_fmla = fmla;
