@@ -1771,6 +1771,20 @@ static bool is_number(const std::wstring& s)
 	return digits;
 }
 
+// "adj" or "adj" + digits: an adjust value written as "$" + index. Other names that start
+// with "adj" ("adjm") are ordinary guides or named adjust values.
+static bool is_adjust_index_name(const std::wstring& s)
+{
+	if (s.compare(0, 3, L"adj") != 0)
+		return false;
+	for (size_t i = 3; i < s.size(); i++)
+	{
+		if (s[i] < L'0' || s[i] > L'9')
+			return false;
+	}
+	return true;
+}
+
 // One operand of a guide formula (in_formula) or one parameter of draw:enhanced-path,
 // draw:text-areas or draw:handle-position, which take no expressions.
 static std::wstring convert_guide_operand(odf_drawing_state& state, const std::wstring& operand, bool in_formula)
@@ -1795,7 +1809,7 @@ static std::wstring convert_guide_operand(odf_drawing_state& state, const std::w
 		state.oox_shape_->equations.push_back(equation);
 		return L"?" + name;
 	}
-	if (operand.compare(0, 3, L"adj") == 0)
+	if (is_adjust_index_name(operand))
 		return L"$" + operand.substr(3);
 
 	// Other adjust values of the shape ("hf", "vf") are draw:modifiers too.
@@ -1867,7 +1881,7 @@ void odf_drawing_context::add_modifier (std::wstring modifier, const std::wstrin
 		modifier = modifier.substr(4);
 
 	std::wstring& modifiers = impl_->current_drawing_state_.oox_shape_->modifiers;
-	if (!name.empty() && name.compare(0, 3, L"adj") != 0)
+	if (!name.empty() && !is_adjust_index_name(name))
 	{
 		std::vector<std::wstring> items;
 		boost::algorithm::split(items, modifiers, boost::algorithm::is_any_of(L" "), boost::algorithm::token_compress_on);

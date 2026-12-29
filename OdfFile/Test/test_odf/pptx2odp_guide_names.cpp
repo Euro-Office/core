@@ -146,3 +146,11 @@ TEST_F(PptxToOdpAdjustNames, GuideNameStartingWithDigit)
 	EXPECT_EQ(formula(L"f100003"), L"?f100002*2/1");
 	EXPECT_EQ(formula(L"f100004"), L"100000+0-?f100003");
 }
+
+// Only "adj" and "adj" + digits are adjust values; a guide named "adjm" is a guide.
+TEST_F(PptxToOdpAdjustNames, GuideNameStartingWithAdj)
+{
+	EXPECT_EQ(formula(L"f100005"), L"max(?f100002,?f100003)");
+	EXPECT_EQ(formula(L"f100006"), L"(logheight/3)*?f100005/100000");
+	EXPECT_EQ(content_.find(L"$m"), std::wstring::npos);
+}
