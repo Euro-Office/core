@@ -1011,7 +1011,8 @@ void ods_table_state::set_cell_type(int type)
 	case 4:		cell_type = office_value_type(office_value_type::Float);
 		break;
 	case 2:// error-type
-		// a formula with an error result: a string value marked as an error, as LibreOffice writes it
+		// a formula with an error result: a string value marked as an error, as LibreOffice marks it (LibreOffice
+		// writes an empty office:string-value; the error text here also reaches readers that ignore calcext)
 		error_result = (bool)cell->attlist_.table_formula_;
 		cell_type = office_value_type(office_value_type::String);
 		break;

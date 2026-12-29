@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Euro-Office contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// XLSX -> ODS conversion of error cells (t="e"). A formula whose cached result is an error is written as LibreOffice
-// writes it: a string value with calcext:value-type="error" and the error text in the cell's paragraph, so that
+// XLSX -> ODS conversion of error cells (t="e"). A formula whose cached result is an error is marked as LibreOffice
+// marks it: a string value with calcext:value-type="error" and the error text in the cell's paragraph, so that
 // LibreOffice does not take the error for a text result. In the fixture, A1 (=NA()) and A2 (=1/0) hold such cells,
 // A3 an error constant without a formula and A4 a formula with a text result.
 

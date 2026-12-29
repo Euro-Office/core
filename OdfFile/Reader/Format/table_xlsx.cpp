@@ -863,12 +863,13 @@ bool KeepsStyleNumFormat(office_value_type::type cell_type, const std::wstring &
 }
 
 // The cached result of a formula cell that LibreOffice marks with calcext:value-type="error" (it writes an empty string
-// value and the error text as the cell's paragraph): that text when it is one of the error values of XLSX, else none, and
-// the cell stays an empty string as before. LibreOffice recalculates such cells on load; the converted file keeps the
-// cached error instead, as the editor does not recalculate on open.
+// value and the error text as the cell's paragraph): that text when it is one of the error values of XLSX, else none,
+// and the cell stays an empty string as before. LibreOffice recalculates such cells on load; the converted file keeps
+// the cached error instead, as the editor does not recalculate on open.
 _CP_OPT(std::wstring) CachedErrorValue(const office_element_ptr_array & content)
 {
-	static const wchar_t * const errors[] = { L"#NULL!", L"#DIV/0!", L"#VALUE!", L"#REF!", L"#NAME?", L"#NUM!", L"#N/A" };
+	static const wchar_t * const errors[] =
+		{ L"#NULL!", L"#DIV/0!", L"#VALUE!", L"#REF!", L"#NAME?", L"#NUM!", L"#N/A" };
 
 	for (size_t i = 0; i < content.size(); ++i)
 	{
@@ -1250,7 +1251,8 @@ void table_table_cell::xlsx_convert(oox::xlsx_conversion_context & Context)
 			need_cache_convert = true;
 		}
 	}
-	_CP_OPT(std::wstring) text_str_val; // the value an error cell had as a text result: it still names a database range column
+	// the value an error cell had as a text result: it still names a database range column
+	_CP_OPT(std::wstring) text_str_val;
 	if (false == bExternalTable && false == formula.empty() && count_paragraph == 1 &&
 		attr.calcext_value_type_ && *attr.calcext_value_type_ == L"error")
 	{
@@ -1383,7 +1385,8 @@ void table_table_cell::xlsx_convert(oox::xlsx_conversion_context & Context)
 		{
 			int index = Context.get_table_context().in_database_range();
 			// A table drops its trailing columns without a name: an error cell names its column as its text result did.
-			const _CP_OPT(std::wstring) & header_val = (xlsx_value_type == oox::XlsxCellType::e) ? text_str_val : str_val;
+			const _CP_OPT(std::wstring) & header_val =
+				(xlsx_value_type == oox::XlsxCellType::e) ? text_str_val : str_val;
 
 			if (index >= 0)
 			{

@@ -290,7 +290,8 @@ public:
     _CP_OPT(std::wstring)		office_time_value_;
     _CP_OPT(std::wstring)		office_boolean_value_;
     _CP_OPT(std::wstring)		office_string_value_;
-    _CP_OPT(std::wstring)		calcext_value_type_; // LibreOffice: "error" marks a formula cell whose cached result is an error
+    // LibreOffice: "error" marks a formula cell whose cached result is an error
+    _CP_OPT(std::wstring)		calcext_value_type_;
 };
 
 // common-border-attlist
