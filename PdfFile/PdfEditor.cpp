@@ -41,10 +41,18 @@
 
 #include "../DesktopEditor/common/Path.h"
 #include "../DesktopEditor/graphics/commands/AnnotField.h"
+#include "../DesktopEditor/graphics/commands/DocInfo.h"
+
+#include <algorithm>
+#include <cstring>
+#include <ctime>
+#include <map>
+#include <set>
 
 #include "SrcReader/Adaptors.h"
 #include "SrcReader/PdfAnnot.h"
 #include "SrcReader/PdfFont.h"
+#include "SrcReader/EmbeddedFiles.h"
 #include "SrcReader/RendererOutputDev.h"
 #include "lib/xpdf/PDFDoc.h"
 #include "lib/xpdf/AcroForm.h"
@@ -3485,6 +3493,275 @@ bool CPdfEditor::MovePage(int nPageIndex, int nPos)
 	if (m_nMode == Mode::Split || m_nMode == Mode::WriteNew || EditPage(nPageIndex, true, true))
 		return m_pWriter->GetDocument()->MovePage(nPageIndex, nPos);
 	return false;
+}
+// Text for a PDF: UTF-16BE with a byte order mark
+static std::string GetPdfText(const std::wstring& wsText)
+{
+	std::string sRes("\xFE\xFF", 2);
+	const auto fAdd = [&sRes](unsigned int unCode)
+	{
+		sRes += static_cast<char>((unCode >> 8) & 0xFF);
+		sRes += static_cast<char>(unCode & 0xFF);
+	};
+	for (const wchar_t wChar : wsText)
+	{
+		const unsigned int unCode = static_cast<unsigned int>(wChar);
+		if (unCode > 0xFFFF)
+		{
+			fAdd(0xD800 + ((unCode - 0x10000) >> 10));
+			fAdd(0xDC00 + ((unCode - 0x10000) & 0x3FF));
+		}
+		else
+			fAdd(unCode);
+	}
+	return sRes;
+}
+static PdfWriter::CBinaryObject* CreateBinary(const std::string& sData)
+{
+	return new PdfWriter::CBinaryObject((BYTE*)sData.data(), (unsigned int)sData.length());
+}
+static void SetAttachmentProps(PdfWriter::CDocument* pDoc, PdfWriter::CDictObject* pSpec, const CAttachments::CAttachment& oFile)
+{
+	if (oFile.bName)
+	{
+		std::string sName;
+		for (const wchar_t wChar : oFile.wsName)
+			sName += wChar >= 0x20 && wChar < 0x7F ? static_cast<char>(wChar) : '_';
+		pSpec->Add("F", CreateBinary(sName));
+		pSpec->Add("UF", CreateBinary(GetPdfText(oFile.wsName)));
+	}
+	if (oFile.bDescription)
+	{
+		if (oFile.wsDescription.empty())
+			pSpec->Remove("Desc");
+		else
+			pSpec->Add("Desc", CreateBinary(GetPdfText(oFile.wsDescription)));
+	}
+	if (oFile.bData)
+	{
+		PdfWriter::CDictObject* pFile = new PdfWriter::CDictObject();
+		pDoc->AddObject(pFile);
+		pFile->Add("Type", "EmbeddedFile");
+		const std::vector<BYTE>& arrData = oFile.arrData;
+		if (arrData.size() > 4 && memcmp(arrData.data(), "%PDF-", 5) == 0)
+			pFile->Add("Subtype", "application/pdf");
+
+		PdfWriter::CDictObject* pParams = new PdfWriter::CDictObject();
+		pParams->Add("Size", (int)arrData.size());
+		char sDate[32];
+		const time_t nTime = time(nullptr);
+		if (strftime(sDate, sizeof(sDate), "D:%Y%m%d%H%M%SZ", gmtime(&nTime)))
+			pParams->Add("ModDate", CreateBinary(sDate));
+		pFile->Add("Params", pParams);
+
+		PdfWriter::CNumberObject* pLength = new PdfWriter::CNumberObject(0);
+		pDoc->AddObject(pLength);
+		pFile->Add("Length", pLength);
+		PdfWriter::CStream* pStream = new PdfWriter::CMemoryStream((unsigned int)arrData.size() + 1);
+		if (!arrData.empty())
+			pStream->Write(arrData.data(), (unsigned int)arrData.size());
+		pFile->SetStream(pStream);
+#ifndef FILTER_FLATE_DECODE_DISABLED
+		pFile->SetFilter(STREAM_FILTER_FLATE_DECODE);
+#endif
+
+		PdfWriter::CDictObject* pEF = new PdfWriter::CDictObject();
+		pEF->Add("F", pFile);
+		pEF->Add("UF", pFile);
+		pSpec->Add("EF", pEF);
+	}
+}
+bool CPdfEditor::EditAttachments(CAttachments* pCommand)
+{
+	if (!pCommand || pCommand->GetAttachments().empty())
+		return true;
+	if (m_nMode == Mode::Unknown && !IncrementalUpdates())
+		return false;
+	if (m_nMode == Mode::Split)
+		return false;
+
+	PDFDoc* pPDFDocument = m_pReader->GetPDFDocument(0);
+	PdfWriter::CDocument* pDoc = m_pWriter->GetDocument();
+	if (!pPDFDocument || !pDoc || !pDoc->GetCatalog())
+		return false;
+	XRef* xref = pPDFDocument->getXRef();
+	Catalog* pReaderCatalog = pPDFDocument->getCatalog();
+	PdfWriter::CCatalog* pCatalog = pDoc->GetCatalog();
+
+	// Changes of the existing files by the object with the content. A file that is also in an annotation is left alone.
+	std::map<int, int> mInAnnots;
+	for (int i = 0; i < pReaderCatalog->getNumEmbeddedFiles(); ++i)
+		mInAnnots[pReaderCatalog->getEmbeddedFileStreamRef(i)->getRefNum()]++;
+	Object oTree;
+	PdfReader::GetEmbeddedFilesTree(xref, &oTree);
+	PdfReader::ForEachEmbeddedFile(&oTree, [&mInAnnots](Object*, Object* pSpec, Object*)
+	{
+		const int nRef = PdfReader::GetEmbeddedFileRef(pSpec);
+		if (nRef)
+			mInAnnots[nRef]--;
+	});
+	std::map<int, std::vector<const CAttachments::CAttachment*>> mChanges;
+	for (const CAttachments::CAttachment& oFile : pCommand->GetAttachments())
+	{
+		if (oFile.eAction == CAttachments::EAction::Add || oFile.nIndex < 0 || oFile.nIndex >= pReaderCatalog->getNumEmbeddedFiles())
+			continue;
+		const int nRef = pReaderCatalog->getEmbeddedFileStreamRef(oFile.nIndex)->getRefNum();
+		if (mInAnnots[nRef] <= 0)
+			mChanges[nRef].push_back(&oFile);
+	}
+
+	// The tree is written as one list, sorted by the keys
+	std::vector<std::pair<std::string, PdfWriter::CObjectBase*>> arrEntries;
+	std::set<std::string> setKeys;
+	std::set<int> setDeletedSpecs, setEditedSpecs;
+	// A complete rewrite does not take over the embedded files, only new ones are written
+	if (m_nMode == Mode::WriteAppend)
+	{
+		PdfReader::ForEachEmbeddedFile(&oTree, [&](Object* pName, Object* pSpec, Object* pSpecNF)
+		{
+			const std::map<int, std::vector<const CAttachments::CAttachment*>>::const_iterator pChange = mChanges.find(PdfReader::GetEmbeddedFileRef(pSpec));
+			const bool bChanged = pChange != mChanges.end();
+			if (bChanged && std::any_of(pChange->second.begin(), pChange->second.end(), [](const CAttachments::CAttachment* pFile) { return pFile->eAction == CAttachments::EAction::Delete; }))
+			{
+				if (pSpecNF->isRef())
+					setDeletedSpecs.insert(pSpecNF->getRefNum());
+				return;
+			}
+
+			PdfWriter::CObjectBase* pValue = nullptr;
+			if (bChanged)
+			{
+				PdfWriter::CDictObject* pNewSpec = new PdfWriter::CDictObject();
+				for (int i = 0; i < pSpec->dictGetLength(); ++i)
+				{
+					Object oTemp;
+					pSpec->dictGetValNF(i, &oTemp);
+					DictToCDictObject(&oTemp, pNewSpec, pSpec->dictGetKey(i));
+					oTemp.free();
+				}
+				if (!pSpecNF->isRef())
+				{
+					for (const CAttachments::CAttachment* pFile : pChange->second)
+						SetAttachmentProps(pDoc, pNewSpec, *pFile);
+					pValue = pNewSpec;
+				}
+				else if (setEditedSpecs.insert(pSpecNF->getRefNum()).second)
+				{
+					// The object keeps its number, other references to it stay valid
+					for (const CAttachments::CAttachment* pFile : pChange->second)
+						SetAttachmentProps(pDoc, pNewSpec, *pFile);
+					PdfWriter::CXref* pXref = new PdfWriter::CXref(pDoc, pSpecNF->getRefNum());
+					pXref->Add(pNewSpec, pSpecNF->getRefGen());
+					pDoc->EditXref(pXref);
+				}
+				else
+					delete pNewSpec;
+			}
+			if (!pValue)
+			{
+				PdfWriter::CArrayObject oTemp;
+				DictToCDictObject(pSpecNF, &oTemp, "");
+				if (oTemp.GetCount() == 1)
+					pValue = oTemp.Get(0, false)->Copy();
+			}
+			if (!pValue)
+				return;
+
+			std::string sKey;
+			if (pName->isString())
+				sKey.assign(pName->getString()->getCString(), pName->getString()->getLength());
+			setKeys.insert(sKey);
+			arrEntries.push_back(std::make_pair(sKey, pValue));
+		});
+	}
+	oTree.free();
+
+	for (const CAttachments::CAttachment& oFile : pCommand->GetAttachments())
+	{
+		if (oFile.eAction != CAttachments::EAction::Add || !oFile.bData)
+			continue;
+		PdfWriter::CDictObject* pSpec = new PdfWriter::CDictObject();
+		pDoc->AddObject(pSpec);
+		pSpec->Add("Type", "Filespec");
+		SetAttachmentProps(pDoc, pSpec, oFile);
+
+		std::string sKey = GetPdfText(oFile.wsName);
+		for (int i = 2; !setKeys.insert(sKey).second; ++i)
+			sKey = GetPdfText(oFile.wsName + L" (" + std::to_wstring(i) + L")");
+		arrEntries.push_back(std::make_pair(sKey, pSpec));
+	}
+	std::stable_sort(arrEntries.begin(), arrEntries.end(), [](const std::pair<std::string, PdfWriter::CObjectBase*>& a, const std::pair<std::string, PdfWriter::CObjectBase*>& b)
+	{
+		return a.first < b.first;
+	});
+
+	// The other name trees stay as they are
+	PdfWriter::CDictObject* pNames = new PdfWriter::CDictObject();
+	if (m_nMode == Mode::WriteAppend)
+	{
+		Object oCatalog, oNames, oAF;
+		if (xref->getCatalog(&oCatalog)->isDict())
+		{
+			if (oCatalog.dictLookup("Names", &oNames)->isDict())
+			{
+				for (int i = 0; i < oNames.dictGetLength(); ++i)
+				{
+					char* chKey = oNames.dictGetKey(i);
+					if (strcmp("EmbeddedFiles", chKey) == 0)
+						continue;
+					Object oTemp;
+					oNames.dictGetValNF(i, &oTemp);
+					DictToCDictObject(&oTemp, pNames, chKey);
+					oTemp.free();
+				}
+			}
+			// PDF/A-3 has a second list of the files
+			if (!setDeletedSpecs.empty() && oCatalog.dictLookup("AF", &oAF)->isArray())
+			{
+				PdfWriter::CArrayObject* pAF = new PdfWriter::CArrayObject();
+				for (int i = 0; i < oAF.arrayGetLength(); ++i)
+				{
+					Object oTemp;
+					if (!oAF.arrayGetNF(i, &oTemp)->isRef() || !setDeletedSpecs.count(oTemp.getRefNum()))
+						DictToCDictObject(&oTemp, pAF, "");
+					oTemp.free();
+				}
+				if (pAF->GetCount() > 0)
+					pCatalog->Add("AF", pAF);
+				else
+				{
+					delete pAF;
+					pCatalog->Remove("AF");
+				}
+			}
+		}
+		oAF.free(); oNames.free(); oCatalog.free();
+	}
+	if (!arrEntries.empty())
+	{
+		PdfWriter::CArrayObject* pList = new PdfWriter::CArrayObject();
+		for (const std::pair<std::string, PdfWriter::CObjectBase*>& oEntry : arrEntries)
+		{
+			// An empty key is not written as a string
+			pList->Add(oEntry.first.empty() ? (PdfWriter::CObjectBase*)new PdfWriter::CStringObject("") : CreateBinary(oEntry.first));
+			pList->Add(oEntry.second);
+		}
+		PdfWriter::CDictObject* pTree = new PdfWriter::CDictObject();
+		pDoc->AddObject(pTree);
+		pTree->Add("Names", pList);
+		pNames->Add("EmbeddedFiles", pTree);
+	}
+	if (pNames->GetSize() > 0)
+	{
+		pDoc->AddObject(pNames);
+		pCatalog->Add("Names", pNames);
+	}
+	else
+	{
+		delete pNames;
+		pCatalog->Remove("Names");
+	}
+	return true;
 }
 bool CPdfEditor::EditAnnot(int _nPageIndex, int nID)
 {

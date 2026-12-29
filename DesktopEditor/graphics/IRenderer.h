@@ -166,6 +166,7 @@ public:
 		PageRotate  = 10,
 		Headings    = 11,
 		Redact      = 12,
+		Attachments = 13,
 
 		Undefined   = 255
 	};

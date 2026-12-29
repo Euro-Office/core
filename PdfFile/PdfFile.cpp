@@ -1435,6 +1435,7 @@ HRESULT CPdfFile::IsSupportAdvancedCommand(const IAdvancedCommand::AdvancedComma
 	case IAdvancedCommand::AdvancedCommandType::PageRotate:
 	case IAdvancedCommand::AdvancedCommandType::Headings:
 	case IAdvancedCommand::AdvancedCommandType::Redact:
+	case IAdvancedCommand::AdvancedCommandType::Attachments:
 		return S_OK;
 	default:
 		break;
@@ -1570,6 +1571,12 @@ HRESULT CPdfFile::AdvancedCommand(IAdvancedCommand* command)
 	{
 		if (m_pInternal->pEditor)
 			m_pInternal->pEditor->Redact((CRedact*)command);
+		return S_OK;
+	}
+	case IAdvancedCommand::AdvancedCommandType::Attachments:
+	{
+		if (m_pInternal->pEditor && !m_pInternal->pEditor->EditAttachments((CAttachments*)command))
+			return S_FALSE;
 		return S_OK;
 	}
 	default:

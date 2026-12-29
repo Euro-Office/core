@@ -52,6 +52,7 @@
 #include "SrcReader/Adaptors.h"
 #include "SrcReader/PdfAnnot.h"
 #include "SrcReader/PdfFont.h"
+#include "SrcReader/EmbeddedFiles.h"
 #include "Resources/BaseFonts.h"
 
 #include "lib/xpdf/PDFDoc.h"
@@ -67,6 +68,7 @@
 #include "lib/xpdf/SecurityHandler.h"
 #include "lib/goo/GList.h"
 
+#include <map>
 #include <set>
 
 NSFonts::IFontManager* InitFontManager(NSFonts::IApplicationFonts* pAppFonts)
@@ -1161,6 +1163,33 @@ BYTE* CPdfReader::GetAttachments()
 	NSWasm::CData oRes;
 	oRes.SkipLen();
 
+	struct CFileInfo
+	{
+		std::string sDescription;
+		int nInTree = 0;
+		int nInDocument = 0;
+	};
+	std::map<int, CFileInfo> mInfo;
+	Object oTree;
+	PdfReader::ForEachEmbeddedFile(PdfReader::GetEmbeddedFilesTree(m_vPDFContext[0]->m_pDocument->getXRef(), &oTree), [&mInfo](Object*, Object* pSpec, Object*)
+	{
+		const int nRef = PdfReader::GetEmbeddedFileRef(pSpec);
+		if (!nRef)
+			return;
+		CFileInfo& oInfo = mInfo[nRef];
+		oInfo.nInTree++;
+		Object oDesc;
+		if (pSpec->dictLookup("Desc", &oDesc)->isString())
+		{
+			TextString oText(oDesc.getString());
+			oInfo.sDescription = NSStringExt::CConverter::GetUtf8FromUTF32(oText.getUnicode(), oText.getLength());
+		}
+		oDesc.free();
+	});
+	oTree.free();
+	for (int i = 0, nCount = pCatalog->getNumEmbeddedFiles(); i < nCount; ++i)
+		mInfo[pCatalog->getEmbeddedFileStreamRef(i)->getRefNum()].nInDocument++;
+
 	// The same file can be in the name tree and in an annotation on a page
 	std::set<std::pair<int, int>> setRefs;
 	for (int i = 0, nCount = pCatalog->getNumEmbeddedFiles(); i < nCount; ++i)
@@ -1184,6 +1213,11 @@ BYTE* CPdfReader::GetAttachments()
 		oRes.AddInt(i);
 		oRes.AddSInt(nSize);
 		oRes.WriteString(NSStringExt::CConverter::GetUtf8FromUTF32(pCatalog->getEmbeddedFileName(i), pCatalog->getEmbeddedFileNameLength(i)));
+
+		// A file that belongs to an annotation cannot be changed with EditAttachments
+		const CFileInfo& oInfo = mInfo[pRef->getRefNum()];
+		oRes.WriteString(oInfo.sDescription);
+		oRes.AddInt(oInfo.nInTree > 0 && oInfo.nInTree >= oInfo.nInDocument ? 1 : 0);
 	}
 
 	oRes.WriteLen();

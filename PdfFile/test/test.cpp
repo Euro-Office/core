@@ -51,6 +51,8 @@
 #include "../PdfWriter.h"
 #include "pdf_reader.h"
 #include "../../DesktopEditor/graphics/MetafileToRenderer.h"
+#include "../../DesktopEditor/graphics/MetafileToRendererReader.h"
+#include "../../DesktopEditor/graphics/commands/DocInfo.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -1351,6 +1353,8 @@ struct CTestAttachment
 	int nIndex;
 	int nSize;
 	std::string sName;
+	std::string sDescription;
+	bool bEditable;
 	bool bRead;
 	std::string sData;
 };
@@ -1369,6 +1373,10 @@ static std::vector<CTestAttachment> ReadAttachments(CPdfFile& oPdf)
 		const int nName = ReadInt(pList + nPos + 8);
 		oFile.sName.assign((const char*)pList + nPos + 12, nName);
 		nPos += 12 + nName;
+		const int nDescription = ReadInt(pList + nPos);
+		oFile.sDescription.assign((const char*)pList + nPos + 4, nDescription);
+		oFile.bEditable = ReadInt(pList + nPos + 4 + nDescription) == 1;
+		nPos += 8 + nDescription;
 
 		BYTE* pData = oPdf.GetAttachment(oFile.nIndex);
 		oFile.bRead = pData != nullptr;
@@ -1442,4 +1450,313 @@ TEST_F(CPdfFileTest, AttachmentsStayAfterEdit)
 	std::unique_ptr<CPdfFile> pPdf = Load(wsEdited);
 	EXPECT_GT(pPdf->GetPagesCount(), 1);
 	ExpectTestAttachments(*pPdf);
+}
+
+// The command the way the editor writes it
+class CAttachmentsWriter
+{
+public:
+	void Delete(int nIndex)
+	{
+		Start(0, nIndex, 0);
+	}
+	void Describe(int nIndex, const std::u16string& sDescription)
+	{
+		Start(1, nIndex, 2);
+		AddString(sDescription);
+	}
+	void Replace(int nIndex, const std::string& sData)
+	{
+		Start(1, nIndex, 4);
+		AddData(sData);
+	}
+	void Add(const std::u16string& sName, const std::u16string& sDescription, const std::string& sData)
+	{
+		Start(2, -1, 7);
+		AddString(sName);
+		AddString(sDescription);
+		AddData(sData);
+	}
+	bool Apply(CPdfFile& oPdf)
+	{
+		std::string sAll;
+		AddInt(sAll, m_nCount);
+		sAll += m_sData;
+		NSOnlineOfficeBinToPdf::CBufferReader oReader((unsigned char*)&sAll[0], (int)sAll.length());
+		CAttachments oCommand;
+		return oCommand.Read(&oReader, nullptr, (int)sAll.length() + 4) && oPdf.AdvancedCommand(&oCommand) == S_OK;
+	}
+
+private:
+	int m_nCount = 0;
+	std::string m_sData;
+
+	static void AddInt(std::string& sOut, int nValue)
+	{
+		sOut.append((const char*)&nValue, 4);
+	}
+	void Start(int nAction, int nIndex, int nFlags)
+	{
+		++m_nCount;
+		AddInt(m_sData, nAction);
+		AddInt(m_sData, nIndex);
+		AddInt(m_sData, nFlags);
+	}
+	void AddString(const std::u16string& sValue)
+	{
+		const unsigned short nLength = (unsigned short)sValue.length();
+		m_sData.append((const char*)&nLength, 2);
+		m_sData.append((const char*)sValue.data(), sValue.length() * 2);
+	}
+	void AddData(const std::string& sValue)
+	{
+		AddInt(m_sData, (int)sValue.length());
+		m_sData += sValue;
+	}
+};
+
+class CPdfAttachmentsTest : public CPdfFileTest
+{
+public:
+	std::wstring Write(const std::wstring& wsName, const std::string& sPdf)
+	{
+		std::wstring wsFile = Path(wsName);
+		NSFile::CFileBinary oFile;
+		EXPECT_TRUE(oFile.CreateFileW(wsFile));
+		oFile.WriteFile((BYTE*)sPdf.data(), (DWORD)sPdf.length());
+		oFile.CloseFile();
+		return wsFile;
+	}
+	std::vector<CTestAttachment> Edit(const std::wstring& wsFile, const std::wstring& wsEdited, CAttachmentsWriter& oChanges)
+	{
+		{
+			std::unique_ptr<CPdfFile> pPdf = Load(wsFile);
+			EXPECT_TRUE(pPdf->EditPdf(Path(wsEdited)));
+			EXPECT_TRUE(oChanges.Apply(*pPdf));
+			pPdf->Close();
+		}
+		std::unique_ptr<CPdfFile> pPdf = Load(Path(wsEdited));
+		EXPECT_EQ(1, pPdf->GetPagesCount());
+		return ReadAttachments(*pPdf);
+	}
+	static std::string ReadAll(const std::wstring& wsFile)
+	{
+		BYTE* pData = nullptr;
+		DWORD nSize = 0;
+		std::string sRes;
+		if (NSFile::CFileBinary::ReadAllBytes(wsFile, &pData, nSize))
+			sRes.assign((const char*)pData, nSize);
+		RELEASEARRAYOBJECTS(pData);
+		return sRes;
+	}
+};
+
+static const CTestAttachment* FindAttachment(const std::vector<CTestAttachment>& arrFiles, const std::string& sName)
+{
+	for (const CTestAttachment& oFile : arrFiles)
+	{
+		if (oFile.sName == sName)
+			return &oFile;
+	}
+	return nullptr;
+}
+
+TEST_F(CPdfAttachmentsTest, EditableOnlyWithoutAnnotation)
+{
+	std::unique_ptr<CPdfFile> pPdf = Load(Write(L"source.pdf", MakeAttachmentsPdf()));
+	std::vector<CTestAttachment> arrFiles = ReadAttachments(*pPdf);
+	ASSERT_EQ(3u, arrFiles.size());
+	EXPECT_FALSE(arrFiles[0].bEditable);
+	EXPECT_TRUE(arrFiles[1].bEditable);
+	EXPECT_TRUE(arrFiles[2].bEditable);
+}
+
+TEST_F(CPdfAttachmentsTest, AddToPdfWithoutAttachments)
+{
+	WritePdf(Path(L"none.pdf"), { c_oA4 });
+	const std::string sData("%PDF-1.4\n\0\xFF binary", 19);
+	CAttachmentsWriter oChanges;
+	oChanges.Add(u"\u00DCbersetzung.pdf", u"Gr\u00FC\u00DFe \U0001F600", sData);
+	oChanges.Add(u"leer.txt", u"", "");
+	std::vector<CTestAttachment> arrFiles = Edit(Path(L"none.pdf"), L"added.pdf", oChanges);
+	ASSERT_EQ(2u, arrFiles.size());
+
+	const CTestAttachment* pFile = FindAttachment(arrFiles, "\xC3\x9C" "bersetzung.pdf");
+	ASSERT_NE(nullptr, pFile);
+	EXPECT_EQ("Gr\xC3\xBC\xC3\x9F" "e \xF0\x9F\x98\x80", pFile->sDescription);
+	EXPECT_EQ((int)sData.length(), pFile->nSize);
+	EXPECT_EQ(sData, pFile->sData);
+	EXPECT_TRUE(pFile->bEditable);
+
+	pFile = FindAttachment(arrFiles, "leer.txt");
+	ASSERT_NE(nullptr, pFile);
+	EXPECT_TRUE(pFile->bRead);
+	EXPECT_EQ("", pFile->sData);
+	EXPECT_NE(std::string::npos, ReadAll(Path(L"added.pdf")).find("/application#2Fpdf"));
+}
+
+TEST_F(CPdfAttachmentsTest, SameNameTwice)
+{
+	WritePdf(Path(L"none.pdf"), { c_oA4 });
+	CAttachmentsWriter oChanges;
+	oChanges.Add(u"a.txt", u"", "1");
+	oChanges.Add(u"a.txt", u"", "2");
+	std::vector<CTestAttachment> arrFiles = Edit(Path(L"none.pdf"), L"added.pdf", oChanges);
+	ASSERT_EQ(2u, arrFiles.size());
+	EXPECT_EQ("a.txt", arrFiles[0].sName);
+	EXPECT_EQ("a.txt", arrFiles[1].sName);
+	EXPECT_EQ("12", arrFiles[0].sData + arrFiles[1].sData);
+}
+
+TEST_F(CPdfAttachmentsTest, DeleteDescribeReplace)
+{
+	const std::wstring wsFile = Write(L"source.pdf", MakeAttachmentsPdf());
+	CAttachmentsWriter oChanges;
+	// the file of the annotation stays
+	oChanges.Delete(0);
+	oChanges.Describe(1, u"Beschreibung \u00E4");
+	oChanges.Replace(1, "new content");
+	oChanges.Delete(2);
+	oChanges.Delete(100);
+	std::vector<CTestAttachment> arrFiles = Edit(wsFile, L"edited.pdf", oChanges);
+	ASSERT_EQ(2u, arrFiles.size());
+
+	const CTestAttachment* pFile = FindAttachment(arrFiles, "plain.txt");
+	ASSERT_NE(nullptr, pFile);
+	EXPECT_EQ(std::string("a\0b\r\n", 5), pFile->sData);
+
+	pFile = FindAttachment(arrFiles, "\xC3\x9C" "b.pdf");
+	ASSERT_NE(nullptr, pFile);
+	EXPECT_EQ("Beschreibung \xC3\xA4", pFile->sDescription);
+	EXPECT_EQ("new content", pFile->sData);
+	EXPECT_EQ(nullptr, FindAttachment(arrFiles, "empty.txt"));
+
+	// an incremental update, the document before it is unchanged
+	EXPECT_EQ(0u, ReadAll(Path(L"edited.pdf")).find(ReadAll(wsFile)));
+
+	// remove the description again
+	CAttachmentsWriter oNoDescription;
+	oNoDescription.Describe(pFile->nIndex, u"");
+	arrFiles = Edit(Path(L"edited.pdf"), L"edited2.pdf", oNoDescription);
+	pFile = FindAttachment(arrFiles, "\xC3\x9C" "b.pdf");
+	ASSERT_NE(nullptr, pFile);
+	EXPECT_EQ("", pFile->sDescription);
+	EXPECT_EQ("new content", pFile->sData);
+}
+
+// Tree with several levels, other name trees, the list of PDF/A-3 and a file specification that is no object of its own
+TEST_F(CPdfAttachmentsTest, KeepOtherNames)
+{
+	const std::wstring wsFile = Write(L"source.pdf", MakePdf({
+		"<< /Type /Catalog /Pages 2 0 R /Names 10 0 R /AF [4 0 R 6 0 R] >>",
+		"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+		"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>",
+		"<< /Type /Filespec /F (one.txt) /Desc (first) /AFRelationship /Data /EF << /F 5 0 R >> >>",
+		"<< /Type /EmbeddedFile /Length 3 >>\nstream\none\nendstream",
+		"<< /Type /Filespec /F (two.txt) /EF << /F 7 0 R >> >>",
+		"<< /Type /EmbeddedFile /Length 3 >>\nstream\ntwo\nendstream",
+		"<< /Limits [(a) (b)] /Names [(a) 4 0 R (b) 6 0 R] >>",
+		"<< /Type /EmbeddedFile /Length 5 >>\nstream\nthree\nendstream",
+		"<< /Dests << /Names [(here) [3 0 R /Fit]] >> /EmbeddedFiles << /Kids [8 0 R << /Limits [(c) (c)] /Names [(c) << /Type /Filespec /F (three.txt) /EF << /F 9 0 R >> >>] >>] >> >>" }));
+
+	CAttachmentsWriter oChanges;
+	oChanges.Describe(0, u"changed");
+	oChanges.Delete(1);
+	oChanges.Describe(2, u"third");
+	std::vector<CTestAttachment> arrFiles = Edit(wsFile, L"edited.pdf", oChanges);
+	ASSERT_EQ(2u, arrFiles.size());
+	EXPECT_EQ("one.txt", arrFiles[0].sName);
+	EXPECT_EQ("changed", arrFiles[0].sDescription);
+	EXPECT_EQ("one", arrFiles[0].sData);
+	EXPECT_EQ("three.txt", arrFiles[1].sName);
+	EXPECT_EQ("third", arrFiles[1].sDescription);
+	EXPECT_EQ("three", arrFiles[1].sData);
+
+	const std::string sAdded = ReadAll(Path(L"edited.pdf")).substr(ReadAll(wsFile).length());
+	EXPECT_NE(std::string::npos, sAdded.find("/Dests"));
+	EXPECT_NE(std::string::npos, sAdded.find("/AFRelationship"));
+	const size_t nAF = sAdded.find("/AF ");
+	ASSERT_NE(std::string::npos, nAF);
+	const std::string sAF = sAdded.substr(nAF, sAdded.find(']', nAF) - nAF);
+	EXPECT_NE(std::string::npos, sAF.find("4 0 R"));
+	EXPECT_EQ(std::string::npos, sAF.find("6 0 R"));
+}
+
+TEST_F(CPdfAttachmentsTest, DeleteAll)
+{
+	const std::wstring wsFile = Write(L"source.pdf", MakePdf({
+		"<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(a) 4 0 R] >> >> >>",
+		"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+		"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>",
+		"<< /Type /Filespec /F (one.txt) /EF << /F 5 0 R >> >>",
+		"<< /Type /EmbeddedFile /Length 3 >>\nstream\none\nendstream" }));
+	CAttachmentsWriter oChanges;
+	oChanges.Delete(0);
+	EXPECT_TRUE(Edit(wsFile, L"edited.pdf", oChanges).empty());
+}
+
+TEST(CAttachmentsCommandTest, DamagedData)
+{
+	// one new file with more bytes than there are
+	int arrData[] = { 1, 2, -1, 4, 1000, 0 };
+	NSOnlineOfficeBinToPdf::CBufferReader oReader((unsigned char*)arrData, sizeof(arrData));
+	CAttachments oCommand;
+	EXPECT_FALSE(oCommand.Read(&oReader, nullptr, sizeof(arrData) + 4));
+}
+
+TEST_F(CPdfAttachmentsTest, PasswordProtected)
+{
+	WritePdf(Path(L"locked.pdf"), { c_oA4 }, [](CPdfFile& oPdf) { oPdf.SetPassword(L"s3cret"); });
+	CAttachmentsWriter oAdd, oChange;
+	oAdd.Add(u"a.txt", u"first", "one");
+	oAdd.Add(u"b.txt", u"second", "two");
+	{
+		std::unique_ptr<CPdfFile> pPdf = Load(Path(L"locked.pdf"), L"s3cret");
+		ASSERT_TRUE(pPdf->EditPdf(Path(L"added.pdf")));
+		EXPECT_TRUE(oAdd.Apply(*pPdf));
+		pPdf->Close();
+	}
+	oChange.Delete(0);
+	oChange.Describe(1, u"changed");
+	{
+		std::unique_ptr<CPdfFile> pPdf = Load(Path(L"added.pdf"), L"s3cret");
+		ASSERT_EQ(2u, ReadAttachments(*pPdf).size());
+		ASSERT_TRUE(pPdf->EditPdf(Path(L"changed.pdf")));
+		EXPECT_TRUE(oChange.Apply(*pPdf));
+		pPdf->Close();
+	}
+	std::unique_ptr<CPdfFile> pPdf = Load(Path(L"changed.pdf"), L"s3cret");
+	std::vector<CTestAttachment> arrFiles = ReadAttachments(*pPdf);
+	ASSERT_EQ(1u, arrFiles.size());
+	EXPECT_EQ("b.txt", arrFiles[0].sName);
+	EXPECT_EQ("changed", arrFiles[0].sDescription);
+	EXPECT_EQ("two", arrFiles[0].sData);
+}
+
+// A document written as a new file loses its embedded files, the editor adds them again
+TEST_F(CPdfAttachmentsTest, CompleteRewrite)
+{
+	const std::wstring wsFile = Write(L"source.pdf", MakePdf({
+		"<< /Type /Catalog /Pages 2 0 R /Names << /Dests << /Names [(here) [3 0 R /Fit]] >> /EmbeddedFiles << /Names [(a) 4 0 R] >> >> >>",
+		"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+		"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>",
+		"<< /Type /Filespec /F (one.txt) /EF << /F 5 0 R >> >>",
+		"<< /Type /EmbeddedFile /Length 3 >>\nstream\none\nendstream" }));
+	CAttachmentsWriter oChanges;
+	oChanges.Add(u"one.txt", u"", "one");
+	oChanges.Add(u"two.txt", u"", "two");
+	{
+		std::unique_ptr<CPdfFile> pPdf = Load(wsFile);
+		ASSERT_TRUE(pPdf->EditPdf(Path(L"edited.pdf")));
+		pPdf->SetEditType(1);
+		EXPECT_TRUE(oChanges.Apply(*pPdf));
+		pPdf->Close();
+	}
+	EXPECT_NE(0u, ReadAll(Path(L"edited.pdf")).find(ReadAll(wsFile)));
+	std::unique_ptr<CPdfFile> pPdf = Load(Path(L"edited.pdf"));
+	EXPECT_EQ(1, pPdf->GetPagesCount());
+	std::vector<CTestAttachment> arrFiles = ReadAttachments(*pPdf);
+	ASSERT_EQ(2u, arrFiles.size());
+	EXPECT_EQ("one", arrFiles[0].sData);
+	EXPECT_EQ("two", arrFiles[1].sData);
 }

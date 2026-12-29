@@ -201,5 +201,38 @@ private:
 	std::vector<CHeading*> m_arrHeading;
 };
 
+// Changes of the files embedded in a PDF
+class GRAPHICS_DECL CAttachments : public IAdvancedCommand
+{
+public:
+	enum class EAction
+	{
+		Delete = 0,
+		Edit   = 1,
+		Add    = 2
+	};
+	struct CAttachment
+	{
+		EAction eAction = EAction::Add;
+		// Index in CPdfFile::GetAttachments, not used for a new file
+		int nIndex = -1;
+		bool bName = false;
+		bool bDescription = false;
+		bool bData = false;
+		std::wstring wsName;
+		std::wstring wsDescription;
+		std::vector<BYTE> arrData;
+	};
+
+	CAttachments();
+
+	bool Read(NSOnlineOfficeBinToPdf::CBufferReader* pReader, IMetafileToRenderter* pCorrector, int nLen);
+
+	const std::vector<CAttachment>& GetAttachments();
+
+private:
+	std::vector<CAttachment> m_arrAttachments;
+};
+
 
 #endif // _BUILD_DOCINFO_H_

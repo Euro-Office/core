@@ -291,11 +291,20 @@ CFile.prototype["getAttachments"] = function()
 		// -1 if the document does not tell the size
 		rec["size"] = reader.readInt();
 		rec["name"] = reader.readString();
+		rec["desc"] = reader.readString();
+		// false for a file that belongs to an annotation
+		rec["editable"] = reader.readInt() === 1;
 		res.push(rec);
 	}
 
 	ptr.free();
 	return res;
+};
+
+// Whether the engine can write changes of the embedded files
+CFile.prototype["canEditAttachments"] = function()
+{
+	return true;
 };
 
 // Content of an embedded file, null if it cannot be read
