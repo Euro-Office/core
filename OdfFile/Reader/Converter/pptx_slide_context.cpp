@@ -38,6 +38,7 @@
  * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
+#include <algorithm>
 #include <iostream>
 
 #include <boost/algorithm/string.hpp>
@@ -85,6 +86,16 @@ public:
     drawing_object_description				object_description_;
 	std::vector<drawing_object_description> objects_;
 
+	// The open draw:g groups, innermost last. Each points to the last object of its parent level.
+	std::vector<drawing_object_description*> groups_;
+	// One entry per start_group: false when the group stays flat (its children go to the current level).
+	std::vector<bool>						groups_opened_;
+
+	std::vector<drawing_object_description>& current_level()
+	{
+		return groups_.empty() ? objects_ : groups_.back()->child_objects_;
+	}
+
 	_CP_OPT(_oox_fill)						background_fill_;
 
 	_transition								transition_;
@@ -117,6 +128,8 @@ public:
 	void clear()
 	{
 		objects_.clear();
+		groups_.clear();
+		groups_opened_.clear();
 		id_map_.clear();
 		
 		background_fill_		= boost::none;
@@ -181,6 +194,9 @@ public:
 	void process_crop(_oox_fill& fill, const std::wstring& filename);
 
 private:
+	void process_objects(std::vector<drawing_object_description>& objects);
+	void process_group	(drawing_object_description& obj);
+
 	void process_common_properties(drawing_object_description& obj, _pptx_drawing & drawing);
 
 	void process_shape	(drawing_object_description& obj, _pptx_drawing & drawing);
@@ -197,33 +213,96 @@ private:
     pptx_drawings_ptr	pptx_notes_drawings_;
 };
 
-void pptx_slide_context::Impl::process_drawings()
+void pptx_slide_context::Impl::process_objects(std::vector<drawing_object_description>& objects)
 {
-	for (size_t i = 0; i < objects_.size(); i++)
+	for (size_t i = 0; i < objects.size(); i++)
 	{
+		if (objects[i].type_ == typeGroupShape)
+		{
+			process_group(objects[i]);
+			continue;
+		}
 		_pptx_drawing drawing = _pptx_drawing();
 
-		drawing.type		= objects_[i].type_;			
-		drawing.name		= objects_[i].name_;
-		drawing.id			= get_id(objects_[i].xml_id_);	
-		drawing.lined		= objects_[i].lined_;
-		drawing.connector	= objects_[i].connector_;
+		drawing.type		= objects[i].type_;
+		drawing.name		= objects[i].name_;
+		drawing.id			= get_id(objects[i].xml_id_);
+		drawing.lined		= objects[i].lined_;
+		drawing.connector	= objects[i].connector_;
 		
-		process_common_properties(objects_[i], drawing);
+		process_common_properties(objects[i], drawing);
 		
-		switch(objects_[i].type_)
+		switch(objects[i].type_)
 		{
-			case typeImage:			process_image(objects_[i], drawing);	break;
-			case typeChart:			process_chart(objects_[i], drawing);	break;
-			case typeShape:			process_shape(objects_[i], drawing);	break;
-			case typeTable:			process_table(objects_[i], drawing);	break;
-			case typeMedia:			process_media(objects_[i], drawing);	break;
-			case typeControl:		process_control(objects_[i], drawing);	break;
+			case typeImage:			process_image(objects[i], drawing);	break;
+			case typeChart:			process_chart(objects[i], drawing);	break;
+			case typeShape:			process_shape(objects[i], drawing);	break;
+			case typeTable:			process_table(objects[i], drawing);	break;
+			case typeMedia:			process_media(objects[i], drawing);	break;
+			case typeControl:		process_control(objects[i], drawing);	break;
 			case typePDF:
 			case typeMsObject:	
-			case typeOleObject:		process_object(objects_[i], drawing);	break;
+			case typeOleObject:		process_object(objects[i], drawing);	break;
 		}
 	}
+}
+
+// A draw:g becomes a p:grpSp: a marker that opens the group, its children, a marker that closes it.
+// ODF children carry slide coordinates, so the group maps its child space 1:1 (chOff/chExt = off/ext)
+// onto the bounding box of its children.
+void pptx_slide_context::Impl::process_group(drawing_object_description& obj)
+{
+	std::vector<_pptx_drawing>& drawings = pptx_drawings_->get_drawings();
+
+	_pptx_drawing group = _pptx_drawing();
+	group.type			= typeGroupShape;
+	group.group_mark_	= 1;
+	group.id			= get_id(obj.xml_id_);
+	group.name			= obj.name_.empty() ? L"Group " + std::to_wstring(group.id) : obj.name_;
+
+	const size_t begin = drawings.size();
+	drawings.push_back(group);
+
+	process_objects(obj.child_objects_);
+
+	if (drawings.size() == begin + 1)
+	{
+		drawings.pop_back(); // no child was written
+		return;
+	}
+
+	bool bBox = false;
+	_INT64 x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+	for (size_t i = begin + 1; i < drawings.size(); i++)
+	{
+		const _pptx_drawing& d = drawings[i];
+		if (d.group_mark_ == 2) continue;
+		if (d.x == 0 && d.y == 0 && d.cx == 0 && d.cy == 0) continue; // no size known
+
+		const _INT64 r = (_INT64)d.x + d.cx, b = (_INT64)d.y + d.cy;
+		if (!bBox || d.x < x1)	x1 = d.x;
+		if (!bBox || d.y < y1)	y1 = d.y;
+		if (!bBox || r > x2)	x2 = r;
+		if (!bBox || b > y2)	y2 = b;
+		bBox = true;
+	}
+	if (bBox)
+	{
+		drawings[begin].x	= (_INT32)x1;
+		drawings[begin].y	= (_INT32)y1;
+		drawings[begin].cx	= (_INT32)(std::min)(x2 - x1, (_INT64)0x7fffffff);
+		drawings[begin].cy	= (_INT32)(std::min)(y2 - y1, (_INT64)0x7fffffff);
+	}
+
+	_pptx_drawing end = _pptx_drawing();
+	end.type		= typeGroupShape;
+	end.group_mark_	= 2;
+	drawings.push_back(end);
+}
+
+void pptx_slide_context::Impl::process_drawings()
+{
+	process_objects(objects_);
 
 	for (size_t i = 0; i < pptx_drawings_->get_drawings().size(); i++)
 	{
@@ -691,7 +770,7 @@ void pptx_slide_context::end_frame()
 		impl_->object_description_.bInner_ = false;
 	else
 	{
-		impl_->objects_.push_back(impl_->object_description_);
+		impl_->current_level().push_back(impl_->object_description_);
 		default_set();
 	}
 }
@@ -704,14 +783,70 @@ void pptx_slide_context::start_control(const std::wstring& ctrlPropId, int type)
 }
 void pptx_slide_context::end_control()
 {
-	impl_->objects_.push_back(impl_->object_description_);
+	impl_->current_level().push_back(impl_->object_description_);
 	default_set();
 }
 
 void pptx_slide_context::end_shape()
 {
-	impl_->objects_.push_back(impl_->object_description_);
+	impl_->current_level().push_back(impl_->object_description_);
 	default_set();
+}
+
+void pptx_slide_context::start_group(const std::wstring & name, const std::wstring & id)
+{
+	// A group inside another object (for example in its text) stays flat, as before.
+	const bool open = (impl_->object_description_.type_ == typeUnknown);
+	impl_->groups_opened_.push_back(open);
+	if (!open) return;
+
+	drawing_object_description group = impl_->object_description_;
+	group.type_		= typeGroupShape;
+	group.name_		= name;
+	group.xml_id_	= id;
+	group.svg_rect_	= boost::none;
+	group.additional_.clear();
+	group.child_objects_.clear();
+
+	std::vector<drawing_object_description>& level = impl_->current_level();
+	level.push_back(group);
+	impl_->groups_.push_back(&level.back());
+}
+
+static bool has_placeholder(const std::vector<drawing_object_description>& objects)
+{
+	for (size_t i = 0; i < objects.size(); i++)
+	{
+		_CP_OPT(std::wstring) sType;
+		_CP_OPT(bool) bPlaceholder;
+		odf_reader::GetProperty(objects[i].additional_, L"PlaceHolderType", sType);
+		odf_reader::GetProperty(objects[i].additional_, L"IsPlaceholder", bPlaceholder);
+
+		if (sType || bPlaceholder.get_value_or(false) || has_placeholder(objects[i].child_objects_))
+			return true;
+	}
+	return false;
+}
+
+void pptx_slide_context::end_group()
+{
+	if (impl_->groups_opened_.empty()) return;
+
+	const bool opened = impl_->groups_opened_.back();
+	impl_->groups_opened_.pop_back();
+	if (!opened || impl_->groups_.empty()) return;
+
+	impl_->groups_.pop_back();
+
+	// PowerPoint cannot group placeholders, so a group that holds one stays flat, as before.
+	std::vector<drawing_object_description>& level = impl_->current_level();
+	if (has_placeholder(level.back().child_objects_))
+	{
+		std::vector<drawing_object_description> children;
+		children.swap(level.back().child_objects_);
+		level.pop_back();
+		level.insert(level.end(), children.begin(), children.end());
+	}
 }
 
 void pptx_slide_context::end_table()

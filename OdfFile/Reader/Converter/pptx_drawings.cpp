@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include <xml/simple_xml_writer.h>
 #include <boost/algorithm/string.hpp>
 
@@ -127,9 +132,53 @@ public:
     }
 	void serialize(std::wostream & strm)
 	{
-		for (size_t i = 0; i < pptx_drawings_.size(); i++)
+		size_t i = 0;
+		while (i < pptx_drawings_.size())
 		{
-			pptx_drawings_[i].serialize(strm);
+			serialize_next(strm, i);
+		}
+	}
+	// Writes the drawing at i (a whole p:grpSp when it opens a group) and moves i past it.
+	void serialize_next(std::wostream & strm, size_t & i)
+	{
+		_pptx_drawing & drawing = pptx_drawings_[i++];
+
+		if (drawing.group_mark_ == 2) return; // close marker without a group: nothing to write
+		if (drawing.group_mark_ != 1)
+		{
+			drawing.serialize(strm);
+			return;
+		}
+		CP_XML_WRITER(strm)
+		{
+			CP_XML_NODE(L"p:grpSp")
+			{
+				CP_XML_NODE(L"p:nvGrpSpPr")
+				{
+					CP_XML_NODE(L"p:cNvPr")
+					{
+						CP_XML_ATTR(L"id", drawing.id);
+						CP_XML_ATTR(L"name", drawing.name);
+					}
+					CP_XML_NODE(L"p:cNvGrpSpPr");
+					CP_XML_NODE(L"p:nvPr");
+				}
+				CP_XML_NODE(L"p:grpSpPr")
+				{
+					CP_XML_NODE(L"a:xfrm")
+					{
+						CP_XML_NODE(L"a:off")	{ CP_XML_ATTR(L"x", drawing.x);		CP_XML_ATTR(L"y", drawing.y);	}
+						CP_XML_NODE(L"a:ext")	{ CP_XML_ATTR(L"cx", drawing.cx);	CP_XML_ATTR(L"cy", drawing.cy);	}
+						CP_XML_NODE(L"a:chOff")	{ CP_XML_ATTR(L"x", drawing.x);		CP_XML_ATTR(L"y", drawing.y);	}
+						CP_XML_NODE(L"a:chExt")	{ CP_XML_ATTR(L"cx", drawing.cx);	CP_XML_ATTR(L"cy", drawing.cy);	}
+					}
+				}
+				while (i < pptx_drawings_.size() && pptx_drawings_[i].group_mark_ != 2)
+				{
+					serialize_next(CP_XML_STREAM(), i);
+				}
+				if (i < pptx_drawings_.size()) i++; // the close marker of this group
+			}
 		}
 	}
 
