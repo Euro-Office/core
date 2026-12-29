@@ -52,6 +52,7 @@
 
 #include "odf_text_context.h"
 #include "paragraph_elements.h"
+#include "text_elements.h"
 #include "odf_settings_context.h"
 
 
@@ -307,6 +308,35 @@ void odp_conversion_context::reset_page_identifiers()
 	const int page_index = slide_context_.page_index();
 	if (page_index >= 0 && page_index < map_identifiers_.size())
 		map_identifiers_[page_index].clear();
+}
+
+void odp_conversion_context::set_shape_paragraphs(const std::wstring& shape_id)
+{
+	if (!shape_id.empty() && !text_paragraphs_.empty())
+		shape_paragraphs_[shape_id].swap(text_paragraphs_);
+
+	text_paragraphs_.clear();
+}
+
+std::wstring odp_conversion_context::get_paragraph_identifier(const std::wstring& shape_id, size_t index)
+{
+	const auto it = shape_paragraphs_.find(shape_id);
+	if (it == shape_paragraphs_.end() || index >= it->second.size() || !it->second[index])
+		return std::wstring();
+
+	paragraph_attrs* attrs = nullptr;
+	if (text_p* p = dynamic_cast<text_p*>(it->second[index].get()))
+		attrs = &p->paragraph_attrs_;
+	else if (text_h* h = dynamic_cast<text_h*>(it->second[index].get()))
+		attrs = &h->paragraph_attrs_;
+
+	if (!attrs)
+		return std::wstring();
+
+	if (!attrs->xml_id_)
+		attrs->xml_id_ = L"id" + std::to_wstring(next_id());
+
+	return *attrs->xml_id_;
 }
 
 std::wstring odp_conversion_context::get_mapped_identifier(const std::wstring& id)

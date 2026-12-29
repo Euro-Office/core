@@ -109,6 +109,16 @@ public:
 	// Forget the identifiers mapped on the current page (see the .cpp).
 	void reset_page_identifiers();
 
+	// An animation can target one paragraph of a shape's text (PPTX p:txEl/p:pRg).
+	// The text body conversion collects the text:p/text:h written for each a:p in
+	// text_paragraphs_; the shape then files them under its ODF id.
+	void set_shape_paragraphs(const std::wstring& shape_id);
+	// The xml:id of paragraph <index> of the shape (given one if it has none yet),
+	// or an empty string if the shape has no such paragraph.
+	std::wstring get_paragraph_identifier(const std::wstring& shape_id, size_t index);
+
+	std::vector<office_element_ptr> text_paragraphs_;
+
 	void add_page_name(const std::wstring& page_name);
 
 	std::map<std::wstring, table_style_state>	map_table_styles_;
@@ -123,6 +133,9 @@ public:
 	
 	std::map<std::wstring, int> map_masterNames_;
 private:
+	// Key - ODP identifier of a shape, value - the paragraphs of its text
+	std::map<std::wstring, std::vector<office_element_ptr>> shape_paragraphs_;
+
 	std::set<std::wstring>		reserved_masterNames_;
 	odp_slide_context			slide_context_;
 	office_presentation*		root_presentation_;

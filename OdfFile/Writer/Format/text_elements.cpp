@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "text_elements.h"
 
 #include <xml/xmlchar.h>
@@ -65,6 +70,7 @@ void paragraph_attrs::serialize(CP_ATTR_NODE)
 {
     CP_XML_ATTR_OPT(L"text:style-name",		text_style_name_);
     CP_XML_ATTR_OPT(L"text:cond-style-name",text_cond_style_name_);
+    CP_XML_ATTR_OPT(L"xml:id",				xml_id_);
    
 	std::wstring text_class_names_all;
 

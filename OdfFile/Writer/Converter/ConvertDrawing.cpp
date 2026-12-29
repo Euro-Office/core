@@ -940,7 +940,18 @@ void OoxConverter::convert(PPTX::Logic::Shape *oox_shape)
 			}
 		}
 		else
+		{
+			cpdoccore::odf_writer::odp_conversion_context* odp_context =
+				dynamic_cast<cpdoccore::odf_writer::odp_conversion_context*>(odf_context());
+			if (odp_context)
+				odp_context->text_paragraphs_.clear();
+
 			convert(oox_shape->txBody.GetPointer(), oox_shape->style.GetPointer());
+
+			// keep the paragraphs for animations on single paragraphs (p:txEl)
+			if (odp_context && oox_shape->nvSpPr.cNvPr.id != -1)
+				odp_context->set_shape_paragraphs(odp_context->map_indentifier(std::to_wstring(oox_shape->nvSpPr.cNvPr.id)));
+		}
 	}
 
 	odf_context()->drawing_context()->end_shape();
@@ -2868,9 +2879,28 @@ void OoxConverter::convert(PPTX::Logic::TxBody *oox_txBody, PPTX::Logic::ShapeSt
 		odf_context()->math_context()->in_text_box_ = false;
 	}
 //----------------------------------------------------------------------------------------------
+	cpdoccore::odf_writer::odp_conversion_context* odp_context =
+		dynamic_cast<cpdoccore::odf_writer::odp_conversion_context*>(odf_context());
+
 	for (size_t i = 0; !bSingleMath && i < oox_txBody->Paragrs.size(); i++)
 	{
+		const std::vector<cpdoccore::odf_writer::odf_element_state>& written = odf_context()->text_context()->text_elements_list_;
+		const size_t first = written.size();
+
 		convert(&oox_txBody->Paragrs[i], oox_txBody->lstStyle.GetPointer());
+
+		if (odp_context)
+		{
+			// the text:p or text:h of this a:p, so that its index is the a:p index
+			cpdoccore::odf_writer::office_element_ptr paragraph;
+			for (size_t j = first; j < written.size() && !paragraph; j++)
+			{
+				const cpdoccore::ElementType type = written[j].elm ? written[j].elm->get_type() : cpdoccore::typeNone;
+				if (type == cpdoccore::typeTextP || type == cpdoccore::typeTextH)
+					paragraph = written[j].elm;
+			}
+			odp_context->text_paragraphs_.push_back(paragraph);
+		}
 	
 	//external settings for text
 		convert(oox_txBody->bodyPr.GetPointer());			
