@@ -832,6 +832,56 @@ TEST_F(CPdfFileTest, GlyphIdOutsideTheFont)
 	EXPECT_EQ(1, pRead->GetPagesCount());
 }
 
+// The cmap table of an embedded TrueType font had one entry per code the text
+// uses, but always announced 256 of them. Windows.Data.Pdf, the PDF API of
+// Windows, rejects such a font and draws the text with another one. With their
+// real number, macOS takes code 32 for the space, whatever its glyph is. The
+// table is of no use in a PDF, so it maps nothing.
+TEST_F(CPdfFileTest, EmbeddedFontCmapMapsNothing)
+{
+	const std::wstring wsFont = UTF8_TO_U(std::string(PDFFILE_TEST_TRUETYPE_FONT));
+	ASSERT_TRUE(NSFile::CFileBinary::Exists(wsFont)) << PDFFILE_TEST_TRUETYPE_FONT;
+
+	const std::wstring wsPdf = Path(L"cmap.pdf");
+	std::unique_ptr<CPdfFile> pPdf = NewPdf();
+	pPdf->CreatePdf();
+	pPdf->NewPage();
+	pPdf->put_Width(c_oA4.dWidthMM);
+	pPdf->put_Height(c_oA4.dHeightMM);
+	pPdf->put_FontPath(wsFont);
+	pPdf->put_FontSize(12);
+	EXPECT_EQ(S_OK, pPdf->CommandDrawTextExCHAR(L'A', 1, 10, 10, 10, 10));
+	EXPECT_EQ(S_OK, pPdf->CommandDrawTextExCHAR(L'B', 2, 20, 10, 10, 10));
+	ASSERT_EQ(0, pPdf->SaveToFile(wsPdf));
+
+	const std::vector<BYTE> arrPdf = ReadAll(wsPdf);
+	const PdfTest::CPdfObjects oObjects(std::string(arrPdf.begin(), arrPdf.end()));
+	const PdfTest::CPdfValue& oFonts = oObjects.Resolve(oObjects.Resolve(oObjects.Page()["/Resources"])["/Font"]);
+	ASSERT_EQ(1u, oFonts.mDict.size());
+	const PdfTest::CPdfValue& oFont = oObjects.Resolve(oFonts.mDict.begin()->second);
+	const PdfTest::CPdfValue& oDescendants = oObjects.Resolve(oFont["/DescendantFonts"]);
+	ASSERT_EQ(1u, oDescendants.arrItems.size());
+	const PdfTest::CPdfValue& oDescriptor = oObjects.Resolve(oObjects.Resolve(oDescendants.arrItems[0])["/FontDescriptor"]);
+	const std::string sFont = oObjects.Stream(oDescriptor["/FontFile2"]);
+	ASSERT_FALSE(sFont.empty());
+
+	auto u16 = [&](size_t nPos) { return ((BYTE)sFont.at(nPos) << 8) | (BYTE)sFont.at(nPos + 1); };
+	auto u32 = [&](size_t nPos) { return ((size_t)u16(nPos) << 16) | u16(nPos + 2); };
+	size_t nCmap = 0;
+	for (int i = 0; i < u16(4); ++i)
+	{
+		const size_t nRecord = 12 + 16 * i;
+		if (0 == sFont.compare(nRecord, 4, "cmap"))
+			nCmap = u32(nRecord + 8);
+	}
+	ASSERT_NE(0u, nCmap) << "no cmap table";
+	const size_t nSubtable = nCmap + u32(nCmap + 8);
+	ASSERT_EQ(6, u16(nSubtable)) << "not a format 6 subtable";
+	// Five 16-bit values, entryCount being the last one, then the entries
+	EXPECT_EQ(10, u16(nSubtable + 2)) << "subtable length";
+	EXPECT_EQ(0, u16(nSubtable + 8)) << "entryCount";
+}
+
 // Color (COLRv1) glyphs are drawn as images over invisible text: each glyph,
 // size and color is rasterized once and reused, and stored losslessly
 TEST_F(CPdfFileTest, ColorGlyphsAsCachedLosslessImages)
