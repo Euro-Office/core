@@ -135,4 +135,42 @@ TEST_F(DocxToOdtTableGridSpan, SpanningCellKeepsTheNarrowColumn)
 	for (size_t i = 0; i < expected.size(); i++)
 		EXPECT_NEAR(columns[i], expected[i], 0.006) << "column " << i + 1;
 }
+
+// A row whose first cell spans the wide first grid column and the narrow second one, followed by a cell in the third
+// column: the width of that cell (3700 twips) belongs to the third column and must not replace the narrow second one.
+class DocxToOdtTableCellAfterSpan : public ::testing::Test
+{
+protected:
+	void SetUp() override
+	{
+		const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/table_grid_cell_after_span.docx");
+		ASSERT_FALSE(dir.empty()) << "DOCX -> ODT conversion failed";
+		content = read_part(dir, L"content.xml");
+		ASSERT_FALSE(content.empty()) << "content.xml is missing";
+		table = content.find(L"<table:table ");
+		ASSERT_NE(table, std::wstring::npos) << "no table";
+	}
+
+	std::wstring content;
+	size_t table = std::wstring::npos;
+};
+
+TEST_F(DocxToOdtTableCellAfterSpan, CellWidthGoesToItsOwnColumn)
+{
+	const std::map<std::wstring, double> widths = style_lengths(content, L"style:column-width");
+	const std::vector<double> expected = { 8.819, 0.125, 6.526 };
+
+	std::vector<double> columns;
+	const size_t rows = content.find(L"<table:table-row", table);
+	for (size_t at = content.find(L"<table:table-column ", table); at != std::wstring::npos && at < rows;
+		 at = content.find(L"<table:table-column ", at + 1))
+	{
+		const auto it = widths.find(attribute(content, at, content.find(L'>', at), L"table:style-name"));
+		columns.push_back(it == widths.end() ? -1 : it->second);
+	}
+
+	ASSERT_EQ(columns.size(), expected.size());
+	for (size_t i = 0; i < expected.size(); i++)
+		EXPECT_NEAR(columns[i], expected[i], 0.006) << "column " << i + 1;
+}
 } // namespace
