@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "xlsx_package.h"
@@ -393,9 +408,9 @@ void xl_files::add_sheet(int type, sheet_content_ptr sheet)
     sheets_files_.add_sheet(type, sheet);
 }
 
-void xl_files::set_media(external_items & _Mediaitems)
+void xl_files::set_media(external_items & mediaitems)
 {
-    media_ = element_ptr( new media(_Mediaitems) );
+    media_ = element_ptr( new media(mediaitems) );
 }
 void xl_files::set_comments(element_ptr Element)
 {
@@ -478,7 +493,7 @@ void xl_pivot_cache_files::write(const std::wstring & RootPath)
 
         package::simple_element(fileNameD, pivot_caches_[i]->definitions().str()).write(path);
 
-        if (pivot_caches_[i]->get_rels().empty() == false)
+        if (!pivot_caches_[i]->get_rels().empty())
 		{
 			rels_files relFiles;
 			pivot_caches_[i]->definitions_rels_file_->set_file_name(fileNameD + L".rels");
@@ -531,7 +546,7 @@ void xl_pivot_table_files::write(const std::wstring & RootPath)
 
         package::simple_element(fileName, pivot_tables_[i]->str()).write(path);
 
-        if (pivot_tables_[i]->get_rels().empty() == false)
+        if (!pivot_tables_[i]->get_rels().empty())
 		{
 			rels_files relFiles;
 			pivot_tables_[i]->rels_file_->set_file_name(fileName + L".rels");
@@ -568,7 +583,7 @@ void xl_table_part_files::write(const std::wstring & RootPath)
 
         package::simple_element(fileName, table_parts_[i]->str()).write(path);
 
-        if (table_parts_[i]->get_rels().empty() == false)
+        if (!table_parts_[i]->get_rels().empty())
 		{
 			rels_files relFiles;
 			table_parts_[i]->rels_file_->set_file_name(fileName + L".rels");
@@ -603,7 +618,7 @@ void xl_charts_files::write(const std::wstring & RootPath)
 
         package::simple_element(fileName, charts_[i]->str()).write(path);
 
-        if (charts_[i]->get_rels().empty() == false)
+        if (!charts_[i]->get_rels().empty())
 		{
 			rels_files relFiles;
 			charts_[i]->rels_file_->set_file_name(fileName + L".rels");
@@ -638,7 +653,7 @@ void xl_activeX_files::write(const std::wstring & RootPath)
 
         package::simple_element(fileName, activeXs_[i]->str()).write(path);
 
-        if (activeXs_[i]->get_rels().empty() == false)
+        if (!activeXs_[i]->get_rels().empty())
 		{
 			rels_files relFiles;
 			activeXs_[i]->rels_file_->set_file_name(fileName + L".rels");
@@ -761,7 +776,7 @@ void xl_externals_files::write(const std::wstring & RootPath)
 
         package::simple_element(fileName, externals_[i]->str()).write(path);
 
-        if (externals_[i]->get_rels().empty() == false)
+        if (!externals_[i]->get_rels().empty())
 		{
 			rels_files relFiles;
 			externals_[i]->rels_file_->set_file_name(fileName + L".rels");

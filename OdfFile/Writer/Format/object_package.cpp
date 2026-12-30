@@ -1,29 +1,43 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-#include <utf8cpp/utf8.h>
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include <xml/simple_xml_writer.h>
 
 #include "object_package.h"
@@ -178,6 +192,73 @@ namespace odf_writer
 			{
 				return GetUtf8StringFromUnicode_4bytes(pUnicodes, lCount);
 			}
+		}
+		namespace
+		{
+			// Stream buffer that converts what is written to it into UTF-8 in small chunks and appends that to
+			// a string. A large part then exists once as UTF-8 instead of as several full wide-character copies
+			// (a stream buffer, the string taken from it and the UTF-8 result).
+			class utf8_append_buf : public std::wstreambuf
+			{
+			public:
+				explicit utf8_append_buf(std::string & out) : out_(out), buf_(64 * 1024)
+				{
+					setp(buf_.data(), buf_.data() + buf_.size());
+				}
+				// Converts what is still buffered, including a trailing high surrogate.
+				void finish()
+				{
+					convert(false);
+				}
+
+			protected:
+				int_type overflow(int_type ch) override
+				{
+					convert(true);
+					if (!traits_type::eq_int_type(ch, traits_type::eof()))
+					{
+						*pptr() = traits_type::to_char_type(ch);
+						pbump(1);
+					}
+					return traits_type::not_eof(ch);
+				}
+				int sync() override
+				{
+					convert(true);
+					return 0;
+				}
+
+			private:
+				// keep_surrogate: with a 2-byte wchar_t a trailing high surrogate waits for its low half, so
+				// the pair is converted together.
+				void convert(bool keep_surrogate)
+				{
+					size_t count = static_cast<size_t>(pptr() - pbase());
+					size_t keep = 0;
+					if (keep_surrogate && sizeof(wchar_t) == 2 && count > 0)
+					{
+						const unsigned int last = static_cast<unsigned int>(pbase()[count - 1]);
+						if (last >= 0xD800 && last <= 0xDBFF)
+							keep = 1;
+					}
+					if (count > keep)
+					{
+						const LONG n = static_cast<LONG>(count - keep);
+						out_ += NSFile::CUtf8Converter::GetUtf8StringFromUnicode2(pbase(), n);
+					}
+					if (keep)
+						buf_[0] = pbase()[count - 1];
+					setp(buf_.data(), buf_.data() + buf_.size());
+					pbump(static_cast<int>(keep));
+				}
+
+				std::string & out_;
+				std::vector<wchar_t> buf_;
+			};
+		}
+		simple_element::simple_element(const std::wstring & FileName, std::string && ContentUtf8, bool utf8)
+			: file_name_(FileName), content_utf8_(std::move(ContentUtf8)), utf8_(utf8)
+		{
 		}
 		simple_element::simple_element(const std::wstring & FileName, const std::wstring & Content, bool utf8) : file_name_(FileName), utf8_(utf8)
 		{
@@ -557,8 +638,12 @@ namespace odf_writer
 			}
 			else
 			{
-				std::wstringstream resStream;
-				
+				// The body can be hundreds of megabytes: convert it to UTF-8 while it is written, so it is not
+				// copied whole into another wide-character stream and string first.
+				std::string resUtf8;
+				utf8_append_buf resBuf(resUtf8);
+				std::wostream resStream(&resBuf);
+
 				CP_XML_WRITER(resStream)
 				{
 					CP_XML_NODE(L"office:document-content")
@@ -621,8 +706,15 @@ namespace odf_writer
 							}
 						}
 					}
-				}				
-				simple_element elm(L"content.xml", resStream.str());
+				}
+				resStream.flush();
+				resBuf.finish();
+				// The stream catches an exception thrown while it writes into resBuf and sets badbit or failbit
+				// (which one depends on the write and the standard library; libstdc++ sets failbit for the
+				// << rdbuf() copies): then the part is incomplete, so fail instead of writing it.
+				if (resStream.fail())
+					throw std::bad_alloc();
+				simple_element elm(L"content.xml", std::move(resUtf8), true);
 				elm.write(RootPath, add_padding);
 			}
 		}

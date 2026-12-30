@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "OfficeArtFOPTE.h"
@@ -127,7 +142,7 @@ void OfficeArtFOPTE::save(XLS::CFRecord& record)
 }
 void OfficeArtFOPTE::load(XLS::CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> flags >> op;
 
 	opid		= GETBITS(flags, 0, 13);
@@ -775,7 +790,7 @@ void AnyString::ReadComplexData(IBinaryReader* reader)
 }
 void AnyString::ReadComplexData(XLS::CFRecord& record)
 {	
-	if (op > record.getDataSize() - record.getRdPtr()) return;
+	if (static_cast<size_t>(op) > record.getDataSize() - record.getRdPtr()) { return; }
 
 	std::wstring tmp;
 #if defined(_WIN32) || defined(_WIN64)
@@ -1024,7 +1039,7 @@ void XmlString::ReadComplexData(IBinaryReader* reader)
 }
 void XmlString::ReadComplexData(XLS::CFRecord& record)
 {
-	if (op > record.getDataSize() - record.getRdPtr()) return;
+	if (static_cast<size_t>(op) > record.getDataSize() - record.getRdPtr()) { return; }
 
 	boost::shared_array<char> buffer(new char[op]);
 	memcpy(buffer.get(), record.getCurData<char>(), op);
@@ -1041,7 +1056,7 @@ void MetroBlob::ReadComplexData(IBinaryReader* reader)
 }
 void MetroBlob::ReadComplexData(XLS::CFRecord& record)
 {
-	if (op > record.getDataSize() - record.getRdPtr()) return;
+	if (static_cast<size_t>(op) > record.getDataSize() - record.getRdPtr()) { return; }
 
 	data = std::make_pair(boost::shared_array<unsigned char>(new unsigned char[op]), op);
 
@@ -1112,7 +1127,7 @@ void MSOPOINT::load(IBinaryReader* reader)
 	}
 	else
 	{
-		unsigned short x_, y_;
+		unsigned short x_ = 0, y_ = 0;
 		x_ = reader->ReadInt16();
 		y_ = reader->ReadInt16();
 		
@@ -1128,7 +1143,7 @@ void MSOPOINT::load(XLS::CFRecord& record)
 	}
 	else
 	{
-		unsigned short x_, y_;
+		unsigned short x_ = 0, y_ = 0;
 		record >> x_ >> y_;
 		
 		x = x_;
@@ -1166,7 +1181,7 @@ void MSORECT::load(IBinaryReader* reader)
 	}
 	else
 	{
-		unsigned short l_, t_, r_, b_;
+		unsigned short l_ = 0, t_ = 0, r_ = 0, b_ = 0;
 		
 		l_ = reader->ReadInt16();
 		t_ = reader->ReadInt16();
@@ -1187,7 +1202,7 @@ void MSORECT::load(XLS::CFRecord& record)
 	}
 	else
 	{
-		unsigned short l_, t_, r_, b_;
+		unsigned short l_ = 0, t_ = 0, r_ = 0, b_ = 0;
 		record >> l_ >> t_ >> r_ >> b_;
 		
 		l = l_;
@@ -1483,7 +1498,7 @@ void MSOSG::load(IBinaryReader* reader)
 
 void MSOSG::load(XLS::CFRecord& record)
 {
-	_UINT16 ftType;
+	_UINT16 ftType = 0;
 	record >> ftType;
 
 	m_eType = NSGuidesVML::FormulaType(ftType & 0x1FFF);
@@ -1566,7 +1581,7 @@ void ADJH::load(IBinaryReader* reader)
 
 void ADJH::load(XLS::CFRecord& record)
 {
-	_UINT32 flag;
+	_UINT32 flag = 0;
 	record >> flag;
 
 	fahInverseX			= GETBIT(flag, 31);
@@ -1587,7 +1602,7 @@ void ADJH::load(XLS::CFRecord& record)
 
 	if (cbElement == 4)
 	{
-		_UINT16 x, y;
+		_UINT16 x = 0, y = 0;
 		record >> x >> y;
 		
 		apX	= x;

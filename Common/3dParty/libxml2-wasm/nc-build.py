@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: Euro-Office contributors
+
 
 import sys
-import os
 import shutil
 from pathlib import Path
 
@@ -18,7 +20,7 @@ nc.init_for_dep(
     workdir = Path( sys.argv[1] ).resolve(),
     installdir = Path( sys.argv[2] ).resolve(),
     forceredo = len(sys.argv) > 3 and sys.argv[3] == "force-redo",
-    version = "1"
+    version = "2"
 )
 
 libxml2_src = nc.work_dir / "libxml2"
@@ -47,13 +49,12 @@ def build_and_install():
 
     nc.create_install_dir()
 
-    cpu_count = os.cpu_count() or 1
-
     libxml2_build_dir = nc.work_dir / "libxml2-build"
 
     nc.run_command(
         [
             "emcmake", "cmake", "-S", str(libxml2_src), "-B", str(libxml2_build_dir),
+            "-GNinja",
             "-DCMAKE_BUILD_TYPE=Release",
             f"-DCMAKE_INSTALL_PREFIX={nc.install_dir}",
             "-DCMAKE_INSTALL_LIBDIR=lib",
@@ -71,7 +72,7 @@ def build_and_install():
     )
 
     nc.run_command(
-        [ "cmake", "--build", str(libxml2_build_dir), f"--parallel={cpu_count}" ],
+        [ "cmake", "--build", str(libxml2_build_dir) ],
         "Build libxml2",
     )
 

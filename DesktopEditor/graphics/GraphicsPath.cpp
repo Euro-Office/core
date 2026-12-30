@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "GraphicsPath_private.h"
 #include "agg_bounding_rect.h"
@@ -34,12 +49,12 @@ namespace Aggplus
 		m_internal = new CGraphicsPath_private();
 	}
 
-	CGraphicsPath::CGraphicsPath(const CGraphicsPath& other) noexcept
+	CGraphicsPath::CGraphicsPath(const CGraphicsPath& other) noexcept : ISimpleGraphicsPath(), m_internal(nullptr)
 	{
 		*this = other;
 	}
 
-	CGraphicsPath::CGraphicsPath(CGraphicsPath&& other) noexcept
+	CGraphicsPath::CGraphicsPath(CGraphicsPath&& other) noexcept : ISimpleGraphicsPath(), m_internal(nullptr)
 	{
 		*this = other;
 	}
@@ -974,18 +989,17 @@ namespace Aggplus
 		if (&other == this)
 			return *this;
 
-		try
+		// Build the copy first, then free the old path: assigning used to leak it.
+		// An allocation failure still terminates in this noexcept function.
+		CGraphicsPath_private* pInternal = new CGraphicsPath_private;
+		if (other.m_internal)
 		{
-			m_internal = new CGraphicsPath_private;
+			pInternal->m_agg_ps		= other.m_internal->m_agg_ps;
+			pInternal->m_bEvenOdd	= other.m_internal->m_bEvenOdd;
+			pInternal->m_bIsMoveTo	= other.m_internal->m_bIsMoveTo;
 		}
-		catch (...)
-		{
-			// allocation failure is propagated (terminates in this noexcept function)
-			throw;
-		}
-		m_internal->m_agg_ps	= other.m_internal->m_agg_ps;
-		m_internal->m_bEvenOdd	= other.m_internal->m_bEvenOdd;
-		m_internal->m_bIsMoveTo	= other.m_internal->m_bIsMoveTo;
+		RELEASEOBJECT(m_internal);
+		m_internal = pInternal;
 
 		return *this;
 	}
@@ -995,6 +1009,7 @@ namespace Aggplus
 		if (&other == this)
 			return *this;
 
+		RELEASEOBJECT(m_internal);
 		m_internal = other.m_internal;
 		other.m_internal = nullptr;
 

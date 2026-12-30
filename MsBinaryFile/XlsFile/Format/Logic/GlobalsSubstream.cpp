@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "GlobalsSubstream.h"
 #include "AnyObject.h"
@@ -207,7 +222,7 @@ const bool GlobalsSubstream::loadContent(BinProcessor& proc)
 				if (proc.optional<FilePass>())
 				{					
 					if (( global_info_->decryptor)  &&
-						( global_info_->decryptor->IsVerify() == false))
+						( !global_info_->decryptor->IsVerify()))
 					{
 						if (!global_info_->decryptor->SetPassword(L"VelvetSweatshop"))
 							return false;
@@ -343,9 +358,6 @@ const bool GlobalsSubstream::loadContent(BinProcessor& proc)
 					Country *Country_ = dynamic_cast<Country*>(m_Country.get());
 					if (Country_)
 					{
-						int countryDef = Country_->iCountryDef;
-						int countryWinIni = Country_->iCountryWinIni;
-
 						global_info_->CodePage;
 					}
 				}	
@@ -362,16 +374,16 @@ const bool GlobalsSubstream::loadContent(BinProcessor& proc)
 					FORMATTING* fmts_new = dynamic_cast<FORMATTING*>(elements_.back().get());
 				
 					if (m_Formating ) //Zakaz_detalizatcii(08_fevralia_2014-21_fevralia_2014).XLS
-					{//check previus
+					{//check previous
 						FORMATTING* fmts = dynamic_cast<FORMATTING*>(m_Formating.get());
-						XFS *xfs = fmts ? dynamic_cast<XFS*>(fmts->m_XFS.get()) : NULL;
+						XFS *xfs = fmts ? dynamic_cast<XFS*>(fmts->m_XFS.get()) : nullptr;
 						
 						if (!xfs || (xfs->m_arCellXFs.empty()))
 						{
 							if (fmts->m_Palette && !fmts_new->m_Palette) // АИС_Налог_Сводная информация по ЗУ_ver2212r555.xls
 								fmts_new->m_Palette = fmts->m_Palette;
 
-							m_Formating = NULL;
+							m_Formating = nullptr;
 						}
 						else
 						{
@@ -410,7 +422,7 @@ const bool GlobalsSubstream::loadContent(BinProcessor& proc)
 			}break;
 			case rt_DocRoute:
 			{
-				count = proc.repeated<DOCROUTE>(0, 0);
+				proc.repeated<DOCROUTE>(0, 0);
 			}break;
 			case rt_UserBView:
 			{
@@ -606,7 +618,7 @@ const bool GlobalsSubstream::loadContent(BinProcessor& proc)
 			; global_info_->CodePage == 0 && it != global_info_->fonts_charsets.end()
 			; ++it)
 		{
-			for (int i = 0 ; i < sizeof(aCodePages) / 2; i++)
+			for (size_t i = 0 ; i < sizeof(aCodePages) / 2; i++)
 			{
 				if (aCodePages[i][0] == it->first)
 				{
@@ -842,10 +854,10 @@ void GlobalsSubstream::UpdateXti()
 					{
 						strRange = L"#REF";
 					}
-					else if (xti->itabFirst < global_info_->sheets_info.size())
+					else if (static_cast<size_t>(xti->itabFirst) < global_info_->sheets_info.size())
 					{
 						strRange = XMLSTUFF::name2sheet_name(global_info_->sheets_info[xti->itabFirst].name, L"");
-						if (xti->itabFirst != xti->itabLast && global_info_->sheets_info.size() > xti->itabLast)
+						if (xti->itabFirst != xti->itabLast && global_info_->sheets_info.size() > static_cast<size_t>(xti->itabLast))
 						{
 							strRange += std::wstring(L":") + XMLSTUFF::name2sheet_name(global_info_->sheets_info[xti->itabLast].name, L"");
 						}
@@ -857,13 +869,9 @@ void GlobalsSubstream::UpdateXti()
 					val_1.link = XMLSTUFF::xti_indexes2sheet_name(xti->itabFirst, xti->itabLast, info->rgst, val_1.link); 
 				}
 			}
-			else if (xti->itabFirst == -1)
+			else if (xti->itabFirst == -1 || xti->itabFirst == -2)
 			{
-				//sheet not found
-			}
-			else if (xti->itabFirst == -2)
-			{
-				//Workbook-level
+				//sheet not found / workbook-level
 			}
 			global_info_->arXti_External.push_back(val_1);
 		}
@@ -906,7 +914,7 @@ void GlobalsSubstream::UpdateDefineNames()
 			
 			if (it != global_info_->mapDefineNames.end())
 			{
-				while ( it->second.size() <= ind_sheet)
+				while ( it->second.size() <= static_cast<size_t>(ind_sheet))
 				{
 					it->second.push_back(L"");
 				}
@@ -916,8 +924,10 @@ void GlobalsSubstream::UpdateDefineNames()
 			else
 			{
 				std::vector<std::wstring> ar(ind_sheet + 1);
-                if(ar.size() > ind_sheet)
+                if(ar.size() > static_cast<size_t>(ind_sheet))
+                {
                     ar[ind_sheet] = value;
+                }
 				//ar.push_back(value);
 
 				global_info_->mapDefineNames.insert(std::make_pair(name, ar));
@@ -971,7 +981,7 @@ void GlobalsSubstream::UpdateExternalDefineNames()
 					SUPBOOK::_def_name def_name;
 					def_name.fmla		= docName->nameDefinition.getAssembledFormula();
 					
-					if (false == def_name.fmla.empty())
+					if (!def_name.fmla.empty())
 					{
 						SUPBOOK_->mapNamesExt.insert(std::make_pair(docName->extName.value(), def_name));
 					}
@@ -1003,7 +1013,7 @@ int GlobalsSubstream::serialize_format(std::wostream & _stream)
 				{
 					CP_XML_ATTR(L"readOnlyRecommended", 0 != (*file_sharing->fReadOnlyRec.value()));
 				}
-				if (false == file_sharing->stUNUsername.value().empty())
+				if (!file_sharing->stUNUsername.value().empty())
 				{
 					CP_XML_ATTR(L"userName", file_sharing->stUNUsername.value());
 					CP_XML_ATTR(L"password", file_sharing->wResPass);

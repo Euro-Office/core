@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "office_annotation.h"
@@ -28,6 +43,7 @@
 #include <xml/xmlchar.h>
 #include <xml/utils.h>
 
+#include <set>
 #include "serialize_elements.h"
 
 #include "odf_document.h"
@@ -62,12 +78,28 @@ void office_annotation_attr::add_attributes( const xml::attributes_wc_ptr & Attr
 }
 
 //-------------------------------------------------------------------------
+namespace
+{
+	// Names of the annotations that have an office:annotation-end. An annotation without one is a point
+	// comment: it gets an empty range in the output, so that the editor keeps its position.
+	std::set<std::wstring> & annotation_end_names()
+	{
+		static thread_local std::set<std::wstring> names;
+		return names;
+	}
+}
+void clear_annotation_end_names()
+{
+	annotation_end_names().clear();
+}
 const wchar_t * office_annotation_end::ns = L"office";
 const wchar_t * office_annotation_end::name = L"annotation-end";
 
 void office_annotation_end::add_attributes( const xml::attributes_wc_ptr & Attributes )
 {
 	CP_APPLY_ATTR(L"office:name", office_name_, std::wstring(L""));
+	if (false == office_name_.empty())
+		annotation_end_names().insert(office_name_);
 }
 void office_annotation_end::docx_convert(oox::docx_conversion_context & Context)
 {
@@ -139,7 +171,8 @@ void office_annotation::docx_convert(oox::docx_conversion_context & Context)
 	Context.dump_hyperlinks(Context.get_comments_context().get_rels(), oox::comment_place);
 	Context.get_mediaitems()->dump_rels(Context.get_comments_context().get_rels(), oox::comment_place);
 	
-	Context.get_comments_context().start_comment(content, author, date, office_name_);//content, date, author	
+	const bool ranged = office_name_ && annotation_end_names().count(*office_name_) > 0;
+	Context.get_comments_context().start_comment(content, author, date, office_name_, ranged);//content, date, author
 }
 
 void office_annotation::xlsx_convert(oox::xlsx_conversion_context & Context)

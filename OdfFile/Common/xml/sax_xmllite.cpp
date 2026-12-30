@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include <string>
 
@@ -110,14 +125,12 @@ saxXmlLiteReader::saxXmlLiteReader(const wchar_t * FileName)
 	
 	xml_->FromFile(FileName);
 
-	bool res;
-
-	res = xml_->ReadNextNode();
+	xml_->ReadNextNode();
 }
 
 unsigned int saxXmlLiteReader::attrCount()
 {
-	if (xml_.IsInit() == false) return 0;
+	if (!xml_.IsInit()) return 0;
 
     return xml_->GetAttributesCount();
 }
@@ -125,7 +138,7 @@ unsigned int saxXmlLiteReader::attrCount()
 
 unsigned int saxXmlLiteReader::depth()
 {
- 	if (xml_.IsInit() == false) return 0;
+ 	if (!xml_.IsInit()) return 0;
 
     return xml_->GetDepth();
 }
@@ -133,7 +146,7 @@ unsigned int saxXmlLiteReader::depth()
 // <p:abc/>, returns "abc".
 std::wstring saxXmlLiteReader::nodeLocalName()
 {
-	if (xml_.IsInit() == false) return _T("");
+	if (!xml_.IsInit()) return _T("");
 
     return XmlUtils::GetNameNoNS(xml_->GetName());
 }
@@ -141,21 +154,21 @@ std::wstring saxXmlLiteReader::nodeLocalName()
 // <p:abc />, returns "p:abc".
 std::wstring saxXmlLiteReader::nodeQualifiedName()
 {
-	if (xml_.IsInit() == false) return _T("");
+	if (!xml_.IsInit()) return _T("");
 	return xml_->GetName();
 }
 
 // <xyz:abc xmlns:xyz="u://1" />, it returns "xyz".
 std::wstring saxXmlLiteReader::namespacePrefix()
 {
-	if (xml_.IsInit() == false) return _T("");
+	if (!xml_.IsInit()) return _T("");
 
     return xml_->GetNamespacePrefix();
 }
 
 NodeType saxXmlLiteReader::nodeType()
 {
-	if (xml_.IsInit() == false) return typeNone;	
+	if (!xml_.IsInit()) return typeNone;	
 
     XmlUtils::XmlNodeType nTempType = xml_->GetNodeType();
 	return NodeTypeConvert(nTempType); 
@@ -163,7 +176,7 @@ NodeType saxXmlLiteReader::nodeType()
 
 std::wstring saxXmlLiteReader::value()
 {
- 	if (xml_.IsInit() == false) return _T("");
+ 	if (!xml_.IsInit()) return _T("");
     
 	return xml_->GetText();
 
@@ -171,35 +184,35 @@ std::wstring saxXmlLiteReader::value()
 
 bool saxXmlLiteReader::isEmptyElement()
 {
-	if (xml_.IsInit() == false) return false;
+	if (!xml_.IsInit()) return false;
 
     return xml_->IsEmptyNode();    
 }
 
 bool saxXmlLiteReader::moveToAttrFirst()
 {
-	if (xml_.IsInit() == false) return false;
+	if (!xml_.IsInit()) return false;
 
     return xml_->MoveToFirstAttribute();
 }
 
 bool saxXmlLiteReader::moveToAttrNext()
 {
-	if (xml_.IsInit() == false) return false;
+	if (!xml_.IsInit()) return false;
 
     return xml_->MoveToNextAttribute();
 }
 
 bool saxXmlLiteReader::moveToAttrOwner()
 {
-	if (xml_.IsInit() == false) return false;
+	if (!xml_.IsInit()) return false;
 
 	return xml_->MoveToElement();
 }
 
 bool saxXmlLiteReader::attrDefault()
 {
-	if (xml_.IsInit() == false) return false;
+	if (!xml_.IsInit()) return false;
 	
     return xml_->IsDefaultAttribute();
 }

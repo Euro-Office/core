@@ -26,6 +26,7 @@ endif()
 add_core_gtest(
     NAME    pptfile_test
     SOURCES ExObjStgTest.cpp
+            InlineFillPictureTest.cpp
             ${CORE_ROOT_DIR}/Common/OfficeFileFormatChecker2.cpp
     GTEST_MAIN
 )

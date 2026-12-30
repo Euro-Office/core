@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "Font.h"
@@ -29,8 +44,6 @@
 
 namespace XLS
 {
-	const static std::wstring shemeColor[17] = 
-	{L"accent1",L"accent2",L"accent3",L"accent4",L"accent5",L"accent6",L"bg1",L"bg2",L"dk1",L"dk2",L"folHlink",L"hlink",L"lt1",L"lt2",L"phClr",L"tx1",L"tx2"};
 
 	Font::Font()
 	{}
@@ -72,7 +85,7 @@ namespace XLS
 
 		global_info = record.getGlobalWorkbookInfo();
 
-		_UINT16 flags;
+		_UINT16 flags = 0;
 		record >> dyHeight >> flags;		
 
 		fItalic = GETBIT(flags, 1);
@@ -91,7 +104,7 @@ namespace XLS
 		{
 			record >> bls >> sss >> uls >> bFamily >> bCharSet;
 
-			unsigned char reserved;
+			unsigned char reserved = 0;
 			record >> reserved;
 
 			if (global_info->Version < 0x0800)
@@ -216,10 +229,6 @@ namespace XLS
 		return 0;
 	}
 
-	void Font::set_color_ext(FillInfoExt & color_ext_)
-	{
-		color_ext = color_ext_;
-	}
 	int Font::serialize_rPr(std::wostream & stream, bool rtl, bool defRPr, std::wstring namespace_)
 	{
 		CP_XML_WRITER(stream)
@@ -258,33 +267,15 @@ namespace XLS
 				{
 					if (color_ext.enabled)
 					{
-						CP_XML_NODE(namespace_ + L"solidFill")
+						// Chart text colours (ATTACHEDLABEL, AXS) only ever set an RGB colour here
+						if (color_ext.xclrType == 2)
 						{
-							switch (color_ext.xclrType)
+							CP_XML_NODE(namespace_ + L"solidFill")
 							{
-							case 0://auto
-								/*CP_XML_ATTR(L"auto");*/ break;
-							case 1://indexed
-								CP_XML_NODE(namespace_ + L"schemeClr")
-								{
-									CP_XML_ATTR(L"val", color_ext.icv); break;
-								}
-							case 2://rgb
 								CP_XML_NODE(namespace_ + L"srgbClr")
 								{
 									CP_XML_ATTR(L"val", STR::toRGB(color_ext.xclrValue));
-								}break;
-							case 3://theme color
-								CP_XML_NODE(namespace_ + L"schemeClr")
-								{
-									CP_XML_ATTR(L"val", color_ext.xclrValue + 1);
-									CP_XML_NODE(L"tint")
-									{
-										CP_XML_ATTR(L"val", color_ext.nTintShade / 32767.0);
-									}
-								}break;
-							case 4://not set
-								break;
+								}
 							}
 						}
 					}

@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "logging.h"
@@ -63,6 +78,7 @@ odf_text_context::odf_text_context(odf_conversion_context *odf_context, odf_styl
 
 	is_hyperlink_ = false;
 	level_hyperlink_ = 0;
+	prev_char_is_space_ = true;
 }
 odf_text_context::~odf_text_context()
 {
@@ -82,6 +98,8 @@ void odf_text_context::clear_params()
 	list_state_.levels.clear();
 	list_state_.started_list	= false;
 	list_state_.style_name		= L"";
+
+	prev_char_is_space_			= true;
 }
 void odf_text_context::set_styles_context(odf_style_context_ptr  styles_context)
 {
@@ -125,29 +143,38 @@ void odf_text_context::add_text_content(const std::wstring & text)
 	//		current_level_.back().elm->add_text(text);
 	//}
 
-	//std::string expression = "1a234bc43";
-	boost::wregex re(L"[ ]{2,}");
-	boost::wsregex_iterator i(
-	  text.begin (),     
-	  text.end (),     
-	  re);
-	boost::wsregex_iterator j;
-	size_t pos=0;
-	for(; i!=j;++i) 
+	// ODF white space (ODF 1.2 part 1, 6.1.2): a reader drops a space at the start of a paragraph and a space that
+	// follows another white-space character (a space, or a TAB, LF or CR written as text), also when the two sit in
+	// different spans. Such a space goes out as text:s; so does every run of two or more spaces.
+	std::wstring chars;
+	size_t pos = 0;
+	while (pos < text.length())
 	{
-		std::wstring s = text.substr(pos, (*i).position()-pos); 
-		if (s.length() > 0)current_level_.back().elm->add_text(s);
+		const wchar_t c = text[pos];
+		if (c != L' ')
+		{
+			chars += c;
+			prev_char_is_space_ = (c == L'\t' || c == L'\n' || c == L'\r');
+			pos++;
+			continue;
+		}
+		size_t end = text.find_first_not_of(L' ', pos);
+		if (end == std::wstring::npos) end = text.length();
 
-		std::wstringstream s1;
-		s1 << (*i);
-		s= s1.str();
-		if (s.length() > 0)
-			add_text_space((int)s.length());
-	  
-		pos = (*i).position() + s.length();
+		if (end - pos == 1 && false == prev_char_is_space_)
+		{
+			chars += c;
+		}
+		else
+		{
+			if (false == chars.empty()) current_level_.back().elm->add_text(chars);
+			chars.clear();
+			add_text_space((int)(end - pos));
+		}
+		prev_char_is_space_ = true;
+		pos = end;
 	}
-	std::wstring last = text.substr(pos);
-	if (last.length() > 0)current_level_.back().elm->add_text(last);
+	if (false == chars.empty()) current_level_.back().elm->add_text(chars);
 }
 void odf_text_context::add_text_date(const std::wstring & text)
 {
@@ -223,6 +250,7 @@ void odf_text_context::add_text_space(int count)
 
 	text_s* s = dynamic_cast<text_s*>(s_elm.get());
 	if (s) s->text_c_ = count;
+	prev_char_is_space_ = true;
 
 	//no need to store...
 	//int level = current_level_.size();
@@ -274,6 +302,7 @@ std::wstring odf_text_context::get_current_style_name()
 void odf_text_context::start_paragraph(office_element_ptr & elm, bool styled)
 {
 	size_t level = current_level_.size();
+	prev_char_is_space_ = true;
 	
 	if (single_paragraph_ && level > 0)
 	{
@@ -339,6 +368,7 @@ void odf_text_context::end_paragraph()
 	{
 		current_level_.pop_back();
 	}
+	prev_char_is_space_ = true;
 	paragraph_properties_ = NULL;
 	text_properties_ = NULL;
 }
@@ -692,7 +722,12 @@ void odf_text_context::add_hyperlink (const std::wstring & link, const std::wstr
 	if (!hyperlink)return;
 
 	if (!display.empty())
-		hyperlink->add_text(display);
+	{
+		// The link text follows the same white-space rules as the rest of the paragraph.
+		current_level_.push_back(odf_element_state(elm, L"", office_element_ptr(), current_level_.size()));
+		add_text_content(display);
+		current_level_.pop_back();
+	}
 ////////////////////////////
 	
 	if (!link.empty())

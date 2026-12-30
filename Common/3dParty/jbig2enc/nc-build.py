@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 import sys
+import shutil
 from pathlib import Path
 
 script_path = Path(sys.argv[0]).resolve()
@@ -13,26 +14,95 @@ if str( third_party_root ) not in sys.path:
     sys.path.insert( 0, str( third_party_root ) )
 import build_3rdparty_common as nc
 
-# Source only: core compiles jbig2enc into graphics (JBIG2ENC_SOURCES_DIR in
-# common.cmake). Its own CMake build forces the /MD runtime and always builds
-# the jbig2 tool.
 nc.init_for_dep(
     depname = "jbig2enc",
-    workdir = Path( sys.argv[2] ).resolve(), # Work dir is intentionally the same as install dir
+    workdir = Path( sys.argv[1] ).resolve(),
     installdir = Path( sys.argv[2] ).resolve(),
     forceredo = len(sys.argv) > 3 and sys.argv[3] == "force-redo",
-    version = "1"
-)
+    version = "4",
+    deps = [ "leptonica-wasm" if nc.is_wasm() else "leptonica" ],)
+
+jbig2enc_src = nc.work_dir / "jbig2enc"
+
+def cmake_configure_cmd() -> list[str]:
+    if nc.is_wasm():
+        if shutil.which( "emcmake" ) is None:
+            nc.abort_op( "emcmake not found — activate an Emscripten environment before building jbig2enc for WASM" )
+        return [ "emcmake", "cmake" ]
+    return [ "cmake" ]
+
+def cmake_android_args() -> list[str]:
+    if not nc.is_android():
+        return []
+    return [
+        f"-DCMAKE_TOOLCHAIN_FILE={ nc.android_ndk_root() / 'build' / 'cmake' / 'android.toolchain.cmake' }",
+        f"-DANDROID_ABI={ nc.android_abi() }",
+        f"-DANDROID_PLATFORM=android-{ nc.ANDROID_API_LEVEL }",
+    ]
 
 def fetch_and_patch():
     nc.create_workdir()
 
     # 0.32
-    nc.shallow_checkout( nc.work_dir, "https://github.com/agl/jbig2enc.git", "309b2d55c7dfdcf0ab6afccb6d88834afc0bf2c0" )
+    nc.shallow_checkout( jbig2enc_src, "https://github.com/agl/jbig2enc.git", "309b2d55c7dfdcf0ab6afccb6d88834afc0bf2c0" )
 
     nc.create_work_dir_ok_marker()
 
     print( "Fetch & patch completed" )
 
-if not nc.work_dir_looks_ok():
-    fetch_and_patch()
+
+def build_and_install():
+    nc.create_install_dir()
+
+    build_dir = nc.work_dir / "jbig2enc-build"
+
+    leptonica_name = "leptonica-wasm" if nc.is_wasm() else "leptonica"
+    leptonica_install_dir = nc.install_dir.parent / leptonica_name
+
+    nc.run_command(
+        [
+            *cmake_configure_cmd(), "-S", str(jbig2enc_src), "-B", str(build_dir),
+            "-GNinja",
+            *cmake_android_args(),
+            "-DCMAKE_BUILD_TYPE=Release",
+            f"-DCMAKE_INSTALL_PREFIX={nc.install_dir}",
+            f"-DCMAKE_PREFIX_PATH={leptonica_install_dir}",
+            "-DCMAKE_INSTALL_LIBDIR=lib",
+            "-DBUILD_SHARED_LIBS=OFF",
+            "-DCMAKE_POSITION_INDEPENDENT_CODE=ON",
+        ],
+        "Configure jbig2enc",
+    )
+
+    nc.run_command(
+        [ "cmake", "--build", str(build_dir) ],
+        "Build jbig2enc",
+    )
+
+    if nc.is_wasm():
+        # cmake --install fails for WASM because Emscripten compiles the jbig2
+        # tool to jbig2.js, not a native binary, so cmake can't find the file
+        # it expects to install. Copy only what common.cmake consumes.
+        ( nc.install_dir / "lib" ).mkdir( parents=True, exist_ok=True )
+        ( nc.install_dir / "include" ).mkdir( parents=True, exist_ok=True )
+        shutil.copy2( str( build_dir / "liblibjbig2enc.a" ), str( nc.install_dir / "lib" / "liblibjbig2enc.a" ) )
+        shutil.copy2( str( jbig2enc_src / "src" / "jbig2enc.h" ), str( nc.install_dir / "include" / "jbig2enc.h" ) )
+    else:
+        nc.run_command(
+            [ "cmake", "--install", str(build_dir) ],
+            "Install jbig2enc",
+        )
+
+    nc.create_install_dir_ok_marker()
+
+    print( "Build and install completed" )
+
+
+def build_all():
+    if not nc.work_dir_looks_ok():
+        fetch_and_patch()
+
+    if not nc.install_dir_looks_ok():
+        build_and_install()
+
+nc.ensure_dep( build_all )

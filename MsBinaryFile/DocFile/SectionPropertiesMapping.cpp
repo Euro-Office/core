@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 
@@ -34,8 +49,8 @@ namespace DocFileFormat
         m_pXmlNode			=	new XMLTools::XMLElement (L"w:sectPr");
 
 		m_nColumns			=	0;
-		m_arrWidth			=	NULL;
-		m_arrSpace			=	NULL;
+		m_arrWidth			=	nullptr;
+		m_arrSpace			=	nullptr;
 
 		_pgWidth			=	0;
 		_marLeft			=	0;
@@ -46,14 +61,14 @@ namespace DocFileFormat
         _type				=	std::wstring (L"nextPage");
 	}
 
-    SectionPropertiesMapping::SectionPropertiesMapping (XMLTools::XMLElement* pBaseNode, ConversionContext* pContext, int nSelectProperties) : PropertiesMapping(NULL)
+    SectionPropertiesMapping::SectionPropertiesMapping (XMLTools::XMLElement* pBaseNode, ConversionContext* pContext, int nSelectProperties) : PropertiesMapping(nullptr)
 	{
 		m_bDeleteNode		=	FALSE;
 		m_pXmlNode			=	pBaseNode;	
 
 		m_nColumns			=	0;
-		m_arrWidth			=	NULL;
-		m_arrSpace			=	NULL;
+		m_arrWidth			=	nullptr;
+		m_arrSpace			=	nullptr;
 
 		_pgWidth			=	0;
 		_marLeft			=	0;
@@ -111,6 +126,7 @@ namespace DocFileFormat
 						int val = FormatUtils::BytesToInt16( iter->Arguments, 0, iter->argumentsSize );
 						int pgbApplyTo		= FormatUtils::GetIntFromBits(val, 0 , 3);
 						int pgbPageDepth	= FormatUtils::GetIntFromBits(val, 3 , 2);
+						(void)pgbPageDepth;
 						int pgbOffsetFrom	= FormatUtils::GetIntFromBits(val, 5 , 3);
 
 						if (pgbOffsetFrom == 0x1) //else default from text
@@ -370,7 +386,7 @@ namespace DocFileFormat
 			{				
 				if (m_nColumns)	// there is at least one width set, so create the array
 				{
-					if (NULL == m_arrWidth)
+					if (nullptr == m_arrWidth)
 						m_arrWidth = new short[m_nColumns];
 
 					unsigned char nInd = iter->Arguments[0];
@@ -388,7 +404,7 @@ namespace DocFileFormat
 				// there is at least one space set, so create the array
 				if (m_nColumns)
 				{
-					if (NULL == m_arrSpace)
+					if (nullptr == m_arrSpace)
 						m_arrSpace = new short[m_nColumns];
 
 					unsigned char nInd = iter->Arguments[0];
@@ -478,10 +494,12 @@ namespace DocFileFormat
 				if (iter->argumentsSize == 2)
 				{
 					nProperty = FormatUtils::BytesToUInt16(iter->Arguments, 0, iter->argumentsSize);
+					(void)nProperty;
 				}
 				else if (iter->argumentsSize == 1)
 				{
 					nProperty = FormatUtils::BytesToUChar(iter->Arguments, 0, iter->argumentsSize);
+					(void)nProperty;
 				}
 			}
 		}
@@ -490,7 +508,7 @@ namespace DocFileFormat
             appendValueElement( &endnotePr, L"numFmt", L"decimal", true );
         }
 
-		if (bWasSprmSFPgnRestart && false == wsSprmSPgnStart.empty() )
+		if (bWasSprmSFPgnRestart && !wsSprmSPgnStart.empty() )
             appendValueAttribute( &pgNumType, L"w:start", wsSprmSPgnStart );
 
 		// build the columns

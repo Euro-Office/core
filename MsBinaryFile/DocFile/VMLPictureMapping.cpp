@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "VMLPictureMapping.h"
@@ -44,7 +59,7 @@ using namespace DocFileFormat;
 
 namespace DocFileFormat
 {
-	struct __BITMAPINFOHEADER
+	struct DocBitmapInfoHeader
 	{
 		_UINT32     biSize;
 		_INT32      biWidth;
@@ -59,7 +74,7 @@ namespace DocFileFormat
 		_UINT32     biClrImportant;
 	};
 
-	struct __BITMAPCOREHEADER
+	struct DocBitmapCoreHeader
 	{
 		_UINT32     bcSize;                 /* used to get to color table */
 		_UINT16     bcWidth;
@@ -73,12 +88,12 @@ namespace DocFileFormat
 
 		int offset = 0, biSizeImage = 0;
 
-		__BITMAPINFOHEADER* header = (__BITMAPINFOHEADER*)data;
+		DocBitmapInfoHeader* header = (DocBitmapInfoHeader*)data;
 		if (!header) return btWin32;
 
 		if (header->biWidth > 100000 || header->biHeight > 100000 || header->biSize != 40)
 		{
-			__BITMAPCOREHEADER* header_core = (__BITMAPCOREHEADER*)data;
+			DocBitmapCoreHeader* header_core = (DocBitmapCoreHeader*)data;
 
 			if (header_core->bcSize != 12)
 			{
@@ -88,8 +103,6 @@ namespace DocFileFormat
 			{
 				offset = 12; //sizeof(BITMAPCOREHEADER)		
 				int stride = (size - offset) / header_core->bcHeight;
-
-				biSizeImage = size - offset;
 
 				if (stride >= header_core->bcWidth && header_core->bcBitCount >= 24)
 				{
@@ -101,6 +114,7 @@ namespace DocFileFormat
 		{
 			offset = 40; //sizeof(BITMAPINFOHEADER)
 			int sz_bitmap = header->biHeight * header->biWidth * header->biBitCount / 8;
+			(void)sz_bitmap;
 
 			int stride = (size - offset) / header->biHeight;
 
@@ -128,9 +142,9 @@ namespace DocFileFormat
 		file.WriteFile((BYTE*)xmlString.c_str(), xmlString.size());
 		file.CloseFile();
 
-		COfficeUtils officeUtils(NULL);
+		COfficeUtils officeUtils(nullptr);
 
-		BYTE* utf8Data = NULL;
+		BYTE* utf8Data = nullptr;
 		ULONG utf8DataSize = 0;
 		if (S_OK != officeUtils.LoadFileFromArchive(sTempXmlFile, L"drs/shapexml.xml", &utf8Data, utf8DataSize))
 		{
@@ -152,9 +166,7 @@ namespace DocFileFormat
 		}
 		NSFile::CFileBinary::Remove(sTempXmlFile);
 
-		if (newXmlString.empty()) return false;
-
-		return true;
+		return !newXmlString.empty();
 	}
 	bool VMLPictureMapping::ParseEmbeddedEquation(std::pair<boost::shared_array<char>, size_t>& data, std::wstring& xmlString)
 	{
@@ -176,7 +188,7 @@ namespace DocFileFormat
 		file.CloseFile();
 
 		OOX::CPath path(sTempXmlFile);
-		OOX::CDocument docEmbedded(NULL, path, path);
+		OOX::CDocument docEmbedded(nullptr, path, path);
 
 		bool res = false;
 		for (std::vector<OOX::WritingElement*>::iterator it = docEmbedded.m_arrItems.begin(); it != docEmbedded.m_arrItems.end(); ++it)
@@ -230,7 +242,7 @@ namespace DocFileFormat
 	{
 		m_context = ctx;
 		m_isOlePreview = olePreview;
-		m_imageData = NULL;
+		m_imageData = nullptr;
 		m_nImageId = 0;
 		m_caller = caller;
 		m_isInlinePicture = isInlinePicture;
@@ -247,7 +259,7 @@ namespace DocFileFormat
 	{
 		std::wstring strXmlAttr;
 
-		if (NULL != pShape)
+		if (nullptr != pShape)
 		{
 			strXmlAttr += std::wstring(L"_x0000_i");
 			strXmlAttr += FormatUtils::IntToWideString(pShape->GetShapeID());
@@ -273,7 +285,7 @@ namespace DocFileFormat
 		std::vector<ODRAW::OfficeArtFOPTEPtr> options;
 
 		PictureFrameType type;
-		Shape* pShape = NULL;
+		Shape* pShape = nullptr;
 		if ((pict->shapeContainer || pict->blipStoreEntry) && pict->shapeContainer->Children.size() > 0)
 		{
 			pShape = static_cast<Shape*>(*(pict->shapeContainer->Children.begin()));
@@ -350,7 +362,7 @@ namespace DocFileFormat
 				{
 					ODRAW::OfficeArtCOLORREF bottomColor((_UINT32)iter->op);
 					m_context->_doc->CorrectColor(bottomColor, nColorRGBBase, 5);
-					if (false == bottomColor.sColorRGB.empty())
+					if (!bottomColor.sColorRGB.empty())
 						m_pXmlWriter->WriteAttribute(L"o:borderbottomcolor", L"#" + bottomColor.sColorRGB);
 				}
 				break;
@@ -359,7 +371,7 @@ namespace DocFileFormat
 				{
 					ODRAW::OfficeArtCOLORREF leftColor((_UINT32)iter->op);
 					m_context->_doc->CorrectColor(leftColor, nColorRGBBase, 5);
-					if (false == leftColor.sColorRGB.empty())
+					if (!leftColor.sColorRGB.empty())
 						m_pXmlWriter->WriteAttribute(L"o:borderleftcolor", L"#" + leftColor.sColorRGB);
 				}
 				break;
@@ -368,7 +380,7 @@ namespace DocFileFormat
 				{
 					ODRAW::OfficeArtCOLORREF rightColor((_UINT32)iter->op);
 					m_context->_doc->CorrectColor(rightColor, nColorRGBBase, 5);
-					if (false == rightColor.sColorRGB.empty())
+					if (!rightColor.sColorRGB.empty())
 						m_pXmlWriter->WriteAttribute(L"o:borderrightcolor", L"#" + rightColor.sColorRGB);
 				}
 				break;
@@ -377,7 +389,7 @@ namespace DocFileFormat
 				{
 					ODRAW::OfficeArtCOLORREF topColor((_UINT32)iter->op);
 					m_context->_doc->CorrectColor(topColor, nColorRGBBase, 5);
-					if (false == topColor.sColorRGB.empty())
+					if (!topColor.sColorRGB.empty())
 						m_pXmlWriter->WriteAttribute(L"o:bordertopcolor", L"#" + topColor.sColorRGB);
 				}
 				break;
@@ -453,7 +465,7 @@ namespace DocFileFormat
 			}break;
 			case ODRAW::posrelh:
 			{
-				if (false == m_inGroup)
+				if (!m_inGroup)
 					appendStyleProperty(strStyle, L"mso-position-horizontal-relative", VMLShapeMapping::mapHorizontalPositionRelative((PositionHorizontalRelative)iter->op));
 			}break;
 			case ODRAW::posv:
@@ -462,7 +474,7 @@ namespace DocFileFormat
 			}break;
 			case ODRAW::posrelv:
 			{
-				if (false == m_inGroup)
+				if (!m_inGroup)
 					appendStyleProperty(strStyle, L"mso-position-vertical-relative", VMLShapeMapping::mapVerticalPositionRelative((PositionVerticalRelative)iter->op));
 			}break;
 			case ODRAW::groupShapeBooleanProperties:
@@ -606,7 +618,7 @@ namespace DocFileFormat
 			m_nImageId = m_context->_docx->RegisterImage(m_caller, btWin32);
 			result = true;
 		}
-		else if ((pBlipEntry != NULL) && (pBlipEntry->Blip != NULL))
+		else if ((pBlipEntry != nullptr) && (pBlipEntry->Blip != nullptr))
 		{
 			switch (pBlipEntry->btWin32)
 			{
@@ -616,7 +628,7 @@ namespace DocFileFormat
 				MetafilePictBlip* metaBlip = static_cast<MetafilePictBlip*>(pBlipEntry->Blip);
 				if (metaBlip)
 				{//decompress inside MetafilePictBlip
-					unsigned char* newData = NULL;
+					unsigned char* newData = nullptr;
 					unsigned int newDataSize = metaBlip->oMetaFile.ToBuffer(newData);
 
 					boost::shared_array<unsigned char> arData(newData);
@@ -632,7 +644,7 @@ namespace DocFileFormat
 					std::wstring file_name = m_context->_doc->m_sTempFolder + FILE_SEPARATOR_STR + L"tmp_image";
 					pBlipEntry->btWin32 = ImageHelper::SaveImageToFileFromDIB(bitBlip->m_pvBits, bitBlip->pvBitsSize, file_name);
 
-					unsigned char* pData = NULL;
+					unsigned char* pData = nullptr;
 					DWORD nData = 0;
 					if (NSFile::CFileBinary::ReadAllBytes(file_name, &pData, nData))
 					{
@@ -647,7 +659,7 @@ namespace DocFileFormat
 				MetafilePictBlip* metaBlip = static_cast<MetafilePictBlip*>(pBlipEntry->Blip);
 				if (metaBlip)
 				{
-					unsigned char* newData = NULL;
+					unsigned char* newData = nullptr;
 					unsigned int newDataSize = metaBlip->oMetaFile.ToBuffer(newData);
 
 					CBgraFrame bgraFrame;
@@ -656,7 +668,7 @@ namespace DocFileFormat
 						std::wstring file_name = m_context->_doc->m_sTempFolder + FILE_SEPARATOR_STR + L"tmp_image";
 						bgraFrame.SaveFile(file_name, 4); // png
 
-						unsigned char* pData = NULL;
+						unsigned char* pData = nullptr;
 						DWORD nData = 0;
 						if (NSFile::CFileBinary::ReadAllBytes(file_name, &pData, nData))
 						{

@@ -1,27 +1,42 @@
 ﻿/*
-* (c) Copyright Ascensio System SIA 2010-2023
-*
-* This program is a free software product. You can redistribute it and/or
-* modify it under the terms of the GNU Affero General Public License (AGPL)
-* version 3 as published by the Free Software Foundation. In accordance with
-* Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
-* that Ascensio System SIA expressly excludes the warranty of non-infringement
-* of any third-party rights.
-*
-* This program is distributed WITHOUT ANY WARRANTY; without even the implied
-* warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
-* details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
-*
-* The  interactive user interfaces in modified source and object code versions
-* of the Program must display Appropriate Legal Notices, as required under
-* Section 5 of the GNU AGPL version 3.
-*
-* All the Product's GUI elements, including illustrations and icon sets, as
-* well as technical writing content are licensed under the terms of the
-* Creative Commons Attribution-ShareAlike 4.0 International. See the License
-* terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
-*
-*/
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #include "Converter.h"
 
 //#include "../utils.h"
@@ -487,14 +502,9 @@ namespace Oox2Odf
 		if (!oox_box) return;
 		returnValues val = convert(oox_box->m_oBoxPr.GetPointer());
 
-		if (val.auxFlag)
-		{
-			//annotation() += L"\"";
-			convert(oox_box->m_oElement.GetPointer());
-			//annotation() += L"\"";
-		}
-		else
-			convert(oox_box->m_oElement.GetPointer());
+		//annotation() += L"\"";
+		convert(oox_box->m_oElement.GetPointer());
+		//annotation() += L"\"";
 		if (val.colorFlag)
 		{
 			CLOSE_MATH_TAG;
@@ -529,10 +539,8 @@ namespace Oox2Odf
 		if (!oox_op_emu) return false;
 		if (!oox_op_emu->m_val.IsInit()) return false;
 
-		if (oox_op_emu->m_val->ToBool())// == L"true") ||(oox_op_emu->m_val == L"1"))
-			return true;
-		else
-			return false;
+		// == L"true") ||(oox_op_emu->m_val == L"1"))
+		return oox_op_emu->m_val->ToBool();
 	}
 
 	void OoxConverter::convert(OOX::Logic::CDiff *oox_diff)
@@ -618,7 +626,7 @@ namespace Oox2Odf
 	std::wstring OoxConverter::convert(OOX::Logic::CBegChr * oox_beg_chr)
 	{
 		if (!oox_beg_chr) return L"(";
-		if (false == oox_beg_chr->m_val.IsInit())  return L"(";
+		if (!oox_beg_chr->m_val.IsInit())  return L"(";
 
 		std::wstring s_val = oox_beg_chr->m_val->GetValue();
 
@@ -630,7 +638,7 @@ namespace Oox2Odf
 	std::wstring OoxConverter::convert(OOX::Logic::CEndChr * oox_end_chr)
 	{
 		if (!oox_end_chr) return L")";
-		if (false == oox_end_chr->m_val.IsInit())  return L")";
+		if (!oox_end_chr->m_val.IsInit())  return L")";
 
 		std::wstring s_val = oox_end_chr->m_val->GetValue();
 
@@ -995,8 +1003,7 @@ namespace Oox2Odf
 		if (!oox_pos) return false;
 		if (!oox_pos->m_val.IsInit()) return false;
 
-		if (oox_pos->m_val->ToString() == L"top") return true;
-		else return false;
+		return oox_pos->m_val->ToString() == L"top";
 	}
 
 	void OoxConverter::convert(OOX::Logic::CVertJc *oox_vert_jc)
@@ -1303,10 +1310,6 @@ namespace Oox2Odf
 				convert(pSym);
 			}break;
 			case OOX::et_w_tab:
-			{
-				OOX::Logic::CTab* pTab = dynamic_cast<OOX::Logic::CTab*>(oox_mrun->m_arrItems[i]);
-			}break;
-
 			case OOX::et_w_separator:
 			case OOX::et_w_continuationSeparator:
 			{
@@ -1683,7 +1686,7 @@ std::wstring str1, str2;
 	returnValues OoxConverter::convert(OOX::Logic::CRadPr *oox_rad_pr)
 	{
 		returnValues result;
-		if (!oox_rad_pr) result.auxFlag = false;
+		if (!oox_rad_pr) return result;
 
 		result.auxFlag = convert(oox_rad_pr->m_oDegHide.GetPointer());
 		result.colorFlag = convert(oox_rad_pr->m_oCtrlPr.GetPointer()).colorFlag;

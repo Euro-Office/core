@@ -1,4 +1,9 @@
-﻿#if !defined(__ximadefs_h)
+﻿/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+#if !defined(__ximadefs_h)
 #define __ximadefs_h
 
 #include "ximacfg.h"

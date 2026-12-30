@@ -1,4 +1,9 @@
-﻿#if !defined(__ximaCFG_h)
+﻿/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+#if !defined(__ximaCFG_h)
 #define __ximaCFG_h
 
 /////////////////////////////////////////////////////////////////////////////

@@ -1,34 +1,49 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "VirtualStreamReader.h"
 
 VirtualStreamReader::VirtualStreamReader (POLE::Stream* _stream, ULONG _position , int _nWordVersion) :
-	nWordVersion(_nWordVersion), stream(_stream), position(_position)
+	nWordVersion(_nWordVersion), position(_position), stream(_stream)
 {
-	if ( stream == NULL )return;
+	if ( stream == nullptr )return;
 
 	stream->seek(position);
 }
@@ -41,7 +56,7 @@ unsigned short VirtualStreamReader::ReadUInt16()
 {
 	unsigned short rdUShort = 0;
 
-	if (( stream != NULL ) && (position + 2 < stream->size()))
+	if (( stream != nullptr ) && (position + 2 < stream->size()))
 	{
 		stream->seek( position );
 		stream->read((unsigned char*)(&rdUShort), sizeof( rdUShort ));
@@ -55,7 +70,7 @@ short VirtualStreamReader::ReadInt16()
 {
 	short rdShort = 0;
 
-	if (( stream != NULL ) && (position + 2 < stream->size()))
+	if (( stream != nullptr ) && (position + 2 < stream->size()))
 	{
 		stream->seek( position );
 		stream->read((unsigned char*)(&rdShort), sizeof( rdShort ));
@@ -70,7 +85,7 @@ int VirtualStreamReader::ReadInt32()
 {
 	_INT32 rdInt = 0;
 
-	if (( stream != NULL ) && (position + 4 < stream->size()))
+	if (( stream != nullptr ) && (position + 4 < stream->size()))
 	{
 		stream->seek( position );
 		stream->read( (unsigned char*) &rdInt, sizeof( rdInt ) );
@@ -85,7 +100,7 @@ unsigned int VirtualStreamReader::ReadUInt32()
 {
 	_UINT32 rdUInt = 0;
 
-	if (( stream != NULL ) && (position + 4 < stream->size()))
+	if (( stream != nullptr ) && (position + 4 < stream->size()))
 	{
 		stream->seek( position );
 		stream->read((unsigned char*) &rdUInt, sizeof( rdUInt ) );
@@ -100,10 +115,10 @@ unsigned char VirtualStreamReader::ReadByte()
 {
 	unsigned char rdByte = 0;
 
-	if (( stream != NULL ) && (position + 1 < stream->size()))
+	if (( stream != nullptr ) && (position + 1 < stream->size()))
 	{
 		stream->seek( position);
-		stream->read( (unsigned char*)&rdByte, sizeof( rdByte ) );
+		stream->read( (&rdByte), sizeof( rdByte ) );
 
 	}
 	position += sizeof( rdByte );
@@ -113,7 +128,7 @@ unsigned char VirtualStreamReader::ReadByte()
 
 unsigned char* VirtualStreamReader::ReadBytes( unsigned int count, bool isResultNeeded )
 {
-	unsigned char *rdBytes = NULL;
+	unsigned char *rdBytes = nullptr;
 
 	if ( count > 0  && isResultNeeded)
 	{
@@ -125,7 +140,7 @@ unsigned char* VirtualStreamReader::ReadBytes( unsigned int count, bool isResult
 		rdBytes = new unsigned char[count];
 	}
 
-	if ( stream != NULL  && rdBytes != NULL )
+	if ( stream != nullptr  && rdBytes != nullptr )
 	{
 		stream->seek( position );
 		count = (unsigned int)stream->read( rdBytes, count );
@@ -145,7 +160,7 @@ unsigned long VirtualStreamReader::GetSize() const
 {
 	unsigned long size = 0;
 
-	if ( stream != NULL )
+	if ( stream != nullptr )
 	{
 		size = (unsigned long)stream->size();
 	}
@@ -155,7 +170,7 @@ unsigned long VirtualStreamReader::GetSize() const
 
 int VirtualStreamReader::Seek( int offset, int origin )
 {
-	if ( stream != NULL )
+	if ( stream != nullptr )
 	{
 		if (origin > 1)
 		{
@@ -176,8 +191,8 @@ std::wstring VirtualStreamReader::ReadXst()
 	if (!stream) return L"";
 	std::wstring wstrResult;
 
-	unsigned char* xstz = NULL;
-	unsigned char* cch	= NULL;
+	unsigned char* xstz = nullptr;
+	unsigned char* cch	= nullptr;
 
 	if (nWordVersion > 0)
 	{
@@ -239,7 +254,7 @@ std::wstring VirtualStreamReader::ReadLengthPrefixedAnsiString(unsigned int max_
 
 	unsigned int cch = ReadUInt32();
 
-	unsigned char* stringBytes = NULL;
+	unsigned char* stringBytes = nullptr;
 
 	if (cch > max_size)
 	{
@@ -248,10 +263,11 @@ std::wstring VirtualStreamReader::ReadLengthPrefixedAnsiString(unsigned int max_
 		unsigned int pos = 0;
 		
 		stringBytes = ReadBytes( max_size, true );
+		unsigned int readSize = GetPosition() - pos_orinal;
 
 		if (stringBytes)
 		{
-			while(pos < max_size)
+			while(pos < readSize)
 			{
 				if (stringBytes[pos] == 0)
 					break;

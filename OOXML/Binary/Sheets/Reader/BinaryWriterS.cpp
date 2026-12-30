@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "BinaryWriterS.h"
@@ -2140,7 +2155,7 @@ void BinarySharedStringTableWriter::WriteRPr(const OOX::Spreadsheet::CRPr& rPr, 
 
 
 BinaryWorkbookTableWriter::BinaryWorkbookTableWriter(NSBinPptxRW::CBinaryFileWriter &oCBufferedStream, OOX::Document *pDocument) 
-: m_oBcw(oCBufferedStream), m_pXlsx(nullptr), m_pXlsxFlat(nullptr)
+: m_oBcw(oCBufferedStream), m_pXlsx(nullptr), m_pXlsxFlat(nullptr), m_nSourceFileType(0)
 {
 	m_pXlsx		= dynamic_cast<OOX::Spreadsheet::CXlsx*>(pDocument);
 	m_pXlsxFlat	= dynamic_cast<OOX::Spreadsheet::CXlsxFlat*>(pDocument);
@@ -2262,6 +2277,13 @@ void BinaryWorkbookTableWriter::WriteWorkbook(OOX::Spreadsheet::CWorkbook& workb
 
         m_oBcw.WriteItemWithLengthEnd(nCurPos);
 	}
+//Write PreservedSheets
+	if (!workbook.m_arPreservedSheets.empty())
+	{
+		nCurPos = m_oBcw.WriteItemStart(c_oSerWorkbookTypes::PreservedSheets);
+		WritePreservedSheets(workbook.m_arPreservedSheets);
+		m_oBcw.WriteItemWithLengthEnd(nCurPos);
+	}
 //Write JsaProject
 	if (m_pXlsx && nullptr != m_pXlsx->m_pJsaProject)
 	{
@@ -2312,6 +2334,12 @@ void BinaryWorkbookTableWriter::WriteWorkbook(OOX::Spreadsheet::CWorkbook& workb
 	{
 		nCurPos = m_oBcw.WriteItemStart(c_oSerWorkbookTypes::AppName);
 		m_oBcw.m_oStream.WriteStringW3(*workbook.m_oAppName);
+		m_oBcw.WriteItemWithLengthEnd(nCurPos);
+	}
+	if (m_nSourceFileType > 0)
+	{
+		nCurPos = m_oBcw.WriteItemStart(c_oSerWorkbookTypes::SourceFileType);
+		m_oBcw.m_oStream.WriteLONG(m_nSourceFileType);
 		m_oBcw.WriteItemWithLengthEnd(nCurPos);
 	}	
 	if (workbook.m_oOleSize.IsInit())
@@ -3861,6 +3889,55 @@ void BinaryWorkbookTableWriter::WriteDefinedName(const OOX::Spreadsheet::CDefine
 	{
 		m_oBcw.m_oStream.WriteBYTE(c_oSerDefinedNameTypes::Comment);
 		m_oBcw.m_oStream.WriteStringW(*definedName.m_oComment);
+	}
+}
+void BinaryWorkbookTableWriter::WritePreservedSheets(const std::vector<OOX::Spreadsheet::CPreservedSheet>& arSheets)
+{
+	for (const OOX::Spreadsheet::CPreservedSheet& oSheet : arSheets)
+	{
+		int nSheetPos = m_oBcw.WriteItemStart(c_oSerPreservedSheetTypes::Sheet);
+
+		m_oBcw.m_oStream.WriteBYTE(c_oSerPreservedSheetTypes::Name);
+		m_oBcw.m_oStream.WriteStringW(oSheet.sName);
+		int nCurPos = m_oBcw.WriteItemStart(c_oSerPreservedSheetTypes::SheetId);
+		m_oBcw.m_oStream.WriteLONG(oSheet.nSheetId);
+		m_oBcw.WriteItemWithLengthEnd(nCurPos);
+		m_oBcw.m_oStream.WriteBYTE(c_oSerPreservedSheetTypes::State);
+		m_oBcw.m_oStream.WriteStringW(oSheet.sState);
+		nCurPos = m_oBcw.WriteItemStart(c_oSerPreservedSheetTypes::Index);
+		m_oBcw.m_oStream.WriteLONG(oSheet.nIndex);
+		m_oBcw.WriteItemWithLengthEnd(nCurPos);
+		m_oBcw.m_oStream.WriteBYTE(c_oSerPreservedSheetTypes::RelType);
+		m_oBcw.m_oStream.WriteStringW(oSheet.sRelType);
+
+		for (const OOX::Spreadsheet::CPreservedPart& oPart : oSheet.arParts)
+		{
+			int nPartPos = m_oBcw.WriteItemStart(c_oSerPreservedSheetTypes::Part);
+			m_oBcw.m_oStream.WriteBYTE(c_oSerPreservedSheetTypes::PartName);
+			m_oBcw.m_oStream.WriteStringW(oPart.sName);
+			m_oBcw.m_oStream.WriteBYTE(c_oSerPreservedSheetTypes::PartContentType);
+			m_oBcw.m_oStream.WriteStringW(oPart.sContentType);
+			nCurPos = m_oBcw.WriteItemStart(c_oSerPreservedSheetTypes::PartData);
+			m_oBcw.m_oStream.WriteBYTEArray((const BYTE*)oPart.sData.c_str(), oPart.sData.size());
+			m_oBcw.WriteItemWithLengthEnd(nCurPos);
+			m_oBcw.WriteItemWithLengthEnd(nPartPos);
+		}
+		for (const OOX::Spreadsheet::CPreservedDefinedName& oName : oSheet.arDefinedNames)
+		{
+			int nNamePos = m_oBcw.WriteItemStart(c_oSerPreservedSheetTypes::DefinedName);
+			m_oBcw.m_oStream.WriteBYTE(c_oSerPreservedSheetTypes::DefinedNameXml);
+			m_oBcw.m_oStream.WriteStringW(oName.sXml);
+			nCurPos = m_oBcw.WriteItemStart(c_oSerPreservedSheetTypes::DefinedNameLocal);
+			m_oBcw.m_oStream.WriteBOOL(oName.bLocal);
+			m_oBcw.WriteItemWithLengthEnd(nCurPos);
+			if (!oName.sScopeSheet.empty())
+			{
+				m_oBcw.m_oStream.WriteBYTE(c_oSerPreservedSheetTypes::DefinedNameScope);
+				m_oBcw.m_oStream.WriteStringW(oName.sScopeSheet);
+			}
+			m_oBcw.WriteItemWithLengthEnd(nNamePos);
+		}
+		m_oBcw.WriteItemWithLengthEnd(nSheetPos);
 	}
 }
 void BinaryWorkbookTableWriter::WriteTimelineCaches(OOX::Spreadsheet::CWorkbook& workbook, const OOX::Spreadsheet::CTimelineCacheRefs& oTimelineCacheRefs)
@@ -9069,6 +9146,7 @@ BinaryFileWriter::BinaryFileWriter(DocWrapper::FontProcessor& oFontProcessor) : 
 {
 	m_nLastFilePos = 0;
 	m_nLastFilePosOffset = 0;
+	m_nSourceFileType = 0;
 	m_nRealTableCount = 0;
 }
 BinaryFileWriter::~BinaryFileWriter()
@@ -9172,6 +9250,11 @@ NSBinPptxRW::CDrawingConverter* pOfficeDrawingConverter, const std::wstring& sXM
 	}
 	if (pXlsx)
 	{
+		// moves macro sheets out of the sheet list, before PrepareWorkbook: when no worksheet is
+		// left, it replaces the sheet list with an empty sheet for the editor
+		if (pXlsx->m_pWorkbook)
+			OOX::Spreadsheet::CollectPreservedSheets(*pXlsx->m_pWorkbook, sInputDir);
+
 		pXlsx->PrepareWorkbook();
 
 		if (nullptr == pXlsx->m_pWorkbook)
@@ -9399,6 +9482,7 @@ void BinaryFileWriter::WriteContent(OOX::Document *pDocument, NSFontCutter::CEmb
 	{
 		nCurPos = WriteTableStart(c_oSerTableTypes::Workbook);
 		BinaryWorkbookTableWriter oBinaryWorkbookTableWriter(m_oBcw->m_oStream, pXlsx ? dynamic_cast<OOX::Document*>(pXlsx) : dynamic_cast<OOX::Document*>(pXlsxFlat));
+		oBinaryWorkbookTableWriter.m_nSourceFileType = m_nSourceFileType;
 		oBinaryWorkbookTableWriter.Write(*pWorkbook);
 		WriteTableEnd(nCurPos);
 	}
@@ -9445,6 +9529,8 @@ void BinaryFileWriter::WriteMainTableStart(NSBinPptxRW::CBinaryFileWriter &oBuff
 	m_nMainTableStart = m_oBcw->m_oStream.GetPosition();
 	//calculate from what position tables can be written
 	m_nLastFilePos = m_nMainTableStart + GetMainTableSize();
+	//zero the reserved main-table region so unused directory slots are deterministic
+	m_oBcw->m_oStream.ReserveZeroed(GetMainTableSize());
 	//Write mtLen
 	m_oBcw->m_oStream.WriteBYTE(0);
 }

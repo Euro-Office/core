@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include <ostream>
@@ -70,35 +85,35 @@ style_position style_position::parse(const std::wstring & Str)
     std::wstring tmp = Str;
     boost::algorithm::to_lower(tmp);
     boost::algorithm::trim(tmp);
-    std::vector< std::wstring > splitted;
-    boost::algorithm::split(splitted, tmp, boost::algorithm::is_any_of(L" \t"), boost::algorithm::token_compress_on);
+    std::vector< std::wstring > split;
+    boost::algorithm::split(split, tmp, boost::algorithm::is_any_of(L" \t"), boost::algorithm::token_compress_on);
 
     type pos[2] = {Center, Center};
     int vertIndex = -1, horIndex = -1;
 
-    for (size_t i = 0; i < (std::min)((size_t)2, splitted.size()); ++i)
+    for (size_t i = 0; i < (std::min)((size_t)2, split.size()); ++i)
     {
-        if (splitted[i] == L"top" && -1 == vertIndex)
+        if (split[i] == L"top" && -1 == vertIndex)
         {
             pos[1] = Top;
             vertIndex = (int)i;
         }
-        else if (splitted[i] == L"bottom" && -1 == vertIndex)
+        else if (split[i] == L"bottom" && -1 == vertIndex)
         {
             pos[1] = Bottom;
             vertIndex = (int)i;
         }
-        else if (splitted[i] == L"left" && -1 == horIndex)
+        else if (split[i] == L"left" && -1 == horIndex)
         {
             pos[0] = Left;
             horIndex = (int)i;
         }
-        else if (splitted[i] == L"right" && -1 == horIndex)
+        else if (split[i] == L"right" && -1 == horIndex)
         {
             pos[0] = Right;
             horIndex = (int)i;
         }
-        else if (splitted[i] == L"center")
+        else if (split[i] == L"center")
         {}
         else
         {

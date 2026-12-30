@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 
@@ -29,8 +44,8 @@
 namespace DocFileFormat
 {
 	ParagraphPropertiesMapping::ParagraphPropertiesMapping(XMLTools::CStringXmlWriter* writer, ConversionContext* context, WordDocument* document, CharacterPropertyExceptions* paraEndChpx, bool isBidi, bool isParagraphStyleNeeded)
-		: PropertiesMapping( writer ), m_context(NULL), _pPr(NULL), _framePr(NULL), _sepx(NULL), _paraEndChpx(NULL), _sectionNr(0),
-		m_document(NULL), _isParagraphStyleNeeded(isParagraphStyleNeeded)
+		: PropertiesMapping( writer ), m_document(nullptr), m_context(nullptr), _pPr(nullptr), _framePr(nullptr), _sepx(nullptr), _paraEndChpx(nullptr), _sectionNr(0),
+		_isParagraphStyleNeeded(isParagraphStyleNeeded)
 	{
 		m_document		=	document;
 		m_context		=	context;
@@ -44,8 +59,8 @@ namespace DocFileFormat
 	}
 
 	ParagraphPropertiesMapping::ParagraphPropertiesMapping( XMLTools::CStringXmlWriter* writer, ConversionContext* context, WordDocument* document, CharacterPropertyExceptions* paraEndChpx, bool isBidi, SectionPropertyExceptions* sepx, int sectionNr, bool isParagraphStyleNeeded )
-		: PropertiesMapping( writer ), m_context(NULL), _pPr(NULL), _framePr(NULL), _sepx(NULL), _paraEndChpx(NULL), _sectionNr(0), 
-		m_document(NULL), _isParagraphStyleNeeded(isParagraphStyleNeeded)
+		: PropertiesMapping( writer ), m_document(nullptr), m_context(nullptr), _pPr(nullptr), _framePr(nullptr), _sepx(nullptr), _paraEndChpx(nullptr), _sectionNr(0), 
+		_isParagraphStyleNeeded(isParagraphStyleNeeded)
 	{
 		m_document		=	document;
 		m_context		=	context;
@@ -79,7 +94,7 @@ namespace DocFileFormat
         XMLTools::XMLElement numPr		( L"w:numPr" );
         XMLTools::XMLElement pBdr		( L"w:pBdr" );
         XMLTools::XMLElement spacing	( L"w:spacing" );
-        XMLTools::XMLElement* jc = NULL;
+        XMLTools::XMLElement* jc = nullptr;
 
 		if ( _isParagraphStyleNeeded )
 		{
@@ -100,7 +115,7 @@ namespace DocFileFormat
 
         XMLTools::XMLElementPtr rPr = XMLTools::XMLElementPtr(XMLTools::XMLElementPtr(new XMLTools::XMLElement( L"w:rPr" )));
 
-		if ( _paraEndChpx != NULL )
+		if ( _paraEndChpx != nullptr )
 		{
 			RevisionData* rev = new RevisionData( _paraEndChpx );
 			CharacterPropertiesMapping* ccMapping = new CharacterPropertiesMapping( rPr.get(), m_document, rev, papx, false );
@@ -436,6 +451,7 @@ namespace DocFileFormat
 				case sprmOldPNLvlAnm:
 				{					
 					short level = FormatUtils::BytesToUChar( iter->Arguments, 0, iter->argumentsSize) - 1;
+					(void)level;
 					
 					level = 0;
                     appendValueElement( &numPr, L"ilvl", level, true );
@@ -448,14 +464,14 @@ namespace DocFileFormat
 
 				case sprmPIlvl:
 				{
-					if(NULL != m_document->listTable && false == m_document->listTable->listData.empty())
+					if(nullptr != m_document->listTable && !m_document->listTable->listData.empty())
                         appendValueElement( &numPr, L"ilvl", iter->Arguments[0], true );
 				}break;
 
 				case sprmPIlfo:
 				{
 					//If numbering.xml is empty, then we don't add the property
-					if (NULL != m_document->listTable && false == m_document->listTable->listData.empty())
+					if (nullptr != m_document->listTable && !m_document->listTable->listData.empty())
 					{
 						unsigned short numId = FormatUtils::BytesToUInt16( iter->Arguments, 0, iter->argumentsSize );
 						appendValueElement( &numPr, L"numId", numId, true );
@@ -491,7 +507,7 @@ namespace DocFileFormat
 
 						tabs.AppendChild( tab );
 
-						//skip the tolerence array in sprm 0xC615
+						//skip the tolerance array in sprm 0xC615
 						if ( iter->OpCode == sprmPChgTabs )
 						{
 							pos += 4;
@@ -633,10 +649,12 @@ namespace DocFileFormat
 					if (iter->argumentsSize == 2)
 					{
 						nProperty = FormatUtils::BytesToUInt16( iter->Arguments, 0, iter->argumentsSize );
+						(void)nProperty;
 					}else
 						if (iter->argumentsSize == 1)
 					{
 						nProperty = FormatUtils::BytesToUChar( iter->Arguments, 0, iter->argumentsSize );
+						(void)nProperty;
 					}
 				}break;
 			}
@@ -653,7 +671,7 @@ namespace DocFileFormat
 		}
 
 		_isSectionPageBreak = 0;
-		if ( _sepx != NULL )
+		if ( _sepx != nullptr )
 		{
             XMLTools::XMLElement sectPr( L"w:sectPr" );
 			SectionPropertiesMapping* sectionPropertiesMapping = new SectionPropertiesMapping( &sectPr, m_context, _sectionNr );

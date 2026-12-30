@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include <limits>
 #include "PivotTable.h"
@@ -574,7 +589,7 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 			else if (L"rowFields" == sName)				m_oRowFields = oReader;
 			else if (L"rowItems" == sName)				m_oRowItems = oReader;
             else if (L"pivotHierarchies" == sName)		m_oPivotHierarchies = oReader;
-			//else if (L"filters" == sName)				m_oFilters = oReader;
+			else if (L"filters" == sName)				m_bHasFilters = true;
 			//else if (L"chartFormats" == sName)		m_oChartFormats = oReader;
 
 			//else if (L"conditionalFormats" == sName)	m_oConditionalFormats = oReader;
@@ -3331,6 +3346,7 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 			WritingElement_ReadAttributes_Read_else_if	( oReader, L"stdDevSubtotal", m_oStdDevSubtotal )
 			WritingElement_ReadAttributes_Read_else_if	( oReader, L"subtotalCaption", m_oSubtotalCaption )
 			WritingElement_ReadAttributes_Read_else_if	( oReader, L"subtotalTop", m_oSubtotalTop )
+			WritingElement_ReadAttributes_Read_else_if	( oReader, L"sumSubtotal", m_oSumSubtotal )
 			WritingElement_ReadAttributes_Read_else_if	( oReader, L"topAutoShow", m_oTopAutoShow )
 			WritingElement_ReadAttributes_Read_else_if	( oReader, L"uniqueMemberProperty", m_oUniqueMemberProperty )
 			WritingElement_ReadAttributes_Read_else_if	( oReader, L"varPSubtotal", m_oVarPSubtotal )
@@ -4850,7 +4866,7 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 		XLS::BaseObjectPtr objectPtr(ptr);
 
 		ptr->m_BrtBeginPCDField = writeAttributes();
-        if(m_oSharedItems.IsInit() && !m_oSharedItems->m_arrItems.empty())
+        if(m_oSharedItems.IsInit())
 			ptr->m_PCDFATBL = m_oSharedItems->toBin();
 		if(m_oFieldGroup.IsInit())
 			ptr->m_PCDFGROUP = m_oFieldGroup->toBin();
@@ -5253,6 +5269,9 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 	{
 		auto ptr(new XLSB::BeginPCDFAtbl);
 		XLS::BaseObjectPtr objectPtr(ptr);
+		// A field without items (a numeric data field, for example) has only these attributes to describe its values;
+		// a missing one takes its schema default.
+		const bool noItems = m_arrItems.empty();
 
 		if(m_oContainsBlank.IsInit())
 		  	ptr->fHasBlankItem = m_oContainsBlank.get();
@@ -5273,7 +5292,7 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 		if(m_oContainsNonDate.IsInit())
 			ptr->fNonDates = m_oContainsNonDate.get();
         else
-            ptr->fNonDates = false;
+            ptr->fNonDates = noItems;
 		if(m_oContainsNumber.IsInit())
 			ptr->fNumField = m_oContainsNumber.get();
         else
@@ -5281,11 +5300,11 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 		if(m_oContainsSemiMixedTypes.IsInit())
 			ptr->fTextEtcField = m_oContainsSemiMixedTypes.get();
         else
-            ptr->fTextEtcField = false;
+            ptr->fTextEtcField = noItems;
         if(m_oContainsString.IsInit())
 			ptr->fHasTextItem = m_oContainsString.get();
         else
-            ptr->fHasTextItem = false;
+            ptr->fHasTextItem = noItems;
 		if(m_oLongText.IsInit())
 			ptr->fHasLongTextItem = m_oLongText.get();
         else
@@ -5316,7 +5335,7 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 		bool hasMissing = GETBIT(flags,3);
 		bool hasNumber = GETBIT(flags,4);
 		bool hasError = GETBIT(flags,5);
-		if(!hasDate)
+		if(!hasDate && !noItems)
 			ptr->fNonDates = true;
 		if(!hasDate && hasNumber)
 			ptr->fNumField = true;
@@ -6035,7 +6054,7 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 			else
 				ptr->st.setSize(0); 
 			for(auto i:m_arrItems)
-				ptr->info.rgIMemProps.push_back(i->m_oV.get());
+				ptr->info.rgIMemProps.push_back(i->m_oV.IsInit() ? i->m_oV.get() : 0); // <x> without v: default 0
 			return objectPtr;
 		}
 		else
@@ -6212,7 +6231,7 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 			else
 				ptr->info.cIMemProps = m_arrItems.size();
 			for(auto i:m_arrItems)
-				ptr->info.rgIMemProps.push_back(i->m_oV.get());
+				ptr->info.rgIMemProps.push_back(i->m_oV.IsInit() ? i->m_oV.get() : 0); // <x> without v: default 0
 			return objectPtr;
 		}
 		else
@@ -6431,7 +6450,7 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 			if(m_oValue.IsInit())
 				ptr->xnum.data.value = m_oValue.get();
 			for(auto i:m_arrItems)
-				ptr->info.rgIMemProps.push_back(i->m_oV.get());
+				ptr->info.rgIMemProps.push_back(i->m_oV.IsInit() ? i->m_oV.get() : 0); // <x> without v: default 0
 			return objectPtr;
 		}
 		else
@@ -6586,7 +6605,7 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
             ptr->datetime.yr += 1900;
             ptr->datetime.mon += 1;
 			for(auto i:m_arrItems)
-				ptr->info.rgIMemProps.push_back(i->m_oV.get());
+				ptr->info.rgIMemProps.push_back(i->m_oV.IsInit() ? i->m_oV.get() : 0); // <x> without v: default 0
 			return objectPtr;
 		}
 		else
@@ -6723,7 +6742,7 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 			else
 				ptr->info.cIMemProps = m_arrItems.size();
 			for(auto i:m_arrItems)
-				ptr->info.rgIMemProps.push_back(i->m_oV.get());
+				ptr->info.rgIMemProps.push_back(i->m_oV.IsInit() ? i->m_oV.get() : 0); // <x> without v: default 0
 			return objectPtr;
 		}
 		else
@@ -6872,7 +6891,7 @@ xmlns:xr16=\"http://schemas.microsoft.com/office/spreadsheetml/2017/revision16\"
 			if(m_oCount.IsInit())
 				ptr->info.cIMemProps = m_oCount->GetValue();
 			for(auto i:m_arrItems)
-				ptr->info.rgIMemProps.push_back(i->m_oV.get());
+				ptr->info.rgIMemProps.push_back(i->m_oV.IsInit() ? i->m_oV.get() : 0); // <x> without v: default 0
 			return objectPtr;
 		}
 	}

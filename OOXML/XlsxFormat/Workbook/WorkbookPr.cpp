@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "WorkbookPr.h"
@@ -100,6 +115,8 @@ namespace OOX
                 ptr->fNoSaveSup = false;
 			if(m_oAutoCompressPictures.IsInit())
                 ptr->fAutoCompressPictures = m_oAutoCompressPictures->GetValue();
+            else
+                ptr->fAutoCompressPictures = true;
 			if(m_oBackupFile.IsInit())
                 ptr->fBackup = m_oBackupFile->GetValue();
             else
@@ -150,6 +167,8 @@ namespace OOX
                 ptr->fHideBorderUnselLists = false;
 			if(m_oShowInkAnnotation.IsInit())
                 ptr->fShowInkAnnotation = m_oShowInkAnnotation->GetValue();
+            else
+                ptr->fShowInkAnnotation = true;
 			if(m_oShowObjects.IsInit())
 			ptr->mdDspObj = m_oShowObjects->GetValue() ? 1 : 2;
             else
@@ -274,7 +293,7 @@ namespace OOX
 				else
 					ptr->wFlags.fLockWindow = false;
 				if(m_oWorkbookAlgorithmName.IsInit())
-					ptr->ipdBookPasswordData.szAlgName = m_oWorkbookAlgorithmName->GetValue();
+					ptr->ipdBookPasswordData.szAlgName = m_oWorkbookAlgorithmName->ToString();
 				else
 					ptr->ipdBookPasswordData.szAlgName.setSize(0xFFFFFFFF);
 				if(m_oWorkbookSpinCount.IsInit())
@@ -283,26 +302,12 @@ namespace OOX
 					ptr->dwBookSpinCount = 100000;
 
 				if(m_oWorkbookHashValue.IsInit())
-				{
-					auto len = 0;
-					auto bytes = ptr->ipdBookPasswordData.rgbHash.rgbData.data();
-					std::string strData = {m_oWorkbookHashValue.get().begin(), m_oWorkbookHashValue.get().end()};
-					NSFile::CBase64Converter::Decode(strData.c_str(), strData.size(),
-						bytes, len);
-					ptr->ipdBookPasswordData.rgbHash.cbLength = len;
-				}
+					ptr->ipdBookPasswordData.rgbHash.SetBase64(m_oWorkbookHashValue.get());
 
 				if(m_oWorkbookSaltValue.IsInit())
-				{
-					auto len1 = 0;
-					auto bytes1 = ptr->ipdBookPasswordData.rgbHash.rgbData.data();
-					std::string strData1 = {m_oWorkbookSaltValue.get().begin(), m_oWorkbookSaltValue.get().end()};
-					NSFile::CBase64Converter::Decode(strData1.c_str(), strData1.size(),
-						bytes1, len1);
-					ptr->ipdBookPasswordData.rgbSalt.cbLength = len1;
-				}
+					ptr->ipdBookPasswordData.rgbSalt.SetBase64(m_oWorkbookSaltValue.get());
 				if(m_oRevisionsAlgorithmName.IsInit())
-					ptr->ipdRevPasswordData.szAlgName = m_oRevisionsAlgorithmName->GetValue();
+					ptr->ipdRevPasswordData.szAlgName = m_oRevisionsAlgorithmName->ToString();
 				else
 					ptr->ipdRevPasswordData.szAlgName.setSize(0xFFFFFFFF);
 				if(m_oRevisionsSpinCount.IsInit())
@@ -311,23 +316,9 @@ namespace OOX
 					ptr->dwRevSpinCount = 100000;
 
 				if(m_oRevisionsHashValue.IsInit())
-				{
-					auto len2 = 0;
-					auto bytes2 = ptr->ipdRevPasswordData.rgbHash.rgbData.data();
-					std::string strData2 = {m_oRevisionsHashValue.get().begin(), m_oRevisionsHashValue.get().end()};
-					NSFile::CBase64Converter::Decode(strData2.c_str(), strData2.size(),
-						bytes2, len2);
-					ptr->ipdRevPasswordData.rgbHash.cbLength = len2;
-				}
+					ptr->ipdRevPasswordData.rgbHash.SetBase64(m_oRevisionsHashValue.get());
 				if(m_oRevisionsSaltValue.IsInit())
-				{
-					auto len3 = 0;
-					auto bytes3 = ptr->ipdRevPasswordData.rgbSalt.rgbData.data();
-					std::string strData3 = {m_oRevisionsSaltValue.get().begin(), m_oRevisionsSaltValue.get().end()};
-					NSFile::CBase64Converter::Decode(strData3.c_str(), strData3.size(),
-						bytes3, len3);
-					ptr->ipdRevPasswordData.rgbSalt.cbLength = len3;
-				}
+					ptr->ipdRevPasswordData.rgbSalt.SetBase64(m_oRevisionsSaltValue.get());
 			}
 			else
 			{
@@ -477,7 +468,7 @@ namespace OOX
                 else
                     ptr->stUserName = L"";
                 if(m_oAlgorithmName.IsInit())
-                    ptr->ipdPasswordData.szAlgName = m_oAlgorithmName->GetValue();
+                    ptr->ipdPasswordData.szAlgName = m_oAlgorithmName->ToString();
                 else
                     ptr->ipdPasswordData.szAlgName = L"";
                 if(m_oSpinCount.IsInit())
@@ -485,25 +476,10 @@ namespace OOX
                 else
                     ptr->dwSpinCount = 0;
 
-				auto len = 0;
                 if(m_oHashValue.IsInit())
-                {
-                    auto bytes = ptr->ipdPasswordData.rgbHash.rgbData.data();
-                    std::string strData = {m_oHashValue.get().begin(), m_oHashValue.get().end()};
-                    NSFile::CBase64Converter::Decode(strData.c_str(), strData.size(),
-                        bytes, len);
-                }
-				ptr->ipdPasswordData.rgbHash.cbLength = len;
-
-				auto len1 = 0;
+                    ptr->ipdPasswordData.rgbHash.SetBase64(m_oHashValue.get());
                 if(m_oSaltValue.IsInit())
-                {
-                    auto bytes1 = ptr->ipdPasswordData.rgbSalt.rgbData.data();
-                    std::string strData1 = {m_oSaltValue.get().begin(), m_oSaltValue.get().end()};
-                    NSFile::CBase64Converter::Decode(strData1.c_str(), strData1.size(),
-                        bytes1, len1);
-                }
-				ptr->ipdPasswordData.rgbSalt.cbLength = len1;
+                    ptr->ipdPasswordData.rgbSalt.SetBase64(m_oSaltValue.get());
                 auto ptr1(new XLSB::FileSharing);
                 ptr1->wResPass = L"";
                 ptr1->fReadOnlyRec = ptr->fReadOnlyRec;

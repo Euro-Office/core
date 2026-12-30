@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "transition.h"
 
@@ -60,7 +75,7 @@ PPTX::Logic::Transition Transition::Convert()
 
 void Transition::ConvertClick()
 {
-    if (slideShowInfo.m_bManulClick == false)
+    if (!slideShowInfo.m_bManulClick)
         newTransition.advClick = false;
 }
 
@@ -109,6 +124,8 @@ void Transition::ConvertEffect()
         case 22: pTrBase->name = L"newsflash"; break;
         case 23: pTrBase->name = L"fade"; break;
         case 27: pTrBase->name = L"circle"; break;
+        default:
+            break;
         }
         newTransition.base.base.reset(pTrBase);
     }break;
@@ -124,6 +141,8 @@ void Transition::ConvertEffect()
         case 3:  pTrBase->name = L"checker"; break;
         case 8:  pTrBase->name = L"randomBar"; break;
         case 21: pTrBase->name = L"comb"; break;
+        default:
+            break;
         }
         pTrBase->dir = new PPTX::Limit::Orient;
         pTrBase->dir->SetBYTECode(oldTransition.m_nEffectDirection);
@@ -165,6 +184,8 @@ void Transition::ConvertEffect()
         case 5:	param_value = L"bl"; break;
         case 6:	param_value = L"tr"; break;
         case 7:	param_value = L"tl"; break;
+        default:
+            break;
         }
         pTrBase->dir->set(param_value);
         newTransition.base.base.reset(pTrBase);
@@ -181,6 +202,8 @@ void Transition::ConvertEffect()
         case 1:	param_value = L"lu"; break;
         case 2:	param_value = L"rd"; break;
         case 3:	param_value = L"ld"; break;
+        default:
+            break;
         }
         pTrBase->dir->set(param_value);
         newTransition.base.base.reset(pTrBase);
@@ -199,6 +222,8 @@ void Transition::ConvertEffect()
         case 1:	param_value = L"u"; break;
         case 2:	param_value = L"r"; break;
         case 3:	param_value = L"d"; break;
+        default:
+            break;
         }
         pTrBase->dir->set(param_value);
         newTransition.base.base.reset(pTrBase);
@@ -222,6 +247,8 @@ void Transition::ConvertEffect()
         case 1:	param_value2 = L"horz";	param_value = L"in";	break;
         case 2:	param_value2 = L"vert";	param_value = L"out";	break;
         case 3:	param_value2 = L"vert";	param_value = L"in";	break;
+        default:
+            break;
         }
         pTrBase->dir->set(param_value);
         pTrBase->orient->set(param_value2);
@@ -241,7 +268,7 @@ void Transition::ConvertEffect()
 
 void Transition::ConvertAudioEffect()
 {
-    if (HasAudio() == false) return;
+    if (!HasAudio()) return;
 
     InitSound();
     WriteAudioRId();
@@ -267,7 +294,7 @@ void Transition::InitSound()
 
 bool Transition::HasAudio() const
 {
-    return oldTransition.m_bAudioPresent == true && pRels != nullptr;
+    return oldTransition.m_bAudioPresent && pRels != nullptr;
 }
 
 void Transition::WriteSoundName()

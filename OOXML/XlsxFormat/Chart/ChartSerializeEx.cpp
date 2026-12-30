@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "ChartSerializeEx.h"
@@ -458,7 +473,7 @@ xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
 	void CExternalData::toXML(NSStringUtils::CStringBuilder& writer) const
 	{
 		writer.WriteString(L"<cx:externalData");
-			WritingStringNullableAttrString(L"r:id", m_id, *m_id);
+			WritingStringNullableAttrEncodeXmlString(L"r:id", m_id, *m_id);
 			WritingStringNullableAttrBool2(L"cx:autoUpdate", m_autoUpdate);
 		writer.WriteString(L"/>");
 	}
@@ -969,7 +984,7 @@ xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
 			WritingStringNullableAttrString(L"layoutId", m_oLayoutId, m_oLayoutId->ToString())
 			WritingStringNullableAttrString(L"hidden", m_bHidden, m_bHidden.get() ? L"true": L"false")
 			WritingStringNullableAttrInt(L"ownerIdx", m_nOwnerIdx, m_nOwnerIdx.get())
-			WritingStringNullableAttrString(L"uniqueId", m_sUniqueId, m_sUniqueId.get())
+			WritingStringNullableAttrEncodeXmlString(L"uniqueId", m_sUniqueId, m_sUniqueId.get())
 			WritingStringNullableAttrInt(L"formatIdx", m_nFormatIdx, m_nFormatIdx.get())
 		writer.WriteString(L">");
 		if (m_tx.IsInit())
@@ -1032,7 +1047,7 @@ xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
 			WritingStringNullableAttrString(L"dir", m_dir, m_dir->ToString())
 		writer.WriteString(L">");
 
-		writer.WriteString(m_content);
+		writer.WriteEncodeXmlString(m_content);
 
 		writer.WriteString(L"</cx:f>");
 	}
@@ -1068,7 +1083,7 @@ xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
 		if (m_oV.IsInit())
 		{
 			writer.WriteString(L"<cx:v>");
-				writer.WriteString(*m_oV);
+				writer.WriteEncodeXmlString(*m_oV);
 			writer.WriteString(L"</cx:v>");
 		}
 
@@ -1206,8 +1221,8 @@ xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
 	{
 		writer.WriteString(L"<cx:lvl");
 			WritingStringNullableAttrInt(L"ptCount", m_ptCount, *m_ptCount)
-			WritingStringNullableAttrString(L"formatCode", m_formatCode, *m_formatCode)
-			WritingStringNullableAttrString(L"name", m_name, *m_name)
+			WritingStringNullableAttrEncodeXmlString(L"formatCode", m_formatCode, *m_formatCode)
+			WritingStringNullableAttrEncodeXmlString(L"name", m_name, *m_name)
 		writer.WriteString(L">");
 
         for(size_t i = 0; i < m_arPt.size(); ++i)
@@ -1286,7 +1301,7 @@ xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
 	{
 		writer.WriteString(L"<cx:lvl");
 			WritingStringNullableAttrInt(L"ptCount", m_ptCount, *m_ptCount)
-			WritingStringNullableAttrString(L"name", m_name, *m_name)
+			WritingStringNullableAttrEncodeXmlString(L"name", m_name, *m_name)
 		writer.WriteString(L">");
 
         for(size_t i = 0; i < m_arPt.size(); ++i)
@@ -1325,7 +1340,7 @@ xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
 			WritingStringNullableAttrInt(L"idx", m_idx, *m_idx)
 		writer.WriteString(L">");
 
-		writer.WriteString(m_content);
+		writer.WriteEncodeXmlString(m_content);
 
 		writer.WriteString(L"</cx:pt>");
 	}
@@ -1585,7 +1600,7 @@ xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
 	void CNumberFormat::toXML(NSStringUtils::CStringBuilder& writer) const
 	{
 		writer.WriteString(L"<cx:numFmt");
-			WritingStringNullableAttrString(L"formatCode",	m_formatCode,	*m_formatCode)
+			WritingStringNullableAttrEncodeXmlString(L"formatCode",	m_formatCode,	*m_formatCode)
 			WritingStringNullableAttrString(L"sourceLinked",m_sourceLinked,	*m_sourceLinked	? L"1" : L"0")
 		writer.WriteString(L"/>");
 	}
@@ -1684,7 +1699,7 @@ xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
 		if (m_separator.IsInit())
 		{
 			writer.WriteString(L"<cx:separator>");
-				writer.WriteString(*m_separator);
+				writer.WriteEncodeXmlString(*m_separator);
 			writer.WriteString(L"</cx:separator>");
 		}
 		writer.WriteString(L"</cx:dataLabel>");
@@ -1784,7 +1799,7 @@ xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
 		if (m_separator.IsInit())
 		{
 			writer.WriteString(L"<cx:separator>");
-				writer.WriteString(*m_separator);
+				writer.WriteEncodeXmlString(*m_separator);
 			writer.WriteString(L"</cx:separator>");
 		}
 		writer.WriteString(L"</cx:dataLabels>");

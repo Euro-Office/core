@@ -1,6 +1,41 @@
 /*
- * SPDX-FileCopyrightText: 2026 Euro-Office contributors
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
  * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 // CPdfFile: writing, reading, editing, splitting, merging, passwords,
 // metadata and signatures. Every test builds the PDFs it needs with CPdfFile's
@@ -14,11 +49,16 @@
 #include "../../DesktopEditor/xmlsec/src/include/CertificateCommon.h"
 #include "../PdfFile.h"
 #include "../PdfWriter.h"
+#include "pdf_reader.h"
+#include "../../DesktopEditor/graphics/MetafileToRenderer.h"
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <map>
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace
@@ -50,6 +90,96 @@ namespace
 	{
 		return p[0] | (p[1] << 8) | (p[2] << 16) | (p[3] << 24);
 	}
+}
+
+// A one-page PDF with one signature field, built in memory for the VerifySign
+// tests. /ByteRange holds four 10-digit numbers and /Contents a zero-filled
+// hex string, both filled in later
+struct CTestSignedPdf
+{
+	std::string sData;
+	size_t nByteRangePos; // first digit of /ByteRange
+	size_t nGapStart;     // "<" of /Contents
+	size_t nGapEnd;       // just after ">" of /Contents
+};
+
+static const size_t c_nTestSignSize = 8192; // room for the signature, in bytes
+
+static CTestSignedPdf MakeSignaturePdf(const std::string& sSubFilter)
+{
+	const std::string sRange = "0000000000 0000000000 0000000000 0000000000";
+	const std::string sContents(2 * c_nTestSignSize, '0');
+
+	std::vector<std::string> arrObjects;
+	arrObjects.push_back("<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R] /SigFlags 3 >> >>");
+	arrObjects.push_back("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+	arrObjects.push_back("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Annots [4 0 R] >>");
+	arrObjects.push_back("<< /Type /Annot /Subtype /Widget /FT /Sig /T (Signature1) /F 132 /Rect [0 0 0 0] /P 3 0 R /V 5 0 R >>");
+	arrObjects.push_back("<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /" + sSubFilter +
+						 " /ByteRange [" + sRange + "] /Contents <" + sContents + "> >>");
+
+	CTestSignedPdf oPdf;
+	std::string& s = oPdf.sData;
+	s = "%PDF-1.7\n";
+
+	std::vector<size_t> arrOffsets;
+	for (size_t i = 0; i < arrObjects.size(); ++i)
+	{
+		arrOffsets.push_back(s.length());
+		s += std::to_string(i + 1) + " 0 obj\n" + arrObjects[i] + "\nendobj\n";
+	}
+
+	size_t nXref = s.length();
+	s += "xref\n0 " + std::to_string(arrObjects.size() + 1) + "\n0000000000 65535 f \n";
+	for (size_t i = 0; i < arrOffsets.size(); ++i)
+	{
+		char sEntry[32];
+		snprintf(sEntry, sizeof(sEntry), "%010u 00000 n \n", (unsigned int)arrOffsets[i]);
+		s += sEntry;
+	}
+	s += "trailer\n<< /Size " + std::to_string(arrObjects.size() + 1) + " /Root 1 0 R >>\n";
+	s += "startxref\n" + std::to_string(nXref) + "\n%%EOF\n";
+
+	oPdf.nByteRangePos = s.find("/ByteRange [") + 12;
+	oPdf.nGapStart     = s.find("/Contents <") + 10;
+	oPdf.nGapEnd       = oPdf.nGapStart + sContents.length() + 2;
+	return oPdf;
+}
+
+// Writes the four /ByteRange values over the placeholders, each 10 characters wide
+static bool SetByteRange(CTestSignedPdf& oPdf, long long nStart1, long long nLen1, long long nStart2, long long nLen2)
+{
+	char sRange[64];
+	snprintf(sRange, sizeof(sRange), "%010lld %010lld %010lld %010lld", nStart1, nLen1, nStart2, nLen2);
+	if (strlen(sRange) != 43)
+		return false;
+	oPdf.sData.replace(oPdf.nByteRangePos, 43, sRange);
+	return true;
+}
+
+// Sets /ByteRange, signs the bytes it names as a detached PKCS#7 signature and
+// writes the signature into /Contents
+static bool SignByteRange(CTestSignedPdf& oPdf, ICertificate* pCertificate, size_t nStart1, size_t nLen1, size_t nStart2, size_t nLen2)
+{
+	if (!SetByteRange(oPdf, (long long)nStart1, (long long)nLen1, (long long)nStart2, (long long)nLen2))
+		return false;
+
+	std::string sSigned = oPdf.sData.substr(nStart1, nLen1) + oPdf.sData.substr(nStart2, nLen2);
+
+	unsigned char* pSign = nullptr;
+	unsigned int nSignLen = 0;
+	if (!pCertificate->SignPKCS7((unsigned char*)sSigned.data(), (unsigned int)sSigned.length(), pSign, nSignLen) || !pSign)
+		return false;
+
+	bool bRes = nSignLen <= c_nTestSignSize;
+	const char* sHex = "0123456789ABCDEF";
+	for (unsigned int i = 0; bRes && i < nSignLen; ++i)
+	{
+		oPdf.sData[oPdf.nGapStart + 1 + 2 * i] = sHex[pSign[i] >> 4];
+		oPdf.sData[oPdf.nGapStart + 2 + 2 * i] = sHex[pSign[i] & 0x0F];
+	}
+	RELEASEARRAYOBJECTS(pSign);
+	return bRes;
 }
 
 class CPdfFileTest : public testing::Test
@@ -284,6 +414,23 @@ TEST_F(CPdfFileTest, Password)
 	ExpectPages(*pPdf, { c_oA4, c_oLetter });
 }
 
+// SASLprep maps a soft hyphen to nothing, the password must not become empty
+TEST_F(CPdfFileTest, PasswordSaslprepMapsToNothing)
+{
+	std::wstring wsFile = Path(L"locked.pdf");
+	WritePdf(wsFile, { c_oA4 }, [](CPdfFile& oPdf)
+	{
+		oPdf.SetPassword(L"\u00AD");
+	});
+
+	std::unique_ptr<CPdfFile> pLocked = NewPdf();
+	EXPECT_FALSE(pLocked->LoadFromFile(wsFile));
+	EXPECT_EQ(PdfFile::errorEncrypted, pLocked->GetError());
+
+	std::unique_ptr<CPdfFile> pPdf = Load(wsFile, L"\u00AD");
+	ExpectPages(*pPdf, { c_oA4 });
+}
+
 TEST_F(CPdfFileTest, ChangePassword)
 {
 	std::wstring wsFile = Path(L"open.pdf");
@@ -491,6 +638,29 @@ protected:
 		return arrRes;
 	}
 
+	// A new RSA certificate for signing; the caller releases it
+	ICertificate* NewCertificate()
+	{
+		std::map<std::wstring, std::wstring> mapProps;
+		mapProps.insert(std::make_pair(L"email", L"test@euro-office.example"));
+		return NSCertificate::GenerateByAlg("rsa2048", mapProps);
+	}
+
+	// Writes sPdf to a file and returns what VerifySign reports for its one
+	// signature field, or -1 if that fails
+	int VerifySignedPdf(const std::string& sPdf, ICertificate* pCertificate)
+	{
+		std::wstring wsFile = Path(L"signed-bytes.pdf");
+		NSFile::CFileBinary oFile;
+		if (!oFile.CreateFileW(wsFile))
+			return -1;
+		oFile.WriteFile((const BYTE*)sPdf.data(), (DWORD)sPdf.length());
+		oFile.CloseFile();
+
+		std::vector<std::pair<int, int>> arrResults = Verify(wsFile, pCertificate);
+		return arrResults.size() == 1 ? arrResults[0].second : -1;
+	}
+
 	// (widget, result) pairs from VerifySign
 	std::vector<std::pair<int, int>> Verify(const std::wstring& wsFile, ICertificate* pCertificate)
 	{
@@ -523,6 +693,84 @@ TEST_F(CPdfSignTest, SignAndVerify)
 	// Signing keeps the pages
 	std::unique_ptr<CPdfFile> pPdf = Load(wsSigned);
 	ExpectPages(*pPdf, { c_oA4, c_oLetter });
+}
+
+TEST_F(CPdfSignTest, VerifySignByteRange)
+{
+	const int nUnchanged  = PdfFile::signUnchanged;
+	const int nVerified   = PdfFile::signVerified;
+	const int nNotChecked = PdfFile::signNotChecked;
+	const int nAppended   = PdfFile::signAppended;
+
+	ICertificate* pSigner = NewCertificate();
+	ICertificate* pOther  = NewCertificate();
+	if (!pSigner || !pOther)
+	{
+		RELEASEOBJECT(pSigner);
+		RELEASEOBJECT(pOther);
+		FAIL() << "could not generate certificates";
+	}
+
+	const CTestSignedPdf oBase = MakeSignaturePdf("adbe.pkcs7.detached");
+	const size_t nGapStart = oBase.nGapStart;
+	const size_t nGapEnd   = oBase.nGapEnd;
+	const size_t nSize     = oBase.sData.length();
+
+	// signed as usual: the whole file except the /Contents string
+	CTestSignedPdf oWhole = oBase;
+	EXPECT_TRUE(SignByteRange(oWhole, pSigner, 0, nGapStart, nGapEnd, nSize - nGapEnd));
+	EXPECT_EQ(VerifySignedPdf(oWhole.sData, pSigner), nUnchanged | nVerified);
+	EXPECT_EQ(VerifySignedPdf(oWhole.sData, pOther), nUnchanged);
+
+	// a signed byte changed
+	std::string sChanged = oWhole.sData;
+	sChanged[sChanged.find("595 842")] = '4';
+	EXPECT_EQ(VerifySignedPdf(sChanged, pSigner), 0);
+
+	// data added after signing: the signed bytes still match, the file does not
+	EXPECT_EQ(VerifySignedPdf(oWhole.sData + "% added after signing\n", pSigner), nVerified | nAppended);
+	EXPECT_EQ(VerifySignedPdf(oWhole.sData + "% added after signing\n", pOther), nAppended);
+
+	// a correct signature over a range that leaves out more than /Contents
+	CTestSignedPdf oNotFromStart = oBase;
+	EXPECT_TRUE(SignByteRange(oNotFromStart, pSigner, 1, nGapStart - 1, nGapEnd, nSize - nGapEnd));
+	EXPECT_EQ(VerifySignedPdf(oNotFromStart.sData, pSigner), 0);
+
+	CTestSignedPdf oWideGap = oBase;
+	EXPECT_TRUE(SignByteRange(oWideGap, pSigner, 0, nGapStart, nGapEnd + 1, nSize - nGapEnd - 1));
+	EXPECT_EQ(VerifySignedPdf(oWideGap.sData, pSigner), 0);
+
+	// malformed /ByteRange values are refused before any data is read
+	const long long nGS = (long long)nGapStart;
+	const long long nGE = (long long)nGapEnd;
+	const long long nS  = (long long)nSize;
+	const long long arrBad[][4] = {
+		{0, nGS, nGE, nS - nGE + 1000},   // runs past the end of the file
+		{0, -1, nGE, nS - nGE},           // negative length
+		{-1, nGS, nGE, nS - nGE},         // negative offset
+		{0, nGS, 2147483647, 2147483647}, // sum does not fit in 32 bits
+		{0, nS, nGE, nS - nGE},           // first part runs into the second
+		{0, nGS, nGS + 1, nS - nGS - 1}   // no room for the /Contents string
+	};
+	for (size_t i = 0; i < sizeof(arrBad) / sizeof(arrBad[0]); ++i)
+	{
+		CTestSignedPdf oBad = oWhole;
+		EXPECT_TRUE(SetByteRange(oBad, arrBad[i][0], arrBad[i][1], arrBad[i][2], arrBad[i][3]));
+		EXPECT_EQ(VerifySignedPdf(oBad.sData, pSigner), 0) << "malformed ByteRange " << i;
+	}
+
+	// three numbers instead of four
+	CTestSignedPdf oThree = oWhole;
+	oThree.sData.replace(oThree.nByteRangePos + 33, 10, 10, ' ');
+	EXPECT_EQ(VerifySignedPdf(oThree.sData, pSigner), 0);
+
+	// a signature type that signs something else than the bytes is not checked
+	CTestSignedPdf oSha1 = MakeSignaturePdf("adbe.pkcs7.sha1");
+	EXPECT_TRUE(SignByteRange(oSha1, pSigner, 0, oSha1.nGapStart, oSha1.nGapEnd, oSha1.sData.length() - oSha1.nGapEnd));
+	EXPECT_EQ(VerifySignedPdf(oSha1.sData, pSigner), nNotChecked);
+
+	RELEASEOBJECT(pSigner);
+	RELEASEOBJECT(pOther);
 }
 
 // Covers the redaction early-return in CPdfWriter::DrawText (#224). Text that
@@ -625,4 +873,441 @@ TEST_F(CPdfFileTest, ColorGlyphsAsCachedLosslessImages)
 
 	std::unique_ptr<CPdfFile> pRead = Load(wsPdf);
 	EXPECT_EQ(1, pRead->GetPagesCount());
+}
+
+// CDocument::CreateShading builds the shading for a gradient fill:
+//  - when every stop is opaque it returns a plain axial or radial shading;
+//  - otherwise it returns the colour shading plus an ExtGState whose /SMask is a
+//    luminosity mask: a form XObject the size of the page that paints a second
+//    shading with the same geometry, whose grey levels are the stop alphas. The
+//    page becomes a transparency group;
+//  - in PDF/A, which does not allow transparency, it leaves the mask out.
+// CDocument is internal to the PdfFile library, so these tests reach
+// CreateShading through the renderer (SetLinearGradient / SetRadialGradient and
+// DrawPath) and read back what it wrote with the small reader in pdf_reader.h,
+// not the library's own, so they see the objects as written.
+using PdfTest::CPdfObjects;
+using PdfTest::CPdfOperation;
+using PdfTest::CPdfValue;
+using PdfTest::ParseContent;
+
+namespace
+{
+	// ISO 32000-1, 8.5.3: once a path is started (and maybe marked as a clip with
+	// W), only more path construction, W or a path-painting operator may follow;
+	// the path ends with the painting operator, n if nothing is to be painted.
+	// Returns what breaks that rule first, empty if nothing does.
+	std::string UnfinishedPath(const std::vector<CPdfOperation>& arrOperations)
+	{
+		static const std::vector<std::string> arrConstruct = { "m", "l", "c", "v", "y", "h", "re" };
+		static const std::vector<std::string> arrClip      = { "W", "W*" };
+		static const std::vector<std::string> arrPaint     = { "n", "S", "s", "f", "F", "f*", "B", "B*", "b", "b*" };
+		auto isIn = [](const std::vector<std::string>& arr, const std::string& s) {
+			return std::find(arr.begin(), arr.end(), s) != arr.end();
+		};
+		bool bInPath = false;
+		for (size_t i = 0; i < arrOperations.size(); ++i)
+		{
+			const std::string& sOperator = arrOperations[i].sOperator;
+			if (isIn(arrConstruct, sOperator) || isIn(arrClip, sOperator))
+				bInPath = true;
+			else if (isIn(arrPaint, sOperator))
+				bInPath = false;
+			else if (bInPath)
+				return "'" + sOperator + "' (operation " + std::to_string(i) + ") inside an unfinished path";
+		}
+		return bInPath ? "the content ends inside an unfinished path" : "";
+	}
+
+	LONG Rgba(BYTE r, BYTE g, BYTE b, BYTE a)
+	{
+		return (LONG)(((unsigned)a << 24) | ((unsigned)b << 16) | ((unsigned)g << 8) | r);
+	}
+
+	double MMToPt(double dMM) { return dMM * 72.0 / 25.4; }
+}
+
+class CPdfShadingTest : public CPdfFileTest
+{
+protected:
+	struct CGradient
+	{
+		bool bAxial;
+		std::vector<LONG> arrColors; // 0xAABBGGRR
+		std::vector<double> arrPositions;
+	};
+
+	// Gradient i fills the box [c_dBoxX, BoxY(i)] of c_dBoxW x c_dBoxH mm, on A4.
+	// An axial gradient runs left to right, a radial one from the box centre.
+	static constexpr double c_dBoxX = 20;
+	static constexpr double c_dBoxW = 100;
+	static constexpr double c_dBoxH = 50;
+	static double BoxY(size_t i) { return 20 + 70 * i; }
+
+	// The shading geometry CreateShading gets for gradient i, in points
+	static std::vector<double> Coords(const CGradient& oGradient, size_t i)
+	{
+		const double dPageH = c_oA4.dHeightMM;
+		if (oGradient.bAxial)
+			return { MMToPt(c_dBoxX), MMToPt(dPageH - BoxY(i)), MMToPt(c_dBoxX + c_dBoxW), MMToPt(dPageH - BoxY(i)) };
+		const double dX = MMToPt(c_dBoxX + c_dBoxW / 2), dY = MMToPt(dPageH - BoxY(i) - c_dBoxH / 2);
+		return { dX, dY, 0, dX, dY, MMToPt(c_dBoxH / 2) };
+	}
+	// The colour of each stop, 0..1
+	static std::vector<std::vector<double>> StopColors(const CGradient& oGradient)
+	{
+		std::vector<std::vector<double>> arrRes;
+		for (LONG lColor : oGradient.arrColors)
+			arrRes.push_back({ (lColor & 0xFF) / 255.0, ((lColor >> 8) & 0xFF) / 255.0, ((lColor >> 16) & 0xFF) / 255.0 });
+		return arrRes;
+	}
+	// The alpha of each stop as the grey of a luminosity mask, 0..1
+	static std::vector<std::vector<double>> StopAlphas(const CGradient& oGradient)
+	{
+		std::vector<std::vector<double>> arrRes;
+		for (LONG lColor : oGradient.arrColors)
+		{
+			const double dAlpha = ((lColor >> 24) & 0xFF) / 255.0;
+			arrRes.push_back({ dAlpha, dAlpha, dAlpha });
+		}
+		return arrRes;
+	}
+
+	std::string WriteGradients(const std::vector<CGradient>& arrGradients, bool bPdfA = false)
+	{
+		const std::wstring wsPdf = Path(L"gradients.pdf");
+		std::unique_ptr<CPdfFile> pPdf = NewPdf();
+		pPdf->CreatePdf(bPdfA);
+		pPdf->NewPage();
+		pPdf->put_Width(c_oA4.dWidthMM);
+		pPdf->put_Height(c_oA4.dHeightMM);
+		for (size_t i = 0; i < arrGradients.size(); ++i)
+		{
+			const CGradient& oGradient = arrGradients[i];
+			const double dY = BoxY(i);
+			std::vector<LONG> arrColors = oGradient.arrColors;
+			std::vector<double> arrPositions = oGradient.arrPositions;
+			pPdf->put_BrushGradientColors(arrColors.data(), arrPositions.data(), (LONG)arrColors.size());
+			if (oGradient.bAxial)
+				pPdf->SetLinearGradient(c_dBoxX, dY, c_dBoxX + c_dBoxW, dY);
+			else
+				pPdf->SetRadialGradient(c_dBoxX + c_dBoxW / 2, dY + c_dBoxH / 2, 0, c_dBoxX + c_dBoxW / 2, dY + c_dBoxH / 2, c_dBoxH / 2);
+			pPdf->PathCommandStart();
+			pPdf->PathCommandMoveTo(c_dBoxX, dY);
+			pPdf->PathCommandLineTo(c_dBoxX + c_dBoxW, dY);
+			pPdf->PathCommandLineTo(c_dBoxX + c_dBoxW, dY + c_dBoxH);
+			pPdf->PathCommandLineTo(c_dBoxX, dY + c_dBoxH);
+			pPdf->PathCommandClose();
+			pPdf->DrawPath(c_nWindingFillMode);
+			pPdf->PathCommandEnd();
+		}
+		EXPECT_EQ(0, pPdf->SaveToFile(wsPdf));
+		const std::vector<BYTE> arrData = ReadAll(wsPdf);
+		return std::string(arrData.begin(), arrData.end());
+	}
+
+	// Each "sh" in a content stream, with the ExtGState in force when it runs
+	struct CPainted
+	{
+		const CPdfValue* pShading;
+		const CPdfValue* pExtGState; // nullptr when none was set
+	};
+	static std::vector<CPainted> PaintedShadings(const CPdfObjects& oPdf, const std::vector<CPdfOperation>& arrOperations, const CPdfValue& oResources)
+	{
+		const CPdfValue& oShadings = oPdf.Resolve(oResources["/Shading"]);
+		const CPdfValue& oExtGStates = oPdf.Resolve(oResources["/ExtGState"]);
+		std::vector<CPainted> arrRes;
+		std::vector<const CPdfValue*> arrStack = { nullptr };
+		for (const CPdfOperation& oOperation : arrOperations)
+		{
+			if ("q" == oOperation.sOperator)
+				arrStack.push_back(arrStack.back());
+			else if ("Q" == oOperation.sOperator && arrStack.size() > 1)
+				arrStack.pop_back();
+			else if ("gs" == oOperation.sOperator && !oOperation.arrOperands.empty())
+				arrStack.back() = &oPdf.Resolve(oExtGStates[oOperation.arrOperands.back()]);
+			else if ("sh" == oOperation.sOperator && !oOperation.arrOperands.empty())
+				arrRes.push_back({ &oPdf.Resolve(oShadings[oOperation.arrOperands.back()]), arrStack.back() });
+		}
+		return arrRes;
+	}
+
+	// The value of each stop in a shading function: a type 2 function for two
+	// stops, a type 3 stitching of type 2 functions for more
+	static std::vector<std::vector<double>> StopValues(const CPdfObjects& oPdf, const CPdfValue& oShading)
+	{
+		const CPdfValue& oFunction = oPdf.Resolve(oShading["/Function"]);
+		if (2 == (int)oFunction["/FunctionType"].dNumber)
+			return { oFunction["/C0"].Numbers(), oFunction["/C1"].Numbers() };
+		std::vector<std::vector<double>> arrRes;
+		const std::vector<CPdfValue>& arrParts = oFunction["/Functions"].arrItems;
+		for (const CPdfValue& oPart : arrParts)
+			arrRes.push_back(oPdf.Resolve(oPart)["/C0"].Numbers());
+		if (!arrParts.empty())
+			arrRes.push_back(oPdf.Resolve(arrParts.back())["/C1"].Numbers());
+		return arrRes;
+	}
+
+	static void ExpectNear(const std::vector<double>& arrExpected, const std::vector<double>& arrActual, const std::string& sWhat)
+	{
+		ASSERT_EQ(arrExpected.size(), arrActual.size()) << sWhat;
+		for (size_t i = 0; i < arrExpected.size(); ++i)
+			EXPECT_NEAR(arrExpected[i], arrActual[i], 1e-3) << sWhat << " [" << i << "]";
+	}
+	static void ExpectNear(const std::vector<std::vector<double>>& arrExpected, const std::vector<std::vector<double>>& arrActual, const std::string& sWhat)
+	{
+		ASSERT_EQ(arrExpected.size(), arrActual.size()) << sWhat;
+		for (size_t i = 0; i < arrExpected.size(); ++i)
+			ExpectNear(arrExpected[i], arrActual[i], sWhat + ", stop " + std::to_string(i));
+	}
+
+	// Geometry and stop colours of a shading drawn for a gradient
+	static void ExpectShading(const CPdfObjects& oPdf, const CPdfValue& oShading, const CGradient& oGradient, size_t i,
+							  const std::vector<std::vector<double>>& arrStops, const std::string& sWhat)
+	{
+		EXPECT_EQ(oGradient.bAxial ? 2 : 3, (int)oShading["/ShadingType"].dNumber) << sWhat;
+		ExpectNear(Coords(oGradient, i), oShading["/Coords"].Numbers(), sWhat + ", coords");
+		ExpectNear(arrStops, StopValues(oPdf, oShading), sWhat);
+	}
+};
+
+// Opaque stops: the shading alone, no soft mask and no transparency group
+TEST_F(CPdfShadingTest, OpaqueGradientIsAPlainShading)
+{
+	const std::vector<CGradient> arrGradients = {
+		{ true,  { Rgba(220, 30, 30, 255), Rgba(30, 60, 220, 255) }, { 0.0, 1.0 } },
+		{ false, { Rgba(250, 140, 0, 255), Rgba(140, 40, 180, 255), Rgba(20, 160, 60, 255) }, { 0.0, 0.5, 1.0 } },
+	};
+	const CPdfObjects oPdf(WriteGradients(arrGradients));
+	const std::vector<CPdfOperation> arrPage = ParseContent(oPdf.PageContent());
+	const std::vector<CPainted> arrPainted = PaintedShadings(oPdf, arrPage, oPdf.Resolve(oPdf.Page()["/Resources"]));
+
+	ASSERT_EQ(arrGradients.size(), arrPainted.size());
+	for (size_t i = 0; i < arrPainted.size(); ++i)
+	{
+		const std::string sWhat = "gradient " + std::to_string(i);
+		ExpectShading(oPdf, *arrPainted[i].pShading, arrGradients[i], i, StopColors(arrGradients[i]), sWhat);
+		EXPECT_TRUE(!arrPainted[i].pExtGState || CPdfValue::Null == (*arrPainted[i].pExtGState)["/SMask"].eType) << sWhat << " has a soft mask";
+	}
+	EXPECT_EQ(0u, oPdf.Count("/Type", "/Mask"));
+	EXPECT_EQ(0u, oPdf.Count("/Subtype", "/Form"));
+	EXPECT_EQ(CPdfValue::Null, oPdf.Page()["/Group"].eType) << "the page needs no transparency group";
+	EXPECT_EQ("", UnfinishedPath(arrPage));
+}
+
+// See-through stops: the colour shading, painted under a luminosity soft mask
+// whose form paints the stop alphas with the same geometry, on a page that is a
+// transparency group. The paths in the page and in the masks are all finished:
+// MuPDF carries an unfinished one into the next path on the page (#147).
+TEST_F(CPdfShadingTest, SeeThroughGradientGetsALuminositySoftMask)
+{
+	const std::vector<CGradient> arrGradients = {
+		{ true,  { Rgba(220, 30, 30, 255), Rgba(220, 30, 30, 64) }, { 0.0, 1.0 } },
+		{ false, { Rgba(30, 60, 220, 255), Rgba(30, 160, 220, 128), Rgba(30, 60, 220, 32) }, { 0.0, 0.5, 1.0 } },
+	};
+	const CPdfObjects oPdf(WriteGradients(arrGradients));
+	const std::vector<CPdfOperation> arrPage = ParseContent(oPdf.PageContent());
+	const std::vector<CPainted> arrPainted = PaintedShadings(oPdf, arrPage, oPdf.Resolve(oPdf.Page()["/Resources"]));
+
+	ASSERT_EQ(arrGradients.size(), arrPainted.size());
+	for (size_t i = 0; i < arrPainted.size(); ++i)
+	{
+		const std::string sWhat = "gradient " + std::to_string(i);
+		ExpectShading(oPdf, *arrPainted[i].pShading, arrGradients[i], i, StopColors(arrGradients[i]), sWhat);
+
+		ASSERT_NE(nullptr, arrPainted[i].pExtGState) << sWhat << " is painted without an ExtGState";
+		const CPdfValue& oMask = oPdf.Resolve((*arrPainted[i].pExtGState)["/SMask"]);
+		ASSERT_EQ(CPdfValue::Dict, oMask.eType) << sWhat << " has no soft mask";
+		EXPECT_EQ("/Luminosity", oMask["/S"].sText) << sWhat;
+
+		const CPdfValue& oForm = oPdf.Resolve(oMask["/G"]);
+		EXPECT_EQ("/Form", oForm["/Subtype"].sText) << sWhat;
+		ExpectNear({ 0, 0, MMToPt(c_oA4.dWidthMM), MMToPt(c_oA4.dHeightMM) }, oForm["/BBox"].Numbers(), sWhat + ", mask bbox");
+
+		const std::vector<CPdfOperation> arrForm = ParseContent(oPdf.Stream(oMask["/G"]));
+		const std::vector<CPainted> arrAlpha = PaintedShadings(oPdf, arrForm, oPdf.Resolve(oForm["/Resources"]));
+		ASSERT_EQ(1u, arrAlpha.size()) << sWhat << ": the mask paints one shading";
+		ASSERT_EQ(CPdfValue::Dict, arrAlpha[0].pShading->eType) << sWhat << ": the mask's shading is missing";
+		ExpectShading(oPdf, *arrAlpha[0].pShading, arrGradients[i], i, StopAlphas(arrGradients[i]), sWhat + ", mask");
+		EXPECT_EQ("", UnfinishedPath(arrForm)) << sWhat << ", mask content";
+	}
+	EXPECT_EQ("/Transparency", oPdf.Page()["/Group"]["/S"].sText) << "the page is a transparency group";
+	EXPECT_EQ("", UnfinishedPath(arrPage)) << "page content";
+}
+
+// PDF/A does not allow transparency: the colour shading only, without a soft
+// mask or a transparency group
+TEST_F(CPdfShadingTest, SeeThroughGradientInPdfAHasNoSoftMask)
+{
+	const std::vector<CGradient> arrGradients = {
+		{ true, { Rgba(220, 30, 30, 255), Rgba(220, 30, 30, 64) }, { 0.0, 1.0 } },
+	};
+	const CPdfObjects oPdf(WriteGradients(arrGradients, true));
+	const std::vector<CPdfOperation> arrPage = ParseContent(oPdf.PageContent());
+	const std::vector<CPainted> arrPainted = PaintedShadings(oPdf, arrPage, oPdf.Resolve(oPdf.Page()["/Resources"]));
+
+	ASSERT_EQ(1u, arrPainted.size());
+	ExpectShading(oPdf, *arrPainted[0].pShading, arrGradients[0], 0, StopColors(arrGradients[0]), "gradient");
+	EXPECT_TRUE(!arrPainted[0].pExtGState || CPdfValue::Null == (*arrPainted[0].pExtGState)["/SMask"].eType) << "PDF/A with a soft mask";
+	EXPECT_EQ(CPdfValue::Null, oPdf.Page()["/Group"].eType) << "PDF/A with a transparency group";
+	EXPECT_EQ("", UnfinishedPath(arrPage));
+}
+
+// Rendered, a gradient with see-through stops stays inside the path it fills:
+// the page around the boxes stays white, and each box starts with its opaque
+// stop colour
+TEST_F(CPdfShadingTest, SeeThroughGradientStaysInsideItsPath)
+{
+	const std::vector<CGradient> arrGradients = {
+		{ true, { Rgba(220, 30, 30, 255), Rgba(220, 30, 30, 64) }, { 0.0, 1.0 } },
+		{ true, { Rgba(30, 60, 220, 255), Rgba(30, 60, 220, 64) }, { 0.0, 1.0 } },
+	};
+	WriteGradients(arrGradients);
+	std::unique_ptr<CPdfFile> pRead = Load(Path(L"gradients.pdf"));
+	ASSERT_EQ(1, pRead->GetPagesCount());
+
+	// One pixel per mm
+	const int nW = (int)c_oA4.dWidthMM, nH = (int)c_oA4.dHeightMM;
+	BYTE* pPixels = pRead->ConvertToPixels(0, nW, nH, true);
+	ASSERT_NE(nullptr, pPixels);
+	auto pixel = [&](double dX, double dY) {
+		const BYTE* p = pPixels + ((int)dY * nW + (int)dX) * 4;
+		return std::vector<int>{ p[0], p[1], p[2] };
+	};
+	auto expectColor = [&](const std::vector<int>& arrExpected, double dX, double dY, int nTolerance, const std::string& sWhat) {
+		const std::vector<int> arrPixel = pixel(dX, dY);
+		for (int c = 0; c < 3; ++c)
+			EXPECT_NEAR(arrExpected[c], arrPixel[c], nTolerance) << sWhat << " at (" << dX << ", " << dY << ") mm, channel " << c;
+	};
+
+	const std::vector<int> arrWhite = { 255, 255, 255 };
+	for (size_t i = 0; i < arrGradients.size(); ++i)
+	{
+		const std::string sWhat = "gradient " + std::to_string(i);
+		const double dTop = BoxY(i), dMiddle = dTop + c_dBoxH / 2;
+		const std::vector<std::vector<double>> arrStops = StopColors(arrGradients[i]);
+		expectColor({ (int)(arrStops[0][0] * 255), (int)(arrStops[0][1] * 255), (int)(arrStops[0][2] * 255) }, c_dBoxX + 2, dMiddle, 40, sWhat + " start");
+		expectColor(arrWhite, c_dBoxX / 2, dMiddle, 2, sWhat + ", left of the box");
+		expectColor(arrWhite, (c_dBoxX + c_dBoxW + nW) / 2, dMiddle, 2, sWhat + ", right of the box");
+		expectColor(arrWhite, c_dBoxX + c_dBoxW / 2, dTop + c_dBoxH + 10, 2, sWhat + ", below the box");
+	}
+	expectColor(arrWhite, nW / 2.0, nH - 10, 2, "page bottom");
+	delete[] pPixels;
+}
+
+namespace
+{
+	// Counts the occurrences of sToken in the file
+	int CountInFile(const std::wstring& wsPath, const std::string& sToken)
+	{
+		BYTE* pData = nullptr;
+		DWORD dwSize = 0;
+		if (!NSFile::CFileBinary::ReadAllBytes(wsPath, &pData, dwSize))
+			return -1;
+		std::string sData((const char*)pData, dwSize);
+		RELEASEARRAYOBJECTS(pData);
+		int nCount = 0;
+		for (size_t nPos = sData.find(sToken); std::string::npos != nPos; nPos = sData.find(sToken, nPos + 1))
+			++nCount;
+		return nCount;
+	}
+}
+
+// A sheet with a pattern fill in every cell: the editor draws each cell with the same tiled
+// texture, passed as the same data: URL every time. One image and one pattern per tile offset
+// must be enough; one of each per cell ran x2t out of memory on large sheets.
+TEST_F(CPdfFileTest, RepeatedTextureFillsShareImageAndPatterns)
+{
+	// An 8x8 px grey and white checker PNG: a 6x6 pt tile
+	const std::wstring wsUrl = L"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAGUlEQVR42mNwcHD4//8/JsmAVRRIMgxKHQC9+nehnMfQiwAAAABJRU5ErkJggg==";
+	const double dPtToMM = 25.4 / 72;
+	const int nCols = 10, nRows = 20;
+
+	std::wstring wsPdf = Path(L"cells.pdf");
+	{
+		std::unique_ptr<CPdfFile> pPdf = NewPdf();
+		pPdf->CreatePdf();
+		IMetafileToRenderter oCorrector(pPdf.get());
+		oCorrector.SetTempDirectory(Path(L"temp"));
+
+		pPdf->NewPage();
+		pPdf->put_Width(210);
+		pPdf->put_Height(297);
+		for (int nRow = 0; nRow < nRows; ++nRow)
+		{
+			for (int nCol = 0; nCol < nCols; ++nCol)
+			{
+				// Cells of 48 x 15 pt, the default column width and a common row height: every
+				// column starts on a whole tile, the rows alternate between two tile offsets
+				double dX = 10 + nCol * 48 * dPtToMM;
+				double dY = 10 + nRow * 15 * dPtToMM;
+				double dW = 48 * dPtToMM, dH = 15 * dPtToMM;
+
+				pPdf->put_BrushType(c_BrushTypeTexture);
+				pPdf->put_BrushTexturePath(oCorrector.GetImagePath(wsUrl));
+				pPdf->put_BrushTextureMode(c_BrushTextureModeTile);
+				pPdf->put_BrushTextureAlpha(255);
+				pPdf->PathCommandStart();
+				pPdf->PathCommandMoveTo(dX, dY);
+				pPdf->PathCommandLineTo(dX + dW, dY);
+				pPdf->PathCommandLineTo(dX + dW, dY + dH);
+				pPdf->PathCommandLineTo(dX, dY + dH);
+				pPdf->PathCommandClose();
+				pPdf->DrawPath(c_nWindingFillMode);
+				pPdf->PathCommandEnd();
+			}
+		}
+		ASSERT_EQ(0, pPdf->SaveToFile(wsPdf));
+	}
+
+	// The same URL gives the same image file
+	{
+		IMetafileToRenderter oCorrector(nullptr);
+		oCorrector.SetTempDirectory(Path(L"temp"));
+		std::wstring wsFirst = oCorrector.GetImagePath(wsUrl);
+		EXPECT_FALSE(wsFirst.empty());
+		EXPECT_EQ(wsFirst, oCorrector.GetImagePath(wsUrl));
+	}
+
+	EXPECT_EQ(1, CountInFile(wsPdf, "/Subtype /Image"));
+	EXPECT_EQ(2, CountInFile(wsPdf, "/PatternType 1"));
+
+	std::unique_ptr<CPdfFile> pRead = Load(wsPdf);
+	EXPECT_EQ(1, pRead->GetPagesCount());
+}
+
+// Hatch fills with the same hatch and colours share one pattern
+TEST_F(CPdfFileTest, RepeatedHatchFillsSharePattern)
+{
+	std::wstring wsPdf = Path(L"hatch.pdf");
+	{
+		std::unique_ptr<CPdfFile> pPdf = NewPdf();
+		pPdf->CreatePdf();
+		pPdf->NewPage();
+		pPdf->put_Width(210);
+		pPdf->put_Height(297);
+		for (int nCell = 0; nCell < 50; ++nCell)
+		{
+			// Two hatches, alternating
+			pPdf->put_BrushType(c_BrushTypeHatch1);
+			pPdf->put_BrushTexturePath(nCell % 2 ? L"cross" : L"dkDnDiag");
+			pPdf->put_BrushColor1(c_lBlack);
+			pPdf->put_BrushColor2(c_lRed);
+			pPdf->put_BrushAlpha1(255);
+			pPdf->put_BrushAlpha2(255);
+			double dX = 10 + (nCell % 10) * 15, dY = 10 + (nCell / 10) * 15;
+			pPdf->PathCommandStart();
+			pPdf->PathCommandMoveTo(dX, dY);
+			pPdf->PathCommandLineTo(dX + 10, dY);
+			pPdf->PathCommandLineTo(dX + 10, dY + 10);
+			pPdf->PathCommandLineTo(dX, dY + 10);
+			pPdf->PathCommandClose();
+			pPdf->DrawPath(c_nWindingFillMode);
+			pPdf->PathCommandEnd();
+		}
+		ASSERT_EQ(0, pPdf->SaveToFile(wsPdf));
+	}
+
+	EXPECT_EQ(2, CountInFile(wsPdf, "/PatternType 1"));
+	EXPECT_EQ(2, CountInFile(wsPdf, "/Subtype /Image"));
 }

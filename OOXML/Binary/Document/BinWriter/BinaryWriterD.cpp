@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "BinaryWriterD.h"
 
@@ -5213,7 +5228,9 @@ void BinaryDocumentTableWriter::WriteMathRunContent(OOX::Logic::CMRun* pMRun)
 				m_oBcw.m_oStream.WriteLONG(c_oSerPropLenType::Null);
 			}break;
 			case OOX::et_w_ptab:
-				break;
+			{
+				WritePTab(static_cast<OOX::Logic::CPTab*>(item));
+			}break;
 			case OOX::et_w_softHyphen:
 			{
 				m_oBcw.m_oStream.WriteBYTE(c_oSerRunType::softHyphen);
@@ -6671,6 +6688,10 @@ void BinaryDocumentTableWriter::WriteRunContent(std::vector<OOX::WritingElement*
 			}
 			break;
 		case OOX::et_w_ptab:
+			{
+				WritePTab(static_cast<OOX::Logic::CPTab*>(item));
+			}
+			break;
 		case OOX::et_w_rPr:
 			break;
 		case OOX::et_w_softHyphen:
@@ -6786,6 +6807,27 @@ void BinaryDocumentTableWriter::WriteNoteRef(const nullable<SimpleTypes::COnOff>
 		m_oBcw.m_oStream.WriteLONG(oId->GetValue());
 		m_oBcw.WriteItemEnd(nCurPos);
 	}
+}
+void BinaryDocumentTableWriter::WritePTab(OOX::Logic::CPTab* pPTab)
+{
+	// absolute position tab: attribute values are stored as the OOXML strings, absent attributes are not written
+	int nCurPos = m_oBcw.WriteItemStart(c_oSerRunType::ptab);
+	if (pPTab->m_oAlignment.IsInit())
+	{
+		m_oBcw.m_oStream.WriteBYTE(c_oSerPTabType::Alignment);
+		m_oBcw.m_oStream.WriteStringW(pPTab->m_oAlignment->ToString());
+	}
+	if (pPTab->m_oRelativeTo.IsInit())
+	{
+		m_oBcw.m_oStream.WriteBYTE(c_oSerPTabType::RelativeTo);
+		m_oBcw.m_oStream.WriteStringW(pPTab->m_oRelativeTo->ToString());
+	}
+	if (pPTab->m_oLeader.IsInit())
+	{
+		m_oBcw.m_oStream.WriteBYTE(c_oSerPTabType::Leader);
+		m_oBcw.m_oStream.WriteStringW(pPTab->m_oLeader->ToString());
+	}
+	m_oBcw.WriteItemWithLengthEnd(nCurPos);
 }
 void BinaryDocumentTableWriter::WriteText(const std::wstring& text, BYTE type)
 {
@@ -8940,6 +8982,12 @@ void BinarySettingsTableWriter::WriteSettingsContent(OOX::CSettings& oSettings, 
 		m_oBcw.m_oStream.WriteBOOL(oSettings.m_oTrackRevisions->m_oVal.ToBool());
 		m_oBcw.WriteItemEnd(nCurPos);
 	}
+	if (oSettings.m_oRevisionView.IsInit() && oSettings.m_oRevisionView->m_oInsDel.IsInit())
+	{
+		nCurPos = m_oBcw.WriteItemStart(c_oSer_SettingsType::RevisionViewInsDel);
+		m_oBcw.m_oStream.WriteBOOL(*oSettings.m_oRevisionView->m_oInsDel);
+		m_oBcw.WriteItemEnd(nCurPos);
+	}
 	if (oSettings.m_oFootnotePr.IsInit())
 	{
 		nCurPos = m_oBcw.WriteItemStart(c_oSer_SettingsType::FootnotePr);
@@ -9797,14 +9845,15 @@ void BinaryFileWriter::WriteMainTableStart(bool bSigTable)
 	//calculate from what position tables can be written
 	int nmtItemSize = 5;//5 byte
 	m_nLastFilePos = m_nMainTableStart + nTableCount * nmtItemSize;
+	//zero the reserved main-table region so unused directory slots are deterministic. ReserveZeroed grows the
+	//buffer first: the glossary's main table starts at the end of the stream, which can be near the buffer's end
+	m_oBcw.m_oStream.ReserveZeroed(nTableCount * nmtItemSize);
 	//Write mtLen
 	m_oBcw.m_oStream.WriteBYTE(0);
 
 	if (bSigTable)
 	{
 		//BinarySigTableWriter
-		memset(m_oBcw.m_oStream.GetBuffer() + m_oBcw.m_oStream.GetPosition(), 0, 5 + nTableCount * nmtItemSize);
-		
 		int nCurPos = WriteTableStart(c_oSerTableTypes::Signature);		
 		
 		BinarySigTableWriter oBinarySigTableWriter(m_oParamsWriter);
@@ -10215,4 +10264,3 @@ void BinaryFileWriter::ParagraphAddBreak(OOX::Logic::CParagraph* pParagraph)
 }
 
 }
-

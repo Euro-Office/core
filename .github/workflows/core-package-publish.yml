@@ -27,7 +27,11 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    environment: ${{ github.event_name == 'push' && 'build-cache-main' || 'build-cache' }}
+    # PR runs record no deployment, so they don't flood the PR timeline.
+    # build-cache-main keeps its deployments and its branch rule as before
+    environment:
+      name: ${{ github.event_name == 'push' && 'build-cache-main' || 'build-cache' }}
+      deployment: ${{ github.event_name == 'push' }}
     steps:
     - name: Checkout scripts
       uses: actions/checkout@v4

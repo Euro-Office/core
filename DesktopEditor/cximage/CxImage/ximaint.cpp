@@ -1,4 +1,9 @@
-﻿// xImaInt.cpp : interpolation functions
+﻿/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+// xImaInt.cpp : interpolation functions
 /* 02/2004 - Branko Brevensek 
  * CxImage version 7.0.2 07/Feb/2011 - Davide Pizzolato - www.xdp.it
  */

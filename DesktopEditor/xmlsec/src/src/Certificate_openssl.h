@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #ifndef _XMLSIGNER_OPENSSL_H_
 #define _XMLSIGNER_OPENSSL_H_
 
@@ -234,6 +239,10 @@ public:
 			const int nBytesCount = 16;
 			unsigned char pSerialNumber[nBytesCount];
 			RAND_bytes(pSerialNumber, nBytesCount);
+			// DER wants the shortest form: a leading zero byte followed by one below 0x80
+			// would be redundant, and OpenSSL then refuses to read the certificate back.
+			if (0 == pSerialNumber[0])
+				pSerialNumber[0] = 1;
 
 			if (1 != ASN1_STRING_set(serialNumber, pSerialNumber, nBytesCount) == 1)
 				ASN1_INTEGER_set(serialNumber, 1);
@@ -374,11 +383,9 @@ public:
 			return "";
 
 		BIGNUM* bn = ASN1_INTEGER_to_BN(asn1_serial, NULL);
+		// asn1_serial belongs to m_cert: never free it here
 		if (!bn)
-		{
-			ASN1_INTEGER_free(asn1_serial);
 			return "";
-		}
 
 		if (ASN1_STRING_type(asn1_serial) == V_ASN1_NEG_INTEGER)
 		{
@@ -392,9 +399,11 @@ public:
 		}
 
 		char *tmp = BN_bn2dec(bn);
-		std::string sReturn(tmp);
-
 		BN_free(bn);
+		if (!tmp)
+			return "";
+
+		std::string sReturn(tmp);
 		OPENSSL_free(tmp);
 
 		return sReturn;
@@ -670,7 +679,10 @@ public:
 		// X509_STORE_set_flags(x509_store, X509_V_FLAG_PARTIAL_CHAIN);
 
 		// Received X509_V_ERR_UNABLE_TO_GET_ISSUER_CERT_LOCALLY
-		if (PKCS7_verify(pkcs7, NULL, x509_store, inputbio, out_verify, PKCS7_NOCHAIN | PKCS7_NOSIGS) == 1)
+		// PKCS7_NOSIGS must not be passed: it skips the check of the signature
+		// against the signed data, so changed content would still be reported
+		// as unchanged
+		if (PKCS7_verify(pkcs7, NULL, x509_store, inputbio, out_verify, PKCS7_NOCHAIN) == 1)
 		{
 			nRes |= (1 << 0); // NOT CHANGED
 			nRes |= (1 << 1); // VERIFIED
@@ -681,7 +693,11 @@ public:
 			BIO_free(out_verify);
 			out_verify = BIO_new(BIO_s_mem());
 
-			if (PKCS7_verify(pkcs7, NULL, x509_store, inputbio, out_verify, PKCS7_NOCHAIN | PKCS7_NOSIGS | PKCS7_NOVERIFY) == 1)
+			// the first attempt may already have read the data, start over
+			(void)BIO_reset(inputbio);
+
+			// the signature matches the data, the signer is just not trusted
+			if (PKCS7_verify(pkcs7, NULL, x509_store, inputbio, out_verify, PKCS7_NOCHAIN | PKCS7_NOVERIFY) == 1)
 			{
 				nRes |= (1 << 0); // NOT CHANGED
 			}

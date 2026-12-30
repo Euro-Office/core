@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "./AnnotField.h"
@@ -512,8 +527,8 @@ bool CAnnotFieldInfo::Read(NSOnlineOfficeBinToPdf::CBufferReader* pReader, IMeta
 
 CAnnotFieldInfo::CMarkupAnnotPr::~CMarkupAnnotPr()
 {
-	for (int i = 0; i < m_arrRC.size(); ++i)
-		RELEASEOBJECT(m_arrRC[i]);
+	for (size_t i = 0; i < m_arrRC.size(); ++i)
+    { RELEASEOBJECT(m_arrRC[i]); }
 }
 BYTE   CAnnotFieldInfo::CMarkupAnnotPr::GetRT()      const { return m_nRT; }
 int    CAnnotFieldInfo::CMarkupAnnotPr::GetFlag()    const { return m_nFlag; }
@@ -946,8 +961,8 @@ CAnnotFieldInfo::CWidgetAnnotPr::~CWidgetAnnotPr()
 	RELEASEOBJECT(m_pChoicePr);
 	RELEASEOBJECT(m_pSignaturePr);
 
-	for (int i = 0; i < m_arrAction.size(); ++i)
-		RELEASEOBJECT(m_arrAction[i]);
+	for (size_t i = 0; i < m_arrAction.size(); ++i)
+    { RELEASEOBJECT(m_arrAction[i]); }
 }
 
 CAnnotFieldInfo::CActionFieldPr::CActionFieldPr() : pNext(nullptr) {}
@@ -1188,7 +1203,7 @@ bool CAnnotFieldDelete::Read(NSOnlineOfficeBinToPdf::CBufferReader* pReader, IMe
 CWidgetsInfo::CWidgetsInfo() : IAdvancedCommand(AdvancedCommandType::WidgetsInfo) {}
 CWidgetsInfo::~CWidgetsInfo()
 {
-	for (int i = 0; i < m_arrParents.size(); ++i)
+	for (size_t i = 0; i < m_arrParents.size(); ++i)
 		RELEASEOBJECT(m_arrParents[i]);
 }
 const std::vector< std::pair<int, int> >& CWidgetsInfo::GetCO() { return m_arrCO; }
@@ -1196,8 +1211,8 @@ const std::vector<std::wstring>& CWidgetsInfo::GetButtonImg() { return m_arrButt
 const std::vector<CWidgetsInfo::CParent*>& CWidgetsInfo::GetParents() { return m_arrParents; }
 void CWidgetsInfo::ChangeCO(int i, int nNum, int nGen)
 {
-	if (i < 0 || i > m_arrCO.size() - 1)
-		return;
+	if (i < 0 || m_arrCO.empty() || static_cast<size_t>(i) >= m_arrCO.size())
+    { return; }
 	m_arrCO[i] = std::make_pair(nNum, nGen);
 }
 bool CWidgetsInfo::Read(NSOnlineOfficeBinToPdf::CBufferReader* pReader, IMetafileToRenderter* pCorrector)
@@ -1291,8 +1306,8 @@ bool CWidgetsInfo::Read(NSOnlineOfficeBinToPdf::CBufferReader* pReader, IMetafil
 CRedact::CRedact() : IAdvancedCommand(AdvancedCommandType::Redact) {}
 CRedact::~CRedact()
 {
-	for (int i = 0; i < m_arrRedact.size(); ++i)
-		RELEASEOBJECT(m_arrRedact[i]);
+	for (size_t i = 0; i < m_arrRedact.size(); ++i)
+    { RELEASEOBJECT(m_arrRedact[i]); }
 }
 const std::vector<CRedact::SRedact*>& CRedact::GetRedact() { return m_arrRedact; }
 bool CRedact::Read(NSOnlineOfficeBinToPdf::CBufferReader* pReader, IMetafileToRenderter*  /*pCorrector*/)

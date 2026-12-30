@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include <boost/algorithm/string.hpp>
@@ -186,7 +201,7 @@ void ods_conversion_context::add_row_repeated()
 {
 	current_table()->add_row_repeated();
 }
-void ods_conversion_context::start_row(int _start_row, int repeated, int level, bool _default)
+void ods_conversion_context::start_row(int _start_row, int repeated, int level, bool _default, bool collapsed)
 {
 	if (_start_row > current_table()->current_row() + 1)
 	{
@@ -196,8 +211,15 @@ void ods_conversion_context::start_row(int _start_row, int repeated, int level, 
 	}
 	if (in_rows_) level += 1;
 //-------------------------------------------------------------------------------------------
+	// collapsed marks the row after a closed group (summary row below the group). Of the groups that end here, it
+	// belongs to the innermost one, as in LibreOffice.
 	while (level < current_table()->current_level())
 	{
+		if (collapsed)
+		{
+			current_table()->set_group_closed();
+			collapsed = false;
+		}
 		current_table()->end_group();
 	}
 	while (level > current_table()->current_level())
@@ -367,9 +389,10 @@ void ods_conversion_context::add_hyperlink(const std::wstring & ref, const std::
 		current_table()->add_hyperlink(ref, col, row, link, location);
 	}
 }
-void ods_conversion_context::start_pivot_table(const std::wstring &name)
+office_element_ptr ods_conversion_context::start_pivot_table(const std::wstring &name, const std::wstring &target_ref,
+													   const std::wstring &source_sheet, const std::wstring &source_ref)
 {
-	return table_context_.start_pivot_table(name);
+	return table_context_.start_pivot_table(name, target_ref, source_sheet, source_ref);
 }
 void ods_conversion_context::end_pivot_table()
 {
@@ -425,19 +448,21 @@ void ods_conversion_context::start_cell(std::wstring & ref, int xfd_style)
 	int col = 0, row = 0, spanned_rows = 0, spanned_cols = 0;
 	utils::parsing_ref ( ref, col, row);
 
+	// Write the missing cells before this one first: they may still be covered by a cell merged before them, and
+	// a cell merged from here on must not cover them.
+	if (col > current_table()->current_column() + 1)
+	{
+		int repeated = col - current_table()->current_column() - 1;
+		
+		current_table()->add_default_cell(repeated);
+	}
+
 	bool bCovered = false;
 	bool bSpanned = current_table()->isSpannedCell(col, row, spanned_cols, spanned_rows);
 
 	if (!bSpanned)
 	{
 		bCovered = current_table()->isCoveredCell(col, row);
-	}
-
-	if (col > current_table()->current_column() + 1)
-	{
-		int repeated = col - current_table()->current_column() - 1;
-		
-		current_table()->add_default_cell(repeated);//, bCovered);
 	}
 
 	office_element_ptr style_elm;
@@ -522,12 +547,29 @@ void ods_conversion_context::end_columns()
 	//rows are padded up to here (end_row); a <col> past XFD in the source must not take them past it
 	current_table()->columns_count = (std::min)(current_table()->current_column(), 16384);
 }
+void ods_conversion_context::add_repeated_cells(int repeated, int xfd_style)
+{
+	if (repeated < 1) return;
+
+	std::wstring style_cell_name;
+	if (xfd_style >= 0)
+	{
+		odf_style_state_ptr style_state;
+		styles_context()->find_odf_style_state(xfd_style, style_family::TableCell, style_state, false, true);
+		if (style_state)
+			style_cell_name = style_state->get_name();
+	}
+	current_table()->add_default_cell(repeated, style_cell_name);
+}
 void ods_conversion_context::start_rows()
 {
 }
-void ods_conversion_context::add_default_row(int repeated)
+void ods_conversion_context::add_default_row(int repeated, bool check_last)
 {
 	if (repeated < 1) return;
+	// No rows after a row element repeated 1024 times or more. Checked once for the whole gap: the pieces of a split gap
+	// are written together, or a long first piece would drop the rest and move the rows after the gap up.
+	if (check_last && current_table()->get_last_row_repeated() >= 1024) return;
 
 	if (repeated > 1)
 	{
@@ -549,15 +591,24 @@ void ods_conversion_context::add_default_row(int repeated)
 		{//divide by 3 - before, with --, after;
 			int r = current_table()->current_row();
 
-			add_default_row(row_split - r - 1);
-			add_default_row(row_split_repeated);
-			add_default_row(repeated + r + row_split_repeated - row_split - 1);
+			add_default_row(row_split - r - 1, false);
+			add_default_row(row_split_repeated, false);
+			add_default_row(repeated - (row_split - r - 1) - row_split_repeated, false);
 
+			return;
+		}
+		// A range merged across rows that ends inside the gap: write its rows apart from the rows after it, so that
+		// only they are covered (one row element is covered as a whole).
+		const _INT32 covered = current_table()->get_covered_rows_ahead();
+		if (covered > 0 && covered < repeated)
+		{
+			add_default_row(covered, false);
+			add_default_row(repeated - covered, false);
 			return;
 		}
 	}
 	
-	if (repeated > 0 && current_table()->get_last_row_repeated() < 1024 && repeat_at_lasts_)
+	if (repeated > 0 && repeat_at_lasts_)
 	{
 		start_row(current_table()->current_row() + 1, repeated, 0, true);
 		end_row();
@@ -577,7 +628,7 @@ void ods_conversion_context::end_rows()
 		current_table()->end_rows();
 	}
 }
-void ods_conversion_context::add_column(int start_column, int repeated, int level, bool _default)
+void ods_conversion_context::add_column(int start_column, int repeated, int level, bool _default, bool collapsed)
 {
 	if (start_column > current_table()->current_column() + 1)
 	{
@@ -585,8 +636,14 @@ void ods_conversion_context::add_column(int start_column, int repeated, int leve
 		add_column(start_column - repeated_default, repeated_default, 0, true);
 	}
 //-------------------------------------------------------------------------------------------
+	// collapsed marks the column after a closed group, see start_row
 	while (level < current_table()->current_level())
 	{
+		if (collapsed)
+		{
+			current_table()->set_group_closed();
+			collapsed = false;
+		}
 		current_table()->end_group();
 	}
 	while (level > current_table()->current_level())
