@@ -3780,10 +3780,18 @@ void DocxConverter::convert(OOX::Drawing::CAnchor* oox_anchor)
 	bool wrap_set = false;
 	if (oox_anchor->m_oWrapSquare.IsInit())
 	{
-		if (oox_anchor->m_oWrapSquare->m_oWrapText.IsInit() && oox_anchor->m_oWrapSquare->m_oWrapText->GetValue() == SimpleTypes::wraptextLargest)
-			odt_context->drawing_context()->set_wrap_style(odf_types::style_wrap::Dynamic);
-		else	
-			odt_context->drawing_context()->set_wrap_style(odf_types::style_wrap::Parallel);
+		odf_types::style_wrap::type wrap = odf_types::style_wrap::Parallel;
+		if (oox_anchor->m_oWrapSquare->m_oWrapText.IsInit())
+		{
+			switch (oox_anchor->m_oWrapSquare->m_oWrapText->GetValue())
+			{
+			case SimpleTypes::wraptextLargest:	wrap = odf_types::style_wrap::Dynamic; break;
+			case SimpleTypes::wraptextLeft:		wrap = odf_types::style_wrap::Left; break;
+			case SimpleTypes::wraptextRight:	wrap = odf_types::style_wrap::Right; break;
+			default: break;
+			}
+		}
+		odt_context->drawing_context()->set_wrap_style(wrap);
 
 		wrap_set = true;
 	}	
@@ -3824,7 +3832,7 @@ void DocxConverter::convert(OOX::Drawing::CAnchor* oox_anchor)
 	}
 	else if (oox_anchor->m_oWrapTopAndBottom.IsInit())
 	{
-		odt_context->drawing_context()->set_wrap_style(odf_types::style_wrap::Parallel);
+		odt_context->drawing_context()->set_wrap_style(odf_types::style_wrap::None);
 		wrap_set = true;
 	}
 	else if (oox_anchor->m_oWrapNone.IsInit())
