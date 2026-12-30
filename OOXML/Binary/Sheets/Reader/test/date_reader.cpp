@@ -103,8 +103,19 @@ TEST(DateReader, DateCellsKeepFractionsOfASecond)
 	EXPECT_DOUBLE_EQ(45306 + 0.5 / 86400, CellSerial(L"2024-01-15T00:00:00.500Z"));
 	EXPECT_EQ(0.25, CellSerial(L"1899-12-30T06:00:00.000Z"));
 	EXPECT_EQ(45306.25, CellSerial(L"2024-01-15T06:00:00"));
+	// Excel's time of day alone: digits after the ninth are ignored
+	EXPECT_EQ(CellSerial(L"01:34:00"), CellSerial(L"01:34:00.00000000000154875"));
+	EXPECT_DOUBLE_EQ(21600.5 / 86400, CellSerial(L"06:00:00.50000000099999"));
+	EXPECT_DOUBLE_EQ(45306 + 21600.5 / 86400, CellSerial(L"2024-01-15T08:00:00.5000000000001+02:00"));
 	for (const wchar_t* sText : {L"06:60:00.000", L"06:00:60.000", L"1950-99-01T06:00:00.500"})
 		EXPECT_EQ(c_dText, CellSerial(sText)) << std::string(sText, sText + 12);
+}
+
+TEST(DateReader, DateCellsWithLongFractionsDoNotCrash)
+{
+	EXPECT_DOUBLE_EQ(21600.5 / 86400, CellSerial(L"06:00:00.50000000000000000001")); // 20 digits
+	EXPECT_EQ(c_dText, CellSerial(L"01:34:00." + std::wstring(100000, L'1')));
+	EXPECT_EQ(c_dText, CellSerial(L"2024-01-15T01:34:00." + std::wstring(100000, L'1') + L"Z"));
 }
 
 // The time format of the CSV import has no seconds, a number would hide the rest.

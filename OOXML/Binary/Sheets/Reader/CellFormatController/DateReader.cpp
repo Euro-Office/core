@@ -194,7 +194,10 @@ bool DateReader::GetDigitalDate(const std::wstring &date, double &result, bool &
 
 bool DateReader::GetDateCellValue(const std::wstring &date, double &result, bool &Hasdate, bool &Hastime)
 {
-    static const std::wregex fraction_regex(LR"(((?:\d{4}-\d{2}-\d{2}[T ])?\d{1,2}:(\d{2}):(\d{2}))\.(\d{1,9})(Z|[+-]\d{2}(?::?\d{2})?)?)");
+    //Excel can write 16 or 17 fraction digits (01:34:00.00000000000154875); digits after the ninth are below a
+    //nanosecond and are ignored. At most 20 digits: std::regex recurses once per repeated character, so an
+    //unbounded run of digits could exhaust the stack
+    static const std::wregex fraction_regex(LR"(((?:\d{4}-\d{2}-\d{2}[T ])?\d{1,2}:(\d{2}):(\d{2}))\.(\d{1,9})\d{0,11}(Z|[+-]\d{2}(?::?\d{2})?)?)");
     std::wsmatch match;
     if(!std::regex_match(date, match, fraction_regex))
         return GetDigitalDate(date, result, Hasdate, Hastime);
