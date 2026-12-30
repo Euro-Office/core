@@ -1157,10 +1157,10 @@ namespace NExtractTools
 						std::wstring password = params.getSavePassword();
 						CPdfFile oPdfResult(pApplicationFonts);
 						if (!oPdfResult.LoadFromFile(sFrom, L"", password.c_str(), password.c_str()))
-							return false;
+							return AVS_FILEUTILS_ERROR_CONVERT;
 
 						if (!oPdfResult.EditPdf(sTo))
-							return false;
+							return AVS_FILEUTILS_ERROR_CONVERT;
 
 						Aggplus::CImage oImageW(sWatermarkTmp);
 
