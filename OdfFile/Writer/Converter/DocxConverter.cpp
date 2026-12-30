@@ -463,12 +463,14 @@ bool DocxConverter::is_endnote_page_section(OOX::CDocument *doc, const _section 
 	return true;
 }
 static bool is_range_marker(OOX::EElementType type);
-// Whether the run holds no text: only its properties, drawings, pictures, objects and empty text.
-static bool is_textless_run(const OOX::Logic::CRun *run)
+// Whether the run items hold no text: only run properties, drawings, pictures, objects, rendered page break marks and
+// empty text. Alternate content counts by the items that are converted: the choice, or the fallback when there is no
+// choice (an emoji is a choice the reader does not know with its text as the fallback).
+static bool is_textless_run_items(const std::vector<OOX::WritingElement*> &items)
 {
-	for (size_t i = 0; i < run->m_arrItems.size(); ++i)
+	for (size_t i = 0; i < items.size(); ++i)
 	{
-		const OOX::WritingElement *item = run->m_arrItems[i];
+		const OOX::WritingElement *item = items[i];
 		if (!item) continue;
 		switch (item->getType())
 		{
@@ -476,9 +478,15 @@ static bool is_textless_run(const OOX::Logic::CRun *run)
 		case OOX::et_w_drawing:
 		case OOX::et_w_pict:
 		case OOX::et_w_object:
-		case OOX::et_mc_alternateContent:
 		case OOX::et_w_lastRenderedPageBreak:
 			break;
+		case OOX::et_mc_alternateContent:
+		{
+			const OOX::Logic::CAlternateContent *alt = static_cast<const OOX::Logic::CAlternateContent*>(item);
+			if (!is_textless_run_items(alt->m_arrChoiceItems.empty() ? alt->m_arrFallbackItems : alt->m_arrChoiceItems))
+				return false;
+			break;
+		}
 		case OOX::et_w_t:
 			if (!static_cast<const OOX::Logic::CText*>(item)->m_sText.empty()) return false;
 			break;
@@ -496,7 +504,8 @@ static bool is_textless_paragraph(const OOX::Logic::CParagraph *para)
 	{
 		const OOX::WritingElement *item = para->m_arrItems[i];
 		if (!item || item->getType() == OOX::et_w_pPr || is_range_marker(item->getType())) continue;
-		if (item->getType() == OOX::et_w_r && is_textless_run(static_cast<const OOX::Logic::CRun*>(item))) continue;
+		if (item->getType() == OOX::et_w_r &&
+			is_textless_run_items(static_cast<const OOX::Logic::CRun*>(item)->m_arrItems)) continue;
 		return false;
 	}
 	return true;
