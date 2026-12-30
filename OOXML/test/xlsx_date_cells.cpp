@@ -158,7 +158,8 @@ namespace
 #endif
 	}
 
-	// The start tag of the cell with this reference and the text of its <v> ("" when it has none).
+	// The start tag of the cell with this reference and the text of its <v>, or of the <t> of its inline string
+	// (<is><t>...</t></is>); "" when it has neither.
 	bool CellParts(const std::string& sheet, const std::string& ref, std::string& tag, std::string& value)
 	{
 		const size_t begin = sheet.find("<c r=\"" + ref + "\"");
@@ -171,10 +172,20 @@ namespace
 			return true;
 		const size_t end = sheet.find("</c>", tagEnd);
 		const size_t v = sheet.find("<v", tagEnd);
+		const size_t is = sheet.find("<is>", tagEnd);
 		if (v < end)
 		{
 			const size_t start = sheet.find('>', v) + 1;
 			value = sheet.substr(start, sheet.find("</v>", start) - start);
+		}
+		else if (is < end)
+		{
+			const size_t t = sheet.find("<t", is);
+			if (t < end)
+			{
+				const size_t start = sheet.find('>', t) + 1;
+				value = sheet.substr(start, sheet.find("</t>", start) - start);
+			}
 		}
 		return true;
 	}
