@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // DOCX -> ODT: the distance between a paragraph border and the text (w:space, in points) is kept
-// as fo:padding on the same side, in paragraph styles and on paragraphs. A side without a border
-// line gets no padding.
+// as fo:padding on the same side, in paragraph styles and on paragraphs. A side that w:pBdr sets
+// without a line, or with a line but without w:space, gets padding 0, so that the padding of a
+// parent style does not stay without its line. fo:border goes with fo:padding only.
 
 #include "gtest/gtest.h"
 
@@ -91,9 +92,26 @@ TEST(DocxToOdt, ParagraphBorderSpaceBecomesPaddingOnEverySide)
 
 	const std::wstring style = paragraph_style(odt.content, L">BOXED<");
 	ASSERT_FALSE(style.empty()) << "style of paragraph BOXED not found";
-	// 4 pt
-	EXPECT_TRUE(has(style, L"fo:padding-top=\"0.1411cm\"")) << style;
-	EXPECT_TRUE(has(style, L"fo:padding-bottom=\"0.1411cm\"")) << style;
+	// equal lines and spacings (4 pt): both shorthands, as LibreOffice writes them
+	EXPECT_TRUE(has(style, L"fo:border=\"")) << style;
+	EXPECT_TRUE(has(style, L"fo:padding=\"0.1411cm\"")) << style;
+	EXPECT_FALSE(has(style, L"fo:padding-")) << style;
+}
+
+TEST(DocxToOdt, ParagraphBorderUnequalSpacesAreWrittenPerSide)
+{
+	const Converted& odt = fixture();
+	ASSERT_FALSE(odt.content.empty()) << "conversion failed";
+
+	const std::wstring style = paragraph_style(odt.content, L">WORD-BOX<");
+	ASSERT_FALSE(style.empty()) << "style of paragraph WORD-BOX not found";
+	// equal lines, spacing 1 pt top and bottom, 4 pt left and right: no shorthand
+	EXPECT_FALSE(has(style, L"fo:border=\"")) << style;
+	EXPECT_FALSE(has(style, L"fo:padding=\"")) << style;
+	EXPECT_TRUE(has(style, L"fo:border-top=\"")) << style;
+	EXPECT_TRUE(has(style, L"fo:border-left=\"")) << style;
+	EXPECT_TRUE(has(style, L"fo:padding-top=\"0.03528cm\"")) << style;
+	EXPECT_TRUE(has(style, L"fo:padding-bottom=\"0.03528cm\"")) << style;
 	EXPECT_TRUE(has(style, L"fo:padding-left=\"0.1411cm\"")) << style;
 	EXPECT_TRUE(has(style, L"fo:padding-right=\"0.1411cm\"")) << style;
 }
@@ -109,7 +127,7 @@ TEST(DocxToOdt, ParagraphStyleBorderSpaceBecomesPadding)
 	EXPECT_FALSE(has(style, L"fo:padding-top")) << style;
 }
 
-TEST(DocxToOdt, ParagraphBorderSpaceWithoutLineGivesNoPadding)
+TEST(DocxToOdt, ParagraphBorderSpaceWithoutLineGivesZeroPadding)
 {
 	const Converted& odt = fixture();
 	ASSERT_FALSE(odt.content.empty()) << "conversion failed";
@@ -118,7 +136,35 @@ TEST(DocxToOdt, ParagraphBorderSpaceWithoutLineGivesNoPadding)
 	ASSERT_FALSE(style.empty()) << "style of paragraph NO-LINE not found";
 	// 1 pt
 	EXPECT_TRUE(has(style, L"fo:padding-bottom=\"0.03528cm\"")) << style;
-	EXPECT_FALSE(has(style, L"fo:padding-top")) << style;
+	// the top side has w:space="10" but no line
+	EXPECT_TRUE(has(style, L"fo:padding-top=\"0cm\"")) << style;
+	EXPECT_FALSE(has(style, L"fo:padding-left")) << style;
+}
+
+TEST(DocxToOdt, ParagraphBorderResetClearsInheritedPadding)
+{
+	const Converted& odt = fixture();
+	ASSERT_FALSE(odt.content.empty()) << "conversion failed";
+
+	// the paragraph style has a rule below with 4 pt; the paragraph removes it with w:val="nil"
+	const std::wstring style = paragraph_style(odt.content, L">RESET<");
+	ASSERT_FALSE(style.empty()) << "style of paragraph RESET not found";
+	EXPECT_TRUE(has(style, L"fo:border-bottom=\"none\"")) << style;
+	EXPECT_TRUE(has(style, L"fo:padding-bottom=\"0cm\"")) << style;
+}
+
+TEST(DocxToOdt, ParagraphBorderWithoutOrWithNegativeSpaceGetsZeroPadding)
+{
+	const Converted& odt = fixture();
+	ASSERT_FALSE(odt.content.empty()) << "conversion failed";
+
+	const std::wstring no_space = paragraph_style(odt.content, L">NO-SPACE<");
+	ASSERT_FALSE(no_space.empty()) << "style of paragraph NO-SPACE not found";
+	EXPECT_TRUE(has(no_space, L"fo:padding-bottom=\"0cm\"")) << no_space;
+
+	const std::wstring negative = paragraph_style(odt.content, L">NEGATIVE<");
+	ASSERT_FALSE(negative.empty()) << "style of paragraph NEGATIVE not found";
+	EXPECT_TRUE(has(negative, L"fo:padding-bottom=\"0cm\"")) << negative;
 }
 
 TEST(DocxToOdt, ParagraphWithoutBorderGetsNoPadding)
@@ -126,5 +172,8 @@ TEST(DocxToOdt, ParagraphWithoutBorderGetsNoPadding)
 	const Converted& odt = fixture();
 	ASSERT_FALSE(odt.content.empty()) << "conversion failed";
 
-	EXPECT_FALSE(has(paragraph_style(odt.content, L">PLAIN<"), L"fo:padding"));
+	// PLAIN is centred, so it has an automatic style of its own
+	const std::wstring style = paragraph_style(odt.content, L">PLAIN<");
+	ASSERT_FALSE(style.empty()) << "style of paragraph PLAIN not found";
+	EXPECT_FALSE(has(style, L"fo:padding")) << style;
 }

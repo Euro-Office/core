@@ -2887,9 +2887,39 @@ void DocxConverter::convert(OOX::Logic::CPBdr *oox_border, odf_writer::paragraph
 	convert(oox_border->m_oLeft.GetPointer()	, left);
 	convert(oox_border->m_oRight.GetPointer()	, right);
 	
-	if (bottom == top && top == left && left== right && bottom.length() > 0)
+	// w:space is the distance between a border line and the text, in points; in ODF it is fo:padding. Every side that
+	// w:pBdr sets gets a padding: w:space (0 when absent) if it has a line, 0 if it is none or nil, so that the padding of
+	// a parent style does not stay without its line. Sides that w:pBdr does not set keep the padding they inherit.
+	auto border_space = [](ComplexTypes::Word::CBorder *border, const std::wstring & odf_border) -> _CP_OPT(double)
+	{
+		if (border == nullptr || odf_border.empty()) return boost::none;
+		if (odf_border == L"none" || !border->m_oSpace.IsInit()) return 0.;
+		// no negative padding, and none larger than the largest page (22 in)
+		return (std::min)((std::max)(border->m_oSpace->ToPoints(), 0.), 1584.);
+	};
+	auto padding = [](const _CP_OPT(double) & points) -> _CP_OPT(odf_types::length)
+	{
+		if (!points) return boost::none;
+		odf_types::length space(*points, odf_types::length::pt);
+		return odf_types::length(space.get_value_unit(odf_types::length::cm), odf_types::length::cm);
+	};
+	const _CP_OPT(double) space_bottom	= border_space(oox_border->m_oBottom.GetPointer(),	bottom);
+	const _CP_OPT(double) space_top		= border_space(oox_border->m_oTop.GetPointer(),		top);
+	const _CP_OPT(double) space_left	= border_space(oox_border->m_oLeft.GetPointer(),	left);
+	const _CP_OPT(double) space_right	= border_space(oox_border->m_oRight.GetPointer(),	right);
+
+	// The fo:border shorthand goes with the fo:padding shorthand only: the ODT reader takes the padding of a fo:border
+	// from fo:padding, so equal lines with different spacings are written side by side.
+	if (bottom == top && top == left && left== right && bottom.length() > 0 &&
+		space_bottom == space_top && space_top == space_left && space_left == space_right)
 	{
 		paragraph_properties->common_border_attlist_.fo_border_ = left;
+
+		paragraph_properties->fo_padding_			= padding(space_bottom);
+		paragraph_properties->fo_padding_bottom_	= boost::none;
+		paragraph_properties->fo_padding_top_		= boost::none;
+		paragraph_properties->fo_padding_left_		= boost::none;
+		paragraph_properties->fo_padding_right_		= boost::none;
 	}
 	else
 	{
@@ -2904,20 +2934,20 @@ void DocxConverter::convert(OOX::Logic::CPBdr *oox_border, odf_writer::paragraph
 		if (top.length()	> 0 )	paragraph_properties->common_border_attlist_.fo_border_top_		= top;
 		if (left.length()	> 0 )	paragraph_properties->common_border_attlist_.fo_border_left_		= left;
 		if (right.length()	> 0 )	paragraph_properties->common_border_attlist_.fo_border_right_		= right;
-	}
-	// w:space is the distance between a border line and the text, in points; in ODF it is fo:padding.
-	auto convert_space = [](ComplexTypes::Word::CBorder *border, const std::wstring & odf_border,
-							_CP_OPT(odf_types::length) & padding)
-	{
-		if (border == nullptr || !border->m_oSpace.IsInit() || odf_border.empty() || odf_border == L"none") return;
 
-		odf_types::length space(border->m_oSpace->ToPoints(), odf_types::length::pt);
-		padding = odf_types::length(space.get_value_unit(odf_types::length::cm), odf_types::length::cm);
-	};
-	convert_space(oox_border->m_oBottom.GetPointer(),	bottom,	paragraph_properties->fo_padding_bottom_);
-	convert_space(oox_border->m_oTop.GetPointer(),		top,	paragraph_properties->fo_padding_top_);
-	convert_space(oox_border->m_oLeft.GetPointer(),		left,	paragraph_properties->fo_padding_left_);
-	convert_space(oox_border->m_oRight.GetPointer(),	right,	paragraph_properties->fo_padding_right_);
+		if (paragraph_properties->fo_padding_)
+		{
+			if (!paragraph_properties->fo_padding_bottom_)	paragraph_properties->fo_padding_bottom_	= paragraph_properties->fo_padding_;
+			if (!paragraph_properties->fo_padding_top_)		paragraph_properties->fo_padding_top_		= paragraph_properties->fo_padding_;
+			if (!paragraph_properties->fo_padding_left_)	paragraph_properties->fo_padding_left_		= paragraph_properties->fo_padding_;
+			if (!paragraph_properties->fo_padding_right_)	paragraph_properties->fo_padding_right_		= paragraph_properties->fo_padding_;
+			paragraph_properties->fo_padding_ = boost::none;
+		}
+		if (space_bottom)	paragraph_properties->fo_padding_bottom_	= padding(space_bottom);
+		if (space_top)		paragraph_properties->fo_padding_top_		= padding(space_top);
+		if (space_left)		paragraph_properties->fo_padding_left_		= padding(space_left);
+		if (space_right)	paragraph_properties->fo_padding_right_		= padding(space_right);
+	}
 
 	bool shadow = false;//there is only one shadow in LibreOffice (
 	if (oox_border->m_oBottom.IsInit()	&& oox_border->m_oBottom->m_oShadow.IsInit()	&& oox_border->m_oBottom->m_oShadow->ToBool())		shadow = true;
