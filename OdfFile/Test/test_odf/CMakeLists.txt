@@ -192,6 +192,7 @@ add_core_gtest(
             xlsx2ods_time_style_am_pm.cpp
             odt2docx_svm_image.cpp
             odt2docx_svm_relative_map_mode.cpp
+            odt2docx_modification_field_result.cpp
             odf2ooxml_object_document_released.cpp
             odf_content_part_memory.cpp
             ods2xlsx_negative_cell_offset.cpp
