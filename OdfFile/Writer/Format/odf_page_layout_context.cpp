@@ -425,6 +425,8 @@ void odf_page_layout_context::apply_header_size()
 	{
 		length length_min = length(state.header_min_size_->get_value_unit(length::cm), length::cm);
 		header_props->style_header_footer_properties_attlist_.fo_min_height_ = length_min;
+		if (odf_context_->type == SpreadsheetDocument)
+			header_props->style_header_footer_properties_attlist_.common_vertical_margin_attlist_.fo_margin_bottom_ = length(0, length::cm);
 		state.header_min_size_ = boost::none;
 	}
 	if (state.header_margin_)

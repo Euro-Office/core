@@ -122,6 +122,7 @@ TEST(XlsxToOds, PageMarginsWithHeaderAndFooter)
 	const std::wstring header = child_start_tag(layout, L"style:header-style", L"style:header-footer-properties");
 	ASSERT_FALSE(header.empty()) << "no header properties";
 	EXPECT_NEAR(length_cm(header, L"fo:min-height"), (1.0 - 0.4) * cm_per_inch, 0.001) << header;
+	EXPECT_NEAR(length_cm(header, L"fo:margin-bottom"), 0.0, 0.001) << header;
 	// a minimum height only, so that a taller header still grows
 	EXPECT_FALSE(has_attribute(header, L"svg:height")) << header;
 
@@ -174,6 +175,7 @@ TEST(XlsxToOds, PageMarginsWithFirstPageHeaderOnly)
 	const std::wstring header = child_start_tag(layout, L"style:header-style", L"style:header-footer-properties");
 	ASSERT_FALSE(header.empty()) << "no header properties";
 	EXPECT_NEAR(length_cm(header, L"fo:min-height"), (1.0 - 0.4) * cm_per_inch, 0.001) << header;
+	EXPECT_NEAR(length_cm(header, L"fo:margin-bottom"), 0.0, 0.001) << header;
 
 	const std::wstring footer = child_start_tag(layout, L"style:footer-style", L"style:header-footer-properties");
 	ASSERT_FALSE(footer.empty()) << "no footer properties";
