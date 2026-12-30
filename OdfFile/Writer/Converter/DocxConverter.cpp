@@ -2044,18 +2044,21 @@ void DocxConverter::convert(OOX::Logic::CParagraphProperty	*oox_paragraph_pr,
 	}
 
 	// Pagination settings of styles and paragraphs, in and out of tables. An explicit "off" is
-	// written too: it overrides the setting of the paragraph's style.
-	if (oox_paragraph_pr->m_oKeepNext.IsInit())
+	// written too: it overrides the setting of the paragraph's style. A drop cap paragraph (it
+	// usually has w:keepNext) is merged into the next paragraph, which has settings of its own.
+	const bool drop_cap = oox_paragraph_pr->m_oFramePr.IsInit() &&
+		(oox_paragraph_pr->m_oFramePr->m_oDropCap.IsInit() || oox_paragraph_pr->m_oFramePr->m_oLines.IsInit());
+	if (!drop_cap && oox_paragraph_pr->m_oKeepNext.IsInit())
 	{
 		paragraph_properties->fo_keep_with_next_ = oox_paragraph_pr->m_oKeepNext->m_oVal.ToBool()
 			? odf_types::keep_together::Always : odf_types::keep_together::Auto;
 	}
-	if (oox_paragraph_pr->m_oKeepLines.IsInit())
+	if (!drop_cap && oox_paragraph_pr->m_oKeepLines.IsInit())
 	{
 		paragraph_properties->fo_keep_together_ = oox_paragraph_pr->m_oKeepLines->m_oVal.ToBool()
 			? odf_types::keep_together::Always : odf_types::keep_together::Auto;
 	}
-	if (oox_paragraph_pr->m_oWidowControl.IsInit())
+	if (!drop_cap && oox_paragraph_pr->m_oWidowControl.IsInit())
 	{
 		// Word's widow control keeps at least two lines together at the end and the start of a page
 		const unsigned int lines = oox_paragraph_pr->m_oWidowControl->m_oVal.ToBool() ? 2 : 0;

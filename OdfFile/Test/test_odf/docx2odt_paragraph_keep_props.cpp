@@ -4,7 +4,8 @@
 // DOCX -> ODT: the pagination settings of paragraphs and paragraph styles are kept.
 // w:keepNext becomes fo:keep-with-next, w:keepLines fo:keep-together and w:widowControl
 // fo:widows and fo:orphans (2 lines, or 0 when it is off), in styles, in the document
-// defaults, in tables and on every paragraph of a section, not only on its first one.
+// defaults, in tables and on every paragraph of a section, not only on its first one. A drop
+// cap paragraph is merged into the next paragraph and does not pass its settings on to it.
 
 #include "gtest/gtest.h"
 
@@ -33,6 +34,13 @@ namespace
 			converted.content = content;
 			converted.styles = styles;
 		}
+		return converted;
+	}
+
+	// All tests read the same conversion; it runs once.
+	const Converted& fixture()
+	{
+		static const Converted converted = convert_fixture();
 		return converted;
 	}
 
@@ -80,7 +88,7 @@ namespace
 
 TEST(DocxToOdt, ParagraphStyleKeepsKeepWithNextAndKeepTogether)
 {
-	const Converted odt = convert_fixture();
+	const Converted& odt = fixture();
 	ASSERT_FALSE(odt.styles.empty()) << "conversion failed";
 
 	const std::wstring style = element_with(odt.styles, L"style:style", L"style:display-name=\"Keep Heading\"");
@@ -91,7 +99,7 @@ TEST(DocxToOdt, ParagraphStyleKeepsKeepWithNextAndKeepTogether)
 
 TEST(DocxToOdt, DefaultParagraphStyleKeepsWidowControl)
 {
-	const Converted odt = convert_fixture();
+	const Converted& odt = fixture();
 	ASSERT_FALSE(odt.styles.empty()) << "conversion failed";
 
 	const std::wstring defaults = element_with(odt.styles, L"style:default-style", L"style:family=\"paragraph\"");
@@ -102,7 +110,7 @@ TEST(DocxToOdt, DefaultParagraphStyleKeepsWidowControl)
 
 TEST(DocxToOdt, WidowControlOffGivesZeroWidowsAndOrphans)
 {
-	const Converted odt = convert_fixture();
+	const Converted& odt = fixture();
 	ASSERT_FALSE(odt.styles.empty()) << "conversion failed";
 
 	const std::wstring style = element_with(odt.styles, L"style:style", L"style:display-name=\"No Widows\"");
@@ -114,7 +122,7 @@ TEST(DocxToOdt, WidowControlOffGivesZeroWidowsAndOrphans)
 // The second paragraph of the section: before, only a section's first paragraph kept w:keepNext.
 TEST(DocxToOdt, ParagraphKeepsItsOwnKeepSettings)
 {
-	const Converted odt = convert_fixture();
+	const Converted& odt = fixture();
 	ASSERT_FALSE(odt.content.empty()) << "conversion failed";
 
 	const std::wstring style = paragraph_style(odt.content, L"KEEP-DIRECT");
@@ -125,7 +133,7 @@ TEST(DocxToOdt, ParagraphKeepsItsOwnKeepSettings)
 
 TEST(DocxToOdt, ExplicitKeepOffOverridesTheStyle)
 {
-	const Converted odt = convert_fixture();
+	const Converted& odt = fixture();
 	ASSERT_FALSE(odt.content.empty()) << "conversion failed";
 
 	const std::wstring style = paragraph_style(odt.content, L"KEEP-OFF");
@@ -136,10 +144,55 @@ TEST(DocxToOdt, ExplicitKeepOffOverridesTheStyle)
 
 TEST(DocxToOdt, ParagraphInTableKeepsKeepWithNext)
 {
-	const Converted odt = convert_fixture();
+	const Converted& odt = fixture();
 	ASSERT_FALSE(odt.content.empty()) << "conversion failed";
 
 	const std::wstring style = paragraph_style(odt.content, L"KEEP-CELL");
 	ASSERT_FALSE(style.empty()) << "no paragraph style for KEEP-CELL";
 	EXPECT_TRUE(has(style, L"fo:keep-with-next=\"always\""));
+}
+
+// Before, this was the only paragraph that kept w:keepNext.
+TEST(DocxToOdt, FirstParagraphOfSectionKeepsKeepWithNext)
+{
+	const Converted& odt = fixture();
+	ASSERT_FALSE(odt.content.empty()) << "conversion failed";
+
+	const std::wstring style = paragraph_style(odt.content, L"KEEP-FIRST");
+	ASSERT_FALSE(style.empty()) << "no paragraph style for KEEP-FIRST";
+	EXPECT_TRUE(has(style, L"fo:keep-with-next=\"always\""));
+}
+
+TEST(DocxToOdt, ParagraphWidowControlOffGivesZeroWidowsAndOrphans)
+{
+	const Converted& odt = fixture();
+	ASSERT_FALSE(odt.content.empty()) << "conversion failed";
+
+	const std::wstring style = paragraph_style(odt.content, L"WIDOWS-OFF");
+	ASSERT_FALSE(style.empty()) << "no paragraph style for WIDOWS-OFF";
+	EXPECT_TRUE(has(style, L"fo:widows=\"0\""));
+	EXPECT_TRUE(has(style, L"fo:orphans=\"0\""));
+}
+
+TEST(DocxToOdt, ParagraphInTableKeepsKeepTogether)
+{
+	const Converted& odt = fixture();
+	ASSERT_FALSE(odt.content.empty()) << "conversion failed";
+
+	const std::wstring style = paragraph_style(odt.content, L"KEEP-LINES-CELL");
+	ASSERT_FALSE(style.empty()) << "no paragraph style for KEEP-LINES-CELL";
+	EXPECT_TRUE(has(style, L"fo:keep-together=\"always\""));
+}
+
+// The drop cap paragraph "D" has w:keepNext; the paragraph it is merged into has no properties
+// and must not keep with the table that follows.
+TEST(DocxToOdt, DropCapKeepWithNextStaysOffTheMergedParagraph)
+{
+	const Converted& odt = fixture();
+	ASSERT_FALSE(odt.content.empty()) << "conversion failed";
+
+	const std::wstring style = paragraph_style(odt.content, L"ROPCAP-BODY");
+	ASSERT_FALSE(style.empty()) << "no paragraph style for ROPCAP-BODY";
+	ASSERT_TRUE(has(style, L"<style:drop-cap")) << "the drop cap was not merged into ROPCAP-BODY";
+	EXPECT_FALSE(has(style, L"fo:keep-with-next=\"always\""));
 }
