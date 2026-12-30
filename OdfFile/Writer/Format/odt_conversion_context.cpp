@@ -42,6 +42,8 @@
 #include <boost/regex.hpp>
 #include <boost/algorithm/string.hpp>
 
+#include <cmath>
+
 #include "../../Common/utils.h"
 
 #include "odt_conversion_context.h"
@@ -1199,6 +1201,13 @@ void odt_conversion_context::add_section_column(std::vector<std::pair<double, do
 {
 	if (sections_.empty() || width_space.empty()) return;
 
+	// Explicit widths only when every column has one, as in LibreOffice; otherwise the section keeps
+	// its fo:column-count and evenly spaced columns.
+	for (const auto& ws : width_space)
+	{
+		if (!std::isfinite(ws.first) || ws.first < 0 || !std::isfinite(ws.second)) return;
+	}
+
 	style* style_ = dynamic_cast<style*>(sections_.back().style_elm.get());
 	if (!style_)return;
 
@@ -1216,9 +1225,7 @@ void odt_conversion_context::add_section_column(std::vector<std::pair<double, do
 	double width_all = 0;
 	for (size_t i = 0; i < width_space.size() ; i++)
 	{
-		if (width_space[i].first >= 0) 
-		
-			width_all += width_space[i].first + space_after(i);
+		width_all += width_space[i].first + space_after(i);
 	}
 
 	if (width_all < 1)	return;

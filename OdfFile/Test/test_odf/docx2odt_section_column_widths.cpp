@@ -9,6 +9,9 @@
 // section_column_widths.docx has one section with three columns: w:w 3000, 2000 and 3000 twips,
 // gaps 400 and 600 twips, w:cols w:space 720. The columns are 3200, 2500 and 3300 twips wide
 // (9000 in total) with indents 0/10pt, 10pt/15pt and 15pt/0.
+//
+// section_column_without_width.docx has two columns, the first without w:w. As in LibreOffice, the
+// section then gets evenly spaced columns: fo:column-count 2 and no style:column elements.
 
 #include "gtest/gtest.h"
 
@@ -20,9 +23,9 @@
 
 namespace
 {
-	std::wstring convert_fixture()
+	std::wstring convert_fixture(const std::wstring& name = L"ExampleFiles/section_column_widths.docx")
 	{
-		const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/section_column_widths.docx");
+		const std::wstring dir = convert_ooxml_to_odf_dir(name);
 		if (dir.empty())
 			return L"";
 		const std::wstring content = read_part(dir, L"content.xml");
@@ -107,4 +110,14 @@ TEST(DocxToOdt, ColumnIndentsAreHalfTheGaps)
 		EXPECT_NEAR(points(start_indent), start[i], 0.01) << "column " << i << " fo:start-indent " << start_indent;
 		EXPECT_NEAR(points(end_indent), end[i], 0.01) << "column " << i << " fo:end-indent " << end_indent;
 	}
+}
+
+TEST(DocxToOdt, ColumnWithoutWidthGivesEvenColumns)
+{
+	const std::wstring xml = convert_fixture(L"ExampleFiles/section_column_without_width.docx");
+	ASSERT_FALSE(xml.empty()) << "conversion failed";
+	const size_t begin = xml.find(L"<style:columns ");
+	ASSERT_NE(begin, std::wstring::npos);
+	EXPECT_EQ(attribute(xml, begin, L"fo:column-count"), L"2");
+	EXPECT_TRUE(columns(xml).empty()) << "style:column elements written for a column without w:w";
 }
