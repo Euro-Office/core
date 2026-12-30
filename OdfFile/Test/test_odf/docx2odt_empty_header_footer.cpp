@@ -103,3 +103,32 @@ TEST(DocxToOdt, TitlePageKeepsAnEmptyFirstPageHeader)
 	EXPECT_EQ(first.find(L"HEADER-DEFAULT"), std::wstring::npos);
 	EXPECT_NE(element(masters, L"style:header").find(L"HEADER-DEFAULT"), std::wstring::npos);
 }
+
+// Two sections: the second one has a title page and no references of its own,
+// so it inherits the first one's default header. Its master page keeps that
+// header, the first page gets an empty one, and no empty footer is added.
+TEST(DocxToOdt, InheritedHeaderWithTitlePageGetsNoFooter)
+{
+	const std::wstring masters = converted_master_styles(L"ExampleFiles/sections_inherited_header_title_page.docx");
+	ASSERT_FALSE(masters.empty()) << "conversion failed or styles.xml has no master styles";
+
+	EXPECT_EQ(masters.find(L"<style:footer"), std::wstring::npos) << "an empty footer was added";
+	const std::wstring first = element(masters, L"style:header-first");
+	EXPECT_FALSE(first.empty()) << "the title page has no header of its own";
+	EXPECT_EQ(first.find(L"HEADER-DEFAULT"), std::wstring::npos);
+	EXPECT_NE(element(masters, L"style:header").find(L"HEADER-DEFAULT"), std::wstring::npos);
+}
+
+// The same with an inherited default footer: no empty header is added, the
+// first page gets an empty footer of its own.
+TEST(DocxToOdt, InheritedFooterWithTitlePageGetsNoHeader)
+{
+	const std::wstring masters = converted_master_styles(L"ExampleFiles/sections_inherited_footer_title_page.docx");
+	ASSERT_FALSE(masters.empty()) << "conversion failed or styles.xml has no master styles";
+
+	EXPECT_EQ(masters.find(L"<style:header"), std::wstring::npos) << "an empty header was added";
+	const std::wstring first = element(masters, L"style:footer-first");
+	EXPECT_FALSE(first.empty()) << "the title page has no footer of its own";
+	EXPECT_EQ(first.find(L"FOOTER-DEFAULT"), std::wstring::npos);
+	EXPECT_NE(element(masters, L"style:footer").find(L"FOOTER-DEFAULT"), std::wstring::npos);
+}
