@@ -120,6 +120,7 @@ add_core_gtest(
             pptx2odp_table_styles.cpp
             pptx2odp_master_layout_ids.cpp
             docx2odt_header_footer_margins.cpp
+            docx2odt_mirrored_margins.cpp
             entrance.cpp
             ooxml2odf_custom_props.cpp
             odf2ooxml_doc_props.cpp
