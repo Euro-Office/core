@@ -50,6 +50,10 @@
 
 namespace cpdoccore { 
 namespace odf_reader {
+
+class style_text_properties;
+class text_format_properties;
+
 namespace text {
 
 class paragraph
@@ -83,7 +87,7 @@ public:
 
 	size_t drop_cap_docx_convert(oox::docx_conversion_context & Context);
     
-    void process_list_bullet_style(oox::docx_conversion_context& Context);
+    style_text_properties* process_list_bullet_style(oox::docx_conversion_context& Context, text_format_properties& OwnTextProps);
 
 	paragraph_attrs				attrs_;
 

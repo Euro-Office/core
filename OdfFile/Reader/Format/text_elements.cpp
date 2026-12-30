@@ -341,25 +341,29 @@ size_t paragraph::drop_cap_docx_convert(oox::docx_conversion_context & Context)
 	return index;
 }
 
-void paragraph::process_list_bullet_style(oox::docx_conversion_context& Context)
+// The list label takes the text properties of the paragraph's first span: they are added to the paragraph style, whose
+// text properties become those of the paragraph mark. Returns the changed text properties of the paragraph style (or NULL)
+// and their own content in OwnTextProps: the caller puts them back once the paragraph mark is written, so that the other
+// runs of the paragraph and later paragraphs with the same style do not take the first span's formatting.
+style_text_properties* paragraph::process_list_bullet_style(oox::docx_conversion_context& Context, text_format_properties& OwnTextProps)
 {
 	if (Context.get_list_style_level() == 0)
-		return;
+		return NULL;
 
 	if (content_.size() <= 0)
-		return;
+		return NULL;
 
 	span* first_span = dynamic_cast<span*>(content_[0].get());
 	if (!first_span)
-		return;
+		return NULL;
 
 	style_instance* span_style = Context.root()->odf_context().styleContainer().style_by_name(first_span->text_style_name_, style_family::Text, false);
 	if (!span_style)
-		return;
+		return NULL;
 
 	style_content* span_style_content = span_style->content();
 	if (!span_style_content)
-		return;
+		return NULL;
 
 	style_text_properties* text_props = span_style_content->get_style_text_properties();
 
@@ -370,10 +374,14 @@ void paragraph::process_list_bullet_style(oox::docx_conversion_context& Context)
 			style_instance* paragraph_style = Context.root()->odf_context().styleContainer().style_by_name(attrs_.text_style_name_, style_family::Paragraph, false);
 			if (paragraph_style && paragraph_style->content())
 			{
-				paragraph_style->content()->get_style_text_properties(true)->content_.apply_from(text_props->content_);
+				style_text_properties* paragraph_text_props = paragraph_style->content()->get_style_text_properties(true);
+				OwnTextProps = paragraph_text_props->content_;
+				paragraph_text_props->content_.apply_from(text_props->content_);
+				return paragraph_text_props;
 			}
 		}
 	}
+	return NULL;
 }
 
 void paragraph::docx_convert(oox::docx_conversion_context & Context, _CP_OPT(std::wstring) next_element_style_name)
@@ -486,9 +494,13 @@ void paragraph::docx_convert(oox::docx_conversion_context & Context, _CP_OPT(std
 	}
 	Context.start_paragraph_style(styleName);
 	
-	process_list_bullet_style(Context);
+	text_format_properties own_text_props;
+	style_text_properties* label_text_props = process_list_bullet_style(Context, own_text_props);
 
 	int textStyle = Context.process_paragraph_attr(&attrs_);
+
+	if (label_text_props)
+		label_text_props->content_ = own_text_props;
 
     Context.add_note_reference();
 	
