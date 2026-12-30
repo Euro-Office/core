@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #ifndef _BUILD_DRAWING_EMBED_H_
 #define _BUILD_DRAWING_EMBED_H_
 
@@ -67,6 +72,8 @@ public:
 
 	JSSmart<CJSValue> GetLinks(JSSmart<CJSValue> nPageIndex);
 	JSSmart<CJSValue> GetStructure();
+	JSSmart<CJSValue> GetAttachments();
+	JSSmart<CJSValue> GetAttachment(JSSmart<CJSValue> nIndex);
 	JSSmart<CJSValue> GetInteractiveFormsInfo();
 	JSSmart<CJSValue> GetInteractiveFormsFonts(JSSmart<CJSValue> nTypeFonts);
 

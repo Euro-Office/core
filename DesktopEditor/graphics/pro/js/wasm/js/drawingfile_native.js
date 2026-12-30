@@ -204,16 +204,16 @@ CFile.prototype._getStructure = function()
 	return g_module_pointer;
 };
 
-// Only the editor in the browser shows the embedded files
+// The embedded files are needed when the document is written as a new file. An older engine does not have the functions.
 CFile.prototype._getAttachments = function()
 {
-	g_module_pointer.ptr = null;
+	g_module_pointer.ptr = g_native_drawing_file["GetAttachments"] ? g_native_drawing_file["GetAttachments"]() : null;
 	return g_module_pointer;
 };
 
 CFile.prototype._getAttachment = function(index)
 {
-	g_module_pointer.ptr = null;
+	g_module_pointer.ptr = g_native_drawing_file["GetAttachment"] ? g_native_drawing_file["GetAttachment"](index) : null;
 	return g_module_pointer;
 };
 

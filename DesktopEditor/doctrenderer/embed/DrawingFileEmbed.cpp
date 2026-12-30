@@ -138,6 +138,14 @@ JSSmart<CJSValue> CDrawingFileEmbed::GetStructure()
 {
 	return WasmMemoryToJS(m_pFile->GetStructure());
 }
+JSSmart<CJSValue> CDrawingFileEmbed::GetAttachments()
+{
+	return WasmMemoryToJS(m_pFile->GetAttachments());
+}
+JSSmart<CJSValue> CDrawingFileEmbed::GetAttachment(JSSmart<CJSValue> nIndex)
+{
+	return WasmMemoryToJS(m_pFile->GetAttachment(nIndex->toInt32()));
+}
 JSSmart<CJSValue> CDrawingFileEmbed::GetInteractiveFormsInfo()
 {
 	return WasmMemoryToJS(m_pFile->GetInteractiveFormsInfo());
