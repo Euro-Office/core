@@ -19,11 +19,13 @@ jobs:
     # A manual run only builds the third-party libraries (job third-party)
     if: github.event_name != 'workflow_dispatch'
     runs-on: ${{ matrix.runner }}
-    # actions: write lets the leg delete its previous cache before saving
+    # actions: write lets the leg delete its previous cache before saving,
+    # pull-requests: write lets it post the clang-tidy comment
     permissions:
       actions: write
       contents: read
       packages: read
+      pull-requests: write
     strategy:
       fail-fast: false
       matrix:
@@ -120,8 +122,9 @@ jobs:
         "$RUNNER_TEMP/in-build-image" 'ccache --zero-stats && scripts/build.sh --tests --ccache -- -DEO_NO_WARNINGS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON'
 
     # Informational: checks only the lines this pull request changes and never
-    # fails the build. The report is in the job summary. The step shows as
-    # failed when some changed source could not be checked; the report says why.
+    # fails the build. The report is in the job summary and a PR comment. The
+    # step shows as failed when some changed source could not be checked; the
+    # report says why.
     # clang-tidy is pinned so findings don't change with the image. Installed
     # here, not in the image, so a PyPI outage can't fail the build: the report
     # then lists every source as not checked.
@@ -133,7 +136,30 @@ jobs:
         "$RUNNER_TEMP/in-build-image" '
           $CORE_PYTHON -m pip install --no-cache-dir -q --root-user-action=ignore clang-tidy==22.1.8 || true
           $CORE_PYTHON .github/scripts/clang-tidy-changed.py HEAD^1..HEAD build
-        ' | tee -a "$GITHUB_STEP_SUMMARY"
+        ' | tee "$RUNNER_TEMP/clang-tidy.md" | tee -a "$GITHUB_STEP_SUMMARY"
+
+    # One comment per PR, updated on every push. None is created while there is
+    # nothing to report. Fork PRs get a read-only token, so they only have the
+    # job summary.
+    - name: Comment the clang-tidy report
+      if: github.event_name == 'pull_request' && matrix.arch == 'amd64' && github.event.pull_request.head.repo.full_name == github.repository
+      continue-on-error: true
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const marker = '<!-- clang-tidy -->';
+          const report = require('fs').readFileSync(`${process.env.RUNNER_TEMP}/clang-tidy.md`, 'utf8')
+            || '### clang-tidy could not run, see the job log';
+          const commit = context.payload.pull_request.head.sha;
+          const body = `${marker}\n${report.slice(0, 60000)}\nFor commit ${commit}`;  // GitHub's limit is 65536
+          const issue = { ...context.repo, issue_number: context.issue.number };
+          const comments = await github.paginate(github.rest.issues.listComments, issue);
+          const old = comments.find(c => c.user?.type === 'Bot' && c.body.startsWith(marker));
+          if (old) {
+            await github.rest.issues.updateComment({ ...context.repo, comment_id: old.id, body });
+          } else if (/^- /m.test(report)) {
+            await github.rest.issues.createComment({ ...issue, body });
+          }
 
     - name: ccache statistics
       if: always()

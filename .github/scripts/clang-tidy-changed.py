@@ -70,7 +70,8 @@ def main():
     print(f"### clang-tidy: {len(findings)} finding(s), "
           f"{len(files) - len(failed)} of {len(files)} changed source(s) checked\n")
     for path, line, message, name in findings:
-        print(f"- `{os.path.relpath(path)}:{line}` {message} (`{name}`)")
+        message = message.replace("`", "'")
+        print(f"- `{os.path.relpath(path)}:{line}` `{message}` ({name})")
     for path, why in failed.items():
         print(f"- **Not checked:** `{path}`: `{why.replace(os.getcwd() + os.sep, '')}`")
     return 1 if failed else 0
