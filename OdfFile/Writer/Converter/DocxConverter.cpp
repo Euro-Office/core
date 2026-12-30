@@ -2905,6 +2905,20 @@ void DocxConverter::convert(OOX::Logic::CPBdr *oox_border, odf_writer::paragraph
 		if (left.length()	> 0 )	paragraph_properties->common_border_attlist_.fo_border_left_		= left;
 		if (right.length()	> 0 )	paragraph_properties->common_border_attlist_.fo_border_right_		= right;
 	}
+	// w:space is the distance between a border line and the text, in points; in ODF it is fo:padding.
+	auto convert_space = [](ComplexTypes::Word::CBorder *border, const std::wstring & odf_border,
+							_CP_OPT(odf_types::length) & padding)
+	{
+		if (border == nullptr || !border->m_oSpace.IsInit() || odf_border.empty() || odf_border == L"none") return;
+
+		odf_types::length space(border->m_oSpace->ToPoints(), odf_types::length::pt);
+		padding = odf_types::length(space.get_value_unit(odf_types::length::cm), odf_types::length::cm);
+	};
+	convert_space(oox_border->m_oBottom.GetPointer(),	bottom,	paragraph_properties->fo_padding_bottom_);
+	convert_space(oox_border->m_oTop.GetPointer(),		top,	paragraph_properties->fo_padding_top_);
+	convert_space(oox_border->m_oLeft.GetPointer(),		left,	paragraph_properties->fo_padding_left_);
+	convert_space(oox_border->m_oRight.GetPointer(),	right,	paragraph_properties->fo_padding_right_);
+
 	bool shadow = false;//there is only one shadow in LibreOffice (
 	if (oox_border->m_oBottom.IsInit()	&& oox_border->m_oBottom->m_oShadow.IsInit()	&& oox_border->m_oBottom->m_oShadow->ToBool())		shadow = true;
 	if (oox_border->m_oTop.IsInit()		&& oox_border->m_oTop->m_oShadow.IsInit()		&& oox_border->m_oTop->m_oShadow->ToBool())			shadow = true;
