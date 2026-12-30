@@ -9,6 +9,8 @@
 
 #include "common.h"
 
+#include <cmath>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -22,6 +24,34 @@ namespace
 			return L"";
 		const size_t end = tag.find(L'"', start + key.size());
 		return end == std::wstring::npos ? L"" : tag.substr(start + key.size(), end - start - key.size());
+	}
+
+	// A length attribute in cm; -1 if it is missing or has an unknown unit.
+	double length_cm(const std::wstring& tag, const std::wstring& name)
+	{
+		const std::wstring value = attribute(tag, name);
+		if (value.empty())
+			return -1;
+		size_t pos = 0;
+		double number = 0;
+		try
+		{
+			number = std::stod(value, &pos);
+		}
+		catch (const std::exception&)
+		{
+			return -1;
+		}
+		const std::wstring unit = value.substr(pos);
+		if (unit == L"cm")
+			return number;
+		if (unit == L"mm")
+			return number / 10;
+		if (unit == L"in")
+			return number * 2.54;
+		if (unit == L"pt")
+			return number * 2.54 / 72;
+		return -1;
 	}
 
 	// The start tags of all elements "name" in xml.
@@ -66,9 +96,10 @@ TEST(DocxToOdt, MirrorMarginsMirrorEveryPageLayout)
 	bool first = false, second = false;
 	for (const std::wstring& props : start_tags(styles, L"style:page-layout-properties"))
 	{
-		const std::wstring left = attribute(props, L"fo:margin-left"), right = attribute(props, L"fo:margin-right");
-		first = first || (left == L"2cm" && right == L"1cm");
-		second = second || (left.compare(0, 4, L"3.00") == 0 && right.compare(0, 4, L"1.50") == 0);
+		const double left = length_cm(props, L"fo:margin-left"), right = length_cm(props, L"fo:margin-right");
+		const auto near = [](double cm, int twips) { return std::fabs(cm - twips * 2.54 / 1440) < 0.002; };
+		first = first || (near(left, 1134) && near(right, 567));
+		second = second || (near(left, 1701) && near(right, 851));
 	}
 	EXPECT_TRUE(first) << "no page layout with the margins of section 1";
 	EXPECT_TRUE(second) << "no page layout with the margins of section 2";
