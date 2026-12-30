@@ -476,6 +476,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/add_para_table_spacing_missing.odt",
     "OdfFile/Test/test_odf/ExampleFiles/add_para_table_spacing_other_setting.odt",
     "OdfFile/Test/test_odf/ExampleFiles/add_para_table_spacing_true.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/paragraph_keep_props.docx",
     "OdfFile/Test/test_odf/ExampleFiles/paragraph_spacing_compat_flag.docx",
     "OdfFile/Test/test_odf/ExampleFiles/paragraph_spacing_no_compat_flag.docx",
     "OdfFile/Test/test_odf/ExampleFiles/revision_view_ins_del_off.docx",

@@ -2043,12 +2043,24 @@ void DocxConverter::convert(OOX::Logic::CParagraphProperty	*oox_paragraph_pr,
 		odt_context->text_context()->set_type_break(1, 0); //page, clear_all
 	}
 
-	bool flag = oox_paragraph_pr->m_oKeepNext.IsInit() && odt_context->table_context()->empty() && current_section_properties && oox_paragraph_pr->m_oKeepNext->m_oVal.ToBool();
-
-	if (flag) // check bug 65069
+	// Pagination settings of styles and paragraphs, in and out of tables. An explicit "off" is
+	// written too: it overrides the setting of the paragraph's style.
+	if (oox_paragraph_pr->m_oKeepNext.IsInit())
 	{
-		//odt_context->text_context()->set_KeepNextParagraph(true);
-		paragraph_properties->fo_keep_with_next_ = odf_types::keep_together::type::Always;
+		paragraph_properties->fo_keep_with_next_ = oox_paragraph_pr->m_oKeepNext->m_oVal.ToBool()
+			? odf_types::keep_together::Always : odf_types::keep_together::Auto;
+	}
+	if (oox_paragraph_pr->m_oKeepLines.IsInit())
+	{
+		paragraph_properties->fo_keep_together_ = oox_paragraph_pr->m_oKeepLines->m_oVal.ToBool()
+			? odf_types::keep_together::Always : odf_types::keep_together::Auto;
+	}
+	if (oox_paragraph_pr->m_oWidowControl.IsInit())
+	{
+		// Word's widow control keeps at least two lines together at the end and the start of a page
+		const unsigned int lines = oox_paragraph_pr->m_oWidowControl->m_oVal.ToBool() ? 2 : 0;
+		paragraph_properties->fo_widows_ = lines;
+		paragraph_properties->fo_orphans_ = lines;
 	}
 
 	convert(oox_paragraph_pr->m_oFramePr.GetPointer(), paragraph_properties);		//drop cap or frame
