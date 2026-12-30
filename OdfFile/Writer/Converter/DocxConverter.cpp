@@ -2526,9 +2526,14 @@ void DocxConverter::convert(OOX::Logic::CSectionProperty* oox_section_pr, bool b
 				odt_context->end_header_footer();
 			}
 		}
-		if (!add_title_header && present_title_page)								odt_context->add_empty_header(2);
-		if (!add_odd_even_pages_header && present_odd_even_pages)							odt_context->add_empty_header(1);
-		if (!add_default_header && (present_odd_even_pages || present_title_page))	odt_context->add_empty_header(0);
+		// An empty header keeps a page type from showing another type's header. A section without any header needs
+		// none: in ODT an empty header still takes the height of its empty paragraph and moves the text down.
+		if (add_title_header || add_odd_even_pages_header || add_default_header)
+		{
+			if (!add_title_header && present_title_page)								odt_context->add_empty_header(2);
+			if (!add_odd_even_pages_header && present_odd_even_pages)							odt_context->add_empty_header(1);
+			if (!add_default_header && (present_odd_even_pages || present_title_page))	odt_context->add_empty_header(0);
+		}
 
 		for (size_t i = 0; i < sect->m_arrFooterReference.size(); i++)
 		{
@@ -2557,9 +2562,13 @@ void DocxConverter::convert(OOX::Logic::CSectionProperty* oox_section_pr, bool b
 				odt_context->end_header_footer();
 			}
 		}
-		if (!add_title_footer && present_title_page)								odt_context->add_empty_footer(2);
-		if (!add_odd_even_pages_footer && present_odd_even_pages)							odt_context->add_empty_footer(1);
-		if (!add_default_footer && (present_odd_even_pages || present_title_page))	odt_context->add_empty_footer(0);
+		// Same for footers: a section without any footer gets no empty one.
+		if (add_title_footer || add_odd_even_pages_footer || add_default_footer)
+		{
+			if (!add_title_footer && present_title_page)								odt_context->add_empty_footer(2);
+			if (!add_odd_even_pages_footer && present_odd_even_pages)							odt_context->add_empty_footer(1);
+			if (!add_default_footer && (present_odd_even_pages || present_title_page))	odt_context->add_empty_footer(0);
+		}
 
 		if (!bDefault)
 			odt_context->is_paragraph_in_current_section_ = true;
