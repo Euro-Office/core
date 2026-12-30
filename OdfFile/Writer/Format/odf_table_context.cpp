@@ -92,6 +92,7 @@ namespace odf_writer
 
 		double table_width = 0;
 		double table_height = 0;
+		_CP_OPT(double) preferred_width; // pt, the table's own width when it has one
 
 		std::wstring default_cell_properties;
 		
@@ -231,12 +232,15 @@ void odf_table_context::end_table()
 	style * style_ = dynamic_cast<style *>(impl_->current_table().table.style_elm.get());
 	if (style_)
 	{
-		if (impl_->current_table().table_width > 0)
+		// The table's own width wins over the sum of its columns: an ODF reader scales the
+		// columns to style:width, so writing the sum would change the width on every save.
+		const double width = impl_->current_table().preferred_width.get_value_or(impl_->current_table().table_width);
+		if (width > 0)
 		{
 			style_table_properties * table_props = style_->content_.add_get_style_table_properties();
 			if (table_props)
 			{
-				table_props->content_.style_width_ = length(length(impl_->current_table().table_width,length::pt).get_value_unit(length::cm),length::cm);
+				table_props->content_.style_width_ = length(length(width,length::pt).get_value_unit(length::cm),length::cm);
 			}
 		}
 	}
@@ -485,6 +489,12 @@ void odf_table_context::get_default_cell_paddings(_CP_OPT(odf_types::length)& le
 void odf_table_context::set_default_row_height(double height)
 {
 	impl_->default_row_height = height;
+}
+void odf_table_context::set_table_preferred_width(double width)
+{
+	if (impl_->empty()) return;
+	if (width > 0)
+		impl_->current_table().preferred_width = width;
 }
 void odf_table_context::set_default_column_width(double width)
 {

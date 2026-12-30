@@ -51,6 +51,7 @@ add_core_gtest(
             conversion_helpers.cpp
             docx2odt_content_controls.cpp
             docx2odt_document_comment.cpp
+            docx2odt_table_preferred_width.cpp
             docx2odt_contextual_spacing.cpp
             docx2odt_header_drawing_anchor.cpp
             xlsx2ods_date_cells.cpp

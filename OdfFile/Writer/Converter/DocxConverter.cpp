@@ -5384,6 +5384,21 @@ void DocxConverter::convert(OOX::Logic::CTbl *oox_table)
 
 	odt_context->start_table(true); 
 
+	// A fixed width of the table's own (w:tblW in twips) is written as style:width instead of the
+	// sum of the grid columns; ODF readers fit the columns to it. Tables in frames keep the
+	// column sum, which also sizes the frame.
+	if (false == in_frame && oox_table->m_oTableProperties && oox_table->m_oTableProperties->m_oTblW.IsInit())
+	{
+		const ComplexTypes::Word::CTblWidth * tblW = oox_table->m_oTableProperties->m_oTblW.GetPointer();
+		if (tblW->m_oType.IsInit() && tblW->m_oType->GetValue() == SimpleTypes::tblwidthDxa &&
+			tblW->m_oW.IsInit() && false == tblW->m_oW->IsPercent())
+		{
+			const double twips = tblW->m_oW->GetValue();
+			if (twips > 0 && twips <= 31680)
+				odt_context->table_context()->set_table_preferred_width(twips / 20.);
+		}
+	}
+
 	_CP_OPT(std::wstring) border_inside_h, border_inside_v;
 
 	if (styled_table)
