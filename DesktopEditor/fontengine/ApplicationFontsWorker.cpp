@@ -38,6 +38,7 @@
  * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "ApplicationFontsWorker.h"
+#include "FontReplacements.h"
 #include "FontThumbnailAlpha.h"
 
 #include <cmath>
@@ -129,6 +130,8 @@ public:
 public:
 	CApplicationFontsWorker* m_pMain;
 	CApplicationFontsWorkerBreaker* m_pBreaker;
+	NSFontReplacements::CList m_arReplacements;
+	NSFontReplacements::CResults m_arReplacementResults;
 
 	std::vector<CFontThumbnail> m_arFonts;
 	bool m_bIsCheckThumbnailsMode;
@@ -585,6 +588,13 @@ public:
 
 		delete [] pMassFiles2;
 		return oWriterJS.GetData();
+	}
+
+	static std::wstring EscapeJS(std::wstring sValue)
+	{
+		NSStringUtils::string_replace(sValue, L"\\", L"\\\\");
+		NSStringUtils::string_replace(sValue, L"\"", L"\\\"");
+		return sValue;
 	}
 
 	void SaveAllFontsJS(NSFonts::IApplicationFonts* applicationFonts, int nVersion = ONLYOFFICE_ALL_FONTS_VERSION)
@@ -1203,6 +1213,26 @@ public:
 				RELEASEARRAYOBJECTS(cData64);
 			}
 
+			// what became of each line of the administrator's list, for the user interfaces
+			if (!m_arReplacementResults.empty())
+			{
+				oWriterJS.WriteString(L"\nwindow[\"__fonts_replacements\"] = [\n");
+				for (size_t nIndex = 0; nIndex < m_arReplacementResults.size(); ++nIndex)
+				{
+					const NSFontReplacements::CResult& oResult = m_arReplacementResults[nIndex];
+					oWriterJS.WriteString(L"[\"");
+					oWriterJS.WriteString(EscapeJS(oResult.m_sFont));
+					oWriterJS.WriteString(L"\",\"");
+					oWriterJS.WriteString(EscapeJS(oResult.m_sReplacement));
+					oWriterJS.WriteString(L"\",\"");
+					oWriterJS.WriteString(NSFontReplacements::GetStatusName(oResult.m_eStatus));
+					oWriterJS.WriteString(L"\",\"");
+					oWriterJS.WriteString(EscapeJS(oResult.m_sFamily));
+					oWriterJS.WriteString((nIndex != (m_arReplacementResults.size() - 1)) ? L"\"],\n" : L"\"]\n");
+				}
+				oWriterJS.WriteString(L"];\n");
+			}
+
 			NSFile::CFileBinary oFile;
 			oFile.CreateFileW(sAllFontsPath);
 			oFile.WriteStringUTF8(oWriterJS.GetData(), true);
@@ -1730,10 +1760,20 @@ NSFonts::IApplicationFonts* CApplicationFontsWorker::Check()
 	// sort (needed for comparison for the old set)
 	std::sort(strFontsW_Cur.begin(), strFontsW_Cur.end());
 
+	// the replacements change the names in the font list, so a changed list also regenerates
+	std::vector<std::wstring> arLog = strFontsW_Cur;
+	std::wstring sReplacements;
+	m_pInternal->m_arReplacements.clear();
+	m_pInternal->m_arReplacementResults.clear();
+	if (!m_sReplacementsPath.empty() && NSFile::CFileBinary::ReadAllTextUtf8(m_sReplacementsPath, sReplacements))
+		m_pInternal->m_arReplacements = NSFontReplacements::Parse(sReplacements);
+	for (const NSFontReplacements::CList::value_type& oItem : m_pInternal->m_arReplacements)
+		arLog.push_back(L"replacement:" + oItem.first + L"=" + oItem.second);
+
 	bool bIsEqual = true;
 
 	// if the number of fonts in the sets don't match, then regenerate
-	if (strFonts.size() != strFontsW_Cur.size())
+	if (strFonts.size() != arLog.size())
 		bIsEqual = false;
 
 	if (bIsEqual)
@@ -1742,7 +1782,7 @@ NSFonts::IApplicationFonts* CApplicationFontsWorker::Check()
 		int nCount = (int)strFonts.size();
 		for (int i = 0; i < nCount; ++i)
 		{
-			if (strFonts[i] != NSFile::CUtf8Converter::GetUtf8StringFromUnicode2(strFontsW_Cur[i].c_str(), (LONG)strFontsW_Cur[i].length()))
+			if (strFonts[i] != NSFile::CUtf8Converter::GetUtf8StringFromUnicode2(arLog[i].c_str(), (LONG)arLog[i].length()))
 			{
 				bIsEqual = false;
 				break;
@@ -1780,15 +1820,18 @@ NSFonts::IApplicationFonts* CApplicationFontsWorker::Check()
 		oFontsLog.WriteString(std::to_wstring(ONLYOFFICE_FONTS_VERSION));
 		oFontsLog.WriteString(L"\n");
 #endif
-		int nCount = (int)strFontsW_Cur.size();
+		int nCount = (int)arLog.size();
 		for (int i = 0; i < nCount; ++i)
 		{
-			oFontsLog.WriteString(strFontsW_Cur[i]);
+			oFontsLog.WriteString(arLog[i]);
 			oFontsLog.WriteString(L"\n");
 		}
 
 		// read fonts
 		pApplicationF->InitializeFromArrayFiles(strFontsW_Cur, nFlag);
+
+		// before the list is written anywhere: AllFonts.js and font_selection.bin get the same names
+		m_pInternal->m_arReplacementResults = NSFontReplacements::Apply(m_pInternal->m_arReplacements, *pApplicationF->GetList()->GetFonts());
 
 		// reset everything
 		m_pInternal->SaveAllFontsJS(pApplicationF, ONLYOFFICE_ALL_FONTS_VERSION);
