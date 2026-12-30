@@ -606,28 +606,28 @@ namespace OOX
 			XLS::BaseObjectPtr objPtr(ptr);
 
 			if(m_oLeft.IsInit())
-                ptr->xnumLeft.data.value = std::round(m_oLeft->GetValue()) / 100;
+                ptr->xnumLeft.data.value = m_oLeft->ToInches();
 			else
 				ptr->xnumLeft.data.value = 0;
 
 			if(m_oTop.IsInit())
-                ptr->xnumTop.data.value = std::round(m_oTop->GetValue()) / 100;
+                ptr->xnumTop.data.value = m_oTop->ToInches();
 			else
 				ptr->xnumTop.data.value = 0;
 			if(m_oRight.IsInit())
-                ptr->xnumRight.data.value = std::round(m_oRight->GetValue()) / 100;
+                ptr->xnumRight.data.value = m_oRight->ToInches();
 			else
 				ptr->xnumRight.data.value = 0;
 			if(m_oBottom.IsInit())
-                ptr->xnumBottom.data.value = std::round(m_oBottom->GetValue()) / 100;
+                ptr->xnumBottom.data.value = m_oBottom->ToInches();
 			else
 				ptr->xnumBottom.data.value = 0;
 			if(m_oHeader.IsInit())
-                ptr->xnumHeader.data.value = std::round(m_oHeader->GetValue()) / 100;
+                ptr->xnumHeader.data.value = m_oHeader->ToInches();
 			else
 				ptr->xnumHeader.data.value = 0;
 			if(m_oFooter.IsInit())
-                ptr->xnumFooter.data.value = std::round(m_oFooter->GetValue()) / 100;
+                ptr->xnumFooter.data.value = m_oFooter->ToInches();
 			else
 				ptr->xnumFooter.data.value = 0;
 			return objPtr;
@@ -637,32 +637,32 @@ namespace OOX
             auto record = writer->getNextRecord(XLSB::rt_Margins);
             XLS::Xnum marginData;
             if(m_oLeft.IsInit())
-                marginData.data.value = std::round(m_oLeft->GetValue()) / 100;
+                marginData.data.value = m_oLeft->ToInches();
             else
                 marginData.data.value = 0;
             *record << marginData;
             if(m_oRight.IsInit())
-                marginData.data.value = std::round(m_oRight->GetValue()) / 100;
+                marginData.data.value = m_oRight->ToInches();
             else
                 marginData.data.value = 0;
             *record << marginData;
             if(m_oTop.IsInit())
-                marginData.data.value = std::round(m_oTop->GetValue()) / 100;
+                marginData.data.value = m_oTop->ToInches();
             else
                 marginData.data.value = 0;
             *record << marginData;
             if(m_oBottom.IsInit())
-                marginData.data.value = std::round(m_oBottom->GetValue()) / 100;
+                marginData.data.value = m_oBottom->ToInches();
             else
                 marginData.data.value = 0;
             *record << marginData;
             if(m_oHeader.IsInit())
-                marginData.data.value = std::round(m_oHeader->GetValue()) / 100;
+                marginData.data.value = m_oHeader->ToInches();
             else
                 marginData.data.value = 0;
             *record << marginData;
             if(m_oFooter.IsInit())
-                marginData.data.value = std::round(m_oFooter->GetValue()) / 100;
+                marginData.data.value = m_oFooter->ToInches();
             else
                 marginData.data.value = 0;
             *record << marginData;
