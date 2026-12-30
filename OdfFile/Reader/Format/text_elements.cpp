@@ -345,6 +345,8 @@ size_t paragraph::drop_cap_docx_convert(oox::docx_conversion_context & Context)
 // text properties become those of the paragraph mark. Returns the changed text properties of the paragraph style (or NULL)
 // and their own content in OwnTextProps: the caller puts them back once the paragraph mark is written, so that the other
 // runs of the paragraph and later paragraphs with the same style do not take the first span's formatting.
+// (The label taking the first span's formatting is existing behaviour; LibreOffice formats the label from the paragraph's
+// own attributes.)
 style_text_properties* paragraph::process_list_bullet_style(oox::docx_conversion_context& Context, text_format_properties& OwnTextProps)
 {
 	if (Context.get_list_style_level() == 0)

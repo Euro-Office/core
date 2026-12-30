@@ -84,6 +84,8 @@ const wchar_t kItalic[] = L"<w:i />";
 const wchar_t kRed[] = L"<w:color w:val=\"C00000\"";
 const wchar_t kBlue[] = L"<w:color w:val=\"2E75B6\"";
 
+// The label taking the first span's formatting is the converter's existing behaviour, kept unchanged here. LibreOffice
+// formats the label from the paragraph's own attributes instead; a later change to match it would rightly update this test.
 TEST_F(OdtToDocxListFirstSpanStyle, ListLabelTakesTheFirstSpanFormatting)
 {
     const std::wstring mark = mark_of(*document_, L"BOLDFIRST ");
