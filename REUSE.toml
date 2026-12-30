@@ -406,6 +406,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/run_position.docx",
     "OdfFile/Test/test_odf/ExampleFiles/run_position_streams.docx",
     "OdfFile/Test/test_odf/ExampleFiles/empty_paragraph_mark.docx",
+    "OdfFile/Test/test_odf/ExampleFiles/drawing_paragraph_mark.docx",
     "OdfFile/Test/test_odf/ExampleFiles/character_style_without_parent.odt",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"

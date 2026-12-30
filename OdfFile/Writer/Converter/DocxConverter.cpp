@@ -463,14 +463,41 @@ bool DocxConverter::is_endnote_page_section(OOX::CDocument *doc, const _section 
 	return true;
 }
 static bool is_range_marker(OOX::EElementType type);
-// Whether the paragraph holds nothing but its properties and range markers
-// (no run, field, hyperlink or content control).
-static bool is_empty_paragraph(const OOX::Logic::CParagraph *para)
+// Whether the run holds no text: only its properties, drawings, pictures, objects and empty text.
+static bool is_textless_run(const OOX::Logic::CRun *run)
+{
+	for (size_t i = 0; i < run->m_arrItems.size(); ++i)
+	{
+		const OOX::WritingElement *item = run->m_arrItems[i];
+		if (!item) continue;
+		switch (item->getType())
+		{
+		case OOX::et_w_rPr:
+		case OOX::et_w_drawing:
+		case OOX::et_w_pict:
+		case OOX::et_w_object:
+		case OOX::et_mc_alternateContent:
+		case OOX::et_w_lastRenderedPageBreak:
+			break;
+		case OOX::et_w_t:
+			if (!static_cast<const OOX::Logic::CText*>(item)->m_sText.empty()) return false;
+			break;
+		default:
+			return false;
+		}
+	}
+	return true;
+}
+// Whether the paragraph holds no text: nothing but its properties, range markers and runs without text
+// (no field, hyperlink or content control).
+static bool is_textless_paragraph(const OOX::Logic::CParagraph *para)
 {
 	for (size_t i = 0; i < para->m_arrItems.size(); ++i)
 	{
 		const OOX::WritingElement *item = para->m_arrItems[i];
-		if (item && item->getType() != OOX::et_w_pPr && !is_range_marker(item->getType())) return false;
+		if (!item || item->getType() == OOX::et_w_pPr || is_range_marker(item->getType())) continue;
+		if (item->getType() == OOX::et_w_r && is_textless_run(static_cast<const OOX::Logic::CRun*>(item))) continue;
+		return false;
 	}
 	return true;
 }
@@ -1170,10 +1197,11 @@ void DocxConverter::convert(OOX::Logic::CParagraph *oox_paragraph)
 
 				convert(oox_paragraph->m_oParagraphProperty->m_oRPr.GetPointer(), text_properties);
 
-			// An empty paragraph is as high as its paragraph mark (w:pPr/w:rPr), as in Word and LibreOffice: the
-			// mark's properties win over those the paragraph style brings in below.
+			// A paragraph without text (empty, or holding only drawings) is as high as its paragraph mark
+			// (w:pPr/w:rPr), as in Word and LibreOffice: the mark's properties win over those the paragraph style
+			// brings in below.
 			if (text_properties && !odt_context->in_drop_cap() && oox_paragraph->m_oParagraphProperty &&
-				oox_paragraph->m_oParagraphProperty->m_oRPr.IsInit() && is_empty_paragraph(oox_paragraph))
+				oox_paragraph->m_oParagraphProperty->m_oRPr.IsInit() && is_textless_paragraph(oox_paragraph))
 			{
 				mark_text_properties = *text_properties;
 			}

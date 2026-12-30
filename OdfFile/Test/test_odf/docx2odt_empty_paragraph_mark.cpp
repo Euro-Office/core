@@ -74,3 +74,22 @@ TEST(DocxToOdt, EmptyParagraphKeepsItsMarkProperties)
 	EXPECT_EQ(attribute_value(styles[1], L"fo:font-size"), L"10pt");
 	EXPECT_NE(attribute_value(styles[2], L"fo:font-size"), L"10pt");
 }
+
+// A paragraph that holds only drawings has no text either: it is as high as its mark. Paragraph style Big is 22.5 pt and
+// not bold. The first paragraph holds only an anchored DrawingML shape (mark bold, 10 pt), the second only a VML
+// rectangle (mark 10 pt); the third holds a shape and text, its mark does not size it.
+TEST(DocxToOdt, DrawingOnlyParagraphKeepsItsMarkProperties)
+{
+	const std::wstring dir = convert_ooxml_to_odf_dir(L"ExampleFiles/drawing_paragraph_mark.docx");
+	ASSERT_FALSE(dir.empty()) << "DOCX -> ODT conversion failed";
+	const std::wstring content = read_part(dir, L"content.xml");
+	ASSERT_TRUE(is_well_formed(content));
+
+	const std::vector<std::wstring> styles = paragraph_styles(content);
+	ASSERT_EQ(styles.size(), 3u);
+
+	EXPECT_EQ(attribute_value(styles[0], L"fo:font-size"), L"10pt");
+	EXPECT_EQ(attribute_value(styles[0], L"fo:font-weight"), L"bold");
+	EXPECT_EQ(attribute_value(styles[1], L"fo:font-size"), L"10pt");
+	EXPECT_NE(attribute_value(styles[2], L"fo:font-size"), L"10pt");
+}
