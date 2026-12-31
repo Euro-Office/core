@@ -2305,9 +2305,24 @@ void variable_get::add_attributes( const xml::attributes_wc_ptr & Attributes )
 	CP_APPLY_ATTR(L"text:display",			display_);
 	CP_APPLY_ATTR(L"text:name",				name_);
 }
+void variable_get::add_text(const std::wstring & Text)
+{
+	text_ = text::create(Text);
+}
+std::wostream & variable_get::text_to_stream(std::wostream & _Wostream, bool bXmlEncode) const
+{
+	if (text_)
+		text_->text_to_stream(_Wostream, bXmlEncode);
+	return _Wostream;
+}
+// The value as plain text in the open run of the enclosing span, so it keeps the span's
+// character style. Word has no field that reads an ODF variable: LibreOffice writes a numeric
+// variable this way and a string variable as REF to a bookmark that its SET field opens, but
+// variable_set writes no such bookmark here.
 void variable_get::docx_convert(oox::docx_conversion_context & Context)
 {
-
+	if (text_)
+		text_->docx_convert(Context);
 }
 //---------------------------------------------------------------------------------------------------
 const wchar_t * variable_set::ns	= L"text";

@@ -153,6 +153,7 @@ add_core_gtest(
             odt2docx_section_columns.cpp
             odt2docx_symbol_bullets.cpp
             odt2docx_chapter_field.cpp
+            odt2docx_variable_get.cpp
             odt2docx_database_display.cpp
             odt2docx_note_body_whitespace.cpp
             xlsx2ods_default_cell_style.cpp

@@ -869,14 +869,17 @@ public:
     
     void docx_convert(oox::docx_conversion_context & Context);
 
+    virtual std::wostream & text_to_stream(std::wostream & _Wostream, bool bXmlEncode = true) const;
 private:
     virtual void add_attributes( const xml::attributes_wc_ptr & Attributes );
 	virtual void add_child_element( xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name){}
+    virtual void add_text(const std::wstring & Text);
 
 	_CP_OPT(std::wstring)	style_data_style_name_;
 	_CP_OPT(std::wstring)	display_;
 	_CP_OPT(std::wstring)	name_;
 
+	office_element_ptr		text_; // the value as shown, cached by the producer
 };
 CP_REGISTER_OFFICE_ELEMENT2(variable_get);
 //-------------------------------------------------------------------------------------------------------------------
