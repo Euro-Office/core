@@ -134,12 +134,12 @@ unsigned int xlsx_num_fmts::Impl::add_or_find(std::wstring format_code, char for
 		}
 		else if (format_code_type == odf_types::office_value_type::Fraction)
 		{
-			if (std::wstring::npos != format_code.find(L"??/??"))
+			if (format_code == L"# ??/??")
 			{
 				format_code.clear();
 				id = 13;
 			}
-			else if (std::wstring::npos != format_code.find(L"?/?"))
+			else if (format_code == L"# ?/?")
 			{
 				format_code.clear();
 				id = 12;
