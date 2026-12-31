@@ -40,6 +40,7 @@
 
 #include "oox_plot_area.h"
 
+#include <cmath>
 #include <random>
 
 #include <xml/simple_xml_writer.h>
@@ -55,6 +56,163 @@
 
 namespace cpdoccore {
 	namespace oox {
+		namespace
+		{
+			const double PI = 3.14159265358979323846;
+			const double DEG2RAD = PI / 180.;
+
+			int round_angle(double val, int min, int max)
+			{
+				if (!std::isfinite(val)) val = 0.;
+
+				int result = (int)floor(val + 0.5);
+
+				if (result < min) result = min;
+				if (result > max) result = max;
+
+				return result;
+			}
+			double length_vector(const double v[3])
+			{
+				return sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+			}
+			bool normalize_vector(double v[3])
+			{
+				double len = length_vector(v);
+
+				if (len < 1e-10) return false;
+
+				v[0] /= len; v[1] /= len; v[2] /= len;
+
+				return true;
+			}
+			void cross_vector(const double a[3], const double b[3], double res[3])
+			{
+				res[0] = a[1] * b[2] - a[2] * b[1];
+				res[1] = a[2] * b[0] - a[0] * b[2];
+				res[2] = a[0] * b[1] - a[1] * b[0];
+			}
+			bool get_vector(odf_reader::chart_format_properties_ptr & properties, const std::wstring & name, double res[3], bool normalize = true)
+			{
+				_CP_OPT(double) x, y, z;
+
+				odf_reader::GetProperty(properties, name + L"-x", x);
+				odf_reader::GetProperty(properties, name + L"-y", y);
+				odf_reader::GetProperty(properties, name + L"-z", z);
+
+				if (!x || !y || !z) return false;
+
+				double v[3] = { *x, *y, *z };
+
+				if (normalize && !normalize_vector(v)) return false; //keep the default of the caller
+
+				res[0] = v[0]; res[1] = v[1]; res[2] = v[2];
+
+				return true;
+			}
+			//perspective [0..100] to camera distance (length dr3d:vrp)[7500..200000]
+			int camera_distance_to_perspective(double distance)
+			{
+				const double min_distance = 7500., max_distance = 200000.;
+
+				if (std::isnan(distance)) distance = max_distance;
+				if (distance < min_distance) distance = min_distance;
+				if (distance > max_distance) distance = max_distance;
+
+				double a = 100. * max_distance * min_distance / (max_distance - min_distance);
+				double b = -a / max_distance;
+
+				//as LibreOffice: the perspective is rounded to an integer, then doubled
+				return 2 * (int)floor(a / distance + b + 0.5);
+			}
+			bool is_zero_vector(odf_reader::chart_format_properties_ptr & properties, const std::wstring & name)
+			{
+				_CP_OPT(double) x, y, z;
+
+				odf_reader::GetProperty(properties, name + L"-x", x);
+				odf_reader::GetProperty(properties, name + L"-y", y);
+				odf_reader::GetProperty(properties, name + L"-z", z);
+
+				return x && y && z && *x == 0. && *y == 0. && *z == 0.;
+			}
+			double dot_vector(const double a[3], const double b[3])
+			{
+				return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+			}
+			//the rotation of m as angles about X, Y and Z, applied in this order (m = Rz * Ry * Rx), the way
+			//basegfx::B3DHomMatrix::decompose splits it: scale and shear are taken out of the columns first.
+			//false (and the angles 0) when m holds no rotation (non-finite values, a column of length 0)
+			bool rotation_angles(const double m[3][3], double rot[3][3], double & x, double & y, double & z)
+			{
+				x = y = z = 0.;
+
+				double c[3][3]; //c[j] = column j
+
+				for (int j = 0; j < 3; j++)
+				{
+					for (int i = 0; i < 3; i++)
+					{
+						if (!std::isfinite(m[i][j])) return false;
+						c[j][i] = m[i][j];
+					}
+				}
+				if (!normalize_vector(c[0])) return false;
+
+				double d = dot_vector(c[0], c[1]);
+				for (int i = 0; i < 3; i++) c[1][i] -= d * c[0][i];
+				if (!normalize_vector(c[1])) return false;
+
+				d = dot_vector(c[0], c[2]);
+				for (int i = 0; i < 3; i++) c[2][i] -= d * c[0][i];
+				d = dot_vector(c[1], c[2]);
+				for (int i = 0; i < 3; i++) c[2][i] -= d * c[1][i];
+				if (!normalize_vector(c[2])) return false;
+
+				double n[3];
+				cross_vector(c[1], c[2], n);
+
+				if (dot_vector(c[0], n) < 0) //mirrored
+				{
+					for (int j = 0; j < 3; j++)
+						for (int i = 0; i < 3; i++) c[j][i] = -c[j][i];
+				}
+				for (int j = 0; j < 3; j++)
+					for (int i = 0; i < 3; i++) rot[i][j] = c[j][i];
+
+				if (c[0][2] >= 1. - 1e-9)
+				{
+					y = -PI / 2.;
+					x = atan2(-c[1][0], c[1][1]);
+				}
+				else if (c[0][2] <= -1. + 1e-9)
+				{
+					y = PI / 2.;
+					x = atan2(c[1][0], c[1][1]);
+				}
+				else
+				{
+					y = asin(-c[0][2]);
+					x = atan2(c[1][2], c[2][2]);
+					z = atan2(c[0][1], c[0][0]);
+				}
+				return true;
+			}
+			double shift_angle(double val) //to ]-pi, pi]
+			{
+				while (val <= -PI) val += 2. * PI;
+				while (val > PI) val -= 2. * PI;
+				return val;
+			}
+			int round_degrees(double rad) //to ]-180, 180]
+			{
+				int result = round_angle(rad / DEG2RAD, -360, 360);
+
+				while (result <= -180) result += 360;
+				while (result > 180) result -= 360;
+
+				return result;
+			}
+		}
 		oox_plot_area::oox_plot_area() : no_used_local_tables_(false)
 		{
 			std::random_device rd;
@@ -154,107 +312,200 @@ namespace cpdoccore {
 		void oox_plot_area::oox_serialize_view3D(std::wostream& _Wostream)
 		{
 			_CP_OPT(std::wstring)	strVal;
-			_CP_OPT(double)			doubleVal;
 			_CP_OPT(bool)			perspective;
+			_CP_OPT(bool)			right_angled_axes;
 
 			odf_reader::GetProperty(properties_, L"transform", strVal);
 			odf_reader::GetProperty(properties_, L"perspective", perspective);
+			odf_reader::GetProperty(properties_, L"right-angled-axes", right_angled_axes);
 
 			if (!strVal) return;
 
-			size_t pos_matrix = strVal->find(L"matrix(");
+			size_t pos_matrix = strVal->find(L"matrix");
 
 			if (pos_matrix == std::wstring::npos) return;
 
-			size_t pos_matrix_end = strVal->find(L")", pos_matrix);
-			if (pos_matrix_end == std::wstring::npos || pos_matrix_end == pos_matrix + 7) return;
+			size_t pos_bracket = strVal->find(L"(", pos_matrix + 6);
+			if (pos_bracket == std::wstring::npos) return;
 
-			std::wstring tmp = strVal->substr(pos_matrix + 7, pos_matrix_end - 7 - pos_matrix);
+			size_t pos_bracket_end = strVal->find(L")", pos_bracket);
+			if (pos_bracket_end == std::wstring::npos) return;
+
+			std::wstring tmp = strVal->substr(pos_bracket + 1, pos_bracket_end - pos_bracket - 1);
+
+			boost::algorithm::trim(tmp);
 
 			std::vector<std::wstring> values;
 
-			boost::algorithm::split(values, tmp, boost::algorithm::is_any_of(L" "), boost::algorithm::token_compress_on);
+			boost::algorithm::split(values, tmp, boost::algorithm::is_any_of(L" \t,"), boost::algorithm::token_compress_on);
 
 			if (values.size() < 12) return;
 
-			double left_x = XmlUtils::GetDouble(values[0]);
-			double up_x = XmlUtils::GetDouble(values[1]);
-			double forward_x = XmlUtils::GetDouble(values[2]);
-			double left_y = XmlUtils::GetDouble(values[3]);
-			double up_y = XmlUtils::GetDouble(values[4]);
-			double forward_y = XmlUtils::GetDouble(values[5]);
-			double left_z = XmlUtils::GetDouble(values[6]);
-			double up_z = XmlUtils::GetDouble(values[7]);
-			double forward_z = XmlUtils::GetDouble(values[8]);
+			//dr3d:transform="matrix(a b c d e f g h i j k l)" is column major - the first
+			//triple is the first column of the matrix (the image of the X axis), the last
+			//triple is the translation
+			double m[3][3];
 
-			const double DEG2RAD = 3.1415926 / 180;
-			double sx, sy, sz, cx, cy, cz, theta_x, theta_y, theta_z = 0;
-
-			sy = forward_x;
-
-			theta_y = (sy == 0 ? 0 : asin(sy));
-			cy = cos(theta_y);
-
-			theta_y /= DEG2RAD;
-
-			sx = -forward_y / cy;
-			cx = forward_z / cy;
-
-			theta_x = (sx == 0 ? 0 : asin(sx));
-			double theta_x_test = (sx == 0 ? 0 : acos(cx));
-
-			theta_x /= DEG2RAD;
-
-			sz = -up_x / cy;
-			cz = left_x / cy;
-
-			theta_z = (sz == 0 ? 0 : asin(sz));
-			double theta_z_test = (sz == 0 ? 0 : acos(cz));
-
-			theta_z /= DEG2RAD;
-
-			if (this->current_chart_->type_ == CHART_TYPE_RADAR ||
-				this->current_chart_->type_ == CHART_TYPE_PIE ||
-				this->current_chart_->type_ == CHART_TYPE_DOUGHNUT)
+			for (int col = 0; col < 3; col++)
 			{
-				theta_x += 90;
+				for (int row = 0; row < 3; row++)
+				{
+					m[row][col] = XmlUtils::GetDouble(values[col * 3 + row]);
+				}
 			}
-			else theta_x = (std::abs)(theta_x);
+
+			//camera
+			double vpn[3] = { 0., 0., 1. };
+			double vup[3] = { 0., 1., 0. };
+
+			get_vector(properties_, L"vpn", vpn);
+			get_vector(properties_, L"vup", vup);
+
+			double view[3][3] = { { 1., 0., 0. }, { 0., 1., 0. }, { 0., 0., 1. } };
+			double right[3];
+
+			cross_vector(vup, vpn, right);
+
+			if (normalize_vector(right))
+			{
+				view[0][0] = right[0]; view[0][1] = right[1]; view[0][2] = right[2];
+
+				cross_vector(vpn, right, view[1]);
+
+				view[2][0] = vpn[0]; view[2][1] = vpn[1]; view[2][2] = vpn[2];
+			}
+
+			double r[3][3];
+
+			for (int row = 0; row < 3; row++)
+			{
+				for (int col = 0; col < 3; col++)
+				{
+					r[row][col] = view[row][0] * m[0][col] + view[row][1] * m[1][col] + view[row][2] * m[2][col];
+				}
+			}
+
+			//a doughnut turns like a pie, as in LibreOffice's OOXML import
+			bool bPie = this->current_chart_->type_ == CHART_TYPE_PIE || this->current_chart_->type_ == CHART_TYPE_DOUGHNUT;
+
+			bool bRightAngledAxes = right_angled_axes.get_value_or(false);
+
+			double rot[3][3] = { { 1., 0., 0. }, { 0., 1., 0. }, { 0., 0., 1. } };
+			double angle_x, angle_y, angle_z;
+
+			rotation_angles(r, rot, angle_x, angle_y, angle_z);
+
+			angle_x = shift_angle(angle_x);
+			angle_y = shift_angle(angle_y);
+			angle_z = shift_angle(angle_z);
+
+			if (angle_z < -PI / 2. || angle_z > PI / 2.) //the same rotation, with the angle about Z in [-90, 90]
+			{
+				angle_x = shift_angle(angle_x - PI);
+				angle_y = shift_angle(PI - angle_y);
+				angle_z = shift_angle(angle_z - PI);
+			}
+
+			//dr3d:vpn and dr3d:vup of (0 0 0) are only written by our own ODF writer before it followed
+			//LibreOffice: its matrix holds rotX and rotY directly as the angles about X and Y, never an angle
+			//about Z. LibreOffice keeps such a camera when it changes the view, but then writes its own matrix
+			//form, which has an angle about Z unless the rotation is 0
+			bool bOwnOldFile = is_zero_vector(properties_, L"vpn") && is_zero_vector(properties_, L"vup")
+				&& std::abs(sin(angle_z)) <= 1e-7;
+
+			//as LibreOffice (Diagram::getRotation): with right-angled axes the angles about X and Y are the
+			//view; otherwise the matrix is elevation (about X) times rotation (about Y)
+			double elevation, rotation;
+
+			if ((bRightAngledAxes && !bPie) || bOwnOldFile)
+			{
+				elevation	= angle_x;
+				rotation	= angle_y;
+			}
+			else if (std::abs(sin(angle_z)) <= 1e-7)
+			{
+				elevation	= cos(angle_y) < 0 ? -angle_x : angle_x;
+				rotation	= angle_y;
+			}
+			else
+			{
+				//as ThreeDHelper::convertXYZAngleRadToElevationRotationDeg: the elevation from the element
+				//(2, 3) of the matrix, which also holds for a matrix with an angle about Z
+				rotation	= atan2(rot[0][2], rot[0][0]);
+				elevation	= std::abs(cos(rotation)) > 1e-7 ? atan2(-rot[1][2] / cos(rotation), rot[1][1])
+														 : atan2(rot[2][1], rot[1][1]);
+			}
+
+			int nRotX = round_degrees(elevation);
+			int nRotY = round_degrees(-rotation);
+
+			if (bPie && bOwnOldFile)
+			{
+				nRotX -= 90; //the old writer added 90
+			}
+			else if (bPie)
+			{
+				//LibreOffice: elevation [-90, 0] = rotX [0, 90]; the turn of a pie is chart:angle-offset.
+				//Elevation 0 is rotX 90 here (seen from the top), as LibreOffice's OOXML import maps it back;
+				//LibreOffice's export writes rotX 0 for it (seen from the side)
+				if (nRotX <= 0) nRotX += 90;
+
+				_CP_OPT(int) angle_offset;
+				odf_reader::GetProperty(properties_, L"angle-offset", angle_offset);
+
+				nRotY = 450 - angle_offset.get_value_or(90);
+			}
+			nRotY %= 360;
+			if (nRotY < 0) nRotY += 360;
+
+			if (bPie)
+			{
+				if (nRotX < 0) nRotX = 0;
+				if (nRotX > 90) nRotX = 90;
+			}
+			else
+			{
+				if (nRotX < -90) nRotX = -90;
+				if (nRotX > 90) nRotX = 90;
+			}
+
+			int nPerspective = 0; //parallel projection
+
+			if (!perspective || *perspective)
+			{
+				double vrp[3];
+
+				//the old writer always wrote the same dr3d:vrp and kept no perspective: the OOXML default
+				if (bOwnOldFile)
+					nPerspective = 30;
+				else
+					nPerspective = get_vector(properties_, L"vrp", vrp, false) ? camera_distance_to_perspective(length_vector(vrp)) : 30;
+			}
 			CP_XML_WRITER(_Wostream)
 			{
 				CP_XML_NODE(L"c:view3D")
 				{
 					CP_XML_NODE(L"c:rotX")
 					{
-						CP_XML_ATTR(L"val", (int)(theta_x + 0.5));
+						CP_XML_ATTR(L"val", nRotX);
 					}
 					CP_XML_NODE(L"c:rotY")
 					{
-						CP_XML_ATTR(L"val", (int)(theta_y + 0.5));
+						CP_XML_ATTR(L"val", nRotY);
 					}
 					CP_XML_NODE(L"c:depthPercent")
 					{
 						CP_XML_ATTR(L"val", 100);
 					}
-					if (theta_z > 0 || (perspective && *perspective))
+					CP_XML_NODE(L"c:rAngAx")
 					{
-						CP_XML_NODE(L"c:rAngAx")
-						{
-							CP_XML_ATTR(L"val", 0);
-						}
-						if (theta_z > 0)
-						{
-							CP_XML_NODE(L"c:perspective")
-							{
-								CP_XML_ATTR(L"val", (int)(theta_z * 2 + 0.5));
-							}
-						}
+						CP_XML_ATTR(L"val", bRightAngledAxes ? 1 : 0);
 					}
-					else
+					if (false == bRightAngledAxes)
 					{
-						CP_XML_NODE(L"c:rAngAx")
+						CP_XML_NODE(L"c:perspective")
 						{
-							CP_XML_ATTR(L"val", 1);
+							CP_XML_ATTR(L"val", nPerspective);
 						}
 					}
 				}

@@ -40,8 +40,10 @@
 
 #include "style_chart_properties.h"
 #include "../../DataTypes/linestyle.h"
+#include "../../../DesktopEditor/xml/include/xmlutils.h"
 
 #include <iostream>
+#include <cmath>
 
 //#include "chart_objects.h"
 
@@ -83,6 +85,7 @@ void chart_format_properties::add_attributes( const xml::attributes_wc_ptr & Att
     CP_APPLY_ATTR(L"chart:percentage",			bVal);		if (bVal) push_back(_property(L"percentage",			bVal.get()));
     CP_APPLY_ATTR(L"chart:connect-bars",		bVal);		if (bVal) push_back(_property(L"connect-bars",			bVal.get()));
     CP_APPLY_ATTR(L"chart:deep",				bVal);		if (bVal) push_back(_property(L"deep",					bVal.get()));
+    CP_APPLY_ATTR(L"chart:right-angled-axes",	bVal);		if (bVal) push_back(_property(L"right-angled-axes",		bVal.get()));
     CP_APPLY_ATTR(L"chart:tick-marks-major-inner",bVal);	if (bVal) push_back(_property(L"tick-marks-major-inner",bVal.get()));
     CP_APPLY_ATTR(L"chart:tick-marks-major-outer",bVal);	if (bVal) push_back(_property(L"tick-marks-major-outer",bVal.get()));
     CP_APPLY_ATTR(L"chart:tick-marks-minor-inner",bVal);	if (bVal) push_back(_property(L"tick-marks-minor-inner",bVal.get()));
@@ -129,6 +132,22 @@ void chart_format_properties::add_attributes( const xml::attributes_wc_ptr & Att
     CP_APPLY_ATTR(L"chart:spline-resolution",iVal);			if (iVal)push_back(_property(L"spline-resolution",		iVal.get()));
     CP_APPLY_ATTR(L"chart:pie-offset",		iVal);			if (iVal)push_back(_property(L"pie-offset",			iVal.get()));
     CP_APPLY_ATTR(L"chart:interval-minor-divisor",iVal);	if (iVal)push_back(_property(L"interval-minor-divisor",iVal.get()));
+
+	//an angle in degrees, or with the unit deg, rad or grad
+	CP_APPLY_ATTR(L"chart:angle-offset",	strVal);
+	if (strVal)
+	{
+		double angle = XmlUtils::GetDouble(*strVal);
+
+		if (strVal->find(L"grad") != std::wstring::npos)		angle *= 0.9;
+		else if (strVal->find(L"rad") != std::wstring::npos)	angle *= 180. / 3.14159265358979323846;
+
+		if (std::isfinite(angle))
+		{
+			angle = fmod(angle, 360.);
+			push_back(_property(L"angle-offset", (int)floor(angle + 0.5)));
+		}
+	}
 
 	_CP_OPT(double) dVal;
 

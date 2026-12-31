@@ -45,6 +45,8 @@
 #include "../../Formulas/formulasconvert.h"
 
 #include <iostream>
+#include <algorithm>
+#include <cmath>
 
 #include "odf_chart_context.h"
 #include "odf_text_context.h"
@@ -595,63 +597,83 @@ void odf_chart_context::set_view3D(int rotX, int rotY, int depthPercent, int per
 {
 	odf_types::chart_class::type chart_class = impl_->get_current_chart_class();
 
-	if (chart_class == chart_class::circle ||
-		chart_class == chart_class::radar ||
-		chart_class == chart_class::filled_radar ||
-		chart_class == chart_class::ring)
+	//as LibreOffice reads c:view3D (oox View3DConverter): a pie or doughnut turns by chart:angle-offset and
+	//its rotX [0, 90] is the elevation [-90, 0]; other charts have the elevation rotX and the rotation rotY
+	const bool bPie = chart_class == chart_class::circle || chart_class == chart_class::ring;
+	const bool bRightAngled = angAx && !bPie;
+
+	int elevation = 0, rotation = 0;
+
+	if (bPie)
 	{
-		rotX += 90;
+		elevation = (std::min)((std::max)(rotX, 0), 90) - 90;
 	}
-	if (rotX < 0) rotX += 360;
-	if (rotY < 0) rotY += 360;
+	else
+	{
+		elevation = (std::min)((std::max)(rotX, -90), 90);
+		rotation = rotY % 360;
+		if (rotation > 180) rotation -= 360;
+		if (rotation <= -180) rotation += 360;
+	}
 
-	int rotZ = 0;
-  
-	const double DEG2RAD = 3.1415926 / 180;
-    double sx, sy, sz, cx, cy, cz, theta;
+	const double PI = 3.14159265358979323846;
+	const double e = elevation * PI / 180., r = -rotation * PI / 180.;
 
-    // rotation angle about X-axis (pitch)
-    theta = -rotX * DEG2RAD;
-    sx = sin(theta);
-    cx = cos(theta);
+	const double rot_x[3][3] = { { 1., 0., 0. }, { 0., cos(e), -sin(e) }, { 0., sin(e), cos(e) } };
+	const double rot_y[3][3] = { { cos(r), 0., sin(r) }, { 0., 1., 0. }, { -sin(r), 0., cos(r) } };
 
-    // rotation angle about Y-axis (yaw)
-    theta = rotY * DEG2RAD;
-    sy = sin(theta);
-    cy = cos(theta);
+	//as LibreOffice (Diagram::setRotation): with right-angled axes the scene turns about Y after X,
+	//otherwise it is the elevation (about X) of the rotation (about Y); the camera stays (0 0 1), (0 1 0)
+	const double (&first)[3][3] = bRightAngled ? rot_y : rot_x;
+	const double (&second)[3][3] = bRightAngled ? rot_x : rot_y;
 
-    // rotation angle about Z-axis (roll)
-    theta = rotZ * DEG2RAD;
-    sz = sin(theta);
-    cz = cos(theta);
-
-    // determine left axis
-	double left_x = cy*cz;
-    double left_y = sx*sy*cz + cx*sz;
-    double left_z = -cx*sy*cz + sx*sz;
-
-    // determine up axis
-    double up_x = -cy*sz;
-    double up_y = -sx*sy*sz + cx*cz;
-    double up_z = cx*sy*sz + sx*cz;
-
-    // determine forward axis
-    double forward_x = sy;
-    double forward_y = -sx*cy;
-    double forward_z = cx*cy;
+	double m[3][3];
+	for (int row = 0; row < 3; row++)
+	{
+		for (int col = 0; col < 3; col++)
+		{
+			m[row][col] = first[row][0] * second[0][col] + first[row][1] * second[1][col] + first[row][2] * second[2][col];
+			if (std::abs(m[row][col]) < 1e-12) m[row][col] = 0.;
+		}
+	}
 
 	std::wstringstream sTransform;
 
-	sTransform << L"matrix(" << left_x << L" " << up_x << L" " << forward_x << L" " << left_y << L" " << up_y << L" " << forward_y << L" " << left_z << L" " << up_z << L" " << forward_z << L" 0cm 0cm 0cm)";
+	sTransform << L"matrix(";
+	for (int col = 0; col < 3; col++) //column major
+	{
+		for (int row = 0; row < 3; row++)
+		{
+			sTransform << m[row][col] << L" ";
+		}
+	}
+	sTransform << L"0cm 0cm 0cm)";
+
+	//perspective [0, 200] to the camera distance [7500, 200000], as LibreOffice
+	const double min_distance = 7500., max_distance = 200000.;
+	const double a = 100. * max_distance * min_distance / (max_distance - min_distance);
+	const double b = -a / max_distance;
+	const double distance = a / ((std::min)((std::max)(perspective / 2, 0), 100) - b);
 
 	chart_plot_area *plot_area = dynamic_cast<chart_plot_area*>(impl_->plot_area_.get());
 	if (plot_area)
 	{
 		plot_area->chart_plot_area_attlist_.common_dr3d_attlist_.transform_ = sTransform.str();
+		plot_area->chart_plot_area_attlist_.common_dr3d_attlist_.vpn_ = odf_types::vector3D(0, 0, 1);
+		plot_area->chart_plot_area_attlist_.common_dr3d_attlist_.vup_ = odf_types::vector3D(0, 1, 0);
+		plot_area->chart_plot_area_attlist_.common_dr3d_attlist_.vrp_ = odf_types::vector3D(0, 0, distance);
 
 		if (impl_->current_level_.back().chart_properties)
 		{
 			impl_->current_level_.back().chart_properties->right_angled_axes_ = angAx;
+
+			const _CP_OPT(odf_types::Bool) & three_dimensional = impl_->current_level_.back().chart_properties->three_dimensional_;
+
+			if (bPie && three_dimensional && three_dimensional->get())
+			{
+				//the turn of a 3D pie, as LibreOffice: StartingAngle = (450 - rotY) % 360
+				impl_->current_level_.back().chart_properties->angle_offset_ = (((450 - rotY % 360) % 360) + 360) % 360;
+			}
 
 			if (!angAx)
 			{

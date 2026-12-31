@@ -103,6 +103,7 @@ public:
 	_CP_OPT(int) spline_order_;
 	_CP_OPT(int) spline_resolution_;
 	_CP_OPT(int) pie_offset_;	
+	_CP_OPT(int) angle_offset_;
 	_CP_OPT(bool) pie_bubble_;
 	_CP_OPT(int) interval_minor_divisor_;
 

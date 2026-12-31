@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "style_chart_properties.h"
 
 #include <iostream>
@@ -93,6 +98,7 @@ void chart_format_properties::serialize(std::wostream & _Wostream ,const wchar_t
 			CP_XML_ATTR_OPT(L"chart:spline-order",			spline_order_);
 			CP_XML_ATTR_OPT(L"chart:spline-resolution",		spline_resolution_); 
 			CP_XML_ATTR_OPT(L"chart:pie-offset",			pie_offset_);	
+			CP_XML_ATTR_OPT(L"chart:angle-offset",			angle_offset_);
 			CP_XML_ATTR_OPT(L"chart:interval-minor-divisor",interval_minor_divisor_); 
 			
 			CP_XML_ATTR_OPT(L"chart:maximum",				maximum_);

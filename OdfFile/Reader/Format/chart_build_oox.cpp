@@ -1017,6 +1017,24 @@ void process_build_object::visit(chart_plot_area& val)
 	ApplyTextProperties		(val.attlist_.common_attlist_.chart_style_name_.get_value_or(L""), object_odf_context_.plot_area_.text_properties_);
 	
 	if (attr_3d.transform_)		object_odf_context_.plot_area_.properties_->push_back(_property(L"transform", attr_3d.transform_.get()) );
+	if (attr_3d.vpn_)
+	{
+		object_odf_context_.plot_area_.properties_->push_back(_property(L"vpn-x", attr_3d.vpn_->get_x()) );
+		object_odf_context_.plot_area_.properties_->push_back(_property(L"vpn-y", attr_3d.vpn_->get_y()) );
+		object_odf_context_.plot_area_.properties_->push_back(_property(L"vpn-z", attr_3d.vpn_->get_z()) );
+	}
+	if (attr_3d.vup_)
+	{
+		object_odf_context_.plot_area_.properties_->push_back(_property(L"vup-x", attr_3d.vup_->get_x()) );
+		object_odf_context_.plot_area_.properties_->push_back(_property(L"vup-y", attr_3d.vup_->get_y()) );
+		object_odf_context_.plot_area_.properties_->push_back(_property(L"vup-z", attr_3d.vup_->get_z()) );
+	}
+	if (attr_3d.vrp_)
+	{
+		object_odf_context_.plot_area_.properties_->push_back(_property(L"vrp-x", attr_3d.vrp_->get_x()) );
+		object_odf_context_.plot_area_.properties_->push_back(_property(L"vrp-y", attr_3d.vrp_->get_y()) );
+		object_odf_context_.plot_area_.properties_->push_back(_property(L"vrp-z", attr_3d.vrp_->get_z()) );
+	}
 	if (attr_3d.distance_)		object_odf_context_.plot_area_.properties_->push_back(_property(L"distance", attr_3d.distance_->get_value_unit(length::pt)) );
 	if (attr_3d.focal_length_)	object_odf_context_.plot_area_.properties_->push_back(_property(L"focal", attr_3d.focal_length_->get_value_unit(length::pt)) );
 	if (attr_3d.projection_)	object_odf_context_.plot_area_.properties_->push_back(_property(L"perspective", *attr_3d.projection_ == L"perspective"));
