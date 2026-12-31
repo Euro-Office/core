@@ -2788,13 +2788,16 @@ namespace OOX
 				isReal = m_oValue.IsInit() && dateCellToNumber(m_oValue->m_sText, isDate1904(m_pMainDocument), realCache);
 				return isReal ? SimpleTypes::Spreadsheet::celltypeNumber : SimpleTypes::Spreadsheet::celltypeStr;
 			}
-			if (m_oType.IsInit())
+			if (m_oType.IsInit() && m_oType->GetValue() == SimpleTypes::Spreadsheet::celltypeNumber)
 			{
-				// t="n" says the type but the value still has to be read
-				if (m_oType->GetValue() == SimpleTypes::Spreadsheet::celltypeNumber && m_oValue.IsInit())
+				// t="n" says the type but the value still has to be read. Without a value and formula the cell is empty
+				if (m_oValue.IsInit())
 					readNumberCellValue(m_oValue->m_sText, isReal, realCache);
-				return m_oType->GetValue();
+				else if (!m_oFormula.IsInit())
+					return SimpleTypes::Spreadsheet::celltypeStr;
 			}
+			if (m_oType.IsInit())
+				return m_oType->GetValue();
 			return m_oValue.IsInit() ? processCellType(m_oValue->m_sText, isReal, realCache) : SimpleTypes::Spreadsheet::celltypeStr;
 		}
 		XLS::BaseObjectPtr CCell::toBin(sharedFormula &sharedFormulas)

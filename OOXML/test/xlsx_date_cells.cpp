@@ -4,7 +4,7 @@
  */
 // xlsx -> Editor.bin -> xlsx for cells with an ISO 8601 date as value (t="d"): the editor gets the serial number, which
 // depends on the date system of the workbook (workbookPr/@date1904), or the text when there is no such date.
-// xlsx -> xlsb -> xlsx does the same for these cells.
+// xlsx -> xlsb -> xlsx does the same for these cells and keeps empty cells typed as numbers (t="n") empty.
 
 #include "common.h"
 
@@ -253,4 +253,13 @@ TEST(XlsxDateCells, XlsbKeepsDatesWithFormulas)
 		ASSERT_GT(formula.size(), toE2.size()) << "no formula in column " << column;
 		EXPECT_EQ(formula.substr(formula.size() - toE2.size()), toE2) << "column " << column;
 	}
+}
+
+TEST(XlsxDateCells, XlsbKeepsEmptyTypedNumbersEmpty)
+{
+	std::string sheet;
+	RoundTripXlsb("<c r=\"A2\" t=\"n\"><v>4.5</v></c><c r=\"B2\" t=\"n\"/><c r=\"C2\" t=\"n\"><f>A2+1</f></c>", false, sheet);
+	ExpectNumber(sheet, "A2", "4.5");
+	EXPECT_EQ(std::string::npos, Cell(sheet, "B2").find("<v>")) << Cell(sheet, "B2");
+	ExpectFormula(sheet, "C2", "A2+1");
 }
