@@ -26,8 +26,9 @@ namespace
 		return -1;
 	}
 
-	// The values of one attribute in every start tag with draw:fill="bitmap".
-	std::vector<std::wstring> bitmap_fill_values(const std::wstring& xml, const std::wstring& attribute)
+	// The values of one attribute in every start tag with draw:fill="bitmap" (of one element name if given).
+	std::vector<std::wstring> bitmap_fill_values(const std::wstring& xml, const std::wstring& attribute,
+												 const std::wstring& element = L"")
 	{
 		std::vector<std::wstring> values;
 		const std::wstring key = attribute + L"=\"";
@@ -37,6 +38,7 @@ namespace
 			const size_t begin = xml.rfind(L'<', fill);
 			const size_t end = xml.find(L'>', fill);
 			const std::wstring tag = xml.substr(begin, end - begin);
+			if (!element.empty() && tag.compare(1, element.size() + 1, element + L" ") != 0) continue;
 			const size_t at = tag.find(key);
 			if (at == std::wstring::npos) continue;
 			const size_t value = at + key.size();
@@ -59,6 +61,10 @@ TEST(PptxToOdp, BitmapTileSizeIsOneTile)
 	const std::vector<std::wstring> heights = bitmap_fill_values(xml, L"draw:fill-image-height");
 	ASSERT_GE(widths.size(), 2u) << "expected the background and the shape fill";
 	ASSERT_EQ(widths.size(), heights.size());
+	EXPECT_GE(bitmap_fill_values(xml, L"draw:fill-image-width", L"style:drawing-page-properties").size(), 1u)
+		<< "no tiled slide background";
+	EXPECT_GE(bitmap_fill_values(xml, L"draw:fill-image-width", L"style:graphic-properties").size(), 1u)
+		<< "no tiled shape fill";
 
 	for (const std::wstring& value : widths)
 		EXPECT_NEAR(to_inch(value), 0.5, 0.01) << std::string(value.begin(), value.end());
