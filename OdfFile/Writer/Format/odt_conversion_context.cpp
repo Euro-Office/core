@@ -1611,19 +1611,30 @@ bool odt_conversion_context::start_change (int &id, int type, std::wstring &auth
 		// id gets a region of its own, under an id of its own.
 		std::map<std::pair<size_t, std::wstring>, _text_changes_state::_deletion>::iterator deletion =
 			text_changes_state_.deletions.find(std::make_pair(text_context_.size(), deletion_key));
-		if (deletion != text_changes_state_.deletions.end())
+		if (deletion != text_changes_state_.deletions.end() && deletion->second.mark &&
+			deletion->second.mark == last_child(text_context()))
 		{
-			if (deletion->second.mark && deletion->second.mark == last_child(text_context()))
-			{
-				text_changes_state_.current_types.push_back(type);
+			text_changes_state_.current_types.push_back(type);
 
-				start_text_context();
-				text_context()->start_element(deletion->second.region);
-				text_context()->start_paragraph();
-				return true;
-			}
-			strId += L"_" + std::to_wstring(++text_changes_state_.repeated_ids);
+			start_text_context();
+			text_context()->start_element(deletion->second.region);
+			text_context()->start_paragraph();
+			return true;
 		}
+	}
+	if (type == 1 || type == 2)
+	{
+		// An insertion over several paragraphs comes as one w:ins per paragraph, all with the same id, and other
+		// producers reuse an id for an insertion and a deletion or for deletions in different paragraphs. Each
+		// piece gets a region of its own; a repeated id would repeat the region's xml:id, and other
+		// applications then drop the change marks.
+		if (!text_changes_state_.region_ids.insert(strId).second)
+		{
+			strId += L"_" + std::to_wstring(++text_changes_state_.repeated_ids);
+			text_changes_state_.region_ids.insert(strId);
+		}
+		if (type == 1)
+			text_changes_state_.open_insertions.push_back(strId);
 	}
 
 	text_changes_state_.current_types.push_back(type);
@@ -1707,6 +1718,12 @@ void odt_conversion_context::end_change (int id, int type)
 	//if (!text_changes_state_.main_text_context) return;
 	
 	std::wstring strId = (type == 3 ? L"ctfmt" : L"ct") + std::to_wstring(id);
+
+	if (type == 1 && !text_changes_state_.open_insertions.empty())
+	{
+		strId = text_changes_state_.open_insertions.back();
+		text_changes_state_.open_insertions.pop_back();
+	}
 
 	if (type == 2)//delete
 	{
