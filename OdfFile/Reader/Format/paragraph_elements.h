@@ -825,7 +825,7 @@ public:
 
 private:
     virtual void add_attributes( const xml::attributes_wc_ptr & Attributes );
-	virtual void add_child_element( xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name){}
+	virtual void add_child_element( xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name);
     virtual void add_text(const std::wstring & Text);
 
 	_CP_OPT(odf_types::style_numformat)	style_num_format_;
@@ -865,7 +865,7 @@ public:
 	office_element_ptr			text_;    
 private:
     virtual void add_attributes( const xml::attributes_wc_ptr & Attributes );
-	virtual void add_child_element( xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name){}
+	virtual void add_child_element( xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name);
     virtual void add_text(const std::wstring & Text);
     
 };
@@ -900,7 +900,7 @@ public:
 
 private:
     void add_attributes( const xml::attributes_wc_ptr & Attributes );
-	void add_child_element( xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name){}
+	void add_child_element( xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name);
     void add_text(const std::wstring & Text);
     
 };
@@ -961,7 +961,7 @@ public:
 
 private:
     void add_attributes( const xml::attributes_wc_ptr & Attributes );
-	void add_child_element( xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name){}
+	void add_child_element( xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name);
     void add_text(const std::wstring & Text);
 };
 

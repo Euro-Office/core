@@ -83,6 +83,41 @@ std::wstring xlsx_header_footer_text(const std::wstring & xml_text)
 	return boost::algorithm::replace_all_copy(xml_text, L"&amp;", L"&amp;&amp;");
 }
 
+// The schema allows only text in fields such as text:page-number, but the result can come in text:span
+// children (the ODT writer of this converter saves it that way). Reads such a child and returns its text;
+// other children are skipped, as before.
+bool read_field_result_span(xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name,
+							document_context * Context, std::wstring & span_text)
+{
+	if (!CP_CHECK_NAME(L"text", L"span"))
+		return false;
+
+	office_element_ptr span;
+	if (!CP_CREATE_ELEMENT_SIMPLE(span) || !span)
+		return false;
+
+	std::wstringstream val;
+	span->text_to_stream(val, false);
+	span_text = val.str();
+	return true;
+}
+
+// A field result can come in parts (text and text:span children): appends Text to the result read so far.
+// Returns false when there is no result yet.
+bool append_field_result(const office_element_ptr & result, const std::wstring & Text)
+{
+	text * t = dynamic_cast<text*>(result.get());
+	if (!t)
+		return false;
+
+	for (size_t i = 0; i < Text.length(); i++)
+	{
+		if (Text[i] < 0x20) continue;
+		t->text_ += Text[i];
+	}
+	return true;
+}
+
 }
 
 void xlsx_serialize_header_footer_text(std::wostream & _Wostream, const office_element_ptr & Elm)
@@ -1513,10 +1548,19 @@ void text_page_number::add_attributes( const xml::attributes_wc_ptr & Attributes
 }
 void text_page_number::add_text(const std::wstring & Text)
 {
+	if (append_field_result(text_, Text))
+		return;
+
 	text_ = text::create(Text) ;
 
 	text *t = dynamic_cast<text*>(text_.get());
 	if (t) t->preserve_ = false;
+}
+void text_page_number::add_child_element(xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name)
+{
+	std::wstring span_text;
+	if (read_field_result_span(Reader, Ns, Name, getContext(), span_text))
+		add_text(span_text);
 }
 
 void text_page_number::docx_convert(oox::docx_conversion_context & Context)
@@ -1555,10 +1599,19 @@ void text_page_count::add_attributes( const xml::attributes_wc_ptr & Attributes 
 }
 void text_page_count::add_text(const std::wstring & Text)
 {
+	if (append_field_result(text_, Text))
+		return;
+
 	text_ = text::create(Text) ;
 
 	text *t = dynamic_cast<text*>(text_.get());
 	if (t) t->preserve_ = false;
+}
+void text_page_count::add_child_element(xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name)
+{
+	std::wstring span_text;
+	if (read_field_result_span(Reader, Ns, Name, getContext(), span_text))
+		add_text(span_text);
 }
 
 void text_page_count::docx_convert(oox::docx_conversion_context & Context)
@@ -1597,7 +1650,16 @@ void text_date::add_attributes( const xml::attributes_wc_ptr & Attributes )
 
 void text_date::add_text(const std::wstring & Text)
 {
+    if (append_field_result(text_, Text))
+        return;
+
     text_ = text::create(Text) ;
+}
+void text_date::add_child_element(xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name)
+{
+	std::wstring span_text;
+	if (read_field_result_span(Reader, Ns, Name, getContext(), span_text))
+		add_text(span_text);
 }
 
 void text_date::docx_convert(oox::docx_conversion_context & Context)
@@ -1694,7 +1756,16 @@ void text_time::add_attributes( const xml::attributes_wc_ptr & Attributes )
 }
 void text_time::add_text(const std::wstring & Text)
 {
+    if (append_field_result(text_, Text))
+        return;
+
     text_ = text::create(Text) ;
+}
+void text_time::add_child_element(xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name)
+{
+	std::wstring span_text;
+	if (read_field_result_span(Reader, Ns, Name, getContext(), span_text))
+		add_text(span_text);
 }
 
 void text_time::docx_convert(oox::docx_conversion_context & Context)
