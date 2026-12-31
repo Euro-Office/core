@@ -300,6 +300,8 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/endnote_page_spacer_centered.docx",
     "OdfFile/Test/test_odf/ExampleFiles/endnote_page_spacer_font.docx",
     "OdfFile/Test/test_odf/ExampleFiles/endnote_page_spacer_lines.docx",
+    "OdfFile/Test/test_odf/ExampleFiles/section_column_widths.docx",
+    "OdfFile/Test/test_odf/ExampleFiles/section_column_without_width.docx",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"

@@ -42,6 +42,8 @@
 #include <boost/regex.hpp>
 #include <boost/algorithm/string.hpp>
 
+#include <cmath>
+
 #include "../../Common/utils.h"
 
 #include "odt_conversion_context.h"
@@ -1199,6 +1201,13 @@ void odt_conversion_context::add_section_column(std::vector<std::pair<double, do
 {
 	if (sections_.empty() || width_space.empty()) return;
 
+	// Explicit widths only when every column has one, as in LibreOffice; otherwise the section keeps
+	// its fo:column-count and evenly spaced columns.
+	for (const auto& ws : width_space)
+	{
+		if (!std::isfinite(ws.first) || ws.first < 0 || !std::isfinite(ws.second)) return;
+	}
+
 	style* style_ = dynamic_cast<style*>(sections_.back().style_elm.get());
 	if (!style_)return;
 
@@ -1208,12 +1217,15 @@ void odt_conversion_context::add_section_column(std::vector<std::pair<double, do
 	style_columns* columns = dynamic_cast<style_columns*>(section_properties->style_columns_.get());
 	if (!columns)return;
 	
+	// w:w is the text width of a column and w:space the gap after it; the last column has no gap.
+	// style:rel-width covers the whole column, its start and end indents (half of each gap) included.
+	const size_t last = width_space.size() - 1;
+	auto space_after = [&](size_t i) { return (i < last && width_space[i].second > 0) ? width_space[i].second : 0.; };
+
 	double width_all = 0;
 	for (size_t i = 0; i < width_space.size() ; i++)
 	{
-		if (width_space[i].first >= 0) 
-		
-			width_all += width_space[i].first + width_space[i].second;
+		width_all += width_space[i].first + space_after(i);
 	}
 
 	if (width_all < 1)	return;
@@ -1230,16 +1242,18 @@ void odt_conversion_context::add_section_column(std::vector<std::pair<double, do
 		style_column* col = dynamic_cast<style_column*>(col_elm.get());
 		if (!col) continue;
 
-		int val =  (width_space[i].first)* 65535. / width_all ;
+		const double space = space_after(i);
+
+		int val =  (width_space[i].first + last_space / 2 + space / 2) * 65535. / width_all ;
 		col->style_rel_width_ = odf_types::percent_rel(val);
 		
 		col->fo_start_indent_ = odf_types::length(last_space / 2, odf_types::length::pt);
 		
-		col->fo_end_indent_ = odf_types::length(width_space[i].second / 2, odf_types::length::pt);
+		col->fo_end_indent_ = odf_types::length(space / 2, odf_types::length::pt);
 		
 		columns->add_child_element(col_elm);
 
-		last_space = width_space[i].second;
+		last_space = space;
 
 	}
 }
