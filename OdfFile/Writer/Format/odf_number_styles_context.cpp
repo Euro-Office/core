@@ -299,6 +299,33 @@ namespace
 		return false;
 	}
 
+	// Removes the colour tokens at the start of a section ([Red]dd.mm.yyyy, [Blue][$-407]hh:mm) and returns the first
+	// known colour. The letters of a colour are no date or time parts.
+	std::wstring take_leading_colors(std::wstring & code)
+	{
+		std::wstring result, kept;
+		size_t pos = 0;
+		while (pos < code.size() && code[pos] == L'[')
+		{
+			const size_t end = code.find(L']', pos);
+			if (end == std::wstring::npos)
+				break;
+
+			std::wstring color;
+			if (format_color(code.substr(pos + 1, end - pos - 1), color))
+			{
+				if (result.empty())
+					result = color;
+			}
+			else
+				kept.append(code, pos, end - pos + 1);
+			pos = end + 1;
+		}
+		if (pos > 0)
+			code = kept + code.substr(pos);
+		return result;
+	}
+
 	// [<0], [>=100], [<>0] -> the ODF condition value()<0, value()>=100, value()!=0; empty when the token is no condition.
 	std::wstring format_condition(const std::wstring & token)
 	{
@@ -1383,6 +1410,14 @@ void odf_number_styles_context::create_date_style(number_format_state & state, o
 //---------------------------------------------------------------------------------
 	std::wstring s = state.format_code[0];
 
+	const std::wstring color = take_leading_colors(s);
+	if (false == color.empty())
+	{
+		create_element(L"style", L"text-properties", date_->style_text_properties_, odf_context_);
+		if (style_text_properties* props = dynamic_cast<style_text_properties*>(date_->style_text_properties_.get()))
+			props->content_.fo_color_ = odf_types::color(color);
+	}
+
 	// The locale in front ([$-409]mmmm) is read in detect_format. The regex below drops it when a separator follows the
 	// first part, but a format with one part would keep it in that part and get the wrong length (mmmm as "Jun").
 	size_t locale_end = 0;
@@ -1729,7 +1764,17 @@ void odf_number_styles_context::create_time_style(number_format_state & state, o
 	create_element(L"number", L"time-style", root_elm, odf_context_);
 	
 	// state.language_code == L"F400")//System time format
-	std::wstring s = cjk_am_pm_marker(state.format_code[0]);
+	std::wstring s = state.format_code[0];
+
+	const std::wstring color = take_leading_colors(s);
+	number_style_base* time_ = dynamic_cast<number_style_base*>(root_elm.get());
+	if (time_ && false == color.empty())
+	{
+		create_element(L"style", L"text-properties", time_->style_text_properties_, odf_context_);
+		if (style_text_properties* props = dynamic_cast<style_text_properties*>(time_->style_text_properties_.get()))
+			props->content_.fo_color_ = odf_types::color(color);
+	}
+	s = cjk_am_pm_marker(s);
 
 	// Tokens: each match of re gives a run of letters and the run of separators after it ('_' is a separator: Excel's
 	// padding, ss_)). The text between two matches (before the first one, or a letter run followed by a digit) is a
@@ -1952,13 +1997,13 @@ static std::wstring replace_unwanted(boost::wsmatch const & what)
 // section counts (mmmm;@). Any other format letter, a time part, elapsed time ([mm]) or a number placeholder means
 // it is no plain date.
 // create_date_style() writes quoted and escaped text as text ("Month: "mmmm, yyyy"年", \m yyyy), so those runs are
-// skipped here wherever they stand. It cuts a leading locale ([$-409]), but it reads letters in other brackets
-// ([Red]) as date or time parts, and it drops unquoted text in front of the first part unless quoted or escaped text
-// comes before it. Formats like [Blue]mmmm or Month mmmm would get a wrong style, so they keep none, as before: only
-// leading locales, quoted or escaped text, the date part and unquoted text without Latin letters after the part or
-// after quoted or escaped text are accepted. A locale after quoted or escaped text ("x"[$-409]mmmm) would be written
-// as text, a quote inside the locale ([$"-409]mmmm) makes the month minutes, and a quote that is never closed or a
-// backslash at the end escapes nothing: these are refused.
+// skipped here wherever they stand. It cuts a leading locale ([$-409]) and leading colours ([Red]), but it reads letters
+// in other brackets as date or time parts, and it drops unquoted text in front of the first part unless quoted or
+// escaped text comes before it. Formats like Month mmmm would get a wrong style, so they keep none, as before, and a
+// coloured one ([Blue]mmmm) keeps none either: only leading locales, quoted or escaped text, the date part and unquoted
+// text without Latin letters after the part or after quoted or escaped text are accepted. A locale after quoted or
+// escaped text ("x"[$-409]mmmm) would be written as text, a quote inside the locale ([$"-409]mmmm) makes the month
+// minutes, and a quote that is never closed or a backslash at the end escapes nothing: these are refused.
 static bool single_date_part(const std::wstring & code)
 {
 	static const std::wstring rejected(L"0#?%@[]()^");
