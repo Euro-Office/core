@@ -1359,18 +1359,11 @@ void DocxConverter::convert(OOX::Logic::CRun *oox_run)//wordprocessing 22.1.2.87
 				OOX::Logic::CBr* pBr= dynamic_cast<OOX::Logic::CBr*>(oox_run->m_arrItems[i]);
 				if (pBr)
 				{
-					int type = pBr->m_oType.m_eValue != 0 ? pBr->m_oType.GetValue() : 2;
+					// brtypeColumn is 0; a w:br without w:type is already read as brtypeTextWrapping
+					int type = pBr->m_oType.GetValue();
 
-					// check bug 55175
-					bool beforeAnyText = true; // check, maybe text was there already before break?
-					for (size_t j = 0; j < i; ++j)
-					{
-						if (oox_run->m_arrItems[j]->getType() == OOX::et_w_t)
-						{
-							beforeAnyText = false;
-							break;
-						}
-					}
+					// check bug 55175: was there text before the break, in this run or an earlier run of the paragraph?
+					const bool beforeAnyText = !odt_context->text_context()->paragraph_has_content();
 
 					if (beforeAnyText) // if there was no text, insert break
 					{
@@ -1384,7 +1377,9 @@ void DocxConverter::convert(OOX::Logic::CRun *oox_run)//wordprocessing 22.1.2.87
 						// a line break after text in the same run belongs where it is, not before the next paragraph
 						odt_context->text_context()->set_type_break(type, pBr->m_oClear.GetValue());
 					}
-					else
+					// a break in a header, note or text box is not carried to the body; a break after text in a table cell
+					// is dropped, as in LibreOffice, instead of moving to the next cell or past the table
+					else if (!odt_context->is_child_text_context() && !in_table())
 					{
 						if( !odt_context->pendingBreakType ) // for bug when we have text and after conversion we have early break column (check bug 73365)
 						{
@@ -5291,6 +5286,16 @@ void DocxConverter::convert(OOX::Logic::CTbl *oox_table)
 				odf_types::fo_break(odf_types::fo_break::Page);
 			table_page_break_paragraph_pr_ = paragraph_pr;
 			table_page_break = true;
+		}
+		// The same for a column or page break that followed text in the paragraph before the table; a page break
+		// of the first paragraph wins.
+		if (odt_context->pendingBreakType && table_properties && !odt_context->is_child_text_context())
+		{
+			if (!table_page_break && (odt_context->m_pendingBreakType == 0 || odt_context->m_pendingBreakType == 1))
+				table_properties->content_.common_break_attlist_.fo_break_before_ = odf_types::fo_break(
+					odt_context->m_pendingBreakType == 0 ? odf_types::fo_break::Column : odf_types::fo_break::Page);
+			odt_context->pendingBreakType = false;
+			odt_context->m_pendingBreakType = -1;
 		}
 	}
 

@@ -138,6 +138,8 @@ public:
 
 	bool is_need_break		(){return bool(need_break_);}
 	bool set_type_break		(int type, int clear);
+	void set_break_before	(int type);
+	bool paragraph_has_content() const {return paragraph_has_content_;}	// text, spaces, tabs or fields since start_paragraph
 	void save_property_break();
 
 	void add_tab			(_CP_OPT(int) ref = boost::none);
@@ -179,6 +181,7 @@ private:
 	bool					prev_char_is_space_;	// a single space written next must be text:s (ODF white space)
 
 	_CP_OPT(odf_types::fo_break) need_break_; 
+	bool					paragraph_has_content_ = false;
 
 	paragraph_format_properties	*paragraph_properties_;	//flag indicating that properties are assigned to another, non-text object
 	text_format_properties		*text_properties_;		//flag indicating that properties are assigned to another, non-text object
