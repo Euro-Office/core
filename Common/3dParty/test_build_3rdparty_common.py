@@ -193,5 +193,25 @@ class RequireMsvcEnvTest( unittest.TestCase ):
         self.check( {}, target="wasm" )
 
 
+class DepVersionTest( unittest.TestCase ):
+    def test_new_pin_in_a_dependency_changes_the_version( self ):
+        with tempfile.TemporaryDirectory() as root:
+            for name in ( "lib", "base" ):
+                Path( root, name ).mkdir()
+                Path( root, name, "nc-build.py" ).write_text( "v1" )
+
+            def version():
+                argv = [ str( Path( root, "lib", "nc-build.py" ) ), "work", "install" ]
+                with mock.patch.multiple( nc, dep_name = None, work_dir = None, install_dir = None,
+                                          force_redo = False, debug_mode = False, dep_version = "" ), \
+                        mock.patch.object( nc.sys, "argv", argv ):
+                    nc.init_for_dep( "lib", Path( "work" ), Path( "install" ), False, deps = [ "base" ] )
+                    return nc.dep_version
+
+            before = version()
+            Path( root, "base", "nc-build.py" ).write_text( "v2" )
+            self.assertNotEqual( before, version() )
+
+
 if __name__ == "__main__":
     unittest.main()

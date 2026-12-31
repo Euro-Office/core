@@ -6,12 +6,12 @@
 import sys
 import shutil
 import os
+import re
 from pathlib import Path
 
 script_path = Path(sys.argv[0]).resolve()
 script_dir = script_path.parent
-icu_major = "74"
-icu_minor = "2"
+icu_tag = "release-74-2"
 
 third_party_root = ( script_dir / ".." ).resolve()
 if str( third_party_root ) not in sys.path:
@@ -31,7 +31,7 @@ def fetch_and_patch():
     
     nc.run_command(
         [ "git", "-c", "core.autocrlf=false", "-c", "core.eol=lf", "clone",
-          "--depth", "1", "--branch", f"release-{icu_major}-{icu_minor}",
+          "--depth", "1", "--branch", icu_tag,
           "https://github.com/unicode-org/icu.git", str(nc.work_dir / "icu2")
         ],
         "Checkout git repo",
@@ -166,7 +166,7 @@ def link_android_shared_libs( lib_dir : Path, cxx : str ):
     # data. Their names must differ from the system's ICU (libicuuc.so), which is
     # already loaded in every app process and would be used instead, and Android
     # only loads unversioned lib<name>.so files: libicuuc.a -> libicuuc74.so.
-    major = icu_major
+    major = re.search( r"\d+", icu_tag ).group()
     libraries = [
         ( "icudata", [] ),
         ( "icuuc", [ "icudata" ] ),

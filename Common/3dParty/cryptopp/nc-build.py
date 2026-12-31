@@ -46,9 +46,9 @@ def patch_msvc_stdext():
 def fetch_and_patch():
     nc.create_workdir()
 
-    # CRYPTOPP_8_9_0, in a "cryptopp" subfolder so that the install dir is the
+    # In a "cryptopp" subfolder so that the install dir is the
     # include root for <cryptopp/...>
-    nc.shallow_checkout( nc.work_dir / "cryptopp", "https://github.com/weidai11/cryptopp.git", "843d74c7c97f9e19a615b8ff3c0ca06599ca501b" )
+    nc.shallow_checkout( nc.work_dir / "cryptopp", "https://github.com/weidai11/cryptopp.git", "843d74c7c97f9e19a615b8ff3c0ca06599ca501b" ) # CRYPTOPP_8_9_0
     patch_msvc_stdext()
 
     nc.create_work_dir_ok_marker()
