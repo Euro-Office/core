@@ -419,7 +419,11 @@ void table_table::xlsx_convert(oox::xlsx_conversion_context & Context)
 			{
 				externalRef = *table_source->table_linked_source_attlist_.xlink_attlist_.href_;
 			}
-			if (table_source->attlist_.table_table_name_)
+			// Only a table named 'url'#Sheet is the cached copy of an external sheet. A sheet inserted as a link
+			// to another file also has table:table-source, but it is an ordinary sheet of this document.
+			const bool externalCache = tableName.size() > 2 && tableName[0] == L'\''
+				&& tableName.find(L"'#", 1) != std::wstring::npos;
+			if (table_source->attlist_.table_table_name_ && externalCache)
 			{
 				externalRef2 = tableName; // - used in formula 
 				tableName = *table_source->attlist_.table_table_name_;  // - only link to file

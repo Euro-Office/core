@@ -137,6 +137,7 @@ add_core_gtest(
             ods2xlsx_fit_to_page.cpp
             ods2xlsx_page_order.cpp
             ods2xlsx_tab_color.cpp
+            ods2xlsx_linked_sheet.cpp
             ods2xlsx_page_margins.cpp
             ods2xlsx_cell_anchored_shape_start.cpp
             odt2docx_heading_spaces.cpp
