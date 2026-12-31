@@ -729,10 +729,20 @@ void ods_conversion_context::add_column(int start_column, int repeated, int leve
 
 void ods_conversion_context::add_text_content(const std::wstring & text)
 {
-	if (false == text_context_.empty())
+	if (text_context_.empty()) return;
+
+	// Cell and comment text keeps its lines in one string, separated by LF. In ODF a LF in the text is white space,
+	// so each one starts a new paragraph, as LibreOffice writes it (the ODS reader turns text:p and text:line-break
+	// back into LF).
+	size_t start = 0;
+	size_t pos = 0;
+	while ((pos = text.find(L'\n', start)) != std::wstring::npos)
 	{
-		text_context_.back()->add_text_content(text);
+		if (pos > start) text_context_.back()->add_text_content(text.substr(start, pos - start));
+		text_context_.back()->split_paragraph();
+		start = pos + 1;
 	}
+	if (start < text.length()) text_context_.back()->add_text_content(text.substr(start));
 }
 odf_drawing_context* ods_conversion_context::drawing_context() 
 {

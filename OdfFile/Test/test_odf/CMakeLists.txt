@@ -200,6 +200,7 @@ add_core_gtest(
             ods2xlsx_number_style_mixed_kinds.cpp
             xlsx2ods_number_format_sections.cpp
             ods2xlsx_cell_leading_line_break.cpp
+            xlsx2ods_cell_line_breaks.cpp
             ${CORE_ROOT_DIR}/Common/OfficeFileFormatChecker2.cpp
     WORKING_DIRECTORY "${_test_odf_run_dir}"
 )
