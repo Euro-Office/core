@@ -779,13 +779,21 @@ namespace NExtractTools
 			oBuilder.WriteString(L"</Lcid>");
 		}
 		std::wstring sJsonParams;
-		bool bOnlyOnePage = nullptr != params.m_oThumbnail && (nullptr == params.m_oThumbnail->first || *params.m_oThumbnail->first);
+		// Without m_oThumbnail, bin2image rasterizes only the first page (the raster writer
+		// defaults to IsOnlyFirst), so tell sdkjs to produce only that page as well.
+		bool bOnlyOnePage = nullptr != params.m_oThumbnail
+			? (nullptr == params.m_oThumbnail->first || *params.m_oThumbnail->first)
+			: NSDoctRenderer::DoctRendererFormat::FormatFile::IMAGE == eToType;
 		if (nullptr != params.m_sJsonParams)
 		{
 			sJsonParams = *params.m_sJsonParams;
-			if (bOnlyOnePage)
+			size_t nBrace = bOnlyOnePage ? sJsonParams.find(L'{') : std::wstring::npos;
+			if (std::wstring::npos != nBrace)
 			{
-				sJsonParams.insert(1, L"\"printOptions\":{\"onlyFirstPage\":true},");
+				// no comma when the object is empty: {"printOptions":{...},} is not valid JSON
+				size_t nNext = sJsonParams.find_first_not_of(L" \t\r\n", nBrace + 1);
+				bool bEmpty = std::wstring::npos == nNext || L'}' == sJsonParams[nNext];
+				sJsonParams.insert(nBrace + 1, bEmpty ? L"\"printOptions\":{\"onlyFirstPage\":true}" : L"\"printOptions\":{\"onlyFirstPage\":true},");
 			}
 		}
 		else if (bOnlyOnePage)
