@@ -508,11 +508,10 @@ void odf_table_context::set_column_optimal(bool val)
 	column_properties->attlist_.style_use_optimal_column_width_ = val;
 }
 
-void odf_table_context::change_current_column_width(double width)
+void odf_table_context::change_column_width(int index, double width)
 {
 	if (impl_->empty()) return;
 	
-	int index = impl_->current_table().current_column ;
 	if (index < 0) return;	
 	
 	while(index >= impl_->current_table().columns.size())

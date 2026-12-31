@@ -5482,20 +5482,11 @@ void DocxConverter::convert(OOX::Logic::CTblGrid	*oox_table_grid)
 		if (oox_table_grid->m_arrGridCol[i] == nullptr) continue;
 		double width = -1;
 
-		const double pt_per_cm = 28.3464567;
-
+		// The grid width is the column width. Adding padding here would widen the narrow columns again on
+		// every save of an ODT.
 		if (oox_table_grid->m_arrGridCol[i]->m_oW.IsInit())
 		{
-			if( oox_table_grid->m_arrGridCol[i]->m_oW->ToPoints() / pt_per_cm < 7.0 ) // check bug 51597
-			{
-				int twips = oox_table_grid->m_arrGridCol[i]->m_oW->ToTwips();
-				const double points = (twips + 37) / 20.0;
-				width = points;
-			}
-			else
-			{
-				width = oox_table_grid->m_arrGridCol[i]->m_oW->ToPoints();
-			}
+			width = oox_table_grid->m_arrGridCol[i]->m_oW->ToPoints();
 		}
 
 		odt_context->add_table_column(width);
@@ -5654,6 +5645,9 @@ bool DocxConverter::convert(OOX::Logic::CTableProperty *oox_table_pr, odf_writer
 	{
 		if (oox_table_pr->m_oTblW->m_oType.IsInit() && oox_table_pr->m_oTblW->m_oW.IsInit())
 		{
+			// The table's own width replaces a relative width copied from its table style.
+			table_properties->content_.style_rel_width_ = boost::none;
+
 			if ( oox_table_pr->m_oTblW->m_oType->GetValue() == SimpleTypes::tblwidthDxa &&
 				oox_table_pr->m_oTblW->m_oW->GetValue() > 0 )
 			{
@@ -5666,6 +5660,17 @@ bool DocxConverter::convert(OOX::Logic::CTableProperty *oox_table_pr, odf_writer
 				//dynamic expansion - auto-selection based on content.
 				odt_context->table_context()->set_optimal_column_width(true);
 				table_properties->content_.style_use_optimal_column_width_ = true;
+			}
+			else if ( oox_table_pr->m_oTblW->m_oType->GetValue() == SimpleTypes::tblwidthPct )
+			{
+				// A percentage of the available width: "50%", or fiftieths of a percent ("2500").
+				// The ODT reader turns style:rel-width into this, so dropping it here made
+				// every relative table a fixed-width one on save. Kept within 1-100 %, the
+				// range LibreOffice reads, which also keeps the value in plain notation.
+				const double value = oox_table_pr->m_oTblW->m_oW->GetValue();
+				const double pct = oox_table_pr->m_oTblW->m_oW->IsPercent() ? value : value / 50.;
+				if (std::isfinite(pct) && pct > 0)
+					table_properties->content_.style_rel_width_ = odf_types::percent((std::min)(100., (std::max)(1., pct)));
 			}
 		}
 	}
@@ -5949,14 +5954,7 @@ bool DocxConverter::convert(OOX::Logic::CTableCellProperties *oox_table_cell_pr,
 		else
 			table_cell_properties->content_.fo_wrap_option_ = odf_types::wrap_option(odf_types::wrap_option::Wrap);
 	}
-	if (oox_table_cell_pr->m_oTcW.IsInit() && oox_table_cell_pr->m_oTcW->m_oW.IsInit() &&
-		oox_table_cell_pr->m_oTcW->m_oType.IsInit() && oox_table_cell_pr->m_oTcW->m_oType->GetValue() == SimpleTypes::tblwidthDxa)
-	{
-		//custom cell width :( //2222010_53102Reader final.docx - still a bit crooked
-		odt_context->table_context()->change_current_column_width(oox_table_cell_pr->m_oTcW->m_oW->GetValue()/ 20.);//dxa type
-	}
-	
-	
+
 	//nullable<OOX::Logic::CHeaders                                > m_oHeaders;
     //nullable<ComplexTypes::Word::COnOff2 > m_oHideMark;
 	return true;
@@ -6097,6 +6095,25 @@ bool DocxConverter::convert(OOX::Logic::CTableCellProperties *oox_table_cell_pr,
 		}
 	}
 	bool res = convert(oox_table_cell_pr, cell_properties);
+
+	// A cell without w:tcPr gets here when the table has a default cell style; it has no width of its own.
+	if (oox_table_cell_pr == nullptr) return true;
+
+	// The width of a cell that spans several grid columns is the width of all of them, not of its first column.
+	const bool spans_columns = oox_table_cell_pr->m_oGridSpan.IsInit() &&
+		oox_table_cell_pr->m_oGridSpan->m_oVal.IsInit() && *oox_table_cell_pr->m_oGridSpan->m_oVal > 1;
+
+	if (!spans_columns && oox_table_cell_pr->m_oTcW.IsInit() && oox_table_cell_pr->m_oTcW->m_oW.IsInit() &&
+		oox_table_cell_pr->m_oTcW->m_oType.IsInit() && oox_table_cell_pr->m_oTcW->m_oType->GetValue() == SimpleTypes::tblwidthDxa)
+	{
+		// The cell is written to column col. The covered cells behind an earlier spanning cell of the row are only
+		// added when this cell starts, so the table's current column may still be a column to the left of it.
+		// A cell inside w:sdt is not counted in the row's column numbers (its m_nNumCol stays 0, so col is 1);
+		// the current column, which counts the cells written so far, is right for it.
+		//custom cell width :( //2222010_53102Reader final.docx - still a bit crooked
+		const int index = (std::max)(col - 1, odt_context->table_context()->current_column());
+		odt_context->table_context()->change_column_width(index, oox_table_cell_pr->m_oTcW->m_oW->GetValue()/ 20.);//dxa type
+	}
 
 	return true;
 }
