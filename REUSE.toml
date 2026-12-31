@@ -710,6 +710,21 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
 path = [
+    "OdfFile/Test/test_odf/ExampleFiles/section_end.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/section_at_end.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/section_whole_body.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/section_nested_at_end.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/section_list_at_end.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/section_frame_at_end.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/section_frame_in_list_at_end.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/section_frame_unstyled_at_end.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/section_frame_not_last.odt",
+]
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
+path = [
     "OdfFile/Test/test_odf/ExampleFiles/xlsx_pivot_tables.xlsx",
     "OdfFile/Test/test_odf/ExampleFiles/xlsx_pivot_tables_review.xlsx",
 ]

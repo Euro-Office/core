@@ -176,16 +176,6 @@ docx_conversion_context::~docx_conversion_context()
 {
 }
 
-void docx_conversion_context::set_implicit_end( bool _flag ) // fix bug with convert from docx to odt. Bug with break columns
-{
-    flag_implicit_end = _flag;
-}
-
-bool docx_conversion_context::get_implicit_end() const // fix bug with convert from docx to odt. Bug with break columns
-{
-    return flag_implicit_end;
-}
-
 void docx_conversion_context::set_inside_frame( bool flag )
 {
 	inside_frame = flag;
@@ -1684,6 +1674,9 @@ bool docx_conversion_context::process_page_properties(std::wostream & strm)
 			}
 		}
 		next_dump_page_properties(false);
+		// the body (no section open) has ended a section of its own now: its later paragraphs go on in the body
+		if (get_section_context().is_empty())
+			get_section_context().get_last().is_dump_ = false;
 		return true;
     }
 	return false;

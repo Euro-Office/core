@@ -248,6 +248,9 @@ public:
 	std::wstring style_name() const { return section_attr_.style_name_.get_value_or(L""); }
     // the index of this section in document_context::sections, -1 without a context
     int index() const { return index_; }
+    // the paragraph that ends this section: the last styled text:p read before its end (it may be outside the section,
+    // or in a text box or a note of the section); NULL without one and for a section in a text box
+    const paragraph * end_paragraph() const { return end_paragraph_; }
 
 private:
     virtual void add_attributes( const xml::attributes_wc_ptr & Attributes );
@@ -257,6 +260,7 @@ private:
     office_element_ptr			section_source_;
     office_element_ptr_array	content_;          
     int                         index_ = -1;
+    const paragraph *           end_paragraph_ = NULL;
 
 };
 

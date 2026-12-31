@@ -382,8 +382,6 @@ void paragraph::docx_convert(oox::docx_conversion_context & Context, _CP_OPT(std
 	
 	bool in_drawing	= false;
 
-    bool flag_for_emplicit_end = false;
-
  	if (Context.get_drawing_context().get_current_shape() || Context.get_drawing_context().get_current_frame())
 	{
 		in_drawing = true;
@@ -448,15 +446,17 @@ void paragraph::docx_convert(oox::docx_conversion_context & Context, _CP_OPT(std
 		else next_masterPageName = boost::none;
     }
 
-    flag_for_emplicit_end = Context.get_implicit_end();
-
 	if (!Context.process_headers_footers_ && (next_section_ || next_end_section_)) // remove in text::section  - GreekSynopsis.odt
 	{
-		if( !flag_for_emplicit_end )
-        {
-            Context.get_section_context().get_last().is_dump_ = true;
-            is_empty = false;
-        }
+		// the paragraph before a section ends the section around it, the last paragraph of a section ends that section,
+		// unless that section ends the body: then the w:sectPr of the body ends it. Only the paragraph that ends it: a
+		// section in a text box of that paragraph ends nothing in the body, a section before it in the same list or table
+		// ends with its own last paragraph.
+		if (!(Context.in_body_end_section_end_ && this == Context.body_end_paragraph_))
+		{
+			Context.get_section_context().get_last().is_dump_ = true;
+			is_empty = false;
+		}
 	}
 	if (Context.endnote_page_paragraph_ == this)
 	{
@@ -467,6 +467,17 @@ void paragraph::docx_convert(oox::docx_conversion_context & Context, _CP_OPT(std
     std::wstringstream strm;
     if (Context.process_page_properties(strm))
     {
+		std::wstring & pending = Context.get_section_context().dump_;
+		if (!pending.empty() && !Context.get_table_context().in_table() && !in_drawing
+			&& Context.get_process_note() == oox::docx_conversion_context::noNote)
+		{
+			// A section that ended inside a table still waits for its w:sectPr (a table cell cannot hold one). This
+			// paragraph ends a section too: the waiting w:sectPr gets a paragraph of its own, instead of being replaced.
+			Context.output_stream() << L"<w:pPr>" << pending << L"</w:pPr>";
+			pending.clear();
+			Context.finish_paragraph();
+			Context.start_paragraph(is_header_);
+		}
         Context.get_section_context().dump_ = strm.str();
     }
     process_paragraph_drop_cap_attr(attrs_, Context);
@@ -871,9 +882,26 @@ std::wostream & section::text_to_stream(std::wostream & _Wostream, bool bXmlEnco
     return serialize_elements_text(_Wostream, content_, bXmlEncode);
 }
 
+namespace {
+
+// A section in a text box belongs to the text box: like the other content of the text box, it ends no section of
+// the text around it, so it marks none of its paragraphs (section::docx_convert adds no section inside a drawing).
+bool in_text_box(const document_context * context)
+{
+	for (size_t i = 0; i < context->levels.size(); i++)
+	{
+		if (context->levels[i] && context->levels[i]->get_type() == typeDrawTextBox)
+			return true;
+	}
+	return false;
+}
+
+}
+
 void section::afterCreate()
 {
-	if (document_context * context = getContext())
+	document_context * context = getContext();
+	if (context && false == in_text_box(context))
     {
         if (p *lastPar = dynamic_cast<p*>(dynamic_cast<p*>(context->get_last_paragraph())))
         {
@@ -889,15 +917,18 @@ void section::afterCreate()
 
 void section::afterReadContent()
 {
-	if (document_context * context = getContext())
+	document_context * context = getContext();
+	if (context && false == in_text_box(context))
 	{
 		if (p *lastPar = dynamic_cast<p*>(dynamic_cast<p*>(context->get_last_paragraph())))
 		{
 			lastPar->paragraph_.set_next_end_section(true);
+			end_paragraph_ = &lastPar->paragraph_;
 		}
 		else if (h *lastPar = dynamic_cast<h*>(dynamic_cast<p*>(context->get_last_paragraph())))
 		{
 			lastPar->paragraph_.set_next_end_section(true);
+			end_paragraph_ = &lastPar->paragraph_;
 		}
 	}
 	office_element::afterReadContent();
@@ -941,12 +972,14 @@ void section::add_child_element( xml::sax * Reader, const std::wstring & Ns, con
 void section::docx_convert(oox::docx_conversion_context & Context)
 {
 	bool bAddSection = false;
+	size_t section_count = 0;
 	const bool bHidden = section_attr_.display_ && section_attr_.display_->get_type() == odf_types::text_display::None;
 	if ( false == Context.get_drawing_state_content())
 	{
 		std::wstring current_page_properties = Context.get_page_properties();
 	   
 		Context.get_section_context().add_section (section_attr_.name_, section_attr_.style_name_.get_value_or(L""), current_page_properties);
+		section_count = Context.get_section_context().count();
 		
 		Context.add_page_properties(current_page_properties);
 
@@ -996,17 +1029,20 @@ void section::docx_convert(oox::docx_conversion_context & Context)
 				}
 			}
         }
-        if(i == content_.size() - 1)
-        {
-            Context.set_implicit_end(true);
-        }
 		if (!bHidden && bAddSection)
 			break_before_master_page(Context, content_[i]);
+		if (this == Context.body_end_section_ && i + 1 == content_.size())
+			Context.in_body_end_section_end_ = true;
         content_[i]->docx_convert(Context);
     }
 	if (bAddSection)
 	{
-		Context.get_section_context().get_last().is_dump_ = true;
+		// Usually the last paragraph has ended the section already (for a table at its end: the last paragraph of the
+		// table; its w:sectPr waits for the first paragraph after the table). Otherwise (a heading at its end) the next
+		// paragraph ends it. Never mark the section around it: nothing would clear the mark of the body, and every
+		// later paragraph would end a section of its own.
+		if (Context.get_section_context().count() == section_count)
+			Context.get_section_context().get_last().is_dump_ = true;
 		Context.last_dump_page_properties(false);
 	}
 }

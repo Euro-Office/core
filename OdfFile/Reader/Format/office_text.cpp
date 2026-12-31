@@ -354,6 +354,23 @@ void office_text::docx_convert(oox::docx_conversion_context & Context)
 
 	Context.endnote_page_paragraph_ = last_paragraph;
 
+	// A section the body ends with ends with the body: its properties go into the w:sectPr of the body. A w:sectPr in
+	// its last paragraph would leave an empty section of the page after it, and an empty page.
+	// The text::section pointer, compared with its this: office_element is a virtual base and has another address.
+	// Sections nested at its end end with it too: the innermost one holds the last paragraph, and the sections inside it
+	// before that paragraph end as usual.
+	const text::section * body_end_section = content_.empty() ? NULL : dynamic_cast<const text::section *>(content_.back().get());
+	while (body_end_section && !body_end_section->get_content().empty())
+	{
+		const text::section * inner = dynamic_cast<const text::section *>(body_end_section->get_content().back().get());
+		if (!inner)
+			break;
+		body_end_section = inner;
+	}
+	Context.body_end_section_ = body_end_section;
+	Context.body_end_paragraph_ = body_end_section ? body_end_section->end_paragraph() : NULL;
+	Context.in_body_end_section_end_ = false;
+
 	_CP_OPT(std::wstring) masterPageName_first;
 	_CP_OPT(std::wstring) first_style_name = first_element_style_name;
 
