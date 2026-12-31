@@ -98,10 +98,14 @@ void ExternSheet::readFields(CFRecord& record)
         record >> cXTI;
         for(_UINT32 i = 0; i < cXTI; ++i)
         {
+            // An XLSB XTI takes 12 bytes: read only the ones the record holds.
+            if (record.getRdPtr() + 12 > record.getDataSize())
+                break;
             XTIPtr xti(new XTI);
             record >> *xti;
             rgXTI.push_back(xti);
         }
+        cXTI = static_cast<_UINT32>(rgXTI.size());
     }
 }
 
