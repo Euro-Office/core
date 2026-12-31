@@ -76,10 +76,16 @@ int table_table_cell_content::xlsx_convert(oox::xlsx_conversion_context & Contex
     Context.get_table_context().start_cell_content();
 	Context.get_text_context()->set_cell_text_properties(text_properties);
     
+	// A line break separates the cell's paragraphs. Elements before the first paragraph (an office:annotation,
+	// a draw:frame anchored in the cell) are no cell text and need no break after them.
+	bool has_paragraph = false;
 	for (size_t i = 0 ; i < elements_.size(); i++)
     {
         elements_[i]->xlsx_convert(Context);
-		if ((i < elements_.size() - 1) && (elements_[i + 1]->get_type() == typeTextP))
+		const ElementType type = elements_[i]->get_type();
+		if (type == typeTextP || type == typeTextH)
+			has_paragraph = true;
+		if (has_paragraph && (i < elements_.size() - 1) && (elements_[i + 1]->get_type() == typeTextP))
 		{
 			Context.get_text_context()->start_paragraph(L"");
 			Context.get_text_context()->start_span(L"");
