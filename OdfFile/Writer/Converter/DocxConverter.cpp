@@ -4087,7 +4087,7 @@ void DocxConverter::convert_settings()
 	}
 	if (settings->m_oMirrorMargins.IsInit())
 	{
-		odt_context->page_layout_context()->set_pages_mirrored(true);
+		odt_context->page_layout_context()->set_pages_mirrored(settings->m_oMirrorMargins->m_oVal.ToBool());
 	}
 
 	odt_context->page_layout_context()->even_and_left_headers_ = settings->m_oEvenAndOddHeaders.IsInit();

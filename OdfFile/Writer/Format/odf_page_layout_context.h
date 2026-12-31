@@ -132,6 +132,8 @@ public:
 	double				current_page_width_;
 	bool				even_and_left_headers_;
 private:
+	bool				pages_mirrored_;
+
 	void apply_header_size();
 	void apply_footer_size();
 
