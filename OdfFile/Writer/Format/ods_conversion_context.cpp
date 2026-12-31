@@ -727,7 +727,7 @@ void ods_conversion_context::add_column(int start_column, int repeated, int leve
 	}
 }
 
-void ods_conversion_context::add_text_content(const std::wstring & text)
+void ods_conversion_context::add_text_content(const std::wstring & text, bool line_feed_only)
 {
 	if (text_context_.empty()) return;
 
@@ -735,9 +735,11 @@ void ods_conversion_context::add_text_content(const std::wstring & text)
 	// line end in the text is white space, so each one starts a new paragraph, as LibreOffice writes it (the ODS
 	// reader turns text:p and text:line-break back into LF). A hyperlink cell stays one paragraph: LibreOffice reads
 	// only the characters of a text:a in a cell, so the line end stays a character there, as before.
+	// line_feed_only: only LF ends a line, a CR stays a character. LibreOffice writes a formula result this way.
+	const wchar_t* line_ends = line_feed_only ? L"\n" : L"\r\n";
 	size_t start = 0;
 	size_t pos = 0;
-	while ((pos = text.find_first_of(L"\r\n", start)) != std::wstring::npos)
+	while ((pos = text.find_first_of(line_ends, start)) != std::wstring::npos)
 	{
 		const bool crlf = (text[pos] == L'\r' && pos + 1 < text.length() && text[pos + 1] == L'\n');
 		const size_t next = crlf ? pos + 2 : pos + 1;

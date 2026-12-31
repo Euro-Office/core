@@ -116,13 +116,13 @@ namespace
 
 TEST_F(XlsxToOdsCellLineBreaks, PlainTextLineBreakStartsParagraph)
 {
-	ASSERT_EQ(cells.size(), 8u);
+	ASSERT_EQ(cells.size(), 10u);
 	EXPECT_EQ(paragraphs(cells[0]), (std::vector<std::wstring>{L"first line", L"second line"}));
 }
 
 TEST_F(XlsxToOdsCellLineBreaks, RunsKeepTheirStyleAcrossTheBreak)
 {
-	ASSERT_EQ(cells.size(), 8u);
+	ASSERT_EQ(cells.size(), 10u);
 	EXPECT_EQ(paragraphs(cells[1]), (std::vector<std::wstring>{L"alpha", L"beta", L"gamma"}));
 
 	// "beta\ngamma" is one run: both lines keep its italic span style, which differs from the bold "alpha".
@@ -134,7 +134,7 @@ TEST_F(XlsxToOdsCellLineBreaks, RunsKeepTheirStyleAcrossTheBreak)
 
 TEST_F(XlsxToOdsCellLineBreaks, HyperlinkCellKeepsOneParagraph)
 {
-	ASSERT_EQ(cells.size(), 8u);
+	ASSERT_EQ(cells.size(), 10u);
 	// The link text stays one paragraph (the link holds the whole cell text). LibreOffice reads only the characters
 	// of a text:a in a cell, so the break stays a character inside the link.
 	ASSERT_EQ(elements(cells[2], L"text:p").size(), 1u) << narrow(cells[2]);
@@ -144,42 +144,55 @@ TEST_F(XlsxToOdsCellLineBreaks, HyperlinkCellKeepsOneParagraph)
 
 TEST_F(XlsxToOdsCellLineBreaks, TextWithoutBreakStaysOneParagraph)
 {
-	ASSERT_EQ(cells.size(), 8u);
+	ASSERT_EQ(cells.size(), 10u);
 	EXPECT_EQ(paragraphs(cells[3]), (std::vector<std::wstring>{L"one line"}));
 }
 
 TEST_F(XlsxToOdsCellLineBreaks, CarriageReturnLineFeedIsOneBreak)
 {
-	ASSERT_EQ(cells.size(), 8u);
+	ASSERT_EQ(cells.size(), 10u);
 	EXPECT_EQ(paragraphs(cells[4]), (std::vector<std::wstring>{L"windows", L"line end"}));
 }
 
 TEST_F(XlsxToOdsCellLineBreaks, LoneCarriageReturnIsABreak)
 {
-	ASSERT_EQ(cells.size(), 8u);
+	ASSERT_EQ(cells.size(), 10u);
 	EXPECT_EQ(paragraphs(cells[5]), (std::vector<std::wstring>{L"old mac", L"line end"}));
 }
 
 TEST_F(XlsxToOdsCellLineBreaks, EmptyLinesBecomeEmptyParagraphs)
 {
-	ASSERT_EQ(cells.size(), 8u);
+	ASSERT_EQ(cells.size(), 10u);
 	// One paragraph per line, as LibreOffice writes a cell: the empty line and the line after the last break included.
 	EXPECT_EQ(paragraphs(cells[6]), (std::vector<std::wstring>{L"above", L"", L"below", L""}));
 }
 
 TEST_F(XlsxToOdsCellLineBreaks, FormulaResultLineBreakStartsParagraph)
 {
-	ASSERT_EQ(cells.size(), 8u);
+	ASSERT_EQ(cells.size(), 10u);
 	EXPECT_NE(cells[7].find(L"<text:p"), std::wstring::npos) << narrow(cells[7]);
 	EXPECT_EQ(paragraphs(cells[7]), (std::vector<std::wstring>{L"result", L"of formula"}));
+}
+
+// LibreOffice splits a formula result only at LF (ScXMLExport::WriteMultiLineFormulaResult); a CR stays a character.
+TEST_F(XlsxToOdsCellLineBreaks, CarriageReturnInFormulaResultStaysText)
+{
+	ASSERT_EQ(cells.size(), 10u);
+	EXPECT_EQ(paragraphs(cells[8]), (std::vector<std::wstring>{L"carriage\rreturn"}));
+}
+
+TEST_F(XlsxToOdsCellLineBreaks, CarriageReturnLineFeedInFormulaResultBreaksAtLineFeed)
+{
+	ASSERT_EQ(cells.size(), 10u);
+	EXPECT_EQ(paragraphs(cells[9]), (std::vector<std::wstring>{L"windows\r", L"result"}));
 }
 
 TEST_F(XlsxToOdsCellLineBreaks, NoLineEndIsWrittenAsText)
 {
 	for (size_t i = 0; i < cells.size(); ++i)
 	{
-		if (i == 2)
-			continue; // the hyperlink cell, see HyperlinkCellKeepsOneParagraph
+		if (i == 2 || i >= 8)
+			continue; // the hyperlink cell and the formula results with a CR, see their tests
 		for (const std::wstring& p : paragraphs(cells[i]))
 			EXPECT_EQ(p.find_first_of(L"\r\n"), std::wstring::npos) << "cell " << i + 1 << ": " << narrow(p);
 	}

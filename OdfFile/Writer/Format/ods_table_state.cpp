@@ -1618,7 +1618,7 @@ void ods_table_state::set_cell_value(const std::wstring & value, bool need_cash)
 			if (ods_context)
 			{
 				ods_context->start_cell_text();
-					ods_context->add_text_content(value); // splits the lines of a multi-line result into paragraphs
+					ods_context->add_text_content(value, true); // one paragraph per line of the result; a CR stays text
 				ods_context->end_cell_text();
 					
 				set_cell_text( ods_context->text_context(), true);

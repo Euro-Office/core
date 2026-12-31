@@ -86,7 +86,7 @@ public:
 	void end_rows();
 
 	void start_cell_text();
-    void add_text_content(const std::wstring & text);
+    void add_text_content(const std::wstring & text, bool line_feed_only = false);
 	void end_cell_text();
 
 	void add_external_reference(const std::wstring & ref);
