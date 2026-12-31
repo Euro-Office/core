@@ -197,6 +197,8 @@ TEST_F(XlsxToOdsCellLineBreaks, FormulaResultLineBreakStartsParagraph)
 }
 
 // LibreOffice splits a formula result only at LF (ScXMLExport::WriteMultiLineFormulaResult); a CR stays a character.
+// This test checks the paragraph split only. The CR is still written raw inside text:p, where a parser reads it as
+// white space; readers take the result from office:string-value, which keeps it as &#xD;.
 TEST_F(XlsxToOdsCellLineBreaks, CarriageReturnInFormulaResultStaysText)
 {
 	ASSERT_EQ(cells.size(), 10u);
