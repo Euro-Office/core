@@ -726,6 +726,9 @@ void odt_conversion_context::end_sequence()
 {
 	text_context()->end_span();
 	text_context()->end_element();
+
+	if (current_fields.back().span_around)
+		text_context()->end_span();
 }
 std::map<std::wstring, std::wstring> odt_conversion_context::parse_instr_options(const std::wstring& value)
 {
@@ -888,6 +891,8 @@ void odt_conversion_context::set_field_instr()
 	if (std::wstring::npos != res1 && current_fields.back().type == 0)
 	{
 		current_fields.back().type = fieldSeq;
+		// text:sequence is written by start_sequence(), which the in-span path of a simple field never calls
+		current_fields.back().in_span = false;
 		std::map<std::wstring, std::wstring> options = parse_instr_options(instr.substr(4));
 		
 		for (std::map<std::wstring, std::wstring>::iterator it = options.begin(); it != options.end(); ++it)
@@ -1416,6 +1421,8 @@ void odt_conversion_context::flush_section()
 }
 void odt_conversion_context::start_run(bool styled)
 {
+	bool span_started = false;
+
 	if (!current_fields.empty() && current_fields.back().status == 1 && false == current_fields.back().in_span && current_fields.back().type < 0xff)
 	{
 		current_fields.back().status = 2;
@@ -1425,14 +1432,23 @@ void odt_conversion_context::start_run(bool styled)
 			std::wstring location;
 			start_hyperlink(current_fields.back().value, location);
 		}
-		else if (current_fields.back().type == fieldSeq)		start_sequence();
+		else if (current_fields.back().type == fieldSeq)
+		{
+			// text:sequence holds only text: the first result run's span goes around it, end_sequence closes it
+			text_context()->start_span(styled);
+			span_started = true;
+			current_fields.back().span_around = text_context()->in_span();
+
+			start_sequence();
+		}
 		else if (current_fields.back().type == fieldDropDown)	start_drop_down();
 		else if (current_fields.back().type == fieldUserDefined)start_user_defined();
 		else
 			current_fields.back().elm = text_context()->start_field(current_fields.back().type, current_fields.back().value, current_fields.back().format);
 	}	
 	
-	text_context()->start_span(styled);
+	if (false == span_started)
+		text_context()->start_span(styled);
 
 	if (drop_cap_state_.enabled)
 	{
