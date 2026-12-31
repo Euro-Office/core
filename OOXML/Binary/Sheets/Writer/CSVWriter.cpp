@@ -909,13 +909,16 @@ void CSVWriter::Impl::WriteCell(OOX::Spreadsheet::CCell *pCell)
 		{
 			int nValue = XmlUtils::GetInteger(sCellValue);
 
-			if (nValue >= 0 && nValue < (int)m_oXlsx.m_pSharedStrings->m_arrItems.size())
+			// The value is an index into the shared strings. Without a shared strings part or a string at that index
+			// the cell has no text and is written empty, as in LibreOffice, not as the index number.
+			sCellValue.clear();
+			bString = true;
+			if (m_oXlsx.m_pSharedStrings && nValue >= 0 && nValue < (int)m_oXlsx.m_pSharedStrings->m_arrItems.size())
 			{
 				OOX::Spreadsheet::CSi *pSi = m_oXlsx.m_pSharedStrings->m_arrItems[nValue];
 				if (nullptr != pSi)
 				{
 					sCellValue = pSi->ToString();
-					bString = true;
 				}
 			}
 		}
@@ -923,7 +926,9 @@ void CSVWriter::Impl::WriteCell(OOX::Spreadsheet::CCell *pCell)
 		{
 			std::wstring format_code;
 
-			if (pCell->m_oStyle.IsInit() && m_oXlsx.m_pStyles)
+			// A style index past the cell formats is written with the default format.
+			if (pCell->m_oStyle.IsInit() && m_oXlsx.m_pStyles && m_oXlsx.m_pStyles->m_oCellXfs.IsInit()
+				&& *pCell->m_oStyle < m_oXlsx.m_pStyles->m_oCellXfs->m_arrItems.size())
 			{
 				OOX::Spreadsheet::CXfs* xfs = m_oXlsx.m_pStyles->m_oCellXfs->m_arrItems[*pCell->m_oStyle];
 				if (xfs)
