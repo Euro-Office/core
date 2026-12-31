@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "pptx_drawings.h"
@@ -116,6 +121,9 @@ public:
 
 	void start_shape(int type);
     void end_shape	();
+
+	void start_group(const std::wstring & name, const std::wstring & id);
+	void end_group	();
 	
 	void set_use_image_replacement();
 

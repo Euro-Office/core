@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include <iosfwd>
@@ -46,11 +51,12 @@ namespace oox {
 class _pptx_drawing : public _oox_drawing
 {
 public:
-	_pptx_drawing(): _oox_drawing(), place_holder_idx_(-1) {}
+	_pptx_drawing(): _oox_drawing(), place_holder_idx_(-1), group_mark_(0) {}
 	
 	bool			place_holder_;
 	std::wstring	place_holder_type_;
 	int				place_holder_idx_;
+	int				group_mark_; // 1 opens a p:grpSp, 2 closes it, 0 is any other drawing
 
     void serialize (std::wostream & _Wostream);    
 };

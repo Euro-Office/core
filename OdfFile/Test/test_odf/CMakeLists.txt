@@ -165,6 +165,7 @@ add_core_gtest(
             xlsx2ods_outline_rows.cpp
             odf_font_family.cpp
             odp2pptx_rotation.cpp
+            odp2pptx_draw_group.cpp
             docx2odt_line_break_after_text.cpp
             odt2docx_character_style_based_on.cpp
             odt2docx_ruby.cpp

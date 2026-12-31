@@ -78,10 +78,15 @@ namespace odf_reader {
 
 void draw_g::pptx_convert(oox::pptx_conversion_context & Context)
 {
+	const common_shape_draw_attlist & common_draw_attlist_ = common_draw_attlists_.shape_with_text_and_styles_.common_shape_draw_attlist_;
+
+	Context.get_slide_context().start_group(common_draw_attlist_.draw_name_.get_value_or(L""),
+											common_draw_attlist_.draw_id_.get_value_or(L""));
 	for (size_t i = 0; i < content_.size(); i++)
 	{
         content_[i]->pptx_convert(Context);
     }
+	Context.get_slide_context().end_group();
 }
 void draw_frame::pptx_convert_placeHolder(oox::pptx_conversion_context & Context)
 {
