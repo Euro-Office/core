@@ -276,6 +276,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/page_background_tiled_picture.docx",
     "OdfFile/Test/test_odf/ExampleFiles/page_background_tiled_picture.odt",
     "OdfFile/Test/test_odf/ExampleFiles/chart_sheet_name_ampersand.ods",
+    "OdfFile/Test/test_odf/ExampleFiles/chart_scatter_sheet_data.ods",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"

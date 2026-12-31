@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "../../Reader/Converter/oox_drawing_fills.h"
@@ -125,6 +130,7 @@ namespace chart {
 
         std::wstring		name_;
 		std::wstring		cell_range_address_;
+		std::wstring		domain_cell_range_address_; // first chart:domain of this series (x values of a scatter series)
 
         std::wstring		label_cell_address_;
 		odf_types::chart_class::type class_;
