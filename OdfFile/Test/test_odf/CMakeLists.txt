@@ -59,6 +59,7 @@ add_core_gtest(
             xlsx2ods_print_area.cpp
             xlsx2ods_shared_formulas.cpp
             docx2odt_outline_level.cpp
+            docx2odt_paragraph_keep_props.cpp
             docx2odt_numid_zero.cpp
             xlsx2ods_header_footer.cpp
             odt2docx_fields.cpp
