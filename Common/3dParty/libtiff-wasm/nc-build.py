@@ -32,15 +32,8 @@ jpeg_install_dir = nc.install_dir.parent / "libjpeg-turbo-wasm"
 def fetch_and_patch():
     nc.create_workdir()
 
-    nc.run_command(
-        [
-            "git", "clone", "--depth", "1",
-            "--branch", "v4.7.2",
-            "https://gitlab.com/libtiff/libtiff.git",
-            str(libtiff_src),
-        ],
-        "Clone libtiff",
-    )
+    # Version: 4.7.2
+    nc.shallow_checkout( libtiff_src, "https://gitlab.com/libtiff/libtiff.git", "d01a94be176f5f6a87f7ee1c0b32e65416aa2b4d" )
 
     # Uncompressed tiles failed to read without memory mapping (CxImage
     # reads through its own I/O callbacks)

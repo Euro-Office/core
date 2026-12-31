@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 Euro-Office contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# Checks against the remote repositories that each third-party commit pinned
+# under a "# Version: X" comment is the one of that release. Runs only when a
+# pin may have changed, as it needs the network; the offline checks run in
+# build.yml with the other Common/3dParty tests.
+name: Pinned versions
+
+on:
+  pull_request:
+    paths:
+      - "Common/3dParty/*/nc-build.py"
+      - "Common/3dParty/check_pinned_versions.py"
+      - ".github/workflows/pinned-versions.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  pinned-versions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Pinned commits match their version tag
+        run: python3 Common/3dParty/check_pinned_versions.py

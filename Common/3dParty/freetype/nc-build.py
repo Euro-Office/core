@@ -27,7 +27,7 @@ nc.init_for_dep(
 def fetch_and_patch():
     nc.create_workdir()
 
-    # VER-2-15-0
+    # Version: 2.15.0
     nc.shallow_checkout( nc.work_dir, "https://github.com/freetype/freetype.git", "37515cf56ba3349656049edbed89ffc6f6466f2d" )
 
     # setjmp/longjmp -> C++ exceptions for the WASM builds (BUILDING_WASM_MODULE)

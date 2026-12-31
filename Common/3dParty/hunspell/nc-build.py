@@ -27,12 +27,8 @@ nc.init_for_dep(
 def fetch_and_patch():
     nc.create_workdir()
 
-    nc.run_command(
-        [   "git", "clone", "--depth", "1", "--branch", "v1.7.2",
-            "https://github.com/hunspell/hunspell.git", nc.work_dir / "hunspell"
-        ],
-        "Clone hunspell"
-    )
+    # Version: 1.7.2
+    nc.shallow_checkout( nc.work_dir / "hunspell", "https://github.com/hunspell/hunspell.git", "2969be996acad84b91ab3875b1816636fe61a40e" )
 
     # Create wasm version
     try:

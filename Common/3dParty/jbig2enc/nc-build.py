@@ -43,7 +43,7 @@ def cmake_android_args() -> list[str]:
 def fetch_and_patch():
     nc.create_workdir()
 
-    # 0.32
+    # Version: 0.32
     nc.shallow_checkout( jbig2enc_src, "https://github.com/agl/jbig2enc.git", "309b2d55c7dfdcf0ab6afccb6d88834afc0bf2c0" )
 
     nc.create_work_dir_ok_marker()

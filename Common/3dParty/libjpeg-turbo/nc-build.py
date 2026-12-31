@@ -36,15 +36,8 @@ def cmake_android_args() -> list[str]:
 def fetch_and_patch():
     nc.create_workdir()
 
-    nc.run_command(
-        [
-            "git", "clone", "--depth", "1",
-            "--branch", "3.2.1",
-            "https://github.com/libjpeg-turbo/libjpeg-turbo.git",
-            str(libjpeg_turbo_src),
-        ],
-        "Clone libjpeg-turbo",
-    )
+    # Version: 3.2.1
+    nc.shallow_checkout( libjpeg_turbo_src, "https://github.com/libjpeg-turbo/libjpeg-turbo.git", "7b4993786d856cbccabfc0ed2f923ba000e326cc" )
 
     nc.create_work_dir_ok_marker()
 

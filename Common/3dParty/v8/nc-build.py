@@ -555,16 +555,8 @@ def fetch_and_patch():
     nc.create_workdir()
     ensure_python_shim()
 
-    print( "Fetching depot_tools" )
-    nc.run_command(
-        [ "git", "clone", "https://chromium.googlesource.com/chromium/tools/depot_tools.git", depot_tools_path ],
-        "Clone depot_tools"
-    )
-    nc.run_command(
-        [ "git", "checkout", "--force", "--detach", DEPOT_TOOLS_REVISION ],
-        "Pin depot_tools",
-        depot_tools_path
-    )
+    nc.shallow_checkout( depot_tools_path, "https://chromium.googlesource.com/chromium/tools/depot_tools.git", DEPOT_TOOLS_REVISION )
+
     ensure_windows_git_shim()
 
     # Fetch V8 and its DEPS (build/, buildtools/ with gn, third_party/ incl.

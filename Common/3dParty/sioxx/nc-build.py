@@ -39,7 +39,7 @@ def cmake_android_args() -> list[str]:
 def fetch_and_patch():
     nc.create_workdir()
 
-    # v0.3.0
+    # Version: 0.3.0
     nc.shallow_checkout( sioxx_src, "https://github.com/jfayot/sioxx.git", "ec2b423d87b6d05f20b15baa96331f67b74c1971" )
 
     nc.create_work_dir_ok_marker()

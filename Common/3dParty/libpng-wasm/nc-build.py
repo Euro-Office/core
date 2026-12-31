@@ -30,15 +30,8 @@ zlib_install_dir = nc.install_dir.parent / "zlib-ng-wasm"
 def fetch_and_patch():
     nc.create_workdir()
 
-    nc.run_command(
-        [
-            "git", "clone", "--depth", "1",
-            "--branch", "v1.6.59",
-            "https://github.com/pnggroup/libpng.git",
-            str(libpng_src),
-        ],
-        "Clone libpng",
-    )
+    # Version: 1.6.59
+    nc.shallow_checkout( libpng_src, "https://github.com/pnggroup/libpng.git", "cd952f49f95bb27154ae77dbb103032d95f6e580" )
 
     nc.create_work_dir_ok_marker()
 
