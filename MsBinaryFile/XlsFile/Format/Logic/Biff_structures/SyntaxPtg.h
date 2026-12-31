@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "Ptg.h"
@@ -82,6 +87,8 @@ public:
 	static const bool extract_PtgArea(std::wstring::const_iterator& first, std::wstring::const_iterator last, std::wstring& out_str);
 	static const bool extract_PtgRef(std::wstring::const_iterator& first, std::wstring::const_iterator last, std::wstring& out_str);
 	static const bool extract_3D_part(std::wstring::const_iterator& first, std::wstring::const_iterator last, unsigned short& ixti);
+	// [n]!Name: a defined name of external book n. Fails unless the book has that name.
+	static const bool extract_ExternalName(std::wstring::const_iterator& first, std::wstring::const_iterator last, unsigned short& ixti, unsigned int& out_num);
 
 	static const bool extract_PtgArray(std::wstring::const_iterator& first, std::wstring::const_iterator last, std::wstring& out_str);
 

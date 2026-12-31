@@ -65,6 +65,7 @@ namespace OOX
 		class CPersonList;
 		class CPivotCacheDefinitionFile;
 		class CWorksheet;
+		class CExternalBook;
 
 	//raw child:
 		//<customWorkbookViews>
@@ -182,6 +183,10 @@ namespace OOX
 			LONG GetActiveSheetIndex();
 			XLS::BaseObjectPtr WriteXtiRefs() const;
 			XLS::BaseObjectPtr WriteXtiRefsXLS() const;
+			// Before formulas are written as XLSB: the defined names of the external books, for [n]!Name.
+			void PrepareExternalNames() const;
+			// The external book of external reference n (one-based, the [n] of a formula), or null.
+			const CExternalBook* ExternalBookOf(const size_t book) const;
 
 			CPath											m_oReadPath;
 

@@ -45,6 +45,8 @@
 #include "ExtPtgAreaErr3D.h"
 #include "ExtPtgErr.h"
 
+#include <boost/algorithm/string/predicate.hpp>
+
 namespace XLS
 {
 
@@ -57,6 +59,123 @@ ExtNameParsedFormula& ExtNameParsedFormula::operator=(const std::wstring& value)
 {
 	ParsedFormula::operator = (value);
 	return *this;
+}
+
+namespace
+{
+// One cell of an RgceLocSmall / RgceAreaSmall: "$C$3" or "C3", column < 256, row < 65536.
+bool parseSmallCell(const std::wstring& str, int& row, bool& rowRelative, int& column, bool& colRelative)
+{
+	size_t pos = 0;
+	colRelative = !(pos < str.size() && str[pos] == L'$');
+	if (!colRelative) ++pos;
+	column = 0;
+	size_t letters = 0;
+	while (pos < str.size() && ((str[pos] >= L'A' && str[pos] <= L'Z') || (str[pos] >= L'a' && str[pos] <= L'z')))
+	{
+		column = column * 26 + ((str[pos] >= L'a' ? str[pos] - L'a' : str[pos] - L'A') + 1);
+		++pos;
+		if (++letters > 2) return false;
+	}
+	rowRelative = !(pos < str.size() && str[pos] == L'$');
+	if (!rowRelative) ++pos;
+	row = 0;
+	size_t digits = 0;
+	while (pos < str.size() && str[pos] >= L'0' && str[pos] <= L'9')
+	{
+		row = row * 10 + (str[pos] - L'0');
+		++pos;
+		if (++digits > 5) return false;
+	}
+	if (letters == 0 || digits == 0 || pos != str.size() || row < 1 || row > 65536 || column > 256)
+		return false;
+	--row;
+	--column;
+	return true;
+}
+}
+
+bool ExtNameParsedFormula::setExternalReference(const std::wstring& formula,
+												 const std::vector<std::wstring>& sheetNames)
+{
+	static const CellRef noBase;
+
+	size_t pos = (!formula.empty() && formula[0] == L'=') ? 1 : 0;
+	std::wstring sheet;
+	if (pos < formula.size() && formula[pos] == L'\'')
+	{
+		for (++pos; pos < formula.size(); ++pos)
+		{
+			if (formula[pos] == L'\'')
+			{
+				if (pos + 1 < formula.size() && formula[pos + 1] == L'\'')
+					++pos;
+				else
+					break;
+			}
+			sheet += formula[pos];
+		}
+		if (pos >= formula.size())
+			return false;
+		++pos;
+	}
+	else
+	{
+		size_t bang = formula.find(L'!', pos);
+		if (bang == std::wstring::npos)
+			return false;
+		sheet = formula.substr(pos, bang - pos);
+		pos = bang;
+	}
+	if (sheet.empty() || pos >= formula.size() || formula[pos] != L'!')
+		return false;
+
+	// Sheet names compare without case, as in Excel; a name of another workbook ("[2]Data") matches none.
+	size_t itab = 0;
+	while (itab < sheetNames.size() && !boost::algorithm::iequals(sheetNames[itab], sheet))
+		++itab;
+	if (itab >= sheetNames.size() || itab > 0x7FFF)
+		return false;
+
+	const std::wstring ref = formula.substr(pos + 1);
+	const size_t colon = ref.find(L':');
+	PtgPtr ptg;
+	if (colon == std::wstring::npos)
+	{
+		int row = 0, column = 0;
+		bool rowRelative = false, colRelative = false;
+		if (!parseSmallCell(ref, row, rowRelative, column, colRelative))
+			return false;
+		auto* ref3d = new ExtPtgRef3D(noBase);
+		ptg = PtgPtr(ref3d);
+		ref3d->iTabs.itabFirst = ref3d->iTabs.itabLast = static_cast<short>(itab);
+		ref3d->loc = RgceLocRel(row, column, rowRelative, colRelative);
+	}
+	else
+	{
+		int rowFirst = 0, columnFirst = 0, rowLast = 0, columnLast = 0;
+		bool rowFirstRelative = false, colFirstRelative = false, rowLastRelative = false, colLastRelative = false;
+		if (!parseSmallCell(ref.substr(0, colon), rowFirst, rowFirstRelative, columnFirst, colFirstRelative)
+			|| !parseSmallCell(ref.substr(colon + 1), rowLast, rowLastRelative, columnLast, colLastRelative)
+			|| rowLast < rowFirst || columnLast < columnFirst)
+			return false;
+		auto* area3d = new ExtPtgArea3D(noBase);
+		ptg = PtgPtr(area3d);
+		area3d->iTabs.itabFirst = area3d->iTabs.itabLast = static_cast<short>(itab);
+		area3d->area.rowFirst = rowFirst;
+		area3d->area.rowLast = rowLast;
+		area3d->area.columnFirst = columnFirst;
+		area3d->area.columnLast = columnLast;
+		area3d->area.rowFirstRelative = rowFirstRelative;
+		area3d->area.rowLastRelative = rowLastRelative;
+		area3d->area.columnFirstRelative = colFirstRelative;
+		area3d->area.columnLastRelative = colLastRelative;
+	}
+
+	rgce.sequence.clear();
+	rgce.addPtg(ptg);
+	val = ptg;
+	return true;
 }
 
 BiffStructurePtr ExtNameParsedFormula::clone()

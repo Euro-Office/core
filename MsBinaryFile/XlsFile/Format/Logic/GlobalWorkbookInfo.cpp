@@ -100,6 +100,7 @@ std::pair<float, float> GetMaxDigitSizePixelsImpl(const std::wstring & fontName,
     return std::pair<float, float>(width, maxHeight);
 }
 std::vector<GlobalWorkbookInfo::_xti>				GlobalWorkbookInfo::arXti_External_static;
+std::vector<std::vector<GlobalWorkbookInfo::_externalName>>	GlobalWorkbookInfo::arExternalNames_static;
 std::unordered_map<int, std::wstring>				GlobalWorkbookInfo::mapTableNames_static;
 std::unordered_map<int, std::vector<std::wstring>>	GlobalWorkbookInfo::mapTableColumnNames_static;
 std::vector<std::wstring>							GlobalWorkbookInfo::arDefineNames_static;
@@ -206,6 +207,7 @@ GlobalWorkbookInfo::~GlobalWorkbookInfo()
 	}
 
 	arXti_External_static.clear();
+	arExternalNames_static.clear();
 	mapTableNames_static.clear();
 	mapTableColumnNames_static.clear();
 	arDefineNames_static.clear();

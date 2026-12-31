@@ -739,6 +739,98 @@ unsigned short sheetsnames2ixti(std::wstring name)
      return newXti.iSup;
  }
 
+unsigned short AddExternalXti(const int book, const std::wstring& sheet)
+{
+	if (book < 1)
+		return 0xFFFF;
+	auto& xtis = XLS::GlobalWorkbookInfo::arXti_External_static;
+	auto pos = std::find_if(xtis.cbegin(), xtis.cend(), [&](const XLS::GlobalWorkbookInfo::_xti& i) {
+		return i.extBook == book && i.extSheet == sheet;
+	});
+	if (pos != xtis.cend())
+		return pos->iSup;
+	if (xtis.size() >= 0xFFFF)
+		return 0xFFFF;
+
+	// iSup is the XTI index on the write path; the SUP index and the sheet index follow in CWorkbook::WriteXtiRefs,
+	// which knows the sheet names of the external books.
+	XLS::GlobalWorkbookInfo::_xti newXti;
+	newXti.iSup = xtis.size();
+	newXti.itabFirst = -1;
+	newXti.itabLast = -1;
+	newXti.link = name2sheet_name(sheet, L"[" + std::to_wstring(book) + L"]");
+	newXti.extBook = book;
+	newXti.extSheet = sheet;
+	xtis.push_back(newXti);
+	return newXti.iSup;
+}
+
+unsigned short AddDeletedSheetXti()
+{
+	// No sheet name can contain '[', so sheetsnames2ixti never returns this XTI for a sheet of this workbook.
+	static const std::wstring link = L"[#REF]";
+	auto& xtis = XLS::GlobalWorkbookInfo::arXti_External_static;
+	auto pos = std::find_if(xtis.cbegin(), xtis.cend(), [&](const XLS::GlobalWorkbookInfo::_xti& i) {
+		return i.extBook == 0 && i.itabFirst == -1 && i.link == link;
+	});
+	if (pos != xtis.cend())
+		return pos->iSup;
+	if (xtis.size() >= 0xFFFF)
+		return 0xFFFF;
+
+	XLS::GlobalWorkbookInfo::_xti newXti;
+	newXti.iSup = xtis.size();
+	newXti.itabFirst = -1;
+	newXti.itabLast = -1;
+	newXti.link = link;
+	xtis.push_back(newXti);
+	return newXti.iSup;
+}
+
+unsigned short AddExternalBookXti(const int book)
+{
+	if (book < 1)
+		return 0xFFFF;
+	auto& xtis = XLS::GlobalWorkbookInfo::arXti_External_static;
+	auto pos = std::find_if(xtis.cbegin(), xtis.cend(), [&](const XLS::GlobalWorkbookInfo::_xti& i) {
+		return i.extBook == book && i.itabFirst == -2;
+	});
+	if (pos != xtis.cend())
+		return pos->iSup;
+	if (xtis.size() >= 0xFFFF)
+		return 0xFFFF;
+
+	// The book as a whole (a workbook-level name): CWorkbook::WriteXtiRefs sets the SUP index of the book.
+	XLS::GlobalWorkbookInfo::_xti newXti;
+	newXti.iSup = xtis.size();
+	newXti.itabFirst = -2;
+	newXti.itabLast = -2;
+	newXti.link = L"[" + std::to_wstring(book) + L"]";
+	newXti.extBook = book;
+	xtis.push_back(newXti);
+	return newXti.iSup;
+}
+
+unsigned int externalnames2index(const int book, const std::wstring& name)
+{
+	const auto& books = XLS::GlobalWorkbookInfo::arExternalNames_static;
+	if (book < 1 || static_cast<size_t>(book) > books.size())
+		return 0xFFFFFFFF;
+	// [n]!Name means the workbook-level name; a sheet-scoped name of the same name only when there is none.
+	const auto& names = books[book - 1];
+	unsigned int found = 0xFFFFFFFF;
+	for (size_t i = 0; i < names.size(); ++i)
+	{
+		if (names[i].name != name)
+			continue;
+		if (!names[i].sheetScoped)
+			return static_cast<unsigned int>(i + 1);
+		if (found == 0xFFFFFFFF)
+			found = static_cast<unsigned int>(i + 1);
+	}
+	return found;
+}
+
  unsigned int AddDefinedName(const std::wstring& name)
  {
 	XLS::GlobalWorkbookInfo::arDefineNames_static.push_back(name);

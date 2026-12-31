@@ -32,6 +32,10 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "ParsedFormula.h"
@@ -51,6 +55,10 @@ public:
 	BiffStructurePtr clone();
 	void load(CFRecord& record) override;
 	void save(CFRecord& record) override;
+
+	// XLSB: sets rgce to one ExtPtgRef3D or ExtPtgArea3D for "=Sheet!A1" or "=Sheet!A1:B2", where Sheet is one
+	// of the sheet names of the external workbook. Returns false (rgce unchanged) for anything else.
+	bool setExternalReference(const std::wstring& formula, const std::vector<std::wstring>& sheetNames);
 
 	PtgPtr val;
 };

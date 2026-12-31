@@ -32,6 +32,10 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "../WritingElement.h"
@@ -126,7 +130,8 @@ namespace OOX
 			virtual std::wstring toXML() const;
 
 			void fromBin(XLS::BaseObjectPtr& obj);
-			XLS::BaseObjectPtr toBin();
+			// sheetNames: the sheet names of the external workbook, for a refersTo such as "=Data!$C$3".
+			XLS::BaseObjectPtr toBin(const std::vector<std::wstring>& sheetNames);
 
 			virtual EElementType getType() const;
 			void ReadAttributes(XLS::BaseObjectPtr& obj);
@@ -150,7 +155,7 @@ namespace OOX
 			virtual void toXML(NSStringUtils::CStringBuilder& writer) const;
 			virtual std::wstring toXML() const;
 			void fromBin(std::vector<XLS::BaseObjectPtr>& obj);
-			std::vector<XLS::BaseObjectPtr> toBin();
+			std::vector<XLS::BaseObjectPtr> toBin(const std::vector<std::wstring>& sheetNames);
 			virtual EElementType getType() const;
 		};
 
