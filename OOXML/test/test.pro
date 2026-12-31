@@ -80,6 +80,7 @@ SOURCES += main.cpp\
            xlsb_x14_array_constants.cpp\
            xlsx_hex_colour_alpha.cpp\
            xlsb_style_init.cpp\
+           csv_export_time.cpp\
            docx_flat_missing_elements.cpp\
            docx_picture_no_nvpr.cpp\
            workbook_facts.cpp\
