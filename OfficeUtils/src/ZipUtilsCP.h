@@ -55,10 +55,11 @@
 
 using namespace std;
 
+// zlib.h first: unzip.h would otherwise pull in zlib-ng.h
+#include <zlib.h>
 #include <unzip.h>    // minizip-ng compat
 #include <zip.h>      // minizip-ng compat
 #include "ioapibuf.h"
-#include <zlib.h>
 
 #define UNZ_ESCAPEPATHERROR (-200)
 

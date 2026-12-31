@@ -29,6 +29,16 @@ SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
+path = "OdfFile/Test/test_odf/ExampleFiles/number_date_text.ods"
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
+path = "OdfFile/Test/test_odf/ExampleFiles/number_time_legacy_text.ods"
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
 path = "OdfFile/Test/number_formats/currency.ods"
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
@@ -478,6 +488,16 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
 path = [
+    "OdfFile/Test/test_odf/ExampleFiles/outline_levels.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/outline_levels_outline_style.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/outline_levels_numbered.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/outline_levels_chapter_numbered.odt",
+]
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
+path = [
     "OdfFile/Test/test_odf/ExampleFiles/custom_geometry_quad_bezier.pptx",
     "OdfFile/Test/test_odf/ExampleFiles/quad_bezier_enhanced_path.odp",
 ]
@@ -794,6 +814,7 @@ path = [
     "OOXML/test/ExampleFiles/pivot_show_data_as/runTotal.xlsx",
     "OOXML/test/ExampleFiles/xlsx2bin/checkbox.xlsx",
     "OOXML/test/ExampleFiles/docx2bin/page_background_picture.docx",
+    "OOXML/test/ExampleFiles/docx2bin/picture_nvpr.docx",
     "OOXML/test/ExampleFiles/xlsx2bin/richvalue-fallback.xlsx",
     "OOXML/test/ExampleFiles/docxflat/no_body.xml",
     "OOXML/test/ExampleFiles/docxflat/no_styles.xml",
