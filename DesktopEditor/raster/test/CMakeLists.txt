@@ -23,6 +23,7 @@ endif()
 add_core_gtest(
     NAME    raster_formats_test
     SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/test.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/wmf_font_test.cpp
     LIBS    kernel graphics UnicodeConverter jpeg png tiff webp webpmux
     GTEST_MAIN
 )
