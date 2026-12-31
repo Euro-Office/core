@@ -609,8 +609,9 @@ namespace PdfWriter
 		// Building a new table 'cmap'
 		if (pCodeToGID)
 		{
-			unsigned short ushSubTableLen = 10 + unCodesCount * 2;
-			nNewCmapLen = 12 + ushSubTableLen;
+			// Only CID fonts pass their codes, and a PDF reader finds their glyphs in CIDToGIDMap. This table maps no
+			// code: with those of the text, macOS would take code 32 for the space, whatever its glyph is.
+			nNewCmapLen = 22;
 			arrNewCmapTable = (char *)malloc(nNewCmapLen);
 			arrNewCmapTable[0] = 0;           // table version number = 0
 			arrNewCmapTable[1] = 0;           //
@@ -626,20 +627,14 @@ namespace PdfWriter
 			arrNewCmapTable[11] = 12;         //
 			arrNewCmapTable[12] = 0;          // subtable format = 6
 			arrNewCmapTable[13] = 6;          //
-			arrNewCmapTable[14] = (ushSubTableLen >> 8) & 0xFF; // subtable length
-			arrNewCmapTable[15] = ushSubTableLen & 0xFF;        //
+			arrNewCmapTable[14] = 0;          // subtable length = 10
+			arrNewCmapTable[15] = 10;         //
 			arrNewCmapTable[16] = 0;          // subtable version = 0
 			arrNewCmapTable[17] = 0;          //
 			arrNewCmapTable[18] = 0;          // firstCode
 			arrNewCmapTable[19] = 0;          //
-			arrNewCmapTable[20] = 0x01;       // entryCount
-			arrNewCmapTable[21] = 0x00;       //
-
-			for (i = 0; i < unCodesCount; ++i)
-			{
-				arrNewCmapTable[22 + 2 * i]     = pCodeToGID[i] >> 8;
-				arrNewCmapTable[22 + 2 * i + 1] = pCodeToGID[i] & 0xff;
-			}
+			arrNewCmapTable[20] = 0;          // entryCount = 0
+			arrNewCmapTable[21] = 0;          //
 		}
 		else
 		{
