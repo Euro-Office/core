@@ -45,6 +45,7 @@
 #include "../../../OOXML/XlsxFormat/Drawing/Pos.h"
 #include "../../../OOXML/XlsxFormat/Worksheets/Worksheet.h"
 #include "../../../OOXML/XlsxFormat/Comments/Comments.h"
+#include "../../../OOXML/XlsxFormat/Comments/ThreadedComments.h"
 #include "../../../OOXML/XlsxFormat/SharedStrings/SharedStrings.h"
 #include "../../../OOXML/XlsxFormat/Styles/Styles.h"
 #include "../../../OOXML/XlsxFormat/Styles/NumFmts.h"
@@ -1666,7 +1667,31 @@ void XlsxConverter::convert(OOX::Spreadsheet::CCommentItem * oox_comment)
 
 	std::wstring author = oox_comment->m_sAuthor.IsInit() ? oox_comment->m_sAuthor.get() : L"";
 
+	// The legacy author of a threaded comment is a placeholder ("tc={id}");
+	// the name is the displayName of its person in the persons part.
+	if (oox_comment->m_pThreadedComment && oox_comment->m_pThreadedComment->personId.IsInit() &&
+		xlsx_document && xlsx_document->m_pWorkbook && xlsx_document->m_pWorkbook->m_pPersonList)
+	{
+		const std::wstring personId = oox_comment->m_pThreadedComment->personId->ToString();
+		for (OOX::Spreadsheet::CPerson* person : xlsx_document->m_pWorkbook->m_pPersonList->m_arrItems)
+		{
+			if (!person || !person->id.IsInit() || !person->displayName.IsInit() || person->displayName->empty())
+				continue;
+			SimpleTypes::CGuid id;
+			if (id.FromString(person->id.get()) && id.ToString() == personId)
+			{
+				author = person->displayName.get();
+				break;
+			}
+		}
+	}
+
 	ods_context->start_comment(col, row, author);	
+	// Legacy comments have no date; a threaded comment keeps it in dT.
+	if (oox_comment->m_pThreadedComment && oox_comment->m_pThreadedComment->dT.IsInit())
+	{
+		ods_context->set_comment_date(oox_comment->m_pThreadedComment->dT->ToString());
+	}
 	if (oox_comment->m_dLeftMM.IsInit() &&  oox_comment->m_dTopMM.IsInit() && oox_comment->m_dWidthMM.IsInit() && oox_comment->m_dHeightMM.IsInit())
 	{
 		ods_context->set_comment_rect(oox_comment->m_dLeftMM.get(), oox_comment->m_dTopMM.get(), oox_comment->m_dWidthMM.get(), oox_comment->m_dHeightMM.get());

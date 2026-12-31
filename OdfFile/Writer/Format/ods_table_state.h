@@ -479,6 +479,7 @@ public:
     void start_comment(_INT32 col, _INT32 row, std::wstring & author);
 		void set_comment_rect(double l, double t, double w, double h);
 		void set_comment_visible(bool val);
+		void set_comment_date(const std::wstring & date);
 		void set_comment_color(const std::wstring & color);
 	void end_comment(odf_text_context *text_context);
 	

@@ -1095,6 +1095,18 @@ void ods_table_state::set_comment_visible(bool val)
 
 	annotation->attr_.display_ = val;
 }
+void ods_table_state::set_comment_date(const std::wstring & date)
+{
+	if (date.empty()) return;
+	if (comments_.empty() || !comments_.back().elm) return;
+
+	office_element_ptr dc_elm;
+	create_element(L"dc", L"date", dc_elm, context_);
+	if (!dc_elm) return;
+
+	dc_elm->add_text(date);
+	comments_.back().elm->add_child_element(dc_elm);
+}
 void ods_table_state::set_comment_rect(double l, double t, double w, double h)
 {
 	if (comments_.empty())return;
