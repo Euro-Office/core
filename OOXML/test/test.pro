@@ -84,6 +84,7 @@ SOURCES += main.cpp\
            docx_picture_no_nvpr.cpp\
            workbook_facts.cpp\
            xlsb_workbook_protection.cpp\
+           xlsb_dde_links.cpp\
            xlsb_protected_ranges.cpp\
            xlsb_protected_ranges_xlsx.cpp\
            xlsb_mixed_protected_ranges.cpp\

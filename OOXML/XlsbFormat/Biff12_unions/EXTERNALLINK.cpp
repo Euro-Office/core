@@ -33,6 +33,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #include "EXTERNALLINK.h"
 #include "../Biff12_records/BeginSupBook.h"
 #include "../Biff12_unions/EXTERNALBOOK.h"
@@ -69,11 +73,17 @@ namespace XLSB
             elements_.pop_back();
         }
 
-        EXTERNALBOOK externalbook(sbt);
-        if (proc.optional(externalbook))
+        // sbt picks the branch: a failed read does not rewind, so trying EXTERNALBOOK on a DDE or OLE link consumed the
+        // records of its items (read as EXTERNNAME) and DDEOLELINK then found none. Other sbt values keep the old order.
+        const _UINT16 type = sbt;
+        if (type != ExternalReferenceType::DDE && type != ExternalReferenceType::OLE)
         {
-            m_EXTERNALBOOK = elements_.back();
-            elements_.pop_back();
+            EXTERNALBOOK externalbook(sbt);
+            if (proc.optional(externalbook))
+            {
+                m_EXTERNALBOOK = elements_.back();
+                elements_.pop_back();
+            }
         }
 
         DDEOLELINK ddeolelink(sbt);

@@ -60,6 +60,9 @@ namespace XLSB
 
     void SupNameBits::readFields(XLS::CFRecord& record)
     {
+        // The link type comes from BrtBeginSupBook; without it the fields cannot be told apart.
+        if (!sbt.value())
+            return;
         switch (sbt.value().get())
         {
             case ExternalReferenceType::WORKBOOK:
