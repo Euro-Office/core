@@ -901,6 +901,17 @@ void CSVWriter::Impl::WriteCell(OOX::Spreadsheet::CCell *pCell)
 	{
 		sCellValue = L"=" + pCell->m_oFormula->m_sText;
 	}
+	else if (pCell->m_oValue.IsInit() && pCell->m_oType.IsInit() &&
+			 SimpleTypes::Spreadsheet::celltypeBool == pCell->m_oType->GetValue())
+	{
+		// A boolean is written as TRUE or FALSE whatever its number format, as the editor and Excel show it.
+		sCellValue = pCell->m_oValue->ToString();
+		if (!sCellValue.empty())
+		{
+			const std::wstring sLower = XmlUtils::GetLower(sCellValue);
+			sCellValue = (sLower == L"0" || sLower == L"false") ? L"FALSE" : L"TRUE";
+		}
+	}
 	else if (pCell->m_oValue.IsInit())
 	{
 		sCellValue = pCell->m_oValue->ToString();
