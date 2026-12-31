@@ -25,7 +25,8 @@ endif()
 # format libraries reference it, but only x2tlib compiles it.
 add_core_gtest(
     NAME    pptfile_test
-    SOURCES ExObjStgTest.cpp
+    SOURCES EffectContainerNameTest.cpp
+            ExObjStgTest.cpp
             InlineFillPictureTest.cpp
             ${CORE_ROOT_DIR}/Common/OfficeFileFormatChecker2.cpp
     GTEST_MAIN

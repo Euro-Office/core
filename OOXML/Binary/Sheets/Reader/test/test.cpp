@@ -348,6 +348,31 @@ TEST(CsvReader, TabsRemovedWhenNotDelimiter)
     EXPECT_EQ(CellText(oData.m_arrItems[0]->m_arrItems[0]), L"ab");
 }
 
+// The time format has no seconds, so a time with a fraction stays text and
+// shows in full.
+TEST(CsvReader, TimesWithAFractionStayText)
+{
+    std::wstring sPath = TempPath("time_fraction.csv");
+    WriteUtf8(sPath, "06:00:00.123,1:30:15.250,06:00:00\n", false);
+
+    OOX::Spreadsheet::CXlsx oXlsx;
+    EXPECT_EQ(ReadFile(sPath, oXlsx, CP_UTF8, L","), 0u);
+
+    OOX::Spreadsheet::CSheetData& oData = Sheet(oXlsx);
+    ASSERT_EQ(oData.m_arrItems.size(), 1u);
+    ASSERT_EQ(oData.m_arrItems[0]->m_arrItems.size(), 3u);
+    const wchar_t* pTexts[] = { L"06:00:00.123", L"1:30:15.250" };
+    for (size_t i = 0; i < 2; ++i)
+    {
+        const OOX::Spreadsheet::CCell* pCell = oData.m_arrItems[0]->m_arrItems[i];
+        EXPECT_FALSE(pCell->m_oValue.IsInit());
+        ASSERT_TRUE(pCell->m_oRichText.IsInit());
+        EXPECT_EQ(pCell->m_oRichText->ToString(), pTexts[i]);
+    }
+    ASSERT_TRUE(oData.m_arrItems[0]->m_arrItems[2]->m_oValue.IsInit());
+    EXPECT_EQ(oData.m_arrItems[0]->m_arrItems[2]->m_oValue->m_sText, L"0.25");
+}
+
 // Empty fields are not written as cells (the reader skips zero-length words),
 // but the surviving cells must keep their true column positions via setRowCol,
 // so "a,,c" has exactly two cells -- "a" at column 0 and "c" at column 2.

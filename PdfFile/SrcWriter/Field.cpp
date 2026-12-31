@@ -1364,6 +1364,10 @@ namespace PdfWriter
 		const char* sValue = (isYes ? m_sYesName.c_str() : "Off");
 		Add("AS", sValue);
 		Add("V", sValue);
+
+		// A radio group's value is the selected button's export value, kept on the group field.
+		if (isYes && m_pGroup)
+			m_pGroup->Add("V", sValue);
 	}	
 	//----------------------------------------------------------------------------------------
 	// CRadioGroupField
@@ -1384,7 +1388,22 @@ namespace PdfWriter
 		if (!m_pKids)
 			return nullptr;
 
-		std::string sName = wsChoiceName ? NSFile::CUtf8Converter::GetUtf8StringFromUnicode(wsChoiceName) : "Choice" + std::to_string(m_pKids->GetCount() + 1);
+		std::string sName = wsChoiceName ? NSFile::CUtf8Converter::GetUtf8StringFromUnicode(wsChoiceName) : "";
+
+		// The choice name becomes the name of the button's "on" state. It can't be "Off", the name of the
+		// other state, longer names would be cut, and buttons with the same name could be shown as selected
+		// together. Such a button gets a generated name instead, which no other button in the group has. It
+		// isn't "Choice<n>", because the editors give that name to buttons themselves.
+		if (sName.empty() || "Off" == sName || sName.length() > LIMIT_MAX_NAME_LEN || m_setNames.count(sName))
+		{
+			unsigned int unIndex = m_pKids->GetCount();
+			do
+			{
+				sName = "Unnamed" + std::to_string(++unIndex);
+			} while (m_setNames.count(sName));
+		}
+		m_setNames.insert(sName);
+
 		CCheckBoxField* pKid = new CCheckBoxField(m_pXref, m_pDocument, this, sName.c_str());
 		m_pKids->Add(pKid);
 		return pKid;

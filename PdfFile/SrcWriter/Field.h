@@ -44,6 +44,9 @@
 #include "Types.h"
 #include "../../DesktopEditor/graphics/commands/FormField.h"
 
+#include <set>
+#include <string>
+
 namespace PdfWriter
 {
 	class CDocument;
@@ -289,8 +292,9 @@ namespace PdfWriter
 
 	private:
 
-		CArrayObject* m_pKids;
-		std::wstring  m_wsFieldName;
+		CArrayObject*         m_pKids;
+		std::wstring          m_wsFieldName;
+		std::set<std::string> m_setNames; // the names of the buttons' "on" states
 	};
 
 	class CPictureField : public CFieldBase

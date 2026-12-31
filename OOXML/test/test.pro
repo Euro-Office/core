@@ -56,6 +56,7 @@ SOURCES += main.cpp\
            xlsb_data_bar_priority.cpp\
            checkbox.cpp\
            xlsb_pivot_field_without_items.cpp\
+           xlsb_typed_number_cells.cpp\
            richvalue.cpp\
            xlsb_cfvo_formula.cpp\
            conversion.cpp\
@@ -80,6 +81,7 @@ SOURCES += main.cpp\
            xlsx_hex_colour_alpha.cpp\
            xlsb_style_init.cpp\
            docx_flat_missing_elements.cpp\
+           docx_picture_no_nvpr.cpp\
            workbook_facts.cpp\
            xlsb_workbook_protection.cpp\
            xlsb_protected_ranges.cpp\
@@ -91,6 +93,7 @@ SOURCES += main.cpp\
            xml_reader_input.cpp\
            xml_reader_encoding.cpp\
            sheetdata_scanner.cpp\
+           xlsx_date_cells.cpp\
 
 HEADERS += common.h filled_heap.h workbook_facts.h
 

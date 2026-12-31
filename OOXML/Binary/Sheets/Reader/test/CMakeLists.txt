@@ -31,6 +31,7 @@ set(CELLFORMAT_DIR ${CORE_ROOT_DIR}/OOXML/Binary/Sheets/Reader/CellFormatControl
 add_core_gtest(
     NAME    csv_reader_test
     SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/test.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/date_reader.cpp
             ${CORE_ROOT_DIR}/OOXML/Binary/Sheets/Reader/CSVReader.cpp
             ${CELLFORMAT_DIR}/CellFormatController.cpp
             ${CELLFORMAT_DIR}/CurrencyReader.cpp
