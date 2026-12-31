@@ -906,13 +906,21 @@ void odt_conversion_context::set_field_instr()
 	if (std::wstring::npos != res1 && current_fields.back().type == 0)
 	{
 		current_fields.back().type = fieldXE;
-		std::map<std::wstring, std::wstring> options = parse_instr_options(instr.substr(3));
-		
+		// The entry text follows "XE" (Word writes a space before it, but not always after the
+		// field start); parse_instr_options already strips its quotes.
+		const std::wstring argument = instr.substr(res1 + 2);
+		std::map<std::wstring, std::wstring> options = parse_instr_options(argument);
+		// An unquoted entry ends at the blank before the next switch; a quoted one is kept as written.
+		const size_t first = argument.find_first_not_of(L' ');
+		const bool quoted = first != std::wstring::npos && argument[first] == L'"';
+
 		for (std::map<std::wstring, std::wstring>::iterator it = options.begin(); it != options.end(); ++it)
 		{
 			if (it->first == L" ")//field-argument
 			{
-				current_fields.back().value = it->second.substr(0, it->second.length() - 1);	
+				current_fields.back().value = it->second;
+				if (!quoted)
+					boost::algorithm::trim(current_fields.back().value);
 			}
 		}
 	}
