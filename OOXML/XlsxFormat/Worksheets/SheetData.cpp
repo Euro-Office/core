@@ -301,6 +301,29 @@ namespace OOX
 			}
 			return false;
 		}
+		// The value of a t="d" cell (an ISO 8601 date or time) as the serial number the binary formats store, in the
+		// date system of the workbook. Returns false for text that is no date or lies before the start of that system.
+		static bool dateCellSerial(const std::wstring& sText, bool bDate1904, double& dSerial)
+		{
+			DateReader dateChecker;
+			bool bTime = false, bDate = false;
+			if (!dateChecker.GetDateCellValue(sText, dSerial, bDate, bTime))
+				return false;
+			if (bDate && bDate1904)
+			{
+				dSerial -= 1462; // 1904-01-01 is 1462 when counting from 1900 and 0 when counting from 1904
+				return dSerial >= 0;
+			}
+			return true;
+		}
+		// The date system of the workbook (workbookPr/@date1904); the workbook part is read before its worksheets.
+		static bool isDate1904(OOX::Document* pDocument)
+		{
+			const CXlsx* pXlsx = dynamic_cast<CXlsx*>(pDocument);
+			const CWorkbook* pWorkbook = pXlsx ? pXlsx->m_pWorkbook : nullptr;
+			return pWorkbook && pWorkbook->m_oWorkbookPr.IsInit() && pWorkbook->m_oWorkbookPr->m_oDate1904.IsInit() &&
+				pWorkbook->m_oWorkbookPr->m_oDate1904->ToBool();
+		}
 //-----------------------------------------------------------------------------------------------------
 
 		class r1c1_formula_convert
@@ -699,17 +722,9 @@ namespace OOX
                     case SimpleTypes::Spreadsheet::celltypeBool: nType = XLSB::rt_CellBool; break;
 					case SimpleTypes::Spreadsheet::celltypeDate: 
 					{
-						std::wstring tmp(m_oValue.m_oValue.m_sBuffer, m_oValue.m_oValue.m_nLen);
-						DateReader dateChecker;
+						const std::wstring text(m_oValue.m_oValue.m_sBuffer, m_oValue.m_oValue.m_nLen);
 						double result = 0;
-						bool bTime = false, bDate = false;
-						bool bValid = dateChecker.GetDateCellValue(tmp, result, bDate, bTime);
-						if (bValid && bDate && bDate1904)
-						{
-							result -= 1462; // 1904-01-01 is 1462 when counting from 1900 and 0 when counting from 1904
-							bValid = result >= 0;
-						}
-						if (bValid)
+						if (dateCellSerial(text, bDate1904, result))
 						{
 							nType = XLSB::rt_CellReal;
 							m_oValue.m_dValue = result;
@@ -3577,6 +3592,16 @@ namespace OOX
                 readNumberCellValue(m_oValue.get().m_sText, isReal, realCache);
             }
             auto cellType = m_oType->GetValue();
+            if (SimpleTypes::Spreadsheet::celltypeDate == cellType)
+            {
+                // XLSB has no date type: write the serial number, or the text when it is no date.
+                cellType = SimpleTypes::Spreadsheet::celltypeStr;
+                if (m_oValue.IsInit() && dateCellSerial(m_oValue->m_sText, isDate1904(m_pMainDocument), realCache))
+                {
+                    cellType = SimpleTypes::Spreadsheet::celltypeNumber;
+                    isReal = true;
+                }
+            }
             //cell master record
             CFRecordPtr CellRecord;
             // additional entry for shared, array and table formulas
