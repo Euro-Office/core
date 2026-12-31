@@ -267,6 +267,18 @@ bool DocxConverter::convertDocument()
 	convert_lists_styles();
 	convert_styles();
 
+	// Text boxes and pictures name "Frame" and "Graphics" as their parent styles. Both are written with the
+	// document defaults; a document without styles or defaults needs them too, or a reader falls back to its own
+	// "Frame" style (LibreOffice's has a border).
+	for (const wchar_t* name : {L"Frame", L"Graphics"})
+	{
+		odf_writer::style* existing = nullptr;
+		if (odt_context->styles_context()->find_odf_style(name, odf_types::style_family::Graphic, existing))
+			continue;
+		odt_context->styles_context()->create_style(name, odf_types::style_family::Graphic, false, true);
+		odt_context->styles_context()->last_state()->get_graphic_properties();
+	}
+
 	convert_settings(); 
 	convert_meta(app, core);
 	convert_customs(docx_document);
@@ -5377,7 +5389,6 @@ void DocxConverter::convert(OOX::Logic::CTbl *oox_table)
 					odt_context->drawing_context()->set_text_box_tableframe(true);
 					odt_context->drawing_context()->set_text_box_min_size(0, 1.);
 					odt_context->drawing_context()->set_z_order(0x7fffffff - 1024/* + id_tables*/);
-					odt_context->drawing_context()->set_parent_style(L"Frame");
 					odt_context->drawing_context()->set_name(L"TableFrame");
 				odt_context->start_text_context();
 	}

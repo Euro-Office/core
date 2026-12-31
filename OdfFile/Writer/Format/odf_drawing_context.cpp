@@ -953,6 +953,11 @@ bool odf_drawing_context::change_text_box_2_wordart()
 		odf_element_state state = impl_->current_drawing_state_.elements_[sz_state - 2];
 		state.elm = draw_elm;
 
+		// WordArt is a drawing object, not a frame: drop the "Frame" parent that start_text_box gave the style.
+		style* frame_style = dynamic_cast<style*>(state.style_elm.get());
+		if (frame_style && frame_style->style_parent_style_name_ && *frame_style->style_parent_style_name_ == L"Frame")
+			frame_style->style_parent_style_name_ = boost::none;
+
 		draw->common_draw_attlists_.shape_with_text_and_styles_.common_shape_draw_attlist_.draw_style_name_ = state.style_name;
 
 		impl_->current_level_.erase (impl_->current_level_.end() - 2, impl_->current_level_.end());
@@ -3063,9 +3068,11 @@ void odf_drawing_context::start_text_box()
 
 	start_frame();
 
-	//if (impl_->is_footer_ ==false && impl_->is_header_ ==false)
-	//	set_parent_style(L"Frame");	
-	
+	// In a text document a text box is a frame. LibreOffice reads a draw:frame whose automatic style has no
+	// parent style as a drawing object, and drawing text cannot hold tables, pictures or tracked changes.
+	if (impl_->odf_context_->type == TextDocument)
+		set_parent_style(L"Frame");
+
 	office_element_ptr text_box_elm;
 	create_element(L"draw", L"text-box", text_box_elm, impl_->odf_context_);
 
@@ -3316,8 +3323,11 @@ void odf_drawing_context::set_parent_style(std::wstring style_name)
 {
 	if (impl_->current_drawing_state_.elements_.empty()) return;
 
-	//add a link to the base Frame style to the style - why is it necessary for tables that aren't inline
-	style* style_ = dynamic_cast<style*>(impl_->current_drawing_state_.elements_[0].style_elm.get()); // to the "head" element
+	// The style of the frame itself: a click hyperlink puts a draw:a without a style before it (start_link_object).
+	const int index = impl_->current_drawing_state_.index_base < 0 ? 0 : impl_->current_drawing_state_.index_base;
+	if (index >= (int)impl_->current_drawing_state_.elements_.size()) return;
+
+	style* style_ = dynamic_cast<style*>(impl_->current_drawing_state_.elements_[index].style_elm.get());
 	
 	if (style_)
 	{
