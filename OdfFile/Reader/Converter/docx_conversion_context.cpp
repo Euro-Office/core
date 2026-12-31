@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include <algorithm>
@@ -64,7 +79,6 @@ text_tracked_context::text_tracked_context(docx_conversion_context & context) :
 void text_tracked_context::start_changes_content()
 {
 	docx_stream_ = docx_context_.get_stream_man();
-	
 	changes_stream_.str((std::wstring(L"")));
 	docx_context_.set_stream_man( StreamsManPtr( new oox::streams_man(changes_stream_)));
 
@@ -228,6 +242,10 @@ void docx_conversion_context::add_element_to_run(std::wstring parenStyleId)
 {
 	if (false == current_process_comment_)
 	{
+		// commentRangeStart/End are paragraph level elements: they cannot sit inside a run that is still open
+		if (state_.in_run_ && (false == get_comments_context().ref_start_.empty() || false == get_comments_context().ref_end_.empty()))
+			finish_run();
+
 		for (size_t i = 0; i < get_comments_context().ref_start_.size(); i++)
 		{
 			output_stream() << L"<w:commentRangeStart w:id=\"" << get_comments_context().ref_start_[i] << L"\"/>";
@@ -243,7 +261,7 @@ void docx_conversion_context::add_element_to_run(std::wstring parenStyleId)
 			
 			for (size_t i = 0; i < get_comments_context().ref_end_.size(); i++)
 			{
-				output_stream()<< L"<w:commentReference w:id=\"" << get_comments_context().ref_end_[i] << L"\"/>";			
+				output_stream()<< L"<w:r><w:commentReference w:id=\"" << get_comments_context().ref_end_[i] << L"\"/></w:r>";
 			}
 		
 			get_comments_context().ref_end_.clear();		
@@ -294,8 +312,14 @@ void docx_conversion_context::finish_paragraph()
 	{
 		end_changes(true);
 
-		if (false == current_process_comment_ && false == get_comments_context().ref_end_.empty())
+		if (false == current_process_comment_ && (false == get_comments_context().ref_end_.empty() || false == get_comments_context().ref_start_.empty()))
 		{
+				for (size_t i = 0; i < get_comments_context().ref_start_.size(); i++)
+				{
+					output_stream()<< L"<w:commentRangeStart w:id=\"" << get_comments_context().ref_start_[i] << L"\"/>";
+				}
+				get_comments_context().ref_start_.clear();
+
 				for (size_t i = 0; i < get_comments_context().ref_end_.size(); i++)
 				{
 					output_stream()<< L"<w:commentRangeEnd w:id=\"" << get_comments_context().ref_end_[i] << L"\"/>";
@@ -303,7 +327,7 @@ void docx_conversion_context::finish_paragraph()
 				
 				for (size_t i = 0; i < get_comments_context().ref_end_.size(); i++)
 				{
-					output_stream()<< L"<w:commentReference w:id=\"" << get_comments_context().ref_end_[i] << L"\"/>";			
+					output_stream()<< L"<w:r><w:commentReference w:id=\"" << get_comments_context().ref_end_[i] << L"\"/></w:r>";
 				}
 			
 				get_comments_context().ref_end_.clear();	
@@ -323,14 +347,6 @@ void docx_conversion_context::finish_run()
 {
     if (false == state_.in_run_) return;
 
-	if (false == current_process_comment_)
-	{
-		for (size_t i = 0; i < get_comments_context().ref_.size(); i++)
-		{
-			output_stream()<< L"<w:commentReference w:id=\"" << get_comments_context().ref_[i] << L"\"/>";			
-		}
-		get_comments_context().ref_.clear();
-	}
 	
 	output_stream() << L"</w:r>";
     state_.in_run_ = false;
@@ -1033,6 +1049,19 @@ std::wstring  docx_conversion_context::dump_settings_document()
 			{
 				CP_XML_NODE(L"w:mirrorMargins");
 			}
+			// ODF ShowRedlineChanges false (ooo:view-settings): the document is shown without the
+			// markup of its tracked changes = Word's w:revisionView w:insDel="0" w:formatting="0",
+			// as LibreOffice writes it (CT_Settings order: after w:mirrorMargins, before w:defaultTabStop).
+			_CP_OPT(std::wstring) showRedlineChanges =
+				root()->odf_context().Settings().find_view_by_name(L"ShowRedlineChanges", -1);
+			if (showRedlineChanges && *showRedlineChanges == L"false")
+			{
+				CP_XML_NODE(L"w:revisionView")
+				{
+					CP_XML_ATTR(L"w:insDel", L"0");
+					CP_XML_ATTR(L"w:formatting", L"0");
+				}
+			}
 
 			_CP_OPT(double) tabDistance = root()->odf_context().Settings().get_tab_distance();
 
@@ -1439,6 +1468,21 @@ int twips(double points)
 	return (int)(points * 20 + (points < 0 ? -0.5 : 0.5));
 }
 
+// True, and the request cleared, if a page break (2) is pending for a body paragraph. A master page switch asks for
+// it. Written as w:pageBreakBefore it adds no empty page when a section break has already started a new page; a page
+// break run at the start of the paragraph would. Inside a table, a pending break comes from the table itself and goes
+// to the first paragraph of its first cell: Word and LibreOffice start the table on a new page only for
+// w:pageBreakBefore there.
+bool take_page_break_before(docx_conversion_context & Context, bool in_drawing)
+{
+	if (Context.get_page_break_before() != 2 || in_drawing || Context.process_headers_footers_
+		|| Context.get_process_note() != docx_conversion_context::noNote)
+		return false;
+
+	Context.set_page_break_before(0);
+	return true;
+}
+
 // Text width in points of a page layout (page width less the page margins), 0 if unknown.
 // Section margins are left out: a section of its own gets them neither in its w:pgMar.
 double text_width(odf_reader::page_layout_container & layouts, const std::wstring & page_layout_name)
@@ -1687,7 +1731,10 @@ void docx_conversion_context::serialize_paragraph_style(std::wostream & strm, co
 		//	start_paragraph();
 		//}
 
-		if (!paragraph_style.str().empty() || !ParentId.empty())
+		// an automatic paragraph style without paragraph properties has not written the page break yet
+		const bool page_break_before = !in_styles && in_automatic_style_ && take_page_break_before(*this, in_drawing);
+
+		if (!paragraph_style.str().empty() || !ParentId.empty() || page_break_before)
 		{		
 			CP_XML_NODE(L"w:pPr")
 			{
@@ -1701,6 +1748,13 @@ void docx_conversion_context::serialize_paragraph_style(std::wostream & strm, co
 					CP_XML_NODE(L"w:pStyle")
 					{
 						CP_XML_ATTR(L"w:val", ParentId);
+					}
+				}
+				if (page_break_before)
+				{
+					CP_XML_NODE(L"w:pageBreakBefore")
+					{
+						CP_XML_ATTR(L"w:val", L"true");
 					}
 				}
 				CP_XML_STREAM() << paragraph_style.str();
@@ -2215,10 +2269,10 @@ int docx_conversion_context::process_paragraph_attr(odf_reader::text::paragraph_
 							//process_paragraph_style(Context.get_current_paragraph_style()); ??
 
 							//if ((Attr->outline_level_) && (*Attr->outline_level_ > 0))
-							if ((outline_level) && (*outline_level < 10))
+							if ((outline_level) && (*outline_level <= 10))
 							{
 								output_stream() << L"<w:pPr>";
-									output_stream() << L"<w:outlineLvl w:val=\"" << *outline_level << L"\"/>";
+									output_stream() << L"<w:outlineLvl w:val=\"" << docx_outline_level(*outline_level) << L"\"/>";
 								output_stream() << L"</w:pPr>";
 							}					
 						}
@@ -2227,9 +2281,9 @@ int docx_conversion_context::process_paragraph_attr(odf_reader::text::paragraph_
 							output_stream() << get_section_context().dump_;
 							get_section_context().dump_.clear();
 							//if ((Attr->outline_level_) && (*Attr->outline_level_ > 0))
-							if ((outline_level) && (*outline_level < 10))
+							if ((outline_level) && (*outline_level <= 10))
 							{
-								output_stream() << L"<w:outlineLvl w:val=\"" << *outline_level << L"\"/>";
+								output_stream() << L"<w:outlineLvl w:val=\"" << docx_outline_level(*outline_level) << L"\"/>";
 							}
 							output_stream() << L"</w:pPr>";
 						}
@@ -2265,6 +2319,9 @@ int docx_conversion_context::process_paragraph_attr(odf_reader::text::paragraph_
 				}
 				output_stream() << L"<w:pStyle w:val=\"" << id << L"\" />";
 
+				if (take_page_break_before(*this, in_drawing))
+					output_stream() << L"<w:pageBreakBefore w:val=\"true\"/>";
+
 				if (!get_text_tracked_context().dumpPPr_.empty())
 				{
 					output_stream() << get_text_tracked_context().dumpPPr_;
@@ -2273,13 +2330,16 @@ int docx_conversion_context::process_paragraph_attr(odf_reader::text::paragraph_
 
 				serialize_list_properties(output_stream());
 
-				//if ((Attr->outline_level_) && (*Attr->outline_level_ > 0))
-				const bool write_outline = outline_level && status_para[id] == false;
+				// The style already carries its outline level (status_para), but a heading
+				// whose own text:outline-level differs from it must still say so.
+				const bool write_outline = outline_level &&
+					(status_para[id] == false || calc_outline_level(boost::none, styleInst) != outline_level);
 				if (write_outline)
 				{
 					odf_reader::list_style_container & list_styles = root()->odf_context().listStyleContainer();
 					
-					if (/*outline_level < 9 && */list_style_stack_.empty() && list_styles.outline_style() && !get_table_context().in_table())
+					if (*outline_level >= 1 && *outline_level <= 9 && list_style_stack_.empty() &&
+						list_styles.outline_style() && !get_table_context().in_table())
 					{
 						output_stream() << L"<w:numPr>";
 						output_stream() << L"<w:ilvl w:val=\"" << *outline_level - 1  << L"\"/>";
@@ -2295,7 +2355,7 @@ int docx_conversion_context::process_paragraph_attr(odf_reader::text::paragraph_
 				}
 				if (write_outline)
 				{
-					output_stream() << L"<w:outlineLvl w:val=\"" << *outline_level << L"\"/>";
+					output_stream() << L"<w:outlineLvl w:val=\"" << docx_outline_level(*outline_level) << L"\"/>";
 				}
 
 				if (!get_text_tracked_context().dumpRPrInsDel_.empty())
@@ -2314,6 +2374,8 @@ int docx_conversion_context::process_paragraph_attr(odf_reader::text::paragraph_
 	// distance between a header/footer and the page body is all it gets.
 	header_footer_edge_spacing edge_spacing(*this, Attr, NULL);
 	const std::wstring edge_attr = header_footer_context_.edge_attr();
+	// or the page break of a table that starts a new page, for the first paragraph of its first cell
+	const bool page_break_before = take_page_break_before(*this, in_drawing);
 
 	if (!get_section_context().dump_.empty() 
 		&& !get_table_context().in_table()
@@ -2326,12 +2388,19 @@ int docx_conversion_context::process_paragraph_attr(odf_reader::text::paragraph_
 			output_stream() << get_section_context().dump_;
 			get_section_context().dump_.clear();
 			//TODO find out if headers are real without styles and properties
+			if (page_break_before)
+				output_stream() << L"<w:pageBreakBefore w:val=\"true\"/>";
 		output_stream() << L"</w:pPr>";
 		return 3;
 	}
-	if (!edge_attr.empty())
+	if (!edge_attr.empty() || page_break_before)
 	{
-		output_stream() << L"<w:pPr><w:spacing " << edge_attr << L"/></w:pPr>";
+		output_stream() << L"<w:pPr>";
+		if (page_break_before)
+			output_stream() << L"<w:pageBreakBefore w:val=\"true\"/>";
+		if (!edge_attr.empty())
+			output_stream() << L"<w:spacing " << edge_attr << L"/>";
+		output_stream() << L"</w:pPr>";
 		return 3;
 	}
 
@@ -2339,25 +2408,30 @@ int docx_conversion_context::process_paragraph_attr(odf_reader::text::paragraph_
 }
 
 
-void docx_conversion_context::process_page_break_after(const odf_reader::style_instance * styleInst)
+void docx_conversion_context::process_page_break_after(const odf_reader::style_instance * styleInstance)
 {
-    if (styleInst)
-    {
-        const odf_reader::style_instance * inst = styleInst;
-        while (inst)
-        {
-            if (inst->content() && inst->content()->get_style_paragraph_properties())
-            {
-                _CP_OPT(odf_types::fo_break) fo_break_val = inst->content()->get_style_paragraph_properties()->content_.fo_break_after_;
-				if (fo_break_val)
-                {
-					set_page_break_after(fo_break_val->get_type());
-					break;
-                }
-            }
-            inst = inst->parent();
-        }
-    }
+	if (!styleInstance) return;
+
+	std::map<std::wstring, int> usedStyles;
+	while (styleInstance)
+	{
+		std::wstring style_name = styleInstance->name();
+		if (usedStyles.find(style_name) != usedStyles.end())
+			break;
+
+		usedStyles.insert(std::make_pair(style_name, 0));
+
+		if (styleInstance->content() && styleInstance->content()->get_style_paragraph_properties())
+		{
+			_CP_OPT(odf_types::fo_break) fo_break_val = styleInstance->content()->get_style_paragraph_properties()->content_.fo_break_after_;
+			if (fo_break_val)
+			{
+				set_page_break_after(fo_break_val->get_type());
+				break;
+			}
+		}
+		styleInstance = styleInstance->parent();
+	}
 }
 void docx_conversion_context::serialize_list_properties(std::wostream & strm)
 {

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: Euro-Office contributors
+
 
 import sys
-import shutil
 import os
 from pathlib import Path
 
@@ -177,11 +179,6 @@ def build_all():
         fetch_and_patch()
 
     if not nc.install_dir_looks_ok():
-        if nc.is_windows() and shutil.which("nmake") is None:
-            raise RuntimeError(
-                "MSVC environment is not set up: 'nmake' not found in PATH.\n"
-                "Run 'vcvarsx86_amd64.bat' or use 'x64 Native Tools Command Prompt'."
-            )
         build_and_install()
 
 nc.ensure_dep( build_all )

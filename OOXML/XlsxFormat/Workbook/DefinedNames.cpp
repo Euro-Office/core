@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "DefinedNames.h"
@@ -54,8 +69,20 @@ namespace OOX
 
 			writer.WriteString(L"<definedName");
 			WritingStringNullableAttrEncodeXmlString(L"name", m_oName, *m_oName);
+			WritingStringNullableAttrEncodeXmlString(L"comment", m_oComment, *m_oComment);
+			WritingStringNullableAttrEncodeXmlString(L"customMenu", m_oCustomMenu, *m_oCustomMenu);
+			WritingStringNullableAttrEncodeXmlString(L"description", m_oDescription, *m_oDescription);
+			WritingStringNullableAttrEncodeXmlString(L"help", m_oHelp, *m_oHelp);
+			WritingStringNullableAttrEncodeXmlString(L"statusBar", m_oStatusBar, *m_oStatusBar);
 			WritingStringNullableAttrInt(L"localSheetId", m_oLocalSheetId, m_oLocalSheetId->GetValue());
 			WritingStringNullableAttrBool(L"hidden", m_oHidden);
+			WritingStringNullableAttrBool(L"function", m_oFunction);
+			WritingStringNullableAttrBool(L"vbProcedure", m_oVbProcedure);
+			WritingStringNullableAttrBool(L"xlm", m_oXlm);
+			WritingStringNullableAttrInt(L"functionGroupId", m_oFunctionGroupId, m_oFunctionGroupId->GetValue());
+			WritingStringNullableAttrEncodeXmlString(L"shortcutKey", m_oShortcutKey, *m_oShortcutKey);
+			WritingStringNullableAttrBool(L"publishToServer", m_oPublishToServer);
+			WritingStringNullableAttrBool(L"workbookParameter", m_oWorkbookParameter);
 			writer.WriteString(L">");
 			if(m_oRef.IsInit())
 				writer.WriteEncodeXmlString(*m_oRef);
@@ -115,8 +142,9 @@ namespace OOX
                 ptr->fPublished = m_oPublishToServer->GetValue();
 			else
 				ptr->fPublished = false;
-			if (m_oShortcutKey.IsInit())
-                ptr->chKey = std::stoi(m_oShortcutKey.get());
+			// shortcutKey is the key itself ("k"); the record keeps its character code
+			if (m_oShortcutKey.IsInit() && !m_oShortcutKey->empty() && (*m_oShortcutKey)[0] < 0x80)
+				ptr->chKey = (unsigned char)(*m_oShortcutKey)[0];
 			else
 				ptr->chKey = 0;
 
@@ -211,12 +239,19 @@ namespace OOX
 			
 			if (ref.empty()) return; // ???
 			
-			m_oComment = ptr->comment.value();
+			// the record has every field; keep only what differs from the XML defaults, so that
+			// toXML doesn't write comment="" function="0" and the like for every name
+			if (!ptr->comment.value().empty())
+				m_oComment = ptr->comment.value();
 		   // m_oCustomMenu = ptr->.value();
-			m_oDescription = ptr->description.value();
-			m_oFunction = ptr->fFunc;
-			m_oFunctionGroupId = ptr->fGrp;
-			m_oHelp = ptr->helpTopic.value();
+			if (!ptr->description.value().empty())
+				m_oDescription = ptr->description.value();
+			if (ptr->fFunc)
+				m_oFunction = ptr->fFunc;
+			if (ptr->fGrp)
+				m_oFunctionGroupId = ptr->fGrp;
+			if (!ptr->helpTopic.value().empty())
+				m_oHelp = ptr->helpTopic.value();
 
 			if (ptr->fHidden)
 				m_oHidden = ptr->fHidden;
@@ -225,12 +260,17 @@ namespace OOX
 				m_oLocalSheetId         = ptr->itab;
 
 			m_oName = ptr->name.value();
-			m_oPublishToServer = ptr->fPublished;
-			m_oShortcutKey = std::to_wstring(ptr->chKey);
+			if (ptr->fPublished)
+				m_oPublishToServer = ptr->fPublished;
+			if (ptr->chKey)
+				m_oShortcutKey = std::wstring(1, (wchar_t)ptr->chKey);
 			//m_oStatusBar = ;
-			m_oVbProcedure = ptr->fOB;
-			m_oWorkbookParameter = ptr->fWorkbookParam;
-			m_oXlm = ptr->fFutureFunction;
+			if (ptr->fOB)
+				m_oVbProcedure = ptr->fOB;
+			if (ptr->fWorkbookParam)
+				m_oWorkbookParameter = ptr->fWorkbookParam;
+			if (ptr->fFutureFunction)
+				m_oXlm = ptr->fFutureFunction;
 			m_oRef = ref;
 		}
 

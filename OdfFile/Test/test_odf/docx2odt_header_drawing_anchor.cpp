@@ -225,3 +225,17 @@ TEST(DocxToOdtHeaderDrawingAnchor, DrawingInTheTableOfTheBodyStaysACellDrawing)
 	EXPECT_EQ(attribute(line, L"text:anchor-type"), L"char");
 	EXPECT_EQ(attribute(graphic_properties(content, line), L"style:vertical-rel"), L"paragraph-content");
 }
+
+TEST(DocxToOdtDrawing, PreservesImageTitleAndDescription)
+{
+	const auto dir = convert_ooxml_to_odf_dir(L"ExampleFiles/image_alt_text.docx");
+	ASSERT_FALSE(dir.empty());
+	const auto xml = read_part(dir, L"content.xml");
+	const auto start = xml.find(L"<draw:frame ");
+	const auto end = xml.find(L"</draw:frame>", start);
+	ASSERT_NE(start, std::wstring::npos);
+	ASSERT_NE(end, std::wstring::npos);
+	const auto frame = xml.substr(start, end - start);
+	EXPECT_NE(frame.find(L"<svg:title>A &amp; B</svg:title>"), std::wstring::npos);
+	EXPECT_NE(frame.find(L"<svg:desc>One pixel</svg:desc>"), std::wstring::npos);
+}

@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "Obj.h"
@@ -189,7 +204,7 @@ void Obj::readFields(CFRecord& record)
 			record >> old_version.line;		
 			record.skipNunBytes(6);
 
-			short iVal, iMin, iMax, dInc, dPage, fHoriz, dxScroll, grbit, ifnt;
+			short iVal = 0, iMin = 0, iMax = 0, dInc = 0, dPage = 0, fHoriz = 0, dxScroll = 0, grbit = 0, ifnt = 0;
 
 			record >> iVal >> iMin >> iMax >> dInc >> dPage >> fHoriz >> dxScroll >> grbit;
 			record.skipNunBytes(18);
@@ -197,7 +212,7 @@ void Obj::readFields(CFRecord& record)
 			record >> ifnt;
 			record.skipNunBytes(14);
 
-			short xLeft, yTop, xRight, yBot;
+			short xLeft = 0, yTop = 0, xRight = 0, yBot = 0;
 			record >> xLeft >> yTop >> xRight >> yBot;
 			
 			record.skipNunBytes(4);
@@ -210,7 +225,7 @@ void Obj::readFields(CFRecord& record)
 			
 			if(OBJ_Arc == cmo.ot)
 			{
-				unsigned char f;
+				unsigned char f = 0;
 				record >> f;
 				old_version.flag = f;
 				record.skipNunBytes(1);
@@ -221,7 +236,7 @@ void Obj::readFields(CFRecord& record)
 
 		if(OBJ_Picture == cmo.ot)
 		{
-			_UINT16 type_picture;	//2 - wm or pict;  9 - bmp
+			_UINT16 type_picture = 0;	//2 - wm or pict;  9 - bmp
 			record >> type_picture;
 			record.skipNunBytes(4);
 			record >> nLinkSize;
@@ -288,7 +303,7 @@ void Obj::readFields(CFRecord& record)
 		{
 			record >> old_version.name;
 			
-			short cbFmla1, cbFmla2, cbFmla3;
+			short cbFmla1 = 0, cbFmla2 = 0, cbFmla3 = 0;
 			ObjectParsedFormula fmla1, fmla2, fmla3;
 
 			record >> cbFmla1;
@@ -306,7 +321,7 @@ void Obj::readFields(CFRecord& record)
 			{
 				fmla3.load(record);
 			}
-			short cLines, iSel, flag1, flag2, cLine, dxMin;
+			short cLines = 0, iSel = 0, flag1 = 0, flag2 = 0, cLine = 0, dxMin = 0;
 			record >> cLines >> iSel >> flag1;
 			
 			record.skipNunBytes(2);

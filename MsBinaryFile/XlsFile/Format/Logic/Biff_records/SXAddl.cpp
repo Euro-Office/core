@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "SXAddl.h"
@@ -34,7 +49,7 @@ BiffStructurePtr XLUnicodeStringSegmentedSXADDL::clone()
 }
 void XLUnicodeStringSegmentedSXADDL::load(CFRecord& record)
 {
-	unsigned short reserved;
+	unsigned short reserved = 0;
 	record >> cchTotal >> reserved;
 
 	record >> string;
@@ -50,7 +65,7 @@ void XLUnicodeStringSegmentedSXADDL::save(CFRecord& record)
 
 //-----------------------------------------
 
-SXAddl::SXAddl() : bEndElement(false), bStartElement(false)
+SXAddl::SXAddl() : bStartElement(false), bEndElement(false)
 {
 }
 
@@ -417,8 +432,8 @@ BiffStructurePtr SXAddl_SXCView_SXDVer10Info::clone()
 
 void SXAddl_SXCView_SXDVer10Info::load(CFRecord& record)
 {
-    unsigned short flags, reserved2;
-    unsigned char unused;
+    unsigned short flags = 0, reserved2 = 0;
+    unsigned char unused = 0;
 
     record >> bVerSxMacro >> flags >> unused >> reserved2;
 
@@ -459,8 +474,8 @@ BiffStructurePtr SXAddl_SXCView_SXDVer12Info::clone()
 
 void SXAddl_SXCView_SXDVer12Info::load(CFRecord& record)
 {
-    _UINT32 flags;
-    unsigned short reserved3;
+    _UINT32 flags = 0;
+    unsigned short reserved3 = 0;
 
     record >> flags >> reserved3;
 
@@ -491,8 +506,8 @@ BiffStructurePtr SXAddl_Universal_End::clone()
 
 void SXAddl_Universal_End::load(CFRecord& record)
 {
-	_UINT32	reserved1;
-	short	reserved2;	
+	_UINT32	reserved1 = 0;
+	short	reserved2 = 0;	
 	record >> reserved1 >> reserved2;
 }
 //-------------------------------------------------------------------------------------------------------
@@ -503,7 +518,7 @@ BiffStructurePtr SXAddl_SXCCacheItem_SXDId::clone()
 
 void SXAddl_SXCCacheItem_SXDId::load(CFRecord& record)
 {
-	short reserved;
+	short reserved = 0;
 	record >> dwItem >> reserved;
 }
 //-------------------------------------------------------------------------------------------------------
@@ -524,7 +539,7 @@ BiffStructurePtr SXAddl_SXCCache_SXDId::clone()
 
 void SXAddl_SXCCache_SXDId::load(CFRecord& record)
 {
-	short reserved;
+	short reserved = 0;
 	record >> idCache >> reserved;
 }
 //----------------------------------------------------------------------------
@@ -535,8 +550,8 @@ BiffStructurePtr SXAddl_SXCField_SXDVer10Info::clone()
 
 void SXAddl_SXCField_SXDVer10Info::load(CFRecord& record)
 {
-	_UINT32	flags;
-	short	reserved2;	
+	_UINT32	flags = 0;
+	short	reserved2 = 0;	
 	record >> flags >> reserved2;
 
 	fHideDD = GETBIT(flags, 0);
@@ -562,8 +577,8 @@ BiffStructurePtr SXAddl_SXCCache_SXDVer10Info::clone()
 
 void SXAddl_SXCCache_SXDVer10Info::load(CFRecord& record)
 {
-	_UINT32	reserved1;
-	short	reserved2;	
+	_UINT32	reserved1 = 0;
+	short	reserved2 = 0;	
 	record >> reserved1 >> reserved2;
 
 	record >> citmGhostMax >> bVerCacheLastRefresh >> bVerCacheRefreshableMin;
@@ -613,8 +628,8 @@ BiffStructurePtr SXAddl_SXCCache_SXDInfo12::clone()
 
 void SXAddl_SXCCache_SXDInfo12::load(CFRecord& record)
 {
-	_UINT32	flags;
-	short	reserved;	
+	_UINT32	flags = 0;
+	short	reserved = 0;	
 	
 	record >> flags >> reserved;
 	
@@ -631,8 +646,8 @@ BiffStructurePtr SXAddl_SXCCache_SXDVerSXMacro::clone()
 
 void SXAddl_SXCCache_SXDVerSXMacro::load(CFRecord& record)
 {
-	unsigned char	reserved1;
-	short			reserved2, reserved3;	
+	unsigned char	reserved1 = 0;
+	short			reserved2 = 0, reserved3 = 0;	
 	
 	record >> dwVer >> reserved1 >> reserved2 >> reserved3;
 }
@@ -650,7 +665,7 @@ void SXAddl_SXCCacheField_SXDIfdbMempropMap::load(CFRecord& record)
 
 	for (int i = 0; i < sz/2; i++)
 	{
-		unsigned short val;
+		unsigned short val = 0;
 		record >> val;
 
 		rgMap.push_back(val);
@@ -666,7 +681,7 @@ void SXAddl_SXCView_SXDTableStyleClient::load(CFRecord& record)
 {
 	record.skipNunBytes(6);
 	
-	unsigned short	flags;
+	unsigned short	flags = 0;
 	
 	record >> flags >> stName;
 
@@ -699,7 +714,7 @@ BiffStructurePtr SXAddl_SXCCacheField_SXDSxrmitmCount::clone()
 
 void SXAddl_SXCCacheField_SXDSxrmitmCount::load(CFRecord& record)
 {
-	short	reserved2;	
+	short	reserved2 = 0;	
 	record >> citm >> reserved2;
 }
 //----------------------------------------------------------------------------
@@ -720,7 +735,7 @@ BiffStructurePtr SXAddl_SXCCacheField_SXDProperty::clone()
 
 void SXAddl_SXCCacheField_SXDProperty::load(CFRecord& record)
 {
-	short	reserved2;	
+	short	reserved2 = 0;	
 	record >> ihdb >> reserved2;
 }
 //----------------------------------------------------------------------------
@@ -731,7 +746,7 @@ BiffStructurePtr SXAddl_SXCCacheField_SXDIfdbMpMapCount::clone()
 
 void SXAddl_SXCCacheField_SXDIfdbMpMapCount::load(CFRecord& record)
 {
-	short	reserved2;	
+	short	reserved2 = 0;	
 	record >> ifdbMemProp >> reserved2;
 }
 //----------------------------------------------------------------------------
@@ -752,8 +767,8 @@ BiffStructurePtr SXAddl_SXCCache_SXDInvRefreshReal::clone()
 
 void SXAddl_SXCCache_SXDInvRefreshReal::load(CFRecord& record)
 {
-	_UINT32	flags;
-	short	reserved2;	
+	_UINT32	flags = 0;
+	short	reserved2 = 0;	
 	record >> flags >> reserved2;
 	
 	fEnableRefresh	= GETBIT(flags, 0);
@@ -777,7 +792,7 @@ BiffStructurePtr SXAddl_SXCField12_SXDISXTH::clone()
 
 void SXAddl_SXCField12_SXDISXTH::load(CFRecord& record)
 {
-	short reserved2;
+	short reserved2 = 0;
 	record >> isxth >> reserved2;;
 }
 //----------------------------------------------------------------------------
@@ -788,7 +803,7 @@ BiffStructurePtr SXAddl_SXCField12_SXDVer12Info::clone()
 
 void SXAddl_SXCField12_SXDVer12Info::load(CFRecord& record)
 {
-	short flags, reserved2, reserved3;
+	short flags = 0, reserved2 = 0, reserved3 = 0;
 	record >> flags >> reserved2 >> reserved3;
 
 	fHiddenLvl			= GETBIT(flags, 1);
@@ -827,7 +842,7 @@ BiffStructurePtr SXAddl_SXCField12_SXDAutoshow::clone()
 
 void SXAddl_SXCField12_SXDAutoshow::load(CFRecord& record)
 {
-	short reserved;
+	short reserved = 0;
 	record >> citmAutoShow >> reserved;
 }
 //----------------------------------------------------------------------------
@@ -848,7 +863,7 @@ BiffStructurePtr SxAddl_SXCCacheItem_SXDItmMpMapCount::clone()
 
 void SxAddl_SXCCacheItem_SXDItmMpMapCount::load(CFRecord& record)
 {
-	short reserved;
+	short reserved = 0;
 	record >> cMemProps >> reserved;
 }
 //----------------------------------------------------------------------------
@@ -862,7 +877,7 @@ void SXAddl_SXCCacheItem_SXDItmMpropMap::load(CFRecord& record)
 	int sz = (record.getDataSize() - record.getRdPtr()) / 4;
 	for (int i = 0; i < sz; i++)
 	{
-		_INT32 val;
+		_INT32 val = 0;
 		record >> val;
 		rgMemProps.push_back(val);
 	}
@@ -875,7 +890,7 @@ BiffStructurePtr SXAddl_SXCSXDH_SXDId::clone()
 
 void SXAddl_SXCSXDH_SXDId::load(CFRecord& record)
 {
-	short reserved;
+	short reserved = 0;
 	record >> dwCount >> reserved;
 }
 //----------------------------------------------------------------------------
@@ -886,8 +901,8 @@ BiffStructurePtr SXAddl_SXCSXDH_SXDSxdh::clone()
 
 void SXAddl_SXCSXDH_SXDSxdh::load(CFRecord& record)
 {
-	_UINT32 reserved1;
-	short reserved2;
+	_UINT32 reserved1 = 0;
+	short reserved2 = 0;
 	record >> reserved1 >> reserved2 >> isxth >> cchDimensionName >> cchDimensionUnique >> cchDimensionCaption;
 
 	if (cchDimensionName > 0)
@@ -934,7 +949,7 @@ BiffStructurePtr SXAddl_SXCSXMgs_SXDId::clone()
 
 void SXAddl_SXCSXMgs_SXDId::load(CFRecord& record)
 {
-	short reserved;
+	short reserved = 0;
 	record >> cmgs >> reserved >> cmaps;
 }
 //----------------------------------------------------------------------------
@@ -945,8 +960,8 @@ BiffStructurePtr SXAddl_SXCSXMgs_SXDMGrpSXDHMap::clone()
 
 void SXAddl_SXCSXMgs_SXDMGrpSXDHMap::load(CFRecord& record)
 {
-	_UINT32 reserved1;
-	short reserved2;
+	_UINT32 reserved1 = 0;
+	short reserved2 = 0;
 	record >> reserved1 >> reserved2 >> iKey >> iVal;
 }
 //----------------------------------------------------------------------------
@@ -978,8 +993,8 @@ BiffStructurePtr SXAddl_SXCHierarchy_SXDProperty::clone()
 
 void SXAddl_SXCHierarchy_SXDProperty::load(CFRecord& record)
 {
-	_UINT32 flags;
-	short reserved2;
+	_UINT32 flags = 0;
+	short reserved2 = 0;
 
 	record >> flags >> reserved2 >> cchProperty;
 
@@ -1002,8 +1017,8 @@ BiffStructurePtr SXAddl_SXCHierarchy_SXDFilterMember::clone()
 
 void SXAddl_SXCHierarchy_SXDFilterMember::load(CFRecord& record)
 {
-	_UINT32 flags;
-	short reserved2;
+	_UINT32 flags = 0;
+	short reserved2 = 0;
 
 	record >> flags >> reserved2 >> cItems;
 	fMultFiltHavePlex = GETBIT(flags, 1);
@@ -1023,7 +1038,7 @@ BiffStructurePtr SXAddl_SXCHierarchy_SXDFilterMember12::clone()
 
 void SXAddl_SXCHierarchy_SXDFilterMember12::load(CFRecord& record)
 {
-	short reserved2;
+	short reserved2 = 0;
 
 	record >> isxtl >> reserved2 >> cItems;
 
@@ -1152,8 +1167,8 @@ BiffStructurePtr SXAddl_SXCHierarchy_SXDInfo12::clone()
 
 void SXAddl_SXCHierarchy_SXDInfo12::load(CFRecord& record)
 {
-	_UINT32 flags;
-	short reserved2;
+	_UINT32 flags = 0;
+	short reserved2 = 0;
 
 	record >> flags >> reserved2;
 	
@@ -1183,7 +1198,7 @@ BiffStructurePtr SXAddl_SXCSXCondFmts_SXDId::clone()
 
 void SXAddl_SXCSXCondFmts_SXDId::load(CFRecord& record)
 {
-	short reserved;
+	short reserved = 0;
 	record >> cSxcondfmt >> reserved;
 }
 //-------------------------------------------------------------------------------------------------------
@@ -1194,7 +1209,7 @@ BiffStructurePtr SXAddl_SXCSXrule_SXDId::clone()
 
 void SXAddl_SXCSXrule_SXDId::load(CFRecord& record)
 {
-	short reserved;
+	short reserved = 0;
 	record >> reserved >> reserved >> reserved;
 }
 //----------------------------------------------------------------------------
@@ -1205,8 +1220,8 @@ BiffStructurePtr SXAddl_SXCSXrule_SXDSXrule::clone()
 
 void SXAddl_SXCSXrule_SXDSXrule::load(CFRecord& record)
 {
-	_UINT32 flags;
-	short flags2, reserved1;
+	_UINT32 flags = 0;
+	short flags2 = 0, reserved1 = 0;
 
 	record >> reserved1 >> reserved1 >> reserved1 >> flags >> flags2;
 	
@@ -1243,7 +1258,7 @@ BiffStructurePtr SXAddl_SXCSXfilt_SXDId::clone()
 
 void SXAddl_SXCSXfilt_SXDId::load(CFRecord& record)
 {
-	short reserved;
+	short reserved = 0;
 	record >> reserved >> reserved >> reserved;
 }
 //----------------------------------------------------------------------------
@@ -1254,7 +1269,7 @@ BiffStructurePtr SXAddl_SXCSXfilt_SXDSXfilt::clone()
 
 void SXAddl_SXCSXfilt_SXDSXfilt::load(CFRecord& record)
 {
-	short flags, reserved1;
+	short flags = 0, reserved1 = 0;
 
 	record >> reserved1 >> reserved1 >> reserved1 >> flags;
 	
@@ -1277,14 +1292,14 @@ BiffStructurePtr SXAddl_SXCSXfilt_SXDSXItm::clone()
 
 void SXAddl_SXCSXfilt_SXDSXItm::load(CFRecord& record)
 {
-	short reserved1;
+	short reserved1 = 0;
 
 	record >> reserved1 >> reserved1 >> reserved1;
 	
 	int sz = (record.getDataSize() - record.getRdPtr()) / 2;
 	for (int i = 0; i < sz; i++)
 	{
-		unsigned short val;
+		unsigned short val = 0;
 		record >> val;
 		rgIsxvi.push_back(val);
 	}
@@ -1297,7 +1312,7 @@ BiffStructurePtr SXAddl_SXCSXFilters12_SXDId::clone()
 
 void SXAddl_SXCSXFilters12_SXDId::load(CFRecord& record)
 {
-	short reserved;
+	short reserved = 0;
 	record >> cSxfilter12 >> reserved;
 }
 //-------------------------------------------------------------------------------------------------------
@@ -1308,7 +1323,7 @@ BiffStructurePtr SXAddl_SXCSXFilter12_SXDId::clone()
 
 void SXAddl_SXCSXFilter12_SXDId::load(CFRecord& record)
 {
-	short reserved;
+	short reserved = 0;
 	record >> dwFilterid >> reserved;
 }
 //----------------------------------------------------------------------------
@@ -1379,8 +1394,8 @@ BiffStructurePtr SXAddl_SXCSXFilter12_SXDSXFilter::clone()
 
 void SXAddl_SXCSXFilter12_SXDSXFilter::load(CFRecord& record)
 {
-	short reserved2;
-	_UINT32 reserved1, unused;
+	short reserved2 = 0;
+	_UINT32 reserved1 = 0, unused = 0;
 
 	record >> reserved1 >> reserved2 >> isxvd >> isxvdMProp >> sxft >> unused >> isxdiMeasure >> isxthMeasure;
 }
@@ -1392,7 +1407,7 @@ BiffStructurePtr SXAddl_SXCSXFilter12_SXDXlsFilter::clone()
 
 void SXAddl_SXCSXFilter12_SXDXlsFilter::load(CFRecord& record)
 {
-	short reserved;
+	short reserved = 0;
 
 	record >> reserved >> reserved >> reserved >> cft >> ccriteria;
 
@@ -1425,7 +1440,7 @@ BiffStructurePtr XlsFilter_Criteria::clone()
 
 void XlsFilter_Criteria::load(CFRecord& record)
 {
-	_UINT32 reserved;
+	_UINT32 reserved = 0;
 
 	record >> ezdoper1 >> ezdoper2 >> djoin1 >> reserved;
 }
@@ -1437,7 +1452,7 @@ BiffStructurePtr XlsFilter_Top10::clone()
 
 void XlsFilter_Top10::load(CFRecord& record)
 {
-	unsigned short flags;
+	unsigned short flags = 0;
 	record >> top10ft >> flags >> numTopN;
 
 	fTop = GETBIT(flags, 0);
@@ -1452,7 +1467,7 @@ BiffStructurePtr SXAddl_SXCView_SXDSXPIIvmb::clone()
 
 void SXAddl_SXCView_SXDSXPIIvmb::load(CFRecord& record)
 {
-	unsigned short reserved;
+	unsigned short reserved = 0;
 	record >> reserved >> reserved >> reserved >> isxpi >> ivmb;
 }
 } // namespace XLS

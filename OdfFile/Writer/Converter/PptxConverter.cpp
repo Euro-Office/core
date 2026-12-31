@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "PptxConverter.h"
 #include "../../Common/utils.h"
@@ -1348,8 +1363,55 @@ void PptxConverter::convert_masters_and_layouts()
 	}
 }
 
+// The name of the master or of its theme, the first part of the name of an ODF
+// master page.
+std::wstring PptxConverter::master_base_name(const PPTX::Slide & slide) const
+{
+	const PPTX::Theme* theme = slide.theme.GetPointer();
+
+	if (slide.Master->cSld.attrName.IsInit())			return slide.Master->cSld.attrName.get();
+	else if ((theme) && (theme->name.IsInit()))		return theme->name.get();
+	return L"MasterPage";
+}
+
+// The name of the ODF master page for the master and the layout of a slide, or
+// an empty name when the layout has neither a name nor a type.
+std::wstring PptxConverter::master_page_name(const PPTX::Slide & slide) const
+{
+	if (!slide.Layout->cSld.attrName.IsInit() && !slide.Layout->attrType.IsInit())
+		return L"";
+
+	std::wstring master_style_name = master_base_name(slide);
+
+	// The ODF reader gives the layout the name of the master page.
+	// Use only that name, or each save makes it longer.
+	if (slide.Layout->cSld.attrName.IsInit() && !slide.Layout->cSld.attrName.get().empty() &&
+		(master_style_name.empty() || master_style_name == slide.Layout->cSld.attrName.get()))
+		master_style_name.clear();
+	else
+		master_style_name += L"_" ;
+
+	if (slide.Layout->cSld.attrName.IsInit())	master_style_name += slide.Layout->cSld.attrName.get();
+	else										master_style_name += slide.Layout->attrType->get();
+
+	return master_style_name;
+}
+
 void PptxConverter::convert_slides()
 {
+	// Each master page keeps its name. A second master page of the same name
+	// gets a number, which must not give the name of another one.
+	for (size_t i = 0; i < presentation->sldIdLst.size(); ++i)
+	{
+		smart_ptr<PPTX::Slide> slide = ((*presentation)[presentation->sldIdLst[i].rid.get()]).smart_dynamic_cast<PPTX::Slide>();
+		if (slide.IsInit() && slide->Master.IsInit() && slide->Layout.IsInit())
+		{
+			const std::wstring name = master_page_name(*slide);
+			if (!name.empty())
+				odp_context->reserve_master_name(name);
+		}
+	}
+
 	for (size_t i = 0; i < presentation->sldIdLst.size(); ++i)
 	{
 		odp_context->map_table_styles_.clear();// TODO - don't clean for identical themes
@@ -1382,20 +1444,14 @@ void PptxConverter::convert_slides()
 			std::map<std::wstring, std::wstring>::iterator pFind = m_mapMasters.find(master_name);
 			if (pFind == m_mapMasters.end())
 			{
-				master_style_name = L"MasterPage";
-				
 				bool bShowLayoutMasterSp	= slide->Layout->showMasterSp.get_value_or(true);
-				
-				if (slide->Master->cSld.attrName.IsInit())					master_style_name = slide->Master->cSld.attrName.get();
-				else if ((current_theme) && (current_theme->name.IsInit()))	master_style_name = current_theme->name.get();
 
-				master_style_name += L"_" ;
-				
-				if (slide->Layout->cSld.attrName.IsInit())	master_style_name += slide->Layout->cSld.attrName.get();
-				else if (slide->Layout->attrType.IsInit())	master_style_name += slide->Layout->attrType->get();
-				else
-					master_style_name += std::to_wstring((int)m_mapMasters.size());
-				
+				master_style_name = master_page_name(*slide);
+				// A layout without a name or a type: as before, "_" and the number of
+				// the master page. This name is not reserved.
+				if (master_style_name.empty())
+					master_style_name = master_base_name(*slide) + L"_" + std::to_wstring((int)m_mapMasters.size());
+
 				odp_context->start_master_slide(master_style_name);
 					convert_common();
 
@@ -1410,6 +1466,7 @@ void PptxConverter::convert_slides()
 						current_clrMap	= slide->Layout->clrMapOvr->overrideClrMapping.GetPointer();
 					current_slide = slide->Layout.GetPointer();
 					
+					odp_context->reset_page_identifiers();
 					convert_slide(&slide->Layout->cSld, current_txStyles, true, bShowLayoutMasterSp, Layout);	
 
 					if (slide->Layout->transition.IsInit())	convert	(slide->Layout->transition.GetPointer());

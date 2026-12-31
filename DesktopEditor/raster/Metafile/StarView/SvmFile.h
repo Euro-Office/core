@@ -1,28 +1,45 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #pragma once
+
+#include <vector>
 
 #include "SvmPlayer.h"
 #include "../Common/MetaFile.h"
@@ -70,6 +87,8 @@ class CSvmFile : virtual public IMetaFileBase
 	{
 		m_oPlayer.Clear();
 		m_pDC = m_oPlayer.GetDC();
+		m_vOffsetStack.clear();
+		m_unSkippedPushes = 0;
 
 		m_currentActionVersion	= 0;
 		m_currentCharset		= 0;
@@ -197,6 +216,8 @@ class CSvmFile : virtual public IMetaFileBase
 
  private:
 	TSvmPoint			m_oCurrnetOffset;
+	std::vector<TSvmPoint>	m_vOffsetStack;	// m_oCurrnetOffset at each PUSH, for its POP
+	unsigned int			m_unSkippedPushes = 0;	// PUSH records beyond the depth limit; their POPs only count down
 	BYTE*				m_pBufferData;
 	CSvmDC*				m_pDC;
 	CSvmPlayer          m_oPlayer;
@@ -261,10 +282,16 @@ class CSvmFile : virtual public IMetaFileBase
 	{
 		TranslatePoint(oPoint.x, oPoint.y, dX, dY);
 	}
+	// A font size at the current scale, kept within what a font can be (a file sets the scale).
+	static unsigned int ScaledFontSize(unsigned int unSize, double dScale)
+	{
+		const double dSize = unSize * dScale + 0.5;
+		return dSize > 0 ? (unsigned int)(dSize < 100000. ? dSize : 100000.) : 0;
+	}
 	void TranslatePoint(int nX, int nY, double& dX, double &dY) const
 	{
-		dX = (double)nX;
-		dY = (double)nY;
+		dX = nX * m_pDC->m_dRelativeScaleX;
+		dY = nY * m_pDC->m_dRelativeScaleY;
 	}
 
 	bool ReadImage(unsigned short ushColorUsage, BYTE** ppBgraBuffer, unsigned int* pulWidth, unsigned int* pulHeight);
@@ -460,6 +487,35 @@ class CSvmFile : virtual public IMetaFileBase
 		if (m_pOutput)
 			m_pOutput->UpdateDC();
 	}
+	// Text is drawn with the pixel size 1 (what a relative map mode used to give here) and with the
+	// font sized for the current relative scale: LibreOffice sizes a font in the map mode that is
+	// active when the text is drawn.
+	void DrawStringScaled(std::wstring& wsString, unsigned int unCharsCount, double dX, double dY, double* pdDx)
+	{
+		const double dPixelWidth = m_pDC->m_dPixelWidth, dPixelHeight = m_pDC->m_dPixelHeight;
+		m_pDC->m_dPixelWidth = 1;
+		m_pDC->m_dPixelHeight = 1;
+
+		CSvmFont* pFont = const_cast<CSvmFont*>(m_pDC->GetFont());
+		unsigned int unHeight = 0, unWidth = 0;
+		if (pFont)
+		{
+			unHeight = pFont->SizeHeight;
+			unWidth = pFont->SizeWidth;
+			pFont->SizeHeight = ScaledFontSize(unHeight, m_pDC->m_dRelativeScaleY);
+			pFont->SizeWidth = ScaledFontSize(unWidth, m_pDC->m_dRelativeScaleX);
+		}
+
+		m_pOutput->DrawString(wsString, unCharsCount, dX, dY, pdDx);
+
+		if (pFont)
+		{
+			pFont->SizeHeight = unHeight;
+			pFont->SizeWidth = unWidth;
+		}
+		m_pDC->m_dPixelWidth = dPixelWidth;
+		m_pDC->m_dPixelHeight = dPixelHeight;
+	}
 	void DrawText(std::wstring& wsString, unsigned int unCharsCount, TSvmRect& rect)
 	{
 		int nX = rect.l;
@@ -488,16 +544,7 @@ class CSvmFile : virtual public IMetaFileBase
 					pdDx[unCharIndex] = (dX1 - dX)/unCharsCount;
 				}
 			}
-			TSvmMapMode aMapMode_new, aMapMode_old;
-			//
-			aMapMode_old = m_pDC->m_oMapMode;	
-			aMapMode_new.unit = MAP_RELATIVE;
-
-			m_pDC->SetMapMode(aMapMode_new);
-
-			m_pOutput->DrawString(wsString, unCharsCount, dX, dY, pdDx);
-
-			m_pDC->SetMapMode(aMapMode_old);
+			DrawStringScaled(wsString, unCharsCount, dX, dY, pdDx);
 			if (pdDx)
 				delete[] pdDx;
 		}
@@ -545,16 +592,7 @@ class CSvmFile : virtual public IMetaFileBase
 				}
 			}
 
-			TSvmMapMode aMapMode_new, aMapMode_old;
-			//
-			aMapMode_old = m_pDC->m_oMapMode;	
-			aMapMode_new.unit = MAP_RELATIVE;
-
-			m_pDC->SetMapMode(aMapMode_new);
-
-			m_pOutput->DrawString(wsString, unCharsCount, dX, dY, pdDx);
-
-			m_pDC->SetMapMode(aMapMode_old);
+			DrawStringScaled(wsString, unCharsCount, dX, dY, pdDx);
 			if (pdDx)
 				delete[] pdDx;
 		}

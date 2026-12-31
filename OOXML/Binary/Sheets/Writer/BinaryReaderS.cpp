@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "BinaryReaderS.h"
@@ -2318,6 +2333,10 @@ int BinaryWorkbookTableReader::ReadWorkbookTableContent(BYTE type, long length, 
 	{
 		m_oWorkbook.m_oOleSize = m_oBufferedStream.GetString4(length);
 	}
+	else if (c_oSerWorkbookTypes::SourceFileType == type && 4 == length)
+	{
+		m_oWorkbook.m_nSourceFileType = m_oBufferedStream.GetLong();
+	}
 	else if (c_oSerWorkbookTypes::FileSharing == type)
 	{
 		m_oWorkbook.m_oFileSharing.Init();
@@ -2354,6 +2373,12 @@ int BinaryWorkbookTableReader::ReadWorkbookTableContent(BYTE type, long length, 
 			m_oBufferedStream.SkipRecord();
 		}
     }
+	else if (c_oSerWorkbookTypes::PreservedSheets == type)
+	{
+		// macro and dialog sheets are macro content: keep the workbook macro-enabled even without VBA
+		m_bMacroRead = true;
+		READ1_DEF(length, res, this->ReadPreservedSheets, NULL);
+	}
 	else if (c_oSerWorkbookTypes::JsaProject == type)
 	{
 		BYTE* pData = m_oBufferedStream.GetPointer(length);
@@ -3149,6 +3174,84 @@ int BinaryWorkbookTableReader::ReadDefinedNames(BYTE type, long length, void*  /
 		READ1_DEF(length, res, this->ReadDefinedName, pDefinedName);
 		m_oWorkbook.m_oDefinedNames->m_arrItems.push_back(pDefinedName);
 	}
+	else
+		res = c_oSerConstants::ReadUnknown;
+	return res;
+}
+int BinaryWorkbookTableReader::ReadPreservedSheets(BYTE type, long length, void* poResult)
+{
+	int res = c_oSerConstants::ReadOk;
+	if (c_oSerPreservedSheetTypes::Sheet == type)
+	{
+		OOX::Spreadsheet::CPreservedSheet oSheet;
+		READ1_DEF(length, res, this->ReadPreservedSheet, &oSheet);
+		if (!oSheet.arParts.empty())
+			m_oWorkbook.m_arPreservedSheets.push_back(oSheet);
+	}
+	else
+		res = c_oSerConstants::ReadUnknown;
+	return res;
+}
+int BinaryWorkbookTableReader::ReadPreservedSheet(BYTE type, long length, void* poResult)
+{
+	OOX::Spreadsheet::CPreservedSheet* pSheet = static_cast<OOX::Spreadsheet::CPreservedSheet*>(poResult);
+	int res = c_oSerConstants::ReadOk;
+	if (c_oSerPreservedSheetTypes::Name == type)
+		pSheet->sName = m_oBufferedStream.GetString4(length);
+	else if (c_oSerPreservedSheetTypes::SheetId == type)
+		pSheet->nSheetId = (unsigned int)m_oBufferedStream.GetLong();
+	else if (c_oSerPreservedSheetTypes::State == type)
+		pSheet->sState = m_oBufferedStream.GetString4(length);
+	else if (c_oSerPreservedSheetTypes::Index == type)
+		pSheet->nIndex = m_oBufferedStream.GetLong();
+	else if (c_oSerPreservedSheetTypes::RelType == type)
+		pSheet->sRelType = m_oBufferedStream.GetString4(length);
+	else if (c_oSerPreservedSheetTypes::Part == type)
+	{
+		OOX::Spreadsheet::CPreservedPart oPart;
+		READ1_DEF(length, res, this->ReadPreservedPart, &oPart);
+		if (!oPart.sName.empty())
+			pSheet->arParts.push_back(oPart);
+	}
+	else if (c_oSerPreservedSheetTypes::DefinedName == type)
+	{
+		OOX::Spreadsheet::CPreservedDefinedName oName;
+		READ1_DEF(length, res, this->ReadPreservedDefinedName, &oName);
+		if (!oName.sXml.empty())
+			pSheet->arDefinedNames.push_back(oName);
+	}
+	else
+		res = c_oSerConstants::ReadUnknown;
+	return res;
+}
+int BinaryWorkbookTableReader::ReadPreservedPart(BYTE type, long length, void* poResult)
+{
+	OOX::Spreadsheet::CPreservedPart* pPart = static_cast<OOX::Spreadsheet::CPreservedPart*>(poResult);
+	int res = c_oSerConstants::ReadOk;
+	if (c_oSerPreservedSheetTypes::PartName == type)
+		pPart->sName = m_oBufferedStream.GetString4(length);
+	else if (c_oSerPreservedSheetTypes::PartContentType == type)
+		pPart->sContentType = m_oBufferedStream.GetString4(length);
+	else if (c_oSerPreservedSheetTypes::PartData == type)
+	{
+		BYTE* pData = m_oBufferedStream.GetPointer(length);
+		if (pData)
+			pPart->sData.assign((const char*)pData, length);
+	}
+	else
+		res = c_oSerConstants::ReadUnknown;
+	return res;
+}
+int BinaryWorkbookTableReader::ReadPreservedDefinedName(BYTE type, long length, void* poResult)
+{
+	OOX::Spreadsheet::CPreservedDefinedName* pName = static_cast<OOX::Spreadsheet::CPreservedDefinedName*>(poResult);
+	int res = c_oSerConstants::ReadOk;
+	if (c_oSerPreservedSheetTypes::DefinedNameXml == type)
+		pName->sXml = m_oBufferedStream.GetString4(length);
+	else if (c_oSerPreservedSheetTypes::DefinedNameLocal == type)
+		pName->bLocal = m_oBufferedStream.GetBool();
+	else if (c_oSerPreservedSheetTypes::DefinedNameScope == type)
+		pName->sScopeSheet = m_oBufferedStream.GetString4(length);
 	else
 		res = c_oSerConstants::ReadUnknown;
 	return res;
@@ -9734,6 +9837,7 @@ int BinaryFileReader::ReadFile(const std::wstring& sSrcFileName, std::wstring sD
 				oXlsx.Write(sDstPath, *oSaveParams.pContentTypes);
 
 				bMacro = oSaveParams.bMacroEnabled;
+				m_nSourceFileType = oXlsx.m_pWorkbook ? oXlsx.m_pWorkbook->m_nSourceFileType : 0;
 			}
 			else if (BinXlsxRW::c_oFileTypes::XLSB == fileType)
 			{
@@ -9981,6 +10085,14 @@ int BinaryFileReader::ReadMainTable(OOX::Spreadsheet::CXlsx& oXlsx, NSBinPptxRW:
 			smart_ptr<OOX::File> oFile = oBagFile.smart_dynamic_cast<OOX::File>();
 			oXlsx.m_pWorkbook->Add(oFile);
 		}
+	}
+	if (oXlsx.m_pWorkbook)
+	{
+		// macro sheets go back only into a macro-enabled xlsx/xlsm, like the VBA project
+		if (oXlsx.m_pWorkbook->m_bMacroEnabled && !(pXlsb && pXlsb->m_bWriteToXlsb))
+			OOX::Spreadsheet::RestorePreservedSheets(*oXlsx.m_pWorkbook);
+		else
+			oXlsx.m_pWorkbook->m_arPreservedSheets.clear();
 	}
 	for (boost::unordered_map<long, ImageObject*>::const_iterator pPair = mapMedia.begin(); pPair != mapMedia.end(); ++pPair)
 	{

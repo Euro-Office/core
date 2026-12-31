@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 /**
  * libpsd - Photoshop file formats (*.psd) decode library
  * Copyright (C) 2004-2007 Graphest Software.

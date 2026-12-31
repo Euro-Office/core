@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 
@@ -39,6 +54,8 @@
 
 #include "../Common/Base/FormatUtils.h"
 #include "../XlsFile/Format/Logic/Biff_structures/ODRAW/OfficeArtFOPTE.h"
+
+#include <optional>
 
 namespace DocFileFormat
 {
@@ -274,23 +291,24 @@ namespace DocFileFormat
 			}
 		}
 
-		boost::optional<EmuValue> ShadowOffsetX;
-		boost::optional<EmuValue> ShadowOffsetY;
-		boost::optional<EmuValue> SecondShadowOffsetX;
-		boost::optional<EmuValue> SecondShadowOffsetY;
-		boost::optional<EmuValue> ViewPointX;
-		boost::optional<EmuValue> ViewPointY;
-		boost::optional<EmuValue> ViewPointZ;
+		std::optional<EmuValue> ShadowOffsetX;
+		std::optional<EmuValue> ShadowOffsetY;
+		std::optional<EmuValue> SecondShadowOffsetX;
+		std::optional<EmuValue> SecondShadowOffsetY;
+		std::optional<EmuValue> ViewPointX;
+		std::optional<EmuValue> ViewPointY;
+		std::optional<EmuValue> ViewPointZ;
 
-		boost::optional<double> viewPointOriginX;
-		boost::optional<double> viewPointOriginY;
-		boost::optional<double> ShadowOriginX;
-		boost::optional<double> ShadowOriginY;
+		std::optional<double> viewPointOriginX;
+		std::optional<double> viewPointOriginY;
+		std::optional<double> ShadowOriginX;
+		std::optional<double> ShadowOriginY;
+		// still boost: passed to ODRAW::PathParser, which takes _CP_OPT(size_t) (boost::optional)
 		boost::optional<size_t> xCoord;
 		boost::optional<size_t> yCoord;
-		boost::optional<size_t> xCoord2;
-		boost::optional<size_t> yCoord2;
-		boost::optional<int> matrix[4];
+		std::optional<size_t> xCoord2;
+		std::optional<size_t> yCoord2;
+		std::optional<int> matrix[4];
 
 		bool bStroked = true;
 		bool bFilled = true;
@@ -324,10 +342,10 @@ namespace DocFileFormat
 
 		bool bFlipColors = false;
 
-		boost::optional<double> fill_left;
-		boost::optional<double> fill_top;
-		boost::optional<double> fill_right;
-		boost::optional<double> fill_bottom;
+		std::optional<double> fill_left;
+		std::optional<double> fill_top;
+		std::optional<double> fill_right;
+		std::optional<double> fill_bottom;
 
 		for (size_t i = 0; i < options.size(); i++)
 		{
@@ -640,7 +658,7 @@ namespace DocFileFormat
 					// Word Art Texture
 					//fillBlip = this->_pict->BlipStoreEntry;
 				}
-				else if ((m_pBlipStore != nullptr) && ((iter->op - 1) < m_pBlipStore->Children.size()))
+				else if ((m_pBlipStore != nullptr) && (iter->op > 0) && (static_cast<size_t>(iter->op) <= m_pBlipStore->Children.size()))
 				{
 					pFillBlip = static_cast<BlipStoreEntry*>(m_pBlipStore->Children[iter->op - 1]);
 				}

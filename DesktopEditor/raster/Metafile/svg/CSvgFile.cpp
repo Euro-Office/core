@@ -1,3 +1,43 @@
+/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "CSvgFile.h"
 
 #include "SvgObjects/CContainer.h"
@@ -5,8 +45,25 @@
 
 #include "CSvgParser.h"
 
+#include <cmath>
+
 #define SVG_FILE_WIDTH  300
 #define SVG_FILE_HEIGHT 150
+
+// A size the picture can be scaled to: positive and finite in both directions.
+static bool IsDrawableSize(const double& dWidth, const double& dHeight)
+{
+	return dWidth > 0. && dHeight > 0. && std::isfinite(dWidth) && std::isfinite(dHeight);
+}
+
+// The size of a picture that has none: the default size of an SVG.
+static void SetDefaultSize(double& dX, double& dY, double& dWidth, double& dHeight)
+{
+	dX      = 0.;
+	dY      = 0.;
+	dWidth  = SVG_FILE_WIDTH;
+	dHeight = SVG_FILE_HEIGHT;
+}
 
 CSvgFile::CSvgFile()
 	: m_pContainer(nullptr), m_pFontManager(nullptr)
@@ -45,7 +102,14 @@ bool CSvgFile::OpenFromFile(const std::wstring &wsFile)
 
 bool CSvgFile::GetBounds(double &dX, double &dY, double &dWidth, double &dHeight) const
 {
-	return CalculateFinalSize(true, dX, dY, dWidth, dHeight);
+	if (!CalculateFinalSize(true, dX, dY, dWidth, dHeight))
+		return false;
+
+	// A picture made only of <use> elements has no size here: as in Draw.
+	if (!IsDrawableSize(dWidth, dHeight))
+		SetDefaultSize(dX, dY, dWidth, dHeight);
+
+	return true;
 }
 
 const SVG::CSvgCalculator *CSvgFile::GetSvgCalculator() const
@@ -135,6 +199,16 @@ bool CSvgFile::Draw(IRenderer *pRenderer, double  /*dX*/, double  /*dY*/, double
 	if (!CalculateFinalSize(false, dFileX, dFileY, dFileWidth, dFileHeight))
 		return false;
 
+	// Content drawn only through <use> has no size of its own here, which
+	// gave a size of 0: the transform below then became infinite or NaN,
+	// and every curve was split to the deepest level when drawn. Such a
+	// picture takes the size of its viewBox, or the default size.
+	if (!IsDrawableSize(dFileWidth, dFileHeight))
+	{
+		if (!CalculateFinalSize(true, dFileX, dFileY, dFileWidth, dFileHeight) || !IsDrawableSize(dFileWidth, dFileHeight))
+			SetDefaultSize(dFileX, dFileY, dFileWidth, dFileHeight);
+	}
+
 	double oldTransform[6];
 
 	pRenderer->GetTransform(&oldTransform[0], &oldTransform[1], &oldTransform[2], &oldTransform[3], &oldTransform[4], &oldTransform[5]);
@@ -150,13 +224,23 @@ bool CSvgFile::Draw(IRenderer *pRenderer, double  /*dX*/, double  /*dY*/, double
 
 	const SVG::TRect oViewBox{m_pContainer->GetViewBox()};
 
-	if (!oViewBox.m_oWidth.Empty() && !oViewBox.m_oHeight.Empty())
+	const double dViewBoxWidth  = oViewBox.m_oWidth .Empty() ? 0. : oViewBox.m_oWidth .ToDouble(NSCSS::Pixel, SVG_FILE_WIDTH );
+	const double dViewBoxHeight = oViewBox.m_oHeight.Empty() ? 0. : oViewBox.m_oHeight.ToDouble(NSCSS::Pixel, SVG_FILE_HEIGHT);
+
+	if (IsDrawableSize(dViewBoxWidth, dViewBoxHeight))
 	{
-		dScaleX = dFileWidth  / oViewBox.m_oWidth .ToDouble(NSCSS::Pixel, SVG_FILE_WIDTH );
-		dScaleY = dFileHeight / oViewBox.m_oHeight.ToDouble(NSCSS::Pixel, SVG_FILE_HEIGHT);
+		dScaleX = dFileWidth  / dViewBoxWidth;
+		dScaleY = dFileHeight / dViewBoxHeight;
 
 		dTranslateX -= oViewBox.m_oX.ToDouble(NSCSS::Pixel) * dScaleX * dM11;
 		dTranslateY -= oViewBox.m_oY.ToDouble(NSCSS::Pixel) * dScaleY * dM22;
+	}
+
+	// Sizes far apart can still overflow: draw nothing with such a transform.
+	if (!std::isfinite(dM11 * dScaleX) || !std::isfinite(dM22 * dScaleY) || !std::isfinite(dTranslateX) || !std::isfinite(dTranslateY))
+	{
+		pRenderer->SetTransform(oldTransform[0], oldTransform[1], oldTransform[2], oldTransform[3], oldTransform[4], oldTransform[5]);
+		return false;
 	}
 
 	pRenderer->SetTransform(dM11 * dScaleX, 0, 0, dM22 * dScaleY, dTranslateX, dTranslateY);

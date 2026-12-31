@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "Row.h"
@@ -60,7 +75,7 @@ void Row::readFields(CFRecord& record)
 		
 		if (global_info_->Version == 0x0200)
 		{
-			BYTE flag;
+			BYTE flag = 0;
 			record >> flag >> rel_offset;
 			fGhostDirty = flag;
 			
@@ -103,8 +118,8 @@ void Row::readFields(CFRecord& record)
     {
         record >> rw >> ixfe_val >> miyRw;
 
-        _UINT16 flags;
-        BYTE  flags2;
+        _UINT16 flags = 0;
+        BYTE flags2 = 0;
 
         record >> flags >> flags2 >> ccolspan;
 
@@ -118,7 +133,7 @@ void Row::readFields(CFRecord& record)
 
         fPhonetic	= GETBIT(flags2, 0);
 
-        for(auto i = 0; i < ccolspan; i++)
+        for(_UINT32 i = 0; i < ccolspan; i++)
         {
             XLSB::ColSpan temp;
             record >> temp;
@@ -232,13 +247,13 @@ int Row::serialize(std::wostream &stream)
 			bool xf_set = true;
 			if (fGhostDirty == false) xf_set = false;
 			
-			if (colMic >= 0 && colMac > colMic)
+			if (colMac > colMic)
 			{
 				CP_XML_ATTR(L"spans", std::to_wstring(colMic + 1) + L":" + std::to_wstring(colMac));
 			}
 			if (xf_set && bValid)
 			{
-				int xf = ixfe_val >= global_info_->cellStyleXfs_count ? ixfe_val - global_info_->cellStyleXfs_count : -1/*ixfe_val*/;
+				int xf = ixfe_val >= static_cast<_UINT32>(global_info_->cellStyleXfs_count) ? ixfe_val - global_info_->cellStyleXfs_count : -1/*ixfe_val*/;
 				
 				if (xf < global_info_->cellXfs_count && xf >= 0)
 				{

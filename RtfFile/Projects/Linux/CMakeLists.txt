@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: Euro-Office contributors
+
 cmake_minimum_required(VERSION 3.10)
 
 project(RtfFormatLib)
@@ -174,6 +177,25 @@ add_library(RtfFormatLib STATIC
     ${RTF_FILE_ROOT}/OOXml/Writer/OOXWriter.h
 )
 
+# The -Werror=return-type guard below must survive EO_NO_WARNINGS, which adds a
+# directory-level -w that cancels -Werror= promotions on GCC and clang (#421).
+# Same handling as XlsFormatLib: strip -w from this target and keep the logs
+# quiet another way (-Wreturn-type is on by default, so the promotion fires).
+# - GCC: drop the blanket -Wall/-Wextra.
+# - Clang: also add -Wno-everything; -Werror=return-type comes later on the
+#   command line and turns its warning back on as an error.
+if( EO_NO_WARNINGS AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" )
+    get_target_property( _rtf_compile_options RtfFormatLib COMPILE_OPTIONS )
+    if( _rtf_compile_options )
+        list( REMOVE_ITEM _rtf_compile_options -w )
+        set_property( TARGET RtfFormatLib PROPERTY COMPILE_OPTIONS "${_rtf_compile_options}" )
+    endif()
+    list( REMOVE_ITEM COMMON_CXX_FLAGS -Wall -Wextra )
+    if( CMAKE_CXX_COMPILER_ID MATCHES "Clang" )
+        target_compile_options( RtfFormatLib PRIVATE -Wno-everything )
+    endif()
+endif()
+
 set_default_options(RtfFormatLib)
 
 if( MSVC )
@@ -197,6 +219,13 @@ target_link_libraries(RtfFormatLib PRIVATE
     Boost::regex
     Boost::date_time
 )
+
+# A non-void function that runs off its end is undefined behaviour. GCC only
+# warns, and the missing returns in RtfFieldInstReader::ExecuteCommand made every
+# RTF import with a form field abort. See the EO_NO_WARNINGS note above.
+if( CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" )
+    target_compile_options( RtfFormatLib PRIVATE -Werror=return-type )
+endif()
 
 set_property(TARGET RtfFormatLib PROPERTY POSITION_INDEPENDENT_CODE ON)
 

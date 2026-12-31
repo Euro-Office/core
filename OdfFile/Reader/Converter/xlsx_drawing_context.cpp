@@ -1,30 +1,46 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include <boost/algorithm/string.hpp>
 
 #include <iostream>
+#include <utility>
 #include <xml/utils.h>
 
 #include "xlsx_drawing.h"
@@ -42,6 +58,15 @@
 
 namespace cpdoccore {
 namespace oox {
+
+namespace
+{
+	// Whether the object is a line (draw:line), which LibreOffice places by its own coordinates
+	bool is_line(const drawing_object_description & obj)
+	{
+		return obj.type_ == typeShape && obj.shape_type_ == 5;
+	}
+}
 
 class xlsx_drawing_context_handle::Impl
 {
@@ -184,12 +209,16 @@ void xlsx_drawing_context::clear()
 	impl_->object_description_.in_group_			= false;
 	impl_->object_description_.lined_				= false;
 	impl_->object_description_.connector_			= false;
+	impl_->object_description_.shape_type_			= 0;
     impl_->object_description_.xlink_href_			= L"";
     impl_->object_description_.name_				= L"";
 	impl_->object_description_.anchor_				= L"";
 	impl_->object_description_.anchor_rel_			= anchor_none;
 	impl_->object_description_.anchor_x_			= 0;
 	impl_->object_description_.anchor_y_			= 0;
+	impl_->object_description_.start_anchor_		= L"";
+	impl_->object_description_.start_anchor_x_		= 0;
+	impl_->object_description_.start_anchor_y_		= 0;
  	impl_->object_description_.svg_rect_			= boost::none;
  
 	impl_->object_description_.additional_.clear();
@@ -462,6 +491,17 @@ void xlsx_drawing_context::set_anchor_end(std::wstring anchor, double x_pt, doub
 
 }
 
+void xlsx_drawing_context::set_anchor_start_cell(std::wstring anchor, double x_pt, double y_pt)
+{
+	if (impl_->object_description_.anchor_rel_ != anchor_end)
+		return;
+
+	impl_->object_description_.anchor_rel_ = anchor_start_end;
+	impl_->object_description_.start_anchor_ = anchor;
+	impl_->object_description_.start_anchor_x_ = x_pt;
+	impl_->object_description_.start_anchor_y_ = y_pt;
+}
+
 void xlsx_drawing_context::set_anchor_start(std::wstring anchor, double x_pt, double y_pt, bool group)
 {
 	if (group)
@@ -533,7 +573,15 @@ void xlsx_drawing_context::process_common_properties(drawing_object_description 
 	{
 		xlsx_table_position from, to;
 		
-		process_position_properties	(obj, table_metrics, from, to, obj.anchor_rel_ == anchor_end);
+		const bool has_end_cell = obj.anchor_rel_ == anchor_end || obj.anchor_rel_ == anchor_start_end;
+		process_position_properties	(obj, table_metrics, from, to, has_end_cell);
+
+		// LibreOffice reads a shape with an end cell as anchored "to cell (resize with cell)" unless its style protects
+		// the size (LibreOffice 6.0 and older wrote an end cell for every shape in a cell); a line (draw:line) stays
+		// "to cell (resize with cell)" also with a protected size. XLSX calls that twoCell
+		_CP_OPT(bool) protect_size;
+		GetProperty(obj.additional_, L"protect-size", protect_size);
+		drawing.resize_with_cell		= has_end_cell && (is_line(obj) || !protect_size.get_value_or(false));
 
 		drawing.from_.type				= xlsx_drawing_position::from;
 		drawing.from_.position.col		= from.col;
@@ -600,7 +648,142 @@ void xlsx_drawing_context::process_position_properties(drawing_object_descriptio
 		xlsx_table_position pos_anchor = table_metrics.calc(column_anchor, row_anchor, obj.anchor_x_, obj.anchor_y_);
 		table_metrics.update_pt(column_anchor, row_anchor, obj.anchor_x_, obj.anchor_y_);
 
-		if (byEnd)
+		size_t column_start = 0, row_start = 0;
+		if (obj.anchor_rel_ == anchor_start_end && getCellAddressInv(obj.start_anchor_, column_start, row_start))
+		{
+			// ODF gives the position of a shape in a cell as the offset from that cell, so the start does not
+			// depend on the size (which differs from the span when rows or columns between the cells are hidden)
+			to = pos_anchor;
+
+			// An offset that is negative or larger than the holding cell moves the start to another cell: search
+			// its absolute position
+			double cell_x = 0, cell_y = 0, next_x = 0, next_y = 0;
+			table_metrics.update_pt(column_start, row_start, cell_x, cell_y);
+			table_metrics.update_pt(column_start + 1, row_start + 1, next_x, next_y);
+
+			x = cell_x + obj.start_anchor_x_;
+			y = cell_y + obj.start_anchor_y_;
+
+			// A line is placed by its own coordinates: it ends at its start (the holding cell plus the offset) plus
+			// its size, and its end cell is ignored. Documents carry lines whose end cell does not match their
+			// coordinates, so LibreOffice re-anchors every line from its coordinates as well. The coordinates
+			// count hidden rows at their full height (LibreOffice: bHiddenAsZero = false). Any other shape spans
+			// from its start to its end cell
+			const bool line = is_line(obj);
+			xlsx_table_position line_from = {0, 0, 0, 0};
+			// Whether the holding cell and the cell the coordinates end in both have a size, hidden cells at their
+			// full size. Without one (rows of height 0, or a sheet without table:table-column elements) a
+			// line's coordinates cannot be measured in cells along that axis: the search would put the end after
+			// the last described cell with the rest of the distance as the offset. There the line starts in its
+			// cell and ends in its end cell, as any other shape does
+			bool line_col_sized = false, line_row_sized = false;
+			if (line)
+			{
+				double start_x = obj.start_anchor_x_, start_y = obj.start_anchor_y_;
+				table_metrics.update_pt_with_hidden(column_start, row_start, start_x, start_y);
+
+				double end_x = start_x + cx, end_y = start_y + cy;
+				if (end_x < 0) end_x = 0;
+				if (end_y < 0) end_y = 0;
+
+				// The part of a line before the sheet's top-left corner is cut off, and so is its size
+				if (start_x < 0) { start_x = 0; cx = end_x; }
+				if (start_y < 0) { start_y = 0; cy = end_y; }
+
+				line_from = table_metrics.calc_with_hidden(start_x, start_y);
+				const xlsx_table_position line_to = table_metrics.calc_with_hidden(end_x, end_y);
+
+				double full_x = 0, full_y = 0, full_next_x = 0, full_next_y = 0;
+				table_metrics.update_pt_with_hidden(column_start, row_start, full_x, full_y);
+				table_metrics.update_pt_with_hidden(column_start + 1, row_start + 1, full_next_x, full_next_y);
+				double end_cell_x = 0, end_cell_y = 0, end_next_x = 0, end_next_y = 0;
+				table_metrics.update_pt_with_hidden(static_cast<int>(line_to.col), static_cast<int>(line_to.row),
+													end_cell_x, end_cell_y);
+				table_metrics.update_pt_with_hidden(static_cast<int>(line_to.col) + 1, static_cast<int>(line_to.row) + 1,
+													end_next_x, end_next_y);
+				line_col_sized = full_next_x - full_x > 0 && end_next_x - end_cell_x > 0;
+				line_row_sized = full_next_y - full_y > 0 && end_next_y - end_cell_y > 0;
+
+				if (line_col_sized)
+				{
+					to.col		= line_to.col;
+					to.colOff	= line_to.colOff;
+				}
+				if (line_row_sized)
+				{
+					to.row		= line_to.row;
+					to.rowOff	= line_to.rowOff;
+				}
+			}
+
+			// A start before the sheet's top-left corner has no cell: start at the corner
+			if (x < 0) x = 0;
+			if (y < 0) y = 0;
+
+			from = table_metrics.calc(x, y);
+			if (line_col_sized)
+			{
+				from.col	= line_from.col;
+				from.colOff	= line_from.colOff;
+			}
+			if (line_row_sized)
+			{
+				from.row	= line_from.row;
+				from.rowOff	= line_from.rowOff;
+			}
+
+			// An offset inside the holding cell stays in that cell. So does any offset in a cell that has no size
+			// here (a hidden row, or a column of a sheet without table:table-column elements): the absolute search
+			// skips such cells and would start the shape after them. A line measured by its coordinates already
+			// starts where they put it, hidden rows counted at their full height, and its end was measured the same
+			// way: moving only its start back into a hidden holding row would tilt the line
+			const double cell_cx = next_x - cell_x, cell_cy = next_y - cell_y;
+			const bool keep_col = obj.start_anchor_x_ >= 0 && (obj.start_anchor_x_ < cell_cx || cell_cx <= 0)
+				&& !line_col_sized;
+			const bool keep_row = obj.start_anchor_y_ >= 0 && (obj.start_anchor_y_ < cell_cy || cell_cy <= 0)
+				&& !line_row_sized;
+			if (keep_col)
+			{
+				from.col	= column_start;
+				from.colOff	= obj.start_anchor_x_;
+			}
+			if (keep_row)
+			{
+				from.row	= row_start;
+				from.rowOff	= obj.start_anchor_y_;
+			}
+
+			// Never start after the end. A start kept in its cell comes straight from the document, so the
+			// document's rectangle is reversed: swap start and end, as LibreOffice normalizes the rectangle.
+			// A start found by the search is clamped to the end
+			if (from.col > to.col || (from.col == to.col && from.colOff > to.colOff))
+			{
+				if (keep_col)
+				{
+					std::swap(from.col, to.col);
+					std::swap(from.colOff, to.colOff);
+				}
+				else
+				{
+					from.col	= to.col;
+					from.colOff	= to.colOff;
+				}
+			}
+			if (from.row > to.row || (from.row == to.row && from.rowOff > to.rowOff))
+			{
+				if (keep_row)
+				{
+					std::swap(from.row, to.row);
+					std::swap(from.rowOff, to.rowOff);
+				}
+				else
+				{
+					from.row	= to.row;
+					from.rowOff	= to.rowOff;
+				}
+			}
+		}
+		else if (byEnd)
 		{
 			to = pos_anchor;
 			
@@ -616,8 +799,10 @@ void xlsx_drawing_context::process_position_properties(drawing_object_descriptio
 		{
 			from = pos_anchor;
 
-			x = obj.anchor_x_ + cx;
-			y = obj.anchor_y_ + cy;
+			// A start left of or above the sheet is moved to its edge (the search above stops at the first cell):
+			// move the end by as much, so the shape keeps its size
+			x = (obj.anchor_x_ > 0 ? obj.anchor_x_ : 0) + cx;
+			y = (obj.anchor_y_ > 0 ? obj.anchor_y_ : 0) + cy;
 
 			to = table_metrics.calc(x, y);
 		}

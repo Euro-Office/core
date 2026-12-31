@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "ApplicationFontsWorker.h"
 #include "FontThumbnailAlpha.h"
@@ -511,7 +526,7 @@ public:
 
 	std::wstring SaveWebFonts(const std::map<std::wstring, LONG>& mapFontFiles)
 	{
-		int nCountFiles = (int)mapFontFiles.size();
+		size_t nCountFiles = mapFontFiles.size();
 		BYTE correct16[16] = {0xA0, 0x66, 0xD6, 0x20, 0x14, 0x96, 0x47, 0xfa, 0x95, 0x69, 0xB8, 0x50, 0xB0, 0x41, 0x49, 0x48};
 		int nCountIdSymbols = (nCountFiles >= 1000) ? 4 : 3;
 		BYTE encode[32];
@@ -801,7 +816,7 @@ public:
 			oWriterJS += L"window[\"__fonts_infos\"] = [\n";
 
 			std::map<std::wstring, int> mapFontIndexes;
-			for (int index = 0; index < nCountFonts; ++index)
+			for (int index = 0; index < static_cast<int>(nCountFonts); ++index)
 			{
 				std::map<std::wstring, CFontInfoJS>::iterator pPair = mapFonts.find(arrFonts[index]);
 				mapFontIndexes.insert(std::pair<std::wstring, int>(arrFonts[index], index));
@@ -833,7 +848,7 @@ public:
 				oWriterJS.AddCharNoCheck(',');
 				oWriterJS.AddIntNoCheck(pPair->second.m_lFaceIndexBI);
 
-				if (index != (nCountFonts - 1))
+				if (index != static_cast<int>(nCountFonts) - 1)
 					oWriterJS += (L"],\n");
 				else
 					oWriterJS += (L"]\n");
@@ -913,7 +928,7 @@ public:
 				// if the font is from mapFontsPriorityStandard, then the priority is from this map
 				// otherwise - the maximum size from the font style files (max(regular,italic,bold,bolditalic))
 				std::vector<CFontPriority> arrFontsPriority;
-				for (int index = 0; index < nCountFonts; ++index)
+				for (int index = 0; index < static_cast<int>(nCountFonts); ++index)
 				{
 					std::map<std::wstring, CFontInfoJS>::iterator pPair = mapFonts.find(arrFonts[index]);
 					CFontInfoJS& info = pPair->second;
@@ -993,7 +1008,7 @@ public:
 				int nSumPriority = (int)(arrFontsPriority.size() + 1);
 
 				bool bIsSmallRangesDetect = true;
-				for (int index = 0; index < nCountFonts; ++index)
+				for (int index = 0; index < static_cast<int>(nCountFonts); ++index)
 				{
 					std::map<std::wstring, CFontInfoJS>::iterator pPair = mapFonts.find(arrFonts[index]);
 					CFontInfoJS& info = pPair->second;
@@ -1092,7 +1107,7 @@ public:
 				// Code points from U+1F000 default to emoji presentation: a color (COLR) font
 				// takes them over from higher ranked text fonts such as DejaVu Sans
 				// ponytail: fixed boundary, BMP emoji (U+2764 etc.) stay text; use Emoji_Presentation from emoji-data.txt if they need color too
-				for (int index = 0; index < nCountFonts; ++index)
+				for (int index = 0; index < static_cast<int>(nCountFonts); ++index)
 				{
 					CFontInfoJS& info = mapFonts.find(arrFonts[index])->second;
 					if (-1 == info.m_lIndexR || !HasColrTable(mapFontFiles2[info.m_lIndexR]))
@@ -1239,7 +1254,7 @@ public:
 		{
 			m_arFonts.clear();
 			m_arFonts.resize(nCountFonts);
-			for (int index = 0; index < nCountFonts; ++index)
+			for (int index = 0; index < static_cast<int>(nCountFonts); ++index)
 			{
 				std::map<std::wstring, CFontInfoJS>::iterator pPair = mapFonts.find(arrFonts[index]);
 
@@ -1413,7 +1428,7 @@ public:
 
 			bIsEA = arrEA[iX];
 
-			for (int index = 0; index < nCountFonts; ++index)
+			for (int index = 0; index < static_cast<int>(nCountFonts); ++index)
 			{
 				if (CheckBreak()) return;
 
@@ -1692,7 +1707,7 @@ NSFonts::IApplicationFonts* CApplicationFontsWorker::Check()
 
 	for (std::vector<std::wstring>::iterator i = m_arAdditionalFolders.begin(); i != m_arAdditionalFolders.end(); i++)
 	{
-		NSDirectory::GetFiles2(*i, strFontsW_CurSrc, true);
+		NSDirectory::GetFilesFollowSymlinks(*i, strFontsW_CurSrc, true);
 	}
 
 	// delete folders that don't need to be parsed

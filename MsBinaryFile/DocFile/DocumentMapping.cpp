@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "DocumentMapping.h"
 #include "ParagraphPropertiesMapping.h"
@@ -146,29 +161,28 @@ namespace DocFileFormat
 		int currentFc      = fcStars;
 		int currentCp      = cpStart;
 		int oldElem        = fcStars;
-		int currentStart   = fcStars;
 		int currentStartcp = cpStart;
 
 		while ( cpEnd > currentCp)
 		{
+			int lastCp = currentCp;
+
 			currentCp ++;
 			currentFc = m_document->FindFileCharPos(currentCp);
-			if (currentFc < oldElem)
+
+
+			if (currentFc != oldElem + m_document->GetCharSize(lastCp))
 			{
-				output.emplace_back(currentStartcp, currentCp - 1);
+				output.emplace_back(currentStartcp, currentCp);
 				currentStartcp = currentCp;
 			}
-			/*else if (currentFc > oldElem)
-			{
-			}
-			else
-			{
-				// -1 //write something in the log
-			}*/
 
 			oldElem = currentFc;
 		}
-		output.emplace_back(currentStartcp, currentCp);
+		if ((currentCp > currentStartcp) || output.empty())
+		{
+			output.emplace_back(currentStartcp, currentCp);
+		}
 
 		return output;
 	}
@@ -264,8 +278,8 @@ namespace DocFileFormat
 	{
 		(void)lastBad;
 		int		cp							=	initialCp;
-		int		fc							=	m_document->FindFileCharPos(cp); 
-		int		fcEnd						=	m_document->FindFileCharPos(cpEnd);
+		int		fc							=	m_document->FindFileCharPos(cp);
+		int		fcEnd						=	(cpEnd > initialCp) ? m_document->FindFileCharPosEnd(cpEnd) : m_document->FindFileCharPos(cpEnd);
         bool    PBookmark                   = false;
 
 		ParagraphPropertyExceptions* papx	=	findValidPapx(fc);
@@ -1669,10 +1683,10 @@ namespace DocFileFormat
 			{
 				while ( true )
 				{
-					if (cp >= m_document->Text->size())
-						break;
+					if (static_cast<size_t>(cp) >= m_document->Text->size())
+					{ break; }
 					if (m_document->Text->at( cp ) == TextMark::CellOrRowMark)
-						break;
+					{ break; }
 					cp++;
 				}
 
@@ -1691,8 +1705,8 @@ namespace DocFileFormat
 	// Finds the FC of the next row end mark.
 	int DocumentMapping::findRowEndFc(int initialCp, unsigned int nestingLevel )
 	{
-		if ( initialCp > m_document->Text->size() - 1) 
-			return initialCp;
+		if (static_cast<size_t>(initialCp) >= m_document->Text->size())
+		{ return initialCp; }
 
 		int cp = initialCp;
 		int fc = m_document->FindFileCharPos( cp );
@@ -1708,10 +1722,10 @@ namespace DocFileFormat
 			{
 				while ( true )
 				{
-					if (cp > m_document->Text->size() - 1 ) 
-						break;
+					if (static_cast<size_t>(cp) >= m_document->Text->size())
+					{ break; }
 					if (m_document->Text->at( cp ) == TextMark::ParagraphEnd)
-						break;
+					{ break; }
 					cp++;
 				}
 
@@ -1731,10 +1745,10 @@ namespace DocFileFormat
 			{
 				while (true)
 				{
-					if (cp > m_document->Text->size() - 1 ) 
-						break;
+					if (static_cast<size_t>(cp) >= m_document->Text->size())
+					{ break; }
 					if (m_document->Text->at( cp ) == TextMark::CellOrRowMark)
-						break;
+					{ break; }
 					cp++;
 				}
 
@@ -1915,8 +1929,8 @@ namespace DocFileFormat
 		{
 			FootnoteDescriptor* desc = nullptr;
 			
-			if (_footnoteNr < m_document->FootnoteReferenceCharactersPlex->Elements.size())
-				desc = dynamic_cast<FootnoteDescriptor*>(m_document->FootnoteReferenceCharactersPlex->Elements[_footnoteNr]);
+			if (static_cast<size_t>(_footnoteNr) < m_document->FootnoteReferenceCharactersPlex->Elements.size())
+			{ desc = dynamic_cast<FootnoteDescriptor*>(m_document->FootnoteReferenceCharactersPlex->Elements[_footnoteNr]); }
 			
 			if ((desc) && (!desc->bUsed))
 			{
@@ -2180,13 +2194,13 @@ namespace DocFileFormat
 		{
 			switch (prot->uidSel)
 			{
-			case 0xFFFF: bookmarkElem.AppendAttribute(L"w:edGrp", L"everyone");
-			case 0xFFFE: bookmarkElem.AppendAttribute(L"w:edGrp", L"administrators");
-			case 0xFFFD: bookmarkElem.AppendAttribute(L"w:edGrp", L"contributors");
-			case 0xFFFC: bookmarkElem.AppendAttribute(L"w:edGrp", L"owners");
-			case 0xFFFB: bookmarkElem.AppendAttribute(L"w:edGrp", L"editors");
-			case 0xFFFA: bookmarkElem.AppendAttribute(L"w:edGrp", L"current");
-			case 0x0000: bookmarkElem.AppendAttribute(L"w:edGrp", L"none");
+			case 0xFFFF: bookmarkElem.AppendAttribute(L"w:edGrp", L"everyone"); break;
+			case 0xFFFE: bookmarkElem.AppendAttribute(L"w:edGrp", L"administrators"); break;
+			case 0xFFFD: bookmarkElem.AppendAttribute(L"w:edGrp", L"contributors"); break;
+			case 0xFFFC: bookmarkElem.AppendAttribute(L"w:edGrp", L"owners"); break;
+			case 0xFFFB: bookmarkElem.AppendAttribute(L"w:edGrp", L"editors"); break;
+			case 0xFFFA: bookmarkElem.AppendAttribute(L"w:edGrp", L"current"); break;
+			case 0x0000: bookmarkElem.AppendAttribute(L"w:edGrp", L"none"); break;
 			default: break;
 			}
 		}

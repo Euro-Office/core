@@ -19,13 +19,22 @@ if(NOT TARGET CryptoPPLib)
     add_subdirectory(${CORE_ROOT_DIR}/Common/3dParty/cryptopp/project CryptoPPLib)
 endif()
 
+if(NOT TARGET CompoundFileLib)
+    add_subdirectory(${CORE_ROOT_DIR}/Common/cfcpp CompoundFileLib)
+endif()
+
+# standard_encryption_header.cpp pulls in ECMACryptFile.cpp, which needs pole, cfcpp, MemoryStream and Log.
 # reference_vectors.h is written by generate_vectors.py.
 # CryptTransform.cpp needs ConvertUTF32toUTF16, which x2t gets from the OOXML
 # code; compile that file into the test.
 add_core_gtest(
     NAME    officecrypt_test
     SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/test.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/standard_encryption_header.cpp
+            ${CORE_ROOT_DIR}/Common/3dParty/pole/pole.cpp
+            ${CORE_ROOT_DIR}/MsBinaryFile/DocFile/MemoryStream.cpp
+            ${CORE_ROOT_DIR}/MsBinaryFile/XlsFile/Format/Logging/Log.cpp
             ${CORE_ROOT_DIR}/OOXML/Base/unicode_util.cpp
-    LIBS    CryptoPPLib kernel UnicodeConverter
+    LIBS    CryptoPPLib kernel UnicodeConverter CompoundFileLib
     GTEST_MAIN
 )

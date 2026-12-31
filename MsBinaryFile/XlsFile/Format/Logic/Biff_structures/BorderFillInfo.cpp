@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include <boost/functional/hash/hash.hpp>
 
@@ -28,6 +43,8 @@
 #include "../../Auxiliary/HelpFunc.h"
 
 #include "../../../../Common/Utils/simple_xml_writer.h"
+
+#include <tuple>
 
 namespace XLS
 {
@@ -117,17 +134,10 @@ namespace XLS
 }
 bool BorderInfo::operator < (const BorderInfo& right) const
 {
-	return  (dgLeft < right.dgLeft || dgLeft == right.dgLeft && 
-			(dgRight < right.dgRight || dgRight == right.dgRight &&
-			(dgTop < right.dgTop || dgTop == right.dgTop &&
-			(dgBottom < right.dgBottom || dgBottom == right.dgBottom &&
-			(dgDiag < right.dgDiag || dgDiag == right.dgDiag &&
-			(grbitDiag < right.grbitDiag || grbitDiag == right.grbitDiag &&
-			(icvLeft < right.icvLeft || icvLeft == right.icvLeft &&
-			(icvRight < right.icvRight || icvRight == right.icvRight &&
-			(icvTop < right.icvTop || icvTop == right.icvTop &&
-			(icvBottom < right.icvBottom || icvBottom == right.icvBottom &&
-			(icvDiag < right.icvDiag)))))))))));
+	return	std::tie(dgLeft, dgRight, dgTop, dgBottom, dgDiag, grbitDiag,
+					 icvLeft, icvRight, icvTop, icvBottom, icvDiag)
+		  < std::tie(right.dgLeft, right.dgRight, right.dgTop, right.dgBottom, right.dgDiag, right.grbitDiag,
+					 right.icvLeft, right.icvRight, right.icvTop, right.icvBottom, right.icvDiag);
 }
 bool FontInfo::operator == (const FontInfo & rVal) const
 {
@@ -191,8 +201,11 @@ int FontInfo::serialize(std::wostream & stream)
 						case 0://auto
 							/*CP_XML_ATTR(L"auto");*/ break;
 						case 1://indexed
-							if (color.icv < 64) 
-								CP_XML_ATTR(L"indexed",  color.icv); break;
+							if (color.icv < 64)
+							{
+								CP_XML_ATTR(L"indexed",  color.icv);
+							}
+							break;
 						case 2://rgb
 							CP_XML_ATTR(L"rgb", STR::toARGB(color.xclrValue)); break;
 						case 3://theme color
@@ -202,7 +215,9 @@ int FontInfo::serialize(std::wostream & stream)
 							break;
 						}
 					}else
+					{
 						CP_XML_ATTR(L"indexed", icv);
+					}
 				}
 			}
 
@@ -378,8 +393,10 @@ int FillInfo::serialize(std::wostream & stream)
 			{
 				CP_XML_NODE(L"patternFill")
 				{
-					if (fls < 0 || fls > 18) 
+					if (fls > 18)
+					{
 						fls = 1;
+					}
 
 					CP_XML_ATTR(L"patternType", PatternType[fls]);
 
@@ -394,8 +411,11 @@ int FillInfo::serialize(std::wostream & stream)
 								case 0://auto
 									/*CP_XML_ATTR(L"auto");*/ break;
 								case 1://indexed
-									if (foreFillInfo_.icv < 64) 
-										CP_XML_ATTR(L"indexed",  foreFillInfo_.icv); break;
+									if (foreFillInfo_.icv < 64)
+									{
+										CP_XML_ATTR(L"indexed",  foreFillInfo_.icv);
+									}
+									break;
 								case 2://rgb
 									CP_XML_ATTR(L"rgb", STR::toARGB(foreFillInfo_.xclrValue)); break;
 								case 3://theme color
@@ -405,7 +425,9 @@ int FillInfo::serialize(std::wostream & stream)
 									break;
 								}
 							}else
+							{
 								CP_XML_ATTR(L"indexed", icvFore);
+							}
 
 						}
 						CP_XML_NODE(L"bgColor")
@@ -418,7 +440,10 @@ int FillInfo::serialize(std::wostream & stream)
 									/*CP_XML_ATTR(L"auto");*/ break;
 								case 1://indexed
 									if (backFillInfo_.icv < 64)
-										CP_XML_ATTR(L"indexed",  backFillInfo_.icv); break;
+									{
+										CP_XML_ATTR(L"indexed",  backFillInfo_.icv);
+									}
+									break;
 								case 2://rgb
 									CP_XML_ATTR(L"rgb", STR::toARGB(backFillInfo_.xclrValue)); break;
 								case 3://theme color
@@ -429,7 +454,9 @@ int FillInfo::serialize(std::wostream & stream)
 								}
 							}
 							else
+							{
 								CP_XML_ATTR(L"indexed", icvBack);
+							}
 
 						}
 					}
@@ -484,7 +511,7 @@ static std::wstring border_type[]=
 
 void serialize1(std::wostream & _stream, unsigned char type, unsigned color, const std::wstring & name)
 {
-    if (type < 0 || type > 13) return;
+    if (type > 13) { return; }
     
 	CP_XML_WRITER(_stream)
     {
@@ -504,7 +531,7 @@ void serialize1(std::wostream & _stream, unsigned char type, unsigned color, con
 }
 void serialize1(std::wostream & _stream, unsigned char type, FillInfoExt & color, const std::wstring & name)
 {
-    if (type < 0 || type > 13) return;
+    if (type > 13) { return; }
     
 	CP_XML_WRITER(_stream)
     {

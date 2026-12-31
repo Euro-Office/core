@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #ifndef _BUILD_APPLICATIONFONTS_H_
 #define _BUILD_APPLICATIONFONTS_H_
@@ -75,6 +90,7 @@ public:
 		// 1 [Symbol]
 		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Symbol", 1));
 		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Wingdings", 1));
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"StarSymbol", 1));
 		std::vector<std::wstring> ar1;
 		ar1.push_back(L"OpenSymbol");
 		m_listLikes.push_back(ar1);
@@ -147,6 +163,8 @@ public:
 		std::vector<std::wstring> ar5;
 		ar5.push_back(L"Segoe");
 		ar5.push_back(L"Segoe UI");
+		// No metric twin is free; Liberation Sans is within 1% of Segoe UI's average width.
+		ar5.push_back(L"Liberation Sans");
 		m_listLikes.push_back(ar5);
 
 		// 6 [Cambria]
@@ -157,6 +175,36 @@ public:
 		ar6.push_back(L"Cambria");
 		ar6.push_back(L"Caladea");
 		m_listLikes.push_back(ar6);
+
+		// Microsoft UI fonts without a metric twin get the free font closest in width, measured
+		// over English text, so a document keeps its line and page breaks. Without these the
+		// picker chooses by name and panose only and gets fonts up to 18% narrower.
+
+		// 7 [Verdana]: DejaVu Sans grew from Bitstream Vera, drawn to Verdana's proportions
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Verdana", 7));
+
+		std::vector<std::wstring> ar7;
+		ar7.push_back(L"Verdana");
+		ar7.push_back(L"DejaVu Sans");
+		ar7.push_back(L"Bitstream Vera Sans");
+		m_listLikes.push_back(ar7);
+
+		// 8 [Tahoma]
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Tahoma", 8));
+
+		std::vector<std::wstring> ar8;
+		ar8.push_back(L"Tahoma");
+		ar8.push_back(L"Liberation Sans");
+		m_listLikes.push_back(ar8);
+
+		// 9 [Trebuchet MS]
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Trebuchet MS", 9));
+		m_mapNamesToIndex.insert(std::pair<std::wstring, int>(L"Trebuchet", 9));
+
+		std::vector<std::wstring> ar9;
+		ar9.push_back(L"Trebuchet MS");
+		ar9.push_back(L"DejaVu Sans Condensed");
+		m_listLikes.push_back(ar9);
 	}
 
 	bool IsLikeFonts(const std::wstring& name, const std::wstring& req)

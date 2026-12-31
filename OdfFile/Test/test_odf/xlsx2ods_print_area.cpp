@@ -61,3 +61,30 @@ TEST(XlsxToOds, PrintAreaWithLocalSheetId)
 	EXPECT_NE(xml.find(L"table:print-ranges="), std::wstring::npos);
 	EXPECT_NE(xml.find(L"table:name=\"_xlnm.Print_Area\""), std::wstring::npos);
 }
+
+// A print area on a sheet whose name needs quotes (a space, parentheses) is
+// written to table:print-ranges as cell range addresses, the same way as on
+// a sheet with a plain name, not as an "of:=" formula, which is not valid
+// there. The defined name itself stays a named expression.
+TEST(XlsxToOds, PrintAreaOnQuotedSheetNameIsARangeAddress)
+{
+	const std::wstring xml = convert_xlsx_content(L"ExampleFiles/print_area_sheet_name_space.xlsx");
+	ASSERT_FALSE(xml.empty()) << "XLSX -> ODS conversion failed";
+	EXPECT_TRUE(is_well_formed(xml));
+	EXPECT_EQ(xml.find(L"table:print-ranges=\"of:="), std::wstring::npos);
+	EXPECT_NE(xml.find(L"table:print-ranges=\"$&apos;My Sheet (2)&apos;.$A$1:$&apos;My Sheet (2)&apos;.$B$2\""),
+			  std::wstring::npos);
+	EXPECT_NE(xml.find(L"table:name=\"_xlnm.Print_Area\""), std::wstring::npos);
+}
+
+// Two print areas on such a sheet become two space-separated range addresses.
+TEST(XlsxToOds, TwoPrintAreasOnQuotedSheetNameAreRangeAddresses)
+{
+	const std::wstring xml = convert_xlsx_content(L"ExampleFiles/print_area_sheet_name_space_two_areas.xlsx");
+	ASSERT_FALSE(xml.empty()) << "XLSX -> ODS conversion failed";
+	EXPECT_TRUE(is_well_formed(xml));
+	EXPECT_EQ(xml.find(L"table:print-ranges=\"of:="), std::wstring::npos);
+	EXPECT_NE(xml.find(L"table:print-ranges=\"$&apos;My Sheet (2)&apos;.$A$1:$&apos;My Sheet (2)&apos;.$B$2 "
+					   L"$&apos;My Sheet (2)&apos;.$D$4:$&apos;My Sheet (2)&apos;.$E$5\""),
+			  std::wstring::npos);
+}

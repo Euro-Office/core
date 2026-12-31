@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "draw_common.h"
@@ -162,6 +177,12 @@ void draw_frame::xlsx_convert(oox::xlsx_conversion_context & Context)
 			const double end_y_pt = common_draw_attlist_.common_shape_table_attlist_.table_end_y_.get_value_or(length(0)).get_value_unit(length::pt);
 
 			Context.get_drawing_context().set_anchor_end(end_Anchor, end_x_pt, end_y_pt);
+
+			if (Context.in_table_cell() && !common_draw_attlist_.common_shape_draw_attlist_.draw_transform_)
+			{
+				std::wstring Anchor = oox::getCellAddress(Context.current_table_column(), Context.current_table_row());
+				Context.get_drawing_context().set_anchor_start_cell(Anchor, x_pt, y_pt);
+			}
 		}
 		else if (Context.in_table_cell())
 		{
@@ -186,6 +207,10 @@ void draw_frame::xlsx_convert(oox::xlsx_conversion_context & Context)
 		if (properties)
 		{
 			properties->apply_to(Context.get_drawing_context().get_properties());
+
+			if (properties->style_protect_ && properties->style_protect_->find(L"size") != std::wstring::npos)
+				Context.get_drawing_context().set_property(odf_reader::_property(L"protect-size", true));
+
 			Compute_GraphicFill(properties->common_draw_fill_attlist_, properties->style_background_image_, Context.root(), fill);
 
 			if (properties->fo_clip_)
@@ -344,22 +369,17 @@ void draw_object::xlsx_convert(oox::xlsx_conversion_context & Context)
 		std::wstring href = xlink_attlist_.href_.get_value_or(L"");
 		std::wstring tempPath = Context.root()->get_temp_folder();
 
-		if (!odf_document_ && false == href.empty())
+		odf_document_ptr document = odf_document_;
+		if (!document && false == href.empty())
 		{			
 			if (href[0] == L'#') href = href.substr(1);
 				
 			std::wstring folderPath = Context.root()->get_folder();
-			if (Context.get_mediaitems()->is_internal_path(href, folderPath))
-			{
-				std::wstring objectPath = folderPath + FILE_SEPARATOR_STR + href;
-
-				// normalize path ???? TODO
-				XmlUtils::replace_all(objectPath, FILE_SEPARATOR_STR + std::wstring(L"./"), FILE_SEPARATOR_STR);
-
-				odf_document_ = odf_document_ptr(new odf_document(objectPath, tempPath, L""));
-			}
+			const std::wstring objectPath = object_document_path(href, folderPath);
+			if (!objectPath.empty() && Context.get_mediaitems()->is_internal_path(href, folderPath))
+				document = odf_document_ptr(new odf_document(objectPath, tempPath, L""));
 		}
-		office_element *contentSubDoc = odf_document_ ? odf_document_->get_impl()->get_content() : NULL;
+		office_element *contentSubDoc = document ? document->get_impl()->get_content() : NULL;
 		if (!contentSubDoc)
 		{
 			//here is a different xml format (not Open Office)
@@ -368,7 +388,7 @@ void draw_object::xlsx_convert(oox::xlsx_conversion_context & Context)
 		}		
 		object_odf_context objectBuild(href);
 		
-		process_build_object process_build_object_(objectBuild, odf_document_.get());
+		process_build_object process_build_object_(objectBuild, document.get());
 		contentSubDoc->accept(process_build_object_); 
 //---------------------------------------------------------------------------------------------------------------------
 		if (objectBuild.object_type_ == 1) //diagram
@@ -382,7 +402,7 @@ void draw_object::xlsx_convert(oox::xlsx_conversion_context & Context)
 		{
 			Context.get_drawing_context().set_use_image_replacement();
 
-			std::wstring href_new = office_convert( odf_document_, 1);
+			std::wstring href_new = office_convert( document, 1);
 			
 			if (!href_new.empty())
 			{

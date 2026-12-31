@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: Euro-Office contributors
+
 name: Build WASM
 
 on:
@@ -78,6 +81,11 @@ jobs:
           path: .cache/ccache
           key: ccache-wasm-${{ github.event_name == 'pull_request' && 'pr-' || '' }}${{ github.run_id }}
           restore-keys: ccache-wasm-
+
+      # The hash worker embeds this file
+      - name: Test stringserialize.js
+        if: github.event_name != 'workflow_dispatch'
+        run: node Common/js/test/stringserialize_test.js
 
       # The same script builds the wasm modules in .docker/core-wasm.bake.Dockerfile,
       # so the package can replace that build

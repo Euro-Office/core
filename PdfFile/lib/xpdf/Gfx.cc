@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 //========================================================================
 //
 // Gfx.cc
@@ -4081,6 +4086,15 @@ void Gfx::opXObject(Object args[], int numArgs) {
 #if OPI_SUPPORT
   Object opiDict;
 #endif
+
+  double *ctm;
+  double det;
+
+  ctm = state->getCTM();
+  det = ctm[0] * ctm[3] - ctm[1] * ctm[2];
+  if (fabs(det) <= 1e-10) {
+	return;
+  }
 
   if (!ocState && !out->needCharCount()) {
     return;

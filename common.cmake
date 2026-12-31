@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: Euro-Office contributors
+
 include_guard(GLOBAL)
 
 if(POLICY CMP0167)
@@ -187,6 +190,24 @@ if( EMSCRIPTEN )
         INTERFACE_INCLUDE_DIRECTORIES "${LEPTONICA_INSTALL_DIR_ABS}/include"
     )
 
+    # Setup hyphen (WASM)
+    set(HYPHEN_INSTALL_DIR "${EO_CORE_3RD_PARTY_INSTALL_DIR}/hyphen")
+    get_filename_component(HYPHEN_INSTALL_DIR_ABS "${HYPHEN_INSTALL_DIR}" ABSOLUTE)
+    add_library(hyphen STATIC IMPORTED GLOBAL)
+    set_target_properties(hyphen PROPERTIES
+        IMPORTED_LOCATION "${HYPHEN_INSTALL_DIR_ABS}/lib/libhyphen.a"
+        INTERFACE_INCLUDE_DIRECTORIES "${HYPHEN_INSTALL_DIR_ABS}/include"
+    )
+
+    # Setup harfbuzz (WASM)
+    set(HARFBUZZ_INSTALL_DIR "${EO_CORE_3RD_PARTY_INSTALL_DIR}/harfbuzz")
+    get_filename_component(HARFBUZZ_INSTALL_DIR_ABS "${HARFBUZZ_INSTALL_DIR}" ABSOLUTE)
+    add_library(harfbuzz STATIC IMPORTED GLOBAL)
+    set_target_properties(harfbuzz PROPERTIES
+        IMPORTED_LOCATION "${HARFBUZZ_INSTALL_DIR_ABS}/lib/libharfbuzz.a"
+        INTERFACE_INCLUDE_DIRECTORIES "${HARFBUZZ_INSTALL_DIR_ABS}/include/harfbuzz"
+    )
+
 else()
 
     if(NOT THIRD_PARTY_PREPARED)
@@ -202,7 +223,7 @@ else()
             endif()
             set(THIRD_PARTY_ARGS
                 "--target=${ANDROID_3RD_PARTY_TARGET}"
-                "--only=apple,boost,brotli,cryptopp,freetype,harfbuzz,html,hyphen,icu,libjpeg-turbo,libxml2,md,openjpeg,openssl,nlohmann_json,sioxx,v8,zlib-ng,libpng,libtiff,libwebp,libde265,libaom,libheif,leptonica,jbig2enc,djvulibre"
+                "--only=apple,boost,brotli,cryptopp,freetype,harfbuzz,html,hyphen,icu,libjpeg-turbo,libxml2,md,openjpeg,openssl,nlohmann_json,sioxx,utf8cpp,v8,zlib-ng,libpng,libtiff,libwebp,libde265,libaom,libheif,leptonica,jbig2enc,djvulibre"
             )
             set(THIRD_PARTY_ENV
                 "ANDROID_NDK_ROOT=${ANDROID_NDK}"
@@ -210,7 +231,7 @@ else()
             )
         else()
             if(NOT BUILD_DESKTOP)
-                set(NO_DESKTOP_EXCLUDE ",cef,qt")
+                set(NO_DESKTOP_EXCLUDE ",cef,qt,sparkle,winsparkle")
             endif()
 
             set(PLATFORM_EXCLUDE "")
@@ -226,7 +247,7 @@ else()
             endif()
 
             # cef and qt need old build environment, cannot be built here
-            set(THIRD_PARTY_ARGS "--except=openssl-hash,icu-wasm,zlib-ng-wasm,libxml2-wasm,libjpeg-turbo-wasm,libwebp-wasm,libpng-wasm,libtiff-wasm,leptonica-wasm${NO_DESKTOP_EXCLUDE}${PLATFORM_EXCLUDE}${PREBUILT_EXCLUDE}")
+            set(THIRD_PARTY_ARGS "--except=googletest,openssl-hash,icu-wasm,zlib-ng-wasm,libxml2-wasm,libjpeg-turbo-wasm,libwebp-wasm,libpng-wasm,libtiff-wasm,leptonica-wasm${NO_DESKTOP_EXCLUDE}${PLATFORM_EXCLUDE}${PREBUILT_EXCLUDE}")
 
             # On x86_64 Linux the Rocky 9 compiler may emit SSE4.2 or higher
             # instructions without an explicit -march constraint. Pass CFLAGS/CXXFLAGS
@@ -327,6 +348,19 @@ else()
         set(CEF_RUNTIME_LIBRARY_FLAG "/MD" CACHE STRING "MSVC runtime for CEF targets")
         find_package(CEF REQUIRED)
 
+        # Updaters, fetched only on their platform: desktop-apps embeds
+        # SPARKLE_ROOT/Sparkle.framework and links winsparkle.
+        set(SPARKLE_ROOT "${EO_CORE_3RD_PARTY_INSTALL_DIR}/sparkle")
+        set(WINSPARKLE_ROOT "${EO_CORE_3RD_PARTY_INSTALL_DIR}/winsparkle")
+        if(WIN32 AND NOT TARGET winsparkle)
+            add_library(winsparkle SHARED IMPORTED GLOBAL)
+            set_target_properties(winsparkle PROPERTIES
+                IMPORTED_LOCATION "${WINSPARKLE_ROOT}/bin/WinSparkle.dll"
+                IMPORTED_IMPLIB "${WINSPARKLE_ROOT}/lib/WinSparkle.lib"
+                INTERFACE_INCLUDE_DIRECTORIES "${WINSPARKLE_ROOT}/include"
+            )
+        endif()
+
     endif()
 
 
@@ -400,10 +434,15 @@ else()
     get_filename_component(NLOHMANN_JSON_INSTALL_DIR_ABS "${NLOHMANN_JSON_INSTALL_DIR}" ABSOLUTE)
     list( APPEND CMAKE_PREFIX_PATH "${NLOHMANN_JSON_INSTALL_DIR_ABS}" )
 
+    # Setup utf8cpp (header-only; find_package(utf8cpp) provides utf8cpp::utf8cpp)
+    set(UTF8CPP_INSTALL_DIR "${EO_CORE_3RD_PARTY_INSTALL_DIR}/utf8cpp")
+    get_filename_component(UTF8CPP_INSTALL_DIR_ABS "${UTF8CPP_INSTALL_DIR}" ABSOLUTE)
+    list( APPEND CMAKE_PREFIX_PATH "${UTF8CPP_INSTALL_DIR_ABS}" )
+
     # On Android the NDK toolchain sets CMAKE_FIND_ROOT_PATH_MODE_PACKAGE=ONLY, so
     # find_dependency() inside sioxxConfig.cmake won't search CMAKE_PREFIX_PATH.
     if( ANDROID )
-        list( APPEND CMAKE_FIND_ROOT_PATH "${NLOHMANN_JSON_INSTALL_DIR_ABS}" "${OPENSSL_INSTALL_DIR_ABS}" )
+        list( APPEND CMAKE_FIND_ROOT_PATH "${NLOHMANN_JSON_INSTALL_DIR_ABS}" "${OPENSSL_INSTALL_DIR_ABS}" "${UTF8CPP_INSTALL_DIR_ABS}" )
     endif()
 
     # Setup sioxx
@@ -604,6 +643,38 @@ else()
         )
     endif()
 
+    # Setup hyphen
+    set(HYPHEN_INSTALL_DIR "${EO_CORE_3RD_PARTY_INSTALL_DIR}/hyphen")
+    get_filename_component(HYPHEN_INSTALL_DIR_ABS "${HYPHEN_INSTALL_DIR}" ABSOLUTE)
+    add_library(hyphen STATIC IMPORTED GLOBAL)
+    if( MSVC )
+        set_target_properties(hyphen PROPERTIES
+            IMPORTED_LOCATION "${HYPHEN_INSTALL_DIR_ABS}/lib/hyphen.lib"
+            INTERFACE_INCLUDE_DIRECTORIES "${HYPHEN_INSTALL_DIR_ABS}/include"
+        )
+    else()
+        set_target_properties(hyphen PROPERTIES
+            IMPORTED_LOCATION "${HYPHEN_INSTALL_DIR_ABS}/lib/libhyphen.a"
+            INTERFACE_INCLUDE_DIRECTORIES "${HYPHEN_INSTALL_DIR_ABS}/include"
+        )
+    endif()
+
+    # Setup harfbuzz
+    set(HARFBUZZ_INSTALL_DIR "${EO_CORE_3RD_PARTY_INSTALL_DIR}/harfbuzz")
+    get_filename_component(HARFBUZZ_INSTALL_DIR_ABS "${HARFBUZZ_INSTALL_DIR}" ABSOLUTE)
+    add_library(harfbuzz STATIC IMPORTED GLOBAL)
+    if( MSVC )
+        set_target_properties(harfbuzz PROPERTIES
+            IMPORTED_LOCATION "${HARFBUZZ_INSTALL_DIR_ABS}/lib/harfbuzz.lib"
+            INTERFACE_INCLUDE_DIRECTORIES "${HARFBUZZ_INSTALL_DIR_ABS}/include/harfbuzz"
+        )
+    else()
+        set_target_properties(harfbuzz PROPERTIES
+            IMPORTED_LOCATION "${HARFBUZZ_INSTALL_DIR_ABS}/lib/libharfbuzz.a"
+            INTERFACE_INCLUDE_DIRECTORIES "${HARFBUZZ_INSTALL_DIR_ABS}/include/harfbuzz"
+        )
+    endif()
+
 endif()
 
 # Crypto++ is fetched as sources and compiled by core (Common/3dParty/cryptopp).
@@ -611,14 +682,22 @@ endif()
 set(CRYPTOPP_INCLUDE_DIR "${EO_CORE_3RD_PARTY_INSTALL_DIR}/cryptopp")
 set(CRYPTOPP_SOURCES_DIR "${CRYPTOPP_INCLUDE_DIR}/cryptopp")
 
-# jbig2enc is compiled into the targets that use it (source-only dependency)
-set(JBIG2ENC_SOURCES_DIR "${EO_CORE_3RD_PARTY_INSTALL_DIR}/jbig2enc/src")
-set(JBIG2ENC_SOURCES
-    "${JBIG2ENC_SOURCES_DIR}/jbig2arith.cc"
-    "${JBIG2ENC_SOURCES_DIR}/jbig2comparator.cc"
-    "${JBIG2ENC_SOURCES_DIR}/jbig2enc.cc"
-    "${JBIG2ENC_SOURCES_DIR}/jbig2sym.cc"
-)
+set(JBIG2ENC_INSTALL_DIR "${EO_CORE_3RD_PARTY_INSTALL_DIR}/jbig2enc")
+get_filename_component(JBIG2ENC_INSTALL_DIR_ABS "${JBIG2ENC_INSTALL_DIR}" ABSOLUTE)
+add_library(libjbig2enc STATIC IMPORTED GLOBAL)
+if( MSVC )
+    set_target_properties(libjbig2enc PROPERTIES
+        IMPORTED_LOCATION "${JBIG2ENC_INSTALL_DIR_ABS}/lib/libjbig2enc.lib"
+        INTERFACE_INCLUDE_DIRECTORIES "${JBIG2ENC_INSTALL_DIR_ABS}/include"
+        INTERFACE_LINK_LIBRARIES leptonica
+    )
+else()
+    set_target_properties(libjbig2enc PROPERTIES
+        IMPORTED_LOCATION "${JBIG2ENC_INSTALL_DIR_ABS}/lib/liblibjbig2enc.a"
+        INTERFACE_INCLUDE_DIRECTORIES "${JBIG2ENC_INSTALL_DIR_ABS}/include"
+        INTERFACE_LINK_LIBRARIES leptonica
+    )
+endif()
 
 # DjVuLibre's libdjvu is compiled into the targets that use it (source-only
 # dependency). It only builds with autotools, so DJVULIBRE_DEFINITIONS sets
@@ -950,8 +1029,24 @@ function(set_default_options target)
     endif()
 endfunction()
 
+macro(eo_find_gtest)
+    set(_eo_gtest_dir "${EO_CORE_3RD_PARTY_INSTALL_DIR}/googletest/lib/cmake/GTest")
+    execute_process(
+        COMMAND_ECHO STDOUT
+        COMMAND "${PYTHON_BIN}" "${COMMON_CMAKE_DIR}/Common/3dParty/build_3rdparty.py"
+            "--only=googletest"
+            "${EO_CORE_3RD_PARTY_WORK_DIR}" "${EO_CORE_3RD_PARTY_INSTALL_DIR}"
+        RESULT_VARIABLE _eo_gtest_result
+    )
+    if(_eo_gtest_result)
+        message(FATAL_ERROR "Common/3dParty/build_3rdparty.py --only=googletest failed!")
+    endif()
+    set(GTest_DIR "${_eo_gtest_dir}" CACHE PATH "GoogleTest's CMake package, built by build_3rdparty.py" FORCE)
+    find_package(GTest CONFIG REQUIRED)
+endmacro()
+
 # ---------------------------------------------------------------------------
-# Unit-test helper (CTest + GoogleTest from vcpkg)
+# Unit-test helper (CTest + GoogleTest)
 # ---------------------------------------------------------------------------
 # add_core_gtest(
 #     NAME    <target name>
@@ -962,7 +1057,7 @@ endfunction()
 #     [WORKING_DIRECTORY <dir>]  # CTest working dir (default: the test binary's dir)
 # )
 #
-# Builds a GoogleTest executable, links it against the vcpkg-provided GTest and
+# Builds a GoogleTest executable, links it against GoogleTest (eo_find_gtest) and
 # the requested core libraries, and registers it as a CTest test. The shared core
 # libraries are collected into EO_CORE_OUTPUT_DIR (build/package) and depend on
 # each other (and on icu) being co-located there; the test is run with
@@ -981,7 +1076,7 @@ function(add_core_gtest)
     endif()
 
     if(NOT TARGET GTest::gtest)
-        find_package(GTest CONFIG REQUIRED)
+        eo_find_gtest()
     endif()
 
     add_executable(${T_NAME} ${T_SOURCES})
@@ -994,12 +1089,22 @@ function(add_core_gtest)
         # gtest_main library, whose versioned soname is not reliably resolvable
         # on the runtime library path.
         set(_eo_gtest_main "${CMAKE_CURRENT_BINARY_DIR}/${T_NAME}_gtest_main.cpp")
-        file(WRITE "${_eo_gtest_main}"
+        string(CONCAT _eo_gtest_main_src
             "#include \"gtest/gtest.h\"\n"
             "int main(int argc, char** argv) {\n"
             "    ::testing::InitGoogleTest(&argc, argv);\n"
             "    return RUN_ALL_TESTS();\n"
             "}\n")
+        # Write only when the content differs: rewriting the file on every
+        # configure bumps its mtime, so the build recompiles it and relinks the
+        # test binary even when nothing changed.
+        set(_eo_gtest_main_old "")
+        if(EXISTS "${_eo_gtest_main}")
+            file(READ "${_eo_gtest_main}" _eo_gtest_main_old)
+        endif()
+        if(NOT "${_eo_gtest_main_old}" STREQUAL "${_eo_gtest_main_src}")
+            file(WRITE "${_eo_gtest_main}" "${_eo_gtest_main_src}")
+        endif()
         target_sources(${T_NAME} PRIVATE "${_eo_gtest_main}")
     endif()
 

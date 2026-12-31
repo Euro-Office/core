@@ -1,7 +1,50 @@
+/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 
 //#include <gmock/gmock-matchers.h>
 #include <gtest/gtest.h>
 #include "../../GraphicsPath.h"
+
+#if defined(__GLIBC__)
+#include <malloc.h>
+#endif
 
 using namespace testing;
 
@@ -1173,4 +1216,78 @@ TEST(BooleanOperations, TriangleOverlapTriangle)
 	EXPECT_TRUE(Aggplus::CalcBooleanOperation(path1, path2, Aggplus::Intersection).Equals(resultIntersect));
 	EXPECT_TRUE(Aggplus::CalcBooleanOperation(path1, path2, Aggplus::Union).Equals(resultUnite));
 	EXPECT_TRUE(Aggplus::CalcBooleanOperation(path1, path2, Aggplus::Subtraction).Equals(resultSubtract));
+}
+
+namespace
+{
+	// Bytes in use on the heap, or -1 where glibc's malloc statistics aren't available
+	long long HeapInUse()
+	{
+#if defined(__GLIBC__)
+#if __GLIBC_PREREQ(2, 33)
+		return (long long)mallinfo2().uordblks;
+#else
+		return (long long)(unsigned int)mallinfo().uordblks;
+#endif
+#else
+		return -1;
+#endif
+	}
+
+	Aggplus::CGraphicsPath Rectangle(double x, double y, double w, double h)
+	{
+		Aggplus::CGraphicsPath path;
+		path.StartFigure();
+		path.MoveTo(x, y);
+		path.LineTo(x + w, y);
+		path.LineTo(x + w, y + h);
+		path.LineTo(x, y + h);
+		path.LineTo(x, y);
+		path.CloseFigure();
+		return path;
+	}
+}
+
+// Assigning a path used to allocate the copy without freeing the old one: the PDF export of a
+// sheet with a pattern fill in every cell leaked about 9 KB per cell and ran out of memory.
+TEST(BooleanOperationsMemory, AssigningAPathFreesTheOldOne)
+{
+	if (HeapInUse() < 0)
+		GTEST_SKIP() << "no heap statistics on this platform";
+
+	Aggplus::CGraphicsPath target = Rectangle(0, 0, 10, 10);
+	const Aggplus::CGraphicsPath source = Rectangle(5, 5, 10, 10);
+	for (int i = 0; i < 100; ++i)
+		target = source;
+
+	long long before = HeapInUse();
+	for (int i = 0; i < 20000; ++i)
+	{
+		target = source;                      // copy
+		target = Rectangle(i, i, 10, 10);     // move
+	}
+	long long grown = HeapInUse() - before;
+	EXPECT_LT(grown, 256 * 1024) << "the heap grew by " << grown << " bytes";
+	EXPECT_EQ(5, target.GetPointCount());
+}
+
+// The same, through intersections that cross: the result of every operation is kept the way
+// the PDF export keeps it, by assigning it to one path.
+TEST(BooleanOperationsMemory, RepeatedIntersectionsDoNotGrowTheHeap)
+{
+	if (HeapInUse() < 0)
+		GTEST_SKIP() << "no heap statistics on this platform";
+
+	const Aggplus::CGraphicsPath cell = Rectangle(55, 25, 200, 200);
+	const Aggplus::CGraphicsPath clip = Rectangle(152, 28, 200, 200);
+	Aggplus::CGraphicsPath result;
+	for (int i = 0; i < 100; ++i)
+		result = Aggplus::CalcBooleanOperation(cell, clip, Aggplus::Intersection);
+
+	long long before = HeapInUse();
+	for (int i = 0; i < 5000; ++i)
+		result = Aggplus::CalcBooleanOperation(cell, clip, Aggplus::Intersection);
+	long long grown = HeapInUse() - before;
+	EXPECT_LT(grown, 256 * 1024) << "the heap grew by " << grown << " bytes";
+	EXPECT_GT(result.GetPointCount(), 0);
 }

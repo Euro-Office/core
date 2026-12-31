@@ -3,8 +3,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 import sys
-import os
-import shutil
 from pathlib import Path
 
 script_path = Path(sys.argv[0]).resolve()
@@ -28,9 +26,6 @@ nc.init_for_dep(
 
 nlohmann_json_src = nc.work_dir / "nlohmann_json"
 
-def cmake_generator_args() -> list[str]:
-    return [ "-G", "NMake Makefiles" ] if nc.is_windows() else []
-
 def fetch_and_patch():
     nc.create_workdir()
 
@@ -50,7 +45,7 @@ def build_and_install():
     nc.run_command(
         [
             "cmake", "-S", str(nlohmann_json_src), "-B", str(build_dir),
-            *cmake_generator_args(),
+            "-GNinja",
             "-DCMAKE_BUILD_TYPE=Release",
             f"-DCMAKE_INSTALL_PREFIX={nc.install_dir}",
             "-DJSON_BuildTests=OFF",
@@ -74,11 +69,6 @@ def build_all():
         fetch_and_patch()
 
     if not nc.install_dir_looks_ok():
-        if nc.is_windows() and shutil.which("nmake") is None:
-            raise RuntimeError(
-                "MSVC environment is not set up: 'nmake' not found in PATH.\n"
-                "Run 'vcvars64.bat' (or vcvarsarm64.bat) or use a Native Tools Command Prompt."
-            )
         build_and_install()
 
 nc.ensure_dep( build_all )

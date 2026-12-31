@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "CSVWriter.h"
 #include "../Reader/CellFormatController/LocalInfo.h"
@@ -306,6 +321,73 @@ int CSVWriter::Impl::detect_format(std::wstring & format_code)
 		}
 	}
 	return SimpleTypes::Spreadsheet::celltypeStr;
+}
+// Removes the colour ([Red], [Color 10]) and condition ([>=1000], [<=9999999]) brackets of a number format: they choose
+// how a cell looks or which section applies and are not part of the text the cell shows. Other brackets ([$...] for
+// currency and locale, [h] for elapsed time) stay, and so do an escaped "\[" and a "[" inside a quoted literal ("[Red]").
+// Runs before the quotes are removed from the format.
+static void remove_colour_and_condition(std::wstring & format_code)
+{
+	static const wchar_t* colours[] = {L"black", L"blue", L"cyan", L"green", L"magenta", L"red", L"white", L"yellow"};
+
+	size_t start = 0;
+	while (start < format_code.size())
+	{
+		if (format_code[start] == L'"')
+		{
+			size_t close = format_code.find(L'"', start + 1);
+			if (close == std::wstring::npos)
+				break;
+			start = close + 1;
+			continue;
+		}
+		if (format_code[start] == L'\\')
+		{
+			start += 2;
+			continue;
+		}
+		if (format_code[start] != L'[')
+		{
+			++start;
+			continue;
+		}
+
+		size_t end = format_code.find(L']', start + 1);
+		if (end == std::wstring::npos)
+			break;
+
+		std::wstring name = format_code.substr(start + 1, end - start - 1);
+		for (wchar_t& c : name)
+		{
+			if (c >= L'A' && c <= L'Z')
+				c = c - L'A' + L'a';
+		}
+
+		bool remove = false;
+		if (!name.empty() && (name[0] == L'<' || name[0] == L'>' || name[0] == L'='))
+			remove = true;
+		else if (name.compare(0, 5, L"color") == 0)
+		{
+			size_t digits = name.find_first_not_of(L' ', 5);
+			remove = digits != std::wstring::npos && name.find_first_not_of(L"0123456789", digits) == std::wstring::npos;
+		}
+		else
+		{
+			for (const wchar_t* colour : colours)
+			{
+				if (name == colour)
+				{
+					remove = true;
+					break;
+				}
+			}
+		}
+
+		if (remove)
+			format_code.erase(start, end - start + 1);
+		else
+			start = end + 1;
+	}
 }
 inline size_t sizeof_symbol(const std::wstring & sValue, wchar_t symbol, size_t start)
 {
@@ -1059,6 +1141,7 @@ std::wstring CSVWriter::Impl::ConvertValueCellToString(const std::wstring &value
 {
 	if (!format_code.empty())
 	{
+		remove_colour_and_condition(format_code);
 		format_code.erase(std::remove(format_code.begin(), format_code.end(), L'"'), format_code.end());//remove escape quotes from format
 		std::vector<std::wstring> format_codes;
 		boost::algorithm::split(format_codes, format_code, boost::algorithm::is_any_of(L";"), boost::algorithm::token_compress_on);
@@ -1187,7 +1270,11 @@ std::wstring CSVWriter::Impl::ConvertValueCellToString(const std::wstring &value
 				}
 				else
 				{
-					_INT64 iValue = dValue;
+					// An integer format rounds half away from zero like Excel (2.5 -> 3, -2.5 -> -3); a cast would
+					// cut the fraction off. A value outside the 64-bit range keeps its stored text.
+					if (!std::isfinite(dValue) || std::fabs(dValue) >= 9.2e18)
+						return value;
+					_INT64 iValue = std::llround(dValue);
 					stream << boost::wformat(format_string) % iValue;
 				}
 

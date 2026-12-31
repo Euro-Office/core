@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #ifndef CCSSCALCULATOR_PRIVATE_H
 #define CCSSCALCULATOR_PRIVATE_H
 
