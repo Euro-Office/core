@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // ODS -> XLSX conversion of the cached text result of a formula cell that holds a CR (CHAR(13)). An XML parser
-// reads a raw CR as a line feed, so the CR must be written as a character reference to stay a CR. A line feed in
-// the result and results without a line break are written as before.
+// reads a raw CR as a line feed, so the CR must be written as a character reference to stay a CR. A line feed is
+// written as a character reference too, as in the shared strings; results without a line break are unchanged.
 
 #include "gtest/gtest.h"
 
@@ -59,11 +59,11 @@ TEST(OdsToXlsxFormulaResultCarriageReturn, CarriageReturnIsWrittenAsCharacterRef
     EXPECT_EQ(value, L"a&#xD;b") << visible(value);
 }
 
-TEST(OdsToXlsxFormulaResultCarriageReturn, LineFeedStaysLineFeed)
+TEST(OdsToXlsxFormulaResultCarriageReturn, LineFeedIsWrittenAsCharacterReference)
 {
     ASSERT_FALSE(out_dir().empty()) << "ODS -> XLSX conversion failed";
     const std::wstring value = cell_value(L"A2");
-    EXPECT_EQ(value, L"c\nd") << visible(value);
+    EXPECT_EQ(value, L"c&#xA;d") << visible(value);
 }
 
 TEST(OdsToXlsxFormulaResultCarriageReturn, ResultWithoutLineBreakIsUnchanged)

@@ -1426,11 +1426,8 @@ void table_table_cell::xlsx_convert(oox::xlsx_conversion_context & Context)
 					else if ((xlsx_value_type == oox::XlsxCellType::str || xlsx_value_type == oox::XlsxCellType::inlineStr)  && str_val) 
                     {    
 						// A text result of a formula may hold a CR (CHAR(13)). An XML parser reads a raw CR as a
-						// line feed, so the CR is written as a character reference, as the shared strings do.
-						std::wstring value = XmlUtils::EncodeXmlString(str_val.get());
-						for (size_t pos = value.find(L'\r'); pos != std::wstring::npos; pos = value.find(L'\r', pos))
-							value.replace(pos, 1, L"&#xD;");
-						CP_XML_NODE(L"v")	{ CP_XML_CONTENT(value); }
+						// line feed, so CR, LF and TAB are written as character references, as the shared strings do.
+						CP_XML_NODE(L"v")	{ CP_XML_CONTENT(XmlUtils::EncodeXmlStringExtend(str_val.get())); }
 					}
                     else if (!number_val.empty())
                     {
