@@ -374,6 +374,15 @@ void docx_conversion_context::start_sdt(int type)
 	// entry), so the decision is kept per index.
 	const bool textOnly = is_delete_text_ && state_.in_paragraph_;
 	index_text_only_.push_back(textOnly);
+	// the source of this index (its template, type and levels) is read into the same context: keep the state of
+	// an enclosing index until this one ends, and read this index's source into a cleared context
+	outer_indexes_.push_back(outer_index_state());
+	if (in_table_content_)
+	{
+		outer_indexes_.back().nested = true;
+		outer_indexes_.back().context = table_content_context_.save_index();
+		table_content_context_.clear_all();
+	}
 	if (textOnly)
 		return;
 
@@ -402,11 +411,9 @@ void docx_conversion_context::start_sdt(int type)
 	}
 }
 
-void docx_conversion_context::start_index_content()
+void docx_conversion_context::start_index_content(const void * first_paragraph, const void * last_paragraph)
 {
 	if (!in_table_content_) return;
-
-	start_paragraph(false);
 
 	std::wstring sInstrText;
 
@@ -483,18 +490,57 @@ void docx_conversion_context::start_index_content()
 			 sInstrText += L" \\c \"" + table_content_context_.caption_sequence_name + L"\""; 
 		}
 	}
+	// Word writes the field begin into the first paragraph of the index; a paragraph of its own for it is an
+	// empty line before the entries. The end goes into the last entry, so that a save adds no paragraph after
+	// them (Word itself often ends the field in a paragraph of its own, which the ODT import keeps).
+	index_field_ = index_field_state();
+	if (first_paragraph)
+	{
+		if (state_.in_paragraph_)
+			finish_paragraph();
+
+		index_field_.begin_paragraph = first_paragraph;
+		index_field_.end_paragraph = last_paragraph;
+		index_field_.instr = sInstrText;
+		return;
+	}
+	start_paragraph(false);
 	start_field(sInstrText, L"");
 	
 	finish_paragraph();
+}
+bool docx_conversion_context::add_index_field_begin(const void * paragraph)
+{
+	if (!paragraph || index_field_.begin_paragraph != paragraph) return false;
+
+	index_field_.begin_paragraph = NULL;
+	start_field(index_field_.instr, L"");
+	return true;
+}
+bool docx_conversion_context::add_index_field_end(const void * paragraph)
+{
+	if (!paragraph || index_field_.end_paragraph != paragraph) return false;
+	if (index_field_.begin_paragraph || index_field_.ended) return false; // the begin is not written yet
+
+	index_field_.end_paragraph = NULL;
+	index_field_.ended = true;
+	end_field();
+	return true;
 }
 void docx_conversion_context::end_index_content()
 {
 	if (!in_table_content_) return;
 
-	start_paragraph(false);
-	end_field();
-	
-	finish_paragraph();
+	if (false == index_field_.ended)
+	{
+		start_paragraph(false);
+		if (index_field_.begin_paragraph) // no paragraph of the index took the begin
+			start_field(index_field_.instr, L"");
+		end_field();
+
+		finish_paragraph();
+	}
+	index_field_ = index_field_state();
 }
 void docx_conversion_context::start_field(const std::wstring & sInstrText, const std::wstring & sName)
 {
@@ -542,6 +588,22 @@ void docx_conversion_context::end_sdt()
 	const bool textOnly = !index_text_only_.empty() && index_text_only_.back();
 	if (!index_text_only_.empty())
 		index_text_only_.pop_back();
+	outer_index_state outer;
+	if (!outer_indexes_.empty())
+	{
+		outer = outer_indexes_.back();
+		outer_indexes_.pop_back();
+	}
+	if (outer.nested) // the enclosing index goes on: its sdt and field are still open
+	{
+		if (!textOnly && table_content_context_.type_table_content < 4)
+		{
+			output_stream() << L"</w:sdtContent></w:sdt>";
+		}
+		in_table_content_ = true;
+		table_content_context_.restore_index(outer.context);
+		return;
+	}
 	if (textOnly)
 	{
 		if (!in_table_content_) // no enclosing index writes its sdt and field: drop what the source set

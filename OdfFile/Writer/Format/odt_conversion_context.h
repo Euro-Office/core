@@ -216,6 +216,13 @@ public:
 
 private:
 	void start_table_header_rows();
+	// The current paragraph holds nothing but the start of an index field (TOC, INDEX, BIBLIOGRAPHY) and
+	// can be left out (remove_current_paragraph): the index starts with the next paragraph.
+	bool in_empty_paragraph_before_index();
+	// Takes the current paragraph out of the element it was added to when it is still the last element there:
+	// the document body, a text box, a note or a table cell. With remove false it only
+	// tells whether that is possible.
+	bool remove_current_paragraph(bool remove);
 	void end_table_header_rows	();
 
 	office_text*				root_text_;

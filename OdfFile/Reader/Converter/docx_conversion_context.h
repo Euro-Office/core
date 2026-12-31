@@ -747,6 +747,33 @@ public:
 		outline_level_styles.clear();
 		bSeparators = false;
 	}
+	// the members clear_all resets belong to one index, the references and sequences to the document:
+	// save_index copies the state of this index without the document-wide members, restore_index goes back to it
+	table_content_context save_index()
+	{
+		std::map<std::wstring, std::wstring> references;
+		std::vector<std::wstring> document_sequences;
+		references.swap(mapReferences);
+		document_sequences.swap(sequences);
+
+		table_content_context index = *this;
+
+		mapReferences.swap(references);
+		sequences.swap(document_sequences);
+		return index;
+	}
+	void restore_index(const table_content_context & outer)
+	{
+		std::map<std::wstring, std::wstring> references;
+		std::vector<std::wstring> document_sequences;
+		references.swap(mapReferences);
+		document_sequences.swap(sequences);
+
+		*this = outer;
+
+		mapReferences.swap(references);
+		sequences.swap(document_sequences);
+	}
 	void add_sequence(const std::wstring & name, int outline_level)
 	{
 		//sequences.insert(std::make_pair(name, outline_level));
@@ -884,8 +911,11 @@ public:
 	void start_sdt	(int type);
 	void end_sdt	();
 
-	void start_index_content();
+	void start_index_content(const void * first_paragraph = NULL, const void * last_paragraph = NULL);
 	void end_index_content();
+	// write the begin or the end of the index field when `paragraph` is the first or the last paragraph of the index
+	bool add_index_field_begin(const void * paragraph);
+	bool add_index_field_end(const void * paragraph);
 
 	void start_index_element();
 	void end_index_element();
@@ -1064,6 +1094,18 @@ public:
 	// body before it, and whether the section properties written next are those of that page
 	const void*	endnote_page_paragraph_ = NULL;
 	bool		endnote_page_section_ = false;
+
+	// the index field of the index being converted (start_index_content): the paragraphs that take its
+	// begin and its end, and whether the end is written
+	struct index_field_state
+	{
+		const void*		begin_paragraph = NULL;
+		const void*		end_paragraph = NULL;
+		std::wstring	instr;
+		bool			ended = false;
+	};
+	index_field_state	index_field_;
+
 	bool		convert_delayed_enabled_;
 
 	void		start_changes(bool in_para);
@@ -1167,6 +1209,14 @@ private:
 	bool in_table_content_;
 	// one entry per open index (start_sdt .. end_sdt): true = inside deleted content, entries only, no sdt and no field paragraphs
 	std::vector<bool> index_text_only_;
+	// one entry per open index (start_sdt .. end_sdt): nested = opened inside another index (in a text box of an
+	// entry); context = the state of that enclosing index, restored at the end of this one
+	struct outer_index_state
+	{
+		bool					nested = false;
+		table_content_context	context;
+	};
+	std::vector<outer_index_state> outer_indexes_;
 
 	bool in_header_;
 	bool is_delete_text_;

@@ -490,6 +490,10 @@ void paragraph::docx_convert(oox::docx_conversion_context & Context, _CP_OPT(std
 
 	int textStyle = Context.process_paragraph_attr(&attrs_);
 
+	// the first paragraph of an index holds the begin of the index field
+	if (Context.add_index_field_begin(this))
+		is_empty = false;
+
     Context.add_note_reference();
 	
 	int break_ = Context.get_page_break_before();
@@ -570,6 +574,10 @@ void paragraph::docx_convert(oox::docx_conversion_context & Context, _CP_OPT(std
 			else if (break_ == 2) Context.output_stream() << L"<w:br w:type=\"page\"/>";
 		Context.finish_run();		
     }
+
+	// the last paragraph of an index holds the end of the index field
+	if (Context.add_index_field_end(this))
+		is_empty = false;
 
 	if (is_empty)
 		Context.output_stream() << emptyParagraphContent;
@@ -1092,13 +1100,32 @@ void break_before_master_page(oox::docx_conversion_context & Context, const offi
 	Context.set_page_break_before(2);
 }
 
+namespace
+{
+	// the paragraph of an entry of an index that is a text:p or text:h
+	const paragraph * index_entry_paragraph(const office_element_ptr & elm)
+	{
+		if (const p * para = dynamic_cast<const p *>(elm.get()))
+			return &para->paragraph_;
+		if (const h * heading = dynamic_cast<const h *>(elm.get()))
+			return &heading->paragraph_;
+		return NULL;
+	}
+}
+
 void index_body::docx_convert(oox::docx_conversion_context & Context) 
 {
 	if (index_title_)
 	{
 		index_title_->docx_convert(Context);
 	}
-	Context.start_index_content();
+	// an index in an entry of this one (in a text box) places the begin and end of its own field: keep the
+	// state of this index's field around it (start_sdt and end_sdt of the inner index keep the rest of the
+	// state of this index)
+	const oox::docx_conversion_context::index_field_state outer_index_field = Context.index_field_;
+
+	const paragraph * first = content_.empty() ? NULL : index_entry_paragraph(content_.front());
+	Context.start_index_content(first, first ? index_entry_paragraph(content_.back()) : NULL);
    	for (size_t i = 0; i < content_.size(); i++)
 	{
 		Context.start_index_element();
@@ -1107,6 +1134,8 @@ void index_body::docx_convert(oox::docx_conversion_context & Context)
 		Context.end_index_element();
     }
 	Context.end_index_content();
+
+	Context.index_field_ = outer_index_field;
 }
 void index_body::pptx_convert(oox::pptx_conversion_context & Context) 
 {
