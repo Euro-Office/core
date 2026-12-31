@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 
 #include "office_chart.h"
 
@@ -118,7 +123,7 @@ void chart_title_attlist::serialize(CP_ATTR_NODE)
     common_draw_position_attlist_.serialize(CP_GET_XML_NODE());
     common_attlist_.serialize(CP_GET_XML_NODE());
    
-	CP_XML_ATTR_OPT(L"table:cell-range", table_cell_range_);
+	CP_XML_ATTR_OPT_ENCODE_STRING(L"table:cell-range", table_cell_range_);
 }
 
 // chart:title
@@ -251,7 +256,7 @@ void chart_plot_area_attlist::serialize(CP_ATTR_NODE)
    
 	common_attlist_.serialize(CP_GET_XML_NODE());
     
-	CP_XML_ATTR_OPT(L"table:cell-range-address", table_cell_range_address_);
+	CP_XML_ATTR_OPT_ENCODE_STRING(L"table:cell-range-address", table_cell_range_address_);
     CP_XML_ATTR_OPT(L"chart:data-source-has-labels", chart_data_source_has_labels_);
 }
 
@@ -400,7 +405,7 @@ void chart_categories::serialize(std::wostream & _Wostream)
     {
 		CP_XML_NODE_SIMPLE()
         {
-			CP_XML_ATTR_OPT(L"table:cell-range-address", table_cell_range_address_);
+			CP_XML_ATTR_OPT_ENCODE_STRING(L"table:cell-range-address", table_cell_range_address_);
 		}
 	}
 }
@@ -408,8 +413,8 @@ void chart_categories::serialize(std::wostream & _Wostream)
 
 void chart_series_attlist::serialize(CP_ATTR_NODE)
 {
-    CP_XML_ATTR_OPT(L"chart:values-cell-range-address", chart_values_cell_range_address_);
-    CP_XML_ATTR_OPT(L"chart:label-cell-address", chart_label_cell_address_);
+    CP_XML_ATTR_OPT_ENCODE_STRING(L"chart:values-cell-range-address", chart_values_cell_range_address_);
+    CP_XML_ATTR_OPT_ENCODE_STRING(L"chart:label-cell-address", chart_label_cell_address_);
     CP_XML_ATTR_OPT(L"chart:class", chart_class_);
     CP_XML_ATTR_OPT(L"chart:attached-axis", chart_attached_axis_);
     common_attlist_.serialize(CP_GET_XML_NODE());
@@ -454,7 +459,7 @@ void chart_domain::serialize(std::wostream & _Wostream)
     {
 		CP_XML_NODE_SIMPLE()
         {
-			CP_XML_ATTR_OPT(L"table:cell-range-address", table_cell_range_address_);
+			CP_XML_ATTR_OPT_ENCODE_STRING(L"table:cell-range-address", table_cell_range_address_);
 		}
 	}
 }
