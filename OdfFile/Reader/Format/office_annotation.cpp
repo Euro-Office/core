@@ -135,11 +135,11 @@ void office_annotation::docx_convert(oox::docx_conversion_context & Context)
  	std::wstring author;
 	if (dc_date_)
 	{
-		date = XmlUtils::EncodeXmlString(dynamic_cast<dc_date * >(dc_date_.get())->content_);
+		date = dynamic_cast<dc_date * >(dc_date_.get())->content_;
 	}
 	if (dc_creator_)
 	{
-		author = XmlUtils::EncodeXmlString(dynamic_cast<dc_creator * >(dc_creator_.get())->content_);
+		author = dynamic_cast<dc_creator * >(dc_creator_.get())->content_;
 	}
 	////////////////////////////////////////
 

@@ -67,3 +67,22 @@ TEST(OdtToDocxComments, KeepsPointCommentAndNamedRange)
     EXPECT_NE(range.find(L"<w:commentReference w:id=\"" + range_id + L"\"/>"), std::wstring::npos) << range;
 }
 } // namespace
+
+// The fixture has one comment whose dc:creator is  A&B "Q" <x> O'Brien  and whose dc:date holds '"' and
+// '<'. Both must reach w:author and w:date escaped exactly once.
+TEST(OdtToDocxComments, AuthorAndDateEscapedOnce)
+{
+    const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/comment_author_escape.odt");
+    ASSERT_FALSE(dir.empty()) << "ODT -> DOCX conversion failed";
+
+    const std::wstring comments = read_part(dir, L"word/comments.xml");
+    ASSERT_FALSE(comments.empty()) << "word/comments.xml is missing";
+    EXPECT_TRUE(is_well_formed(comments)) << comments;
+
+    for (const wchar_t* twice : {L"&amp;amp;", L"&amp;quot;", L"&amp;lt;", L"&amp;gt;", L"&amp;apos;"})
+        EXPECT_EQ(comments.find(twice), std::wstring::npos) << "escaped twice: " << twice << "\n" << comments;
+
+    EXPECT_NE(comments.find(L" w:author=\"A&amp;B &quot;Q&quot; &lt;x&gt; O&apos;Brien\""), std::wstring::npos)
+        << comments;
+    EXPECT_NE(comments.find(L" w:date=\"2026-01-01T00:00:00&quot;&lt;x\""), std::wstring::npos) << comments;
+}

@@ -471,7 +471,7 @@ void comments_elements::write(const std::wstring & RootPath)
 			if (elm.author.length()>0)
 				content << L"w:author=\""<< XmlUtils::EncodeXmlString(elm.author) << "\" ";
 			if (elm.date.length()>0)
-				content << L"w:date=\""<< elm.date << "\" ";
+				content << L"w:date=\""<< XmlUtils::EncodeXmlString(elm.date) << "\" ";
 			content<< L">";
 				content << elm.content;
             content << L"</w:comment>";
