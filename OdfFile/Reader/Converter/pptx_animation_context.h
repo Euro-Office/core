@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include <string>
@@ -113,6 +118,7 @@ namespace oox {
 				_CP_OPT(std::wstring)							AutoRev;
 				_CP_OPT(std::wstring)							Fill;
 				_CP_OPT(size_t)									ShapeID;
+				_CP_OPT(size_t)									ParagraphIndex; // of the target paragraph in the shape text
 				_CP_OPT(std::wstring)							AttributeName;
 				_CP_OPT(std::wstring)							ToValue;
 
@@ -130,6 +136,7 @@ namespace oox {
 				_CP_OPT(int)									Decel;
 				_CP_OPT(int)									Duration; // in ms
 				_CP_OPT(size_t)									ShapeID;
+				_CP_OPT(size_t)									ParagraphIndex; // of the target paragraph in the shape text
 
 				void serialize(std::wostream& strm) override;
 			};
@@ -149,6 +156,7 @@ namespace oox {
 				_CP_OPT(std::wstring)							SmilFill;
 				_CP_OPT(std::wstring)							AnimSubItem;
 				_CP_OPT(size_t)									ShapeID;
+				_CP_OPT(size_t)									ParagraphIndex; // of the target paragraph in the shape text
 				_CP_OPT(std::wstring)							SvgPath;
 
 				void serialize(std::wostream& strm) override;
@@ -180,6 +188,7 @@ namespace oox {
 				_CP_OPT(std::wstring)							Fill;
 				_CP_OPT(bool)									AutoRev;
 				_CP_OPT(size_t)									ShapeID;
+				_CP_OPT(size_t)									ParagraphIndex; // of the target paragraph in the shape text
 				_CP_OPT(std::wstring)							AttributeName;
 				_CP_OPT(std::wstring)							Delay;
 				_CP_OPT(std::wstring)							ToValue;
@@ -207,6 +216,7 @@ namespace oox {
 				_CP_OPT(std::wstring)							CalcMode;
 				_CP_OPT(std::wstring)							ValueType;
 				_CP_OPT(size_t)									ShapeID;
+				_CP_OPT(size_t)									ParagraphIndex; // of the target paragraph in the shape text
 				_CP_OPT(int)									Duration; // in ms
 				_CP_OPT(std::wstring)							AttributeName;
 				_CP_OPT(std::wstring)							From;
@@ -234,6 +244,7 @@ namespace oox {
 				};
 
 				_CP_OPT(size_t)									ShapeID;
+				_CP_OPT(size_t)									ParagraphIndex; // of the target paragraph in the shape text
 				_CP_OPT(int)									Duration; // in ms
 				_CP_OPT(std::wstring)							Fill;
 				_CP_OPT(vec2)									From;
@@ -251,6 +262,7 @@ namespace oox {
 			struct _anim_rotate : _animation_element
 			{
 				_CP_OPT(size_t)									ShapeID;
+				_CP_OPT(size_t)									ParagraphIndex; // of the target paragraph in the shape text
 				_CP_OPT(int)									Duration; // in ms
 				_CP_OPT(std::wstring)							Fill;
 				_CP_OPT(int)									By;
@@ -326,7 +338,7 @@ namespace oox {
 			void set_set_end(const std::wstring& value);
 			void set_set_auto_rev(const std::wstring& value);
 			void set_set_fill(const std::wstring& value);
-			void set_set_shape_id(size_t value);
+			void set_set_shape_id(size_t value, const _CP_OPT(size_t)& paragraph_index = boost::none);
 			void set_set_attribute_name(const std::wstring& value);
 			void set_set_to_value(const std::wstring& value);
 		void end_set();
@@ -338,7 +350,7 @@ namespace oox {
 			void set_anim_effect_delay(const std::wstring& value);
 			void set_anim_effect_accel(int value);
 			void set_anim_effect_decel(int value);
-			void set_anim_effect_shape_id(size_t value);
+			void set_anim_effect_shape_id(size_t value, const _CP_OPT(size_t)& paragraph_index = boost::none);
 		void end_anim_effect();
 
 		void start_animate_motion();
@@ -349,14 +361,14 @@ namespace oox {
 			void set_animate_motion_delay(const std::wstring& value);
 			void set_animate_motion_end(const std::wstring& value);
 			void set_animate_motion_fill(const std::wstring& value);
-			void set_animate_motion_shape_id(size_t value);
+			void set_animate_motion_shape_id(size_t value, const _CP_OPT(size_t)& paragraph_index = boost::none);
 			void set_animate_motion_svg_path(const std::wstring& value);
 		void end_animate_motion();
 
 		void start_animate();
 			void set_animate_calc_mode(const std::wstring& value);
 			void set_animate_value_type(const std::wstring& value);
-			void set_animate_shape_id(size_t value);
+			void set_animate_shape_id(size_t value, const _CP_OPT(size_t)& paragraph_index = boost::none);
 			void set_animate_duration(int value);
 			void set_animate_attribute_name(const std::wstring& value);
 			void set_animate_from(const std::wstring& value);
@@ -378,11 +390,11 @@ namespace oox {
 			void set_animate_color_attribute_name(const std::wstring& value);
 			void set_animate_color_to_value(const std::wstring& value);
 			void set_animate_color_by_value(const std::wstring& value);
-			void set_animate_color_shape_id(size_t value);
+			void set_animate_color_shape_id(size_t value, const _CP_OPT(size_t)& paragraph_index = boost::none);
 		void end_animate_color();
 
 		void start_animate_scale();
-			void set_animate_scale_shape_id(size_t value);
+			void set_animate_scale_shape_id(size_t value, const _CP_OPT(size_t)& paragraph_index = boost::none);
 			void set_animate_scale_duration(int value);
 			void set_animate_scale_fill(const std::wstring& value);
 			void set_animate_scale_from(int x, int y);
@@ -394,7 +406,7 @@ namespace oox {
 		void end_animate_scale();
 
 		void start_animate_rotate();
-			void set_animate_rotate_shape_id(size_t value);
+			void set_animate_rotate_shape_id(size_t value, const _CP_OPT(size_t)& paragraph_index = boost::none);
 			void set_animate_rotate_duration(int value);
 			void set_animate_rotate_fill(const std::wstring& value);
 			void set_animate_rotate_by(int value);

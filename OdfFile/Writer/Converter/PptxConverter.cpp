@@ -720,7 +720,18 @@ void PptxConverter::convert(PPTX::Logic::TgtEl* oox_tgt_el)
 
 	if (oox_tgt_el->spTgt.IsInit())
 	{
-		const std::wstring& odfId = odp_context->get_mapped_identifier(oox_tgt_el->spTgt->spid);
+		std::wstring odfId = odp_context->get_mapped_identifier(oox_tgt_el->spTgt->spid);
+
+		// A paragraph of the shape's text (p:txEl/p:pRg): target that text:p, as
+		// LibreOffice does with the start of the range. Character ranges and
+		// paragraphs that were not written keep the whole shape as the target.
+		const nullable<PPTX::Logic::TxEl>& txEl = oox_tgt_el->spTgt->txEl;
+		if (!odfId.empty() && txEl.IsInit() && txEl->charRg.IsInit() && !*txEl->charRg && txEl->st.IsInit())
+		{
+			const std::wstring paragraphId = odp_context->get_paragraph_identifier(odfId, *txEl->st);
+			if (!paragraphId.empty())
+				odfId = paragraphId;
+		}
 
 		if(!odfId.empty())
 			odp_context->current_slide().set_anim_target_element(odfId);

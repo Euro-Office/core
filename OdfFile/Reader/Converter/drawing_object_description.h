@@ -71,6 +71,7 @@ struct drawing_object_description
 	std::wstring							name_;	
 	std::wstring							descriptor_;
 	std::wstring 							xml_id_;
+	std::vector<std::pair<std::wstring, size_t>>	paragraph_ids_;	// xml:id of a paragraph in the text -> index of its a:p
 
 	_CP_OPT(_rect)							svg_rect_;
 

@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include <string>
@@ -94,6 +99,9 @@ public:
 
 	void			start_object();
 	std::wstring	end_object();
+	// xml:id of the current paragraph: recorded with its shape and the index of its a:p when the a:p is
+	// written (an empty paragraph without a style gets no a:p and is not recorded)
+	void			set_paragraph_id(const std::wstring & id);
 
 	hyperlink_data get_hyperlink();
 	void start_hyperlink();

@@ -63,6 +63,7 @@ public:
     _CP_OPT(std::wstring)		text_style_name_;
     _CP_OPT(std::wstring)		text_cond_style_name_;
 	std::vector<std::wstring>	text_class_names_;
+	_CP_OPT(std::wstring)		xml_id_;	// set when an animation targets the paragraph
 
 	void serialize(CP_ATTR_NODE);   
 
