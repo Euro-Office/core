@@ -1277,41 +1277,42 @@ void ods_table_state::set_cell_formula(std::wstring & formula)
 	std::wstring odfFormula = formulas_converter_table.convert_formula(formula);
 
 //test external link
-	bool bExternal = !ods_context->externals_.empty();
-	boost::wregex re(L"([\\[]\\d+[\\]])+");
-
-	while(bExternal)
+	if (!ods_context->externals_.empty())
 	{
+		boost::wregex re(L"\\[\\d+\\]");
 		boost::wsmatch result;
-		bExternal = boost::regex_search(odfFormula, result, re);
-		if (!bExternal) break;
-		
-		std::wstring refExternal = result[1].str();
-		int idExternal = XmlUtils::GetInteger(refExternal.substr(1, refExternal.length() - 1)) - 1;
-
-		bExternal = (idExternal >= 0 && idExternal < (int)ods_context->externals_.size());
-
-		while(idExternal >= 0 && idExternal < (int)ods_context->externals_.size())
+		// One pass from left to right: the search goes on behind the inserted name, which may contain
+		// a [n] of its own (file:///C:/data/Book[1].xlsx).
+		size_t from = 0;
+		while (from < odfFormula.length() &&
+			boost::regex_search(odfFormula.cbegin() + from, odfFormula.cend(), result, re))
 		{
-			size_t pos = odfFormula.find(refExternal);
-			if (pos == std::wstring::npos)
-				break;
+			const std::wstring refExternal = result[0].str();
+			const size_t pos = static_cast<size_t>(result[0].first - odfFormula.cbegin());
+			const int idExternal = XmlUtils::GetInteger(refExternal.substr(1, refExternal.length() - 2)) - 1;
+			if (idExternal < 0 || idExternal >= (int)ods_context->externals_.size())
+			{
+				from = pos + refExternal.length();
+				continue;
+			}
 
-			std::wstring new_formula; 
-			
-			if (pos > 0 && odfFormula[pos - 1] == L'\'')
-			{
-				new_formula = odfFormula.substr(0, pos - 1);
-				new_formula += L"'" + ods_context->externals_[idExternal].ref + L"'#";
+			// The sheet part may be quoted ('[1]Data') and absolute ($[1]Data, $'[1]Data').
+			size_t start = pos;
+			const bool bQuoted = (start > 0 && odfFormula[start - 1] == L'\'');
+			if (bQuoted) start--;
+			const bool bAbsolute = (start > 0 && odfFormula[start - 1] == L'$');
+			if (bAbsolute) start--;
+			// The sheet keeps its $ after the source: ['file'#$Data.$A$1]. LibreOffice reads a $ before
+			// the source as #NAME?. The end of a range keeps the source too: a sheet without a source
+			// would name a sheet of this document.
+			std::wstring new_formula = odfFormula.substr(0, start);
+			new_formula += L"'" + ods_context->externals_[idExternal].ref + L"'#";
+			if (bAbsolute)
+				new_formula += L"$";
+			if (bQuoted)
 				new_formula += L"'";
-			}
-			else
-			{
-				new_formula = odfFormula.substr(0, pos);
-				new_formula += L"'" + ods_context->externals_[idExternal].ref + L"'#";
-			}
-			pos += refExternal.length();
-			new_formula += odfFormula.substr(pos, odfFormula.length() - pos);
+			from = new_formula.length();
+			new_formula += odfFormula.substr(pos + refExternal.length());
 			odfFormula = new_formula;
 		}
 	}
