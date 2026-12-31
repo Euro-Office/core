@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "oox_conversion_context.h"
 
 #include <iostream>
@@ -214,7 +219,9 @@ void styles_context::docx_serialize_text_style(std::wostream & strm, std::wstrin
 {
 	const std::wstring & text_style_str = text_style_.str();
   
-	if (!text_style_str.empty() || !text_style_ext_.empty())
+	// A run whose inherited text properties write nothing (e.g. a paragraph style with only rsid attributes)
+	// still needs its character style.
+	if (!text_style_str.empty() || !text_style_ext_.empty() || !parenStyleId.empty())
 	{
 		CP_XML_WRITER(strm)
 		{

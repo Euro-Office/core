@@ -41,6 +41,7 @@
 #include "paragraph_elements.h"
 
 #include <algorithm>
+#include <initializer_list>
 #include <ostream>
 #include <string>
 
@@ -63,6 +64,7 @@
 #include "odfcontext.h"
 
 #include "style_text_properties.h"
+#include "calcs_styles.h"
 
 #include "../../DataTypes/targetframename.h"
 
@@ -81,6 +83,128 @@ namespace {
 std::wstring xlsx_header_footer_text(const std::wstring & xml_text)
 {
 	return boost::algorithm::replace_all_copy(xml_text, L"&amp;", L"&amp;&amp;");
+}
+
+// Keeps the members in Chain only when Lower sets at least one of them, and tells whether Chain still sets one.
+// The members are one property: a value below that sets any of them overrides all of them.
+template <typename... Members>
+bool keep_if_set_below(text_format_properties & Chain, const text_format_properties & Lower, Members... members)
+{
+	bool below = false;
+	(void)std::initializer_list<int>{ (below = below || bool(Lower.*members), 0)... };
+	if (!below)
+		(void)std::initializer_list<int>{ ((Chain.*members).reset(), 0)... };
+
+	bool kept = false;
+	(void)std::initializer_list<int>{ (kept = kept || bool(Chain.*members), 0)... };
+	return kept;
+}
+
+// Drops the properties of Chain that Lower does not set, and tells whether any is left. The fonts of a script
+// (name, family, style name, generic family, pitch, charset), the absolute and relative font size, the
+// underline, the line-through, the overline and the language with its country count as one property each.
+bool keep_overridden_text_properties(text_format_properties & Chain, const text_format_properties & Lower)
+{
+	typedef text_format_properties P;
+	bool kept = false;
+	kept |= keep_if_set_below(Chain, Lower, &P::fo_font_variant_);
+	kept |= keep_if_set_below(Chain, Lower, &P::fo_text_transform_);
+	kept |= keep_if_set_below(Chain, Lower, &P::fo_color_, &P::style_use_window_font_color_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_text_outline_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_text_line_through_type_, &P::style_text_line_through_style_,
+		&P::style_text_line_through_width_, &P::style_text_line_through_color_, &P::style_text_line_through_text_,
+		&P::style_text_line_through_text_style_, &P::style_text_line_through_mode_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_text_position_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_font_name_, &P::fo_font_family_, &P::style_font_style_name_,
+		&P::style_font_family_generic_, &P::style_font_pitch_, &P::style_font_charset_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_font_name_asian_, &P::style_font_family_asian_,
+		&P::style_font_style_name_asian_, &P::style_font_family_generic_asian_, &P::style_font_pitch_asian_,
+		&P::style_font_charset_asian_);
+	// The DOCX writer also takes fo:font-family for the complex script font (w:cs), so a font family below
+	// overrides the character style's complex script font as well.
+	kept |= keep_if_set_below(Chain, Lower.fo_font_family_ ? Chain : Lower, &P::style_font_name_complex_,
+		&P::style_font_family_complex_, &P::style_font_style_name_complex_, &P::style_font_family_generic_complex_,
+		&P::style_font_pitch_complex_, &P::style_font_charset_complex_);
+	kept |= keep_if_set_below(Chain, Lower, &P::fo_font_size_, &P::style_font_size_rel_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_font_size_asian_, &P::style_font_size_rel_asian_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_font_size_complex_, &P::style_font_size_rel_complex_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_script_type_);
+	kept |= keep_if_set_below(Chain, Lower, &P::fo_letter_spacing_);
+	kept |= keep_if_set_below(Chain, Lower, &P::fo_language_, &P::fo_country_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_language_asian_, &P::style_country_asian_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_language_complex_, &P::style_country_complex_);
+	kept |= keep_if_set_below(Chain, Lower, &P::fo_font_style_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_font_style_asian_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_font_style_complex_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_font_relief_);
+	kept |= keep_if_set_below(Chain, Lower, &P::fo_text_shadow_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_text_underline_type_, &P::style_text_underline_style_,
+		&P::style_text_underline_width_, &P::style_text_underline_color_, &P::style_text_underline_mode_);
+	kept |= keep_if_set_below(Chain, Lower, &P::fo_font_weight_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_font_weight_asian_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_font_weight_complex_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_letter_kerning_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_text_blinking_);
+	kept |= keep_if_set_below(Chain, Lower, &P::fo_background_color_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_text_combine_, &P::style_text_combine_start_char_,
+		&P::style_text_combine_end_char_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_text_emphasize_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_text_scale_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_text_rotation_angle_, &P::style_text_rotation_scale_);
+	kept |= keep_if_set_below(Chain, Lower, &P::fo_hyphenate_, &P::fo_hyphenation_remain_char_count_,
+		&P::fo_hyphenation_push_char_count_);
+	kept |= keep_if_set_below(Chain, Lower, &P::text_display_);
+	kept |= keep_if_set_below(Chain, Lower, &P::text_condition_);
+	kept |= keep_if_set_below(Chain, Lower, &P::style_text_overline_color_, &P::style_text_overline_mode_,
+		&P::style_text_overline_style_);
+	Chain.r_style_ = boost::none;
+	return kept;
+}
+
+// The text properties of a span's or link's character style and its parents. In ODF the character style
+// overrides the text properties of the paragraph's automatic style; the DOCX writer turns those paragraph
+// properties into direct run properties, which in OOXML would override the w:rStyle of the character style.
+// Pushed between them, the character style wins again. Only the properties that something below sets are
+// repeated; the others still come from the w:rStyle alone. The own text properties of enclosing spans and
+// links are applied on top: like the span's own ones, they stay over the character style (LibreOffice gives
+// hard formatting precedence over a character style). Empty when nothing below sets a property of the
+// character style (the run then has only the w:rStyle) or when there is no character style.
+// With RepeatAll the whole chain is repeated: for runs that will not carry the character style's w:rStyle.
+style_text_properties_ptr character_style_text_properties(oox::docx_conversion_context & Context,
+	const style_instance * charStyle, bool RepeatAll = false)
+{
+	style_text_properties_ptr result;
+	if (!charStyle || (!RepeatAll && !Context.has_text_properties()))
+		return result;
+
+	text_format_properties_ptr chain = calc_text_properties_content(charStyle);
+	if (!chain || (!RepeatAll && !keep_overridden_text_properties(*chain, Context.current_text_properties()->content_)))
+		return result;
+
+	result = boost::make_shared<style_text_properties>();
+	result->content_.apply_from(*chain);
+	for (const style_text_properties * span : Context.span_text_properties())
+	{
+		if (span)
+			result->content_.apply_from(span->content_);
+	}
+	result->content_.r_style_ = boost::none;
+	return result;
+}
+
+// Whether some text of a span or link with a character style ends up in a run without that style's w:rStyle:
+// a nested span or link opens runs with its own style or none, and so does the text after it; inside a link
+// with a character style (a w:rStyle on the text properties stack) the link's w:rStyle wins.
+bool runs_without_own_style(oox::docx_conversion_context & Context, const office_element_ptr_array & Content)
+{
+	if (Context.has_text_properties() && Context.current_text_properties()->content_.r_style_)
+		return true;
+	for (const office_element_ptr & elm : Content)
+	{
+		if (elm && (elm->get_type() == typeTextSpan || elm->get_type() == typeTextA))
+			return true;
+	}
+	return false;
 }
 
 }
@@ -730,6 +854,7 @@ void span::docx_convert(oox::docx_conversion_context & Context)
 {
 	bool addNewRun = false;
     bool pushed = false;
+	style_text_properties_ptr charStyleProps;
 
 	if (!content_.empty() && (content_[0]->get_type() == typeTextNote))
 	{
@@ -753,8 +878,13 @@ void span::docx_convert(oox::docx_conversion_context & Context)
 					{
 						text_props->content_.r_style_ = Context.styles_map_.get(parent, styleInst->type());
 					}
+
+					charStyleProps = character_style_text_properties(Context, styleInst->parent(),
+						runs_without_own_style(Context, content_));
+					if (charStyleProps)
+						Context.push_text_properties(charStyleProps.get());
                     
-					Context.push_text_properties(text_props);
+					Context.push_span_text_properties(text_props);
                     pushed = true;
                     Context.get_styles_context().start_process_style(styleInst);
 					Context.add_new_run();
@@ -767,6 +897,11 @@ void span::docx_convert(oox::docx_conversion_context & Context)
             }
             else
             {
+                charStyleProps = character_style_text_properties(Context, styleInst,
+                    runs_without_own_style(Context, content_));
+                if (charStyleProps)
+                    Context.push_text_properties(charStyleProps.get());
+
                 const std::wstring id = Context.styles_map_.get( styleInst->name(), styleInst->type() );
                 Context.add_new_run(id);
                 addNewRun = true;
@@ -786,7 +921,9 @@ void span::docx_convert(oox::docx_conversion_context & Context)
 	Context.finish_run();
 	
 	if (pushed)
-        Context.pop_text_properties();
+        Context.pop_span_text_properties();
+	if (charStyleProps)
+		Context.pop_text_properties();
 }
 
 void span::xlsx_convert(oox::xlsx_conversion_context & Context)
@@ -1007,6 +1144,8 @@ void a::docx_convert(oox::docx_conversion_context & Context)
 
     style_instance * styleInst = NULL;
  	style_text_properties_ptr tempStyleTextProp;
+	style_text_properties_ptr charStyleProps;
+	bool pushed_span = false;
    
     if (!text_style_name_.empty())
         styleInst = Context.root()->odf_context().styleContainer().style_by_name(text_style_name_, style_family::Text, Context.process_headers_footers_);
@@ -1019,8 +1158,14 @@ void a::docx_convert(oox::docx_conversion_context & Context)
         {
             if (const style_content * styleContent = styleInst->content())
             {
-                Context.push_text_properties(styleContent->get_style_text_properties());
+                charStyleProps = character_style_text_properties(Context, styleInst->parent(),
+                    runs_without_own_style(Context, content_));
+                if (charStyleProps)
+                    Context.push_text_properties(charStyleProps.get());
+
+                Context.push_span_text_properties(styleContent->get_style_text_properties());
                 pushed_style = true;
+                pushed_span = true;
                 Context.get_styles_context().start_process_style(styleInst);
 				Context.add_new_run();
                 Context.get_styles_context().end_process_style();
@@ -1029,6 +1174,11 @@ void a::docx_convert(oox::docx_conversion_context & Context)
         }
         else
         {
+            charStyleProps = character_style_text_properties(Context, styleInst,
+                runs_without_own_style(Context, content_));
+            if (charStyleProps)
+                Context.push_text_properties(charStyleProps.get());
+
 			const std::wstring id = Context.styles_map_.get( styleInst->name(), styleInst->type() );
             tempStyleTextProp = style_text_properties_ptr( new style_text_properties(id) );
             Context.push_text_properties( tempStyleTextProp.get() );
@@ -1053,8 +1203,12 @@ void a::docx_convert(oox::docx_conversion_context & Context)
 
 	Context.finish_run();
 	
-	if (pushed_style)
+	if (pushed_span)
+		Context.pop_span_text_properties();
+	else if (pushed_style)
         Context.pop_text_properties();
+	if (charStyleProps)
+		Context.pop_text_properties();
     _Wostream << L"</w:hyperlink>";
 }
 

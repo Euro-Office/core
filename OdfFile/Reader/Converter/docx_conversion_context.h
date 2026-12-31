@@ -919,6 +919,12 @@ public:
 
     void push_text_properties	(const odf_reader::style_text_properties * TextProperties);
     void pop_text_properties	();
+    bool has_text_properties	() const;
+    // The own (automatic) text properties of the enclosing spans and links: pushed and popped together with the
+    // text properties stack, so that a character style inside them does not override them.
+    void push_span_text_properties	(const odf_reader::style_text_properties * TextProperties);
+    void pop_span_text_properties	();
+    const std::vector<const odf_reader::style_text_properties*> & span_text_properties() const;
    
 	odf_reader::style_text_properties_ptr current_text_properties();
 	odf_reader::style_paragraph_properties_ptr current_paragraph_properties();
@@ -1106,6 +1112,7 @@ private:
 		std::wstring drawing_text_props_;
 
 		std::vector< const odf_reader::style_text_properties*> text_properties_stack_;
+		std::vector< const odf_reader::style_text_properties*> span_text_properties_stack_;
 	}state_;
 	std::vector<_context_state> keep_state_;
 //---------------------------------------------------------	

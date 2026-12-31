@@ -153,6 +153,7 @@ add_core_gtest(
             odt2docx_section_columns.cpp
             odt2docx_symbol_bullets.cpp
             odt2docx_chapter_field.cpp
+            odt2docx_common_span_run_style.cpp
             odt2docx_database_display.cpp
             odt2docx_note_body_whitespace.cpp
             xlsx2ods_default_cell_style.cpp
@@ -199,6 +200,7 @@ add_core_gtest(
             ods2xlsx_number_digit_bounds.cpp
             ods2xlsx_number_style_mixed_kinds.cpp
             xlsx2ods_number_format_sections.cpp
+            odt2docx_character_style_over_paragraph.cpp
             ${CORE_ROOT_DIR}/Common/OfficeFileFormatChecker2.cpp
     WORKING_DIRECTORY "${_test_odf_run_dir}"
 )
