@@ -922,12 +922,6 @@ public:
 
 	void docx_convert(oox::docx_conversion_context & Context);
 	void pptx_convert(oox::pptx_conversion_context & Context);
-	
-	_CP_OPT(std::wstring)	style_data_style_name_;
-	_CP_OPT(odf_types::Bool)text_fixed_;
-	_CP_OPT(std::wstring)	text_date_value_;//with format
-  
-	office_element_ptr		text_;    
 };
 
 CP_REGISTER_OFFICE_ELEMENT2(text_modification_date);
@@ -983,12 +977,6 @@ public:
 
 	void docx_convert(oox::docx_conversion_context & Context);
 	void pptx_convert(oox::pptx_conversion_context & Context);
-	
-	_CP_OPT(std::wstring)	style_data_style_name_;
-	_CP_OPT(odf_types::Bool)text_fixed_;
-	_CP_OPT(std::wstring)	text_time_value_;//with format
-  
-	office_element_ptr		text_;    
 };
 
 CP_REGISTER_OFFICE_ELEMENT2(text_modification_time);
