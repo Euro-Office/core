@@ -217,8 +217,9 @@ public:
 
 	void set_path			(std::wstring path_string);
 	void add_path_element	(std::wstring command, std::wstring elm);
-	void add_modifier		(std::wstring modifier);
+	void add_modifier		(std::wstring modifier, const std::wstring& name = L"");
 	void add_formula		(std::wstring name, std::wstring fmla);
+	std::wstring add_helper_formula(const std::wstring& fmla);
 	void set_textarea		(std::wstring l, std::wstring t, std::wstring r, std::wstring b);
 	void add_handle			(std::wstring x, std::wstring y, std::wstring refX, std::wstring refY,
 							std::wstring minX, std::wstring maxX, std::wstring minY, std::wstring maxY);

@@ -44,6 +44,8 @@
 #include <boost/algorithm/string.hpp>
 
 #include <iostream>
+#include <map>
+#include <set>
 
 #include "odf_drawing_context.h"
 #include "odf_text_context.h"
@@ -222,6 +224,7 @@ struct odf_drawing_state
 		replacement_		= L"";
 		oox_shape_preset_	= -1;
 		oox_shape_.reset();
+		clear_equation_names();
 
 		in_group_			= false;
 		text_box_tableframe_= false;
@@ -230,6 +233,14 @@ struct odf_drawing_state
 
 		draw_type_ = boost::none;
 
+	}
+	void clear_equation_names()
+	{
+		equation_names_.clear();
+		used_equation_names_.clear();
+		defined_guides_.clear();
+		next_equation_index_ = 100000;
+		modifier_references_.clear();
 	}
 	std::vector<odf_element_state>	elements_;
 
@@ -267,6 +278,11 @@ struct odf_drawing_state
 	std::wstring				path_last_command_;
 	bool						path_closed_;
 	oox_shape_ptr				oox_shape_;
+	std::map<std::wstring, std::wstring>	equation_names_;		// DrawingML guide name -> draw:equation name
+	std::set<std::wstring>					used_equation_names_;
+	std::set<std::wstring>					defined_guides_;
+	int										next_equation_index_;
+	std::map<std::wstring, std::wstring>	modifier_references_;	// a:avLst name -> "$" + index in draw:modifiers
 //----------------------------------------------------------
 	int oox_shape_preset_;
 	bool in_group_;
@@ -861,7 +877,10 @@ void odf_drawing_context::Impl::create_draw_base(eOdfDrawElements type)
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 	if (type == drawCustom)
+	{
 		current_drawing_state_.oox_shape_ = oox_shape_ptr(new oox_shape());
+		current_drawing_state_.clear_equation_names();
+	}
 }
 
 void odf_drawing_context::start_shape(int ooxDrawPreset)
@@ -1670,9 +1689,173 @@ void odf_drawing_context::set_path(std::wstring path_string)
 {
 	impl_->current_drawing_state_.path_ = path_string;
 }
+// Custom geometry from DrawingML: guide names, built-in guides and guide references.
+//
+// A draw:equation reference "?name" ends at the first character that is not an ASCII letter or
+// digit, and Euro-Office reads "?f..." back as the guide "gd...". So every guide gets an equation
+// name "f" + digits: "gdN" keeps its number, any other name ("af4", "gd40.1.1") gets a free one.
+static bool is_ascii_digits(const std::wstring& s, size_t from)
+{
+	if (from >= s.size())
+		return false;
+	for (size_t i = from; i < s.size(); i++)
+	{
+		if (s[i] < L'0' || s[i] > L'9')
+			return false;
+	}
+	return true;
+}
+
+// define: the guide itself is written now. A guide defined a second time gets a new equation
+// name; later references use the new one. Helper equations of the converter never take a guide
+// name (add_helper_formula).
+static std::wstring get_equation_name(odf_drawing_state& state, const std::wstring& guide, bool define)
+{
+	std::map<std::wstring, std::wstring>::iterator it = state.equation_names_.find(guide);
+	if (it != state.equation_names_.end() && !(define && state.defined_guides_.count(guide)))
+	{
+		if (define)
+			state.defined_guides_.insert(guide);
+		return it->second;
+	}
+
+	std::wstring name;
+	if (guide.size() > 2 && guide[0] == L'g' && guide[1] == L'd' && is_ascii_digits(guide, 2))
+		name = L"f" + guide.substr(2);
+
+	while (name.empty() || state.used_equation_names_.count(name))
+		name = L"f" + std::to_wstring(state.next_equation_index_++);
+
+	state.equation_names_[guide] = name;
+	state.used_equation_names_.insert(name);
+	if (define)
+		state.defined_guides_.insert(guide);
+	return name;
+}
+
+// Built-in DrawingML guides (shape width w and height h, angles in 60000ths of a degree).
+static const wchar_t* get_builtin_guide(const std::wstring& guide)
+{
+	static const std::map<std::wstring, const wchar_t*> builtin = {
+		{L"l", L"0"}, {L"t", L"0"}, {L"r", L"logwidth"}, {L"w", L"logwidth"},
+		{L"b", L"logheight"}, {L"h", L"logheight"},
+		{L"hc", L"logwidth/2"}, {L"vc", L"logheight/2"},
+		{L"wd2", L"logwidth/2"}, {L"wd3", L"logwidth/3"}, {L"wd4", L"logwidth/4"}, {L"wd5", L"logwidth/5"},
+		{L"wd6", L"logwidth/6"}, {L"wd8", L"logwidth/8"}, {L"wd10", L"logwidth/10"}, {L"wd12", L"logwidth/12"},
+		{L"wd32", L"logwidth/32"},
+		{L"hd2", L"logheight/2"}, {L"hd3", L"logheight/3"}, {L"hd4", L"logheight/4"}, {L"hd5", L"logheight/5"},
+		{L"hd6", L"logheight/6"}, {L"hd8", L"logheight/8"}, {L"hd10", L"logheight/10"},
+		{L"ss", L"min(logwidth,logheight)"}, {L"ls", L"max(logwidth,logheight)"},
+		{L"ssd2", L"min(logwidth,logheight)/2"}, {L"ssd4", L"min(logwidth,logheight)/4"},
+		{L"ssd6", L"min(logwidth,logheight)/6"}, {L"ssd8", L"min(logwidth,logheight)/8"},
+		{L"ssd16", L"min(logwidth,logheight)/16"}, {L"ssd32", L"min(logwidth,logheight)/32"},
+		{L"cd2", L"10800000"}, {L"cd3", L"7200000"}, {L"cd4", L"5400000"}, {L"cd8", L"2700000"},
+		{L"3cd4", L"16200000"}, {L"3cd8", L"8100000"}, {L"5cd8", L"13500000"}, {L"7cd8", L"18900000"}
+	};
+	std::map<std::wstring, const wchar_t*>::const_iterator it = builtin.find(guide);
+	return it == builtin.end() ? NULL : it->second;
+}
+
+// A whole numeric literal: guide names may start with a digit ("3cd4", "2a1").
+static bool is_number(const std::wstring& s)
+{
+	size_t i = (!s.empty() && (s[0] == L'-' || s[0] == L'+')) ? 1 : 0;
+	bool digits = false, dot = false;
+	for (; i < s.size(); i++)
+	{
+		if (s[i] >= L'0' && s[i] <= L'9')
+			digits = true;
+		else if (s[i] == L'.' && !dot)
+			dot = true;
+		else
+			return false;
+	}
+	return digits;
+}
+
+// "adj" or "adj" + digits: the usual names of adjust values. Other names that start with "adj"
+// ("adjm") are ordinary guides or named adjust values.
+static bool is_adjust_index_name(const std::wstring& s)
+{
+	if (s.compare(0, 3, L"adj") != 0)
+		return false;
+	for (size_t i = 3; i < s.size(); i++)
+	{
+		if (s[i] < L'0' || s[i] > L'9')
+			return false;
+	}
+	return true;
+}
+
+// One operand of a guide formula (in_formula) or one parameter of draw:enhanced-path,
+// draw:text-areas or draw:handle-position, which take no expressions.
+static std::wstring convert_guide_operand(odf_drawing_state& state, const std::wstring& operand, bool in_formula)
+{
+	if (operand.empty() || is_number(operand) || operand[0] == L'?' || operand[0] == L'$')
+		return operand;
+
+	if (const wchar_t* builtin = get_builtin_guide(operand))
+	{
+		const std::wstring value = builtin;
+		const bool simple = value == L"0" || value == L"logwidth" || value == L"logheight" || is_number(value);
+		if (simple)
+			return value;
+		if (in_formula)
+			return value.find(L'/') == std::wstring::npos ? value : L"(" + value + L")";
+
+		std::map<std::wstring, std::wstring>::iterator it = state.equation_names_.find(operand);
+		if (it != state.equation_names_.end())
+			return L"?" + it->second;
+		const std::wstring name = get_equation_name(state, operand, true);
+		oox_shape::_equation equation = {name, value};
+		state.oox_shape_->equations.push_back(equation);
+		return L"?" + name;
+	}
+	// Adjust values of the shape (a:avLst: "adj1", "adj", "hf") are draw:modifiers, referenced by
+	// their position, as LibreOffice and the ODF reader count them.
+	std::map<std::wstring, std::wstring>::const_iterator modifier = state.modifier_references_.find(operand);
+	if (modifier != state.modifier_references_.end())
+		return modifier->second;
+	if (is_adjust_index_name(operand))
+		return L"$" + (operand.size() > 3 ? operand.substr(3) : L"0");
+
+	// Not a plain guide name, or (outside formulas, where every guide is already written) not a
+	// guide of this shape: keep the former handling.
+	bool plain_name = true;
+	for (size_t i = 0; i < operand.size(); i++)
+	{
+		const wchar_t c = operand[i];
+		const bool letter = (c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z');
+		if (!(letter || (c >= L'0' && c <= L'9') || c == L'.' || c == L'_'))
+			plain_name = false;
+	}
+	if (!plain_name || (!in_formula && state.equation_names_.find(operand) == state.equation_names_.end()))
+	{
+		std::wstring result = operand;
+		XmlUtils::replace_all(result, L"gd", L"?f");
+		return result;
+	}
+
+	return L"?" + get_equation_name(state, operand, false);
+}
+
+static std::wstring convert_guide_operands(odf_drawing_state& state, const std::wstring& operands)
+{
+	std::vector<std::wstring> items;
+	boost::algorithm::split(items, operands, boost::algorithm::is_any_of(L" "));
+
+	for (size_t i = 0; i < items.size(); i++)
+		items[i] = convert_guide_operand(state, items[i], false);
+
+	return boost::algorithm::join(items, L" ");
+}
+
 void odf_drawing_context::add_path_element(std::wstring command, std::wstring strE)
 {
-	XmlUtils::replace_all(strE, L"gd", L"?f");
+	if (impl_->current_drawing_state_.oox_shape_)
+		strE = convert_guide_operands(impl_->current_drawing_state_, strE);
+	else
+		XmlUtils::replace_all(strE, L"gd", L"?f");
 	
 	if (command != impl_->current_drawing_state_.path_last_command_ 
 		|| command == L"M") // NOTE: Two consecutive "Move" commands must be written without abbreviations (including the "M" command for each move)
@@ -1691,7 +1874,7 @@ void odf_drawing_context::add_path_element(std::wstring command, std::wstring st
 	if (command == L"N") 
 		impl_->current_drawing_state_.path_last_command_.clear();
 }
-void odf_drawing_context::add_modifier (std::wstring modifier)
+void odf_drawing_context::add_modifier (std::wstring modifier, const std::wstring& name)
 {
 	if (!impl_->current_drawing_state_.oox_shape_) return;
 
@@ -1699,8 +1882,23 @@ void odf_drawing_context::add_modifier (std::wstring modifier)
 
 	if ( std::wstring::npos != modifier.find(L"val ") )
 		modifier = modifier.substr(4);
-	
-	impl_->current_drawing_state_.oox_shape_->modifiers += modifier + L" ";
+
+	std::wstring& modifiers = impl_->current_drawing_state_.oox_shape_->modifiers;
+	if (!name.empty())
+	{
+		std::vector<std::wstring> items;
+		boost::algorithm::split(items, modifiers, boost::algorithm::is_any_of(L" "),
+								boost::algorithm::token_compress_on);
+		size_t index = 0;
+		for (size_t i = 0; i < items.size(); i++)
+		{
+			if (!items[i].empty())
+				index++;
+		}
+		impl_->current_drawing_state_.modifier_references_[name] = L"$" + std::to_wstring(index);
+	}
+
+	modifiers += modifier + L" ";
 }
 int GetFormulaType2(const WCHAR& c1, const WCHAR& c2) 
 {
@@ -1722,28 +1920,12 @@ int GetFormulaType2(const WCHAR& c1, const WCHAR& c2)
 	return 0;
 }
 
-static std::wstring replace_textarea(std::wstring textarea_coord)
-{
-	XmlUtils::replace_all(textarea_coord, L"t", L"0");
-	XmlUtils::replace_all(textarea_coord, L"l", L"0");
-	XmlUtils::replace_all(textarea_coord, L"r", L"logwidth");
-	XmlUtils::replace_all(textarea_coord, L"b", L"logheight");
-
-	return textarea_coord;
-}
-
 void odf_drawing_context::set_textarea (std::wstring l, std::wstring t, std::wstring r, std::wstring b)
 {
 	if (!impl_->current_drawing_state_.oox_shape_) return;
 
-	l = replace_textarea(l);
-	t = replace_textarea(t);
-	r = replace_textarea(r);
-	b = replace_textarea(b);
-
-	impl_->current_drawing_state_.oox_shape_->text_areas = l + L" " + t + L" " + r + L" " + b;
-
-	XmlUtils::replace_all(impl_->current_drawing_state_.oox_shape_->text_areas, L"gd", L"?f");
+	impl_->current_drawing_state_.oox_shape_->text_areas =
+		convert_guide_operands(impl_->current_drawing_state_, l + L" " + t + L" " + r + L" " + b);
 }
 void odf_drawing_context::add_handle (std::wstring x, std::wstring y, std::wstring refX, std::wstring refY,
 						std::wstring minX, std::wstring maxX, std::wstring minY, std::wstring maxY)
@@ -1752,10 +1934,7 @@ void odf_drawing_context::add_handle (std::wstring x, std::wstring y, std::wstri
 	
 	oox_shape::_handle h;
 
-	XmlUtils::replace_all(x, L"gd", L"?f");
-	XmlUtils::replace_all(y, L"gd", L"?f");
-
-	h.position = x + L" " + y;
+	h.position = convert_guide_operands(impl_->current_drawing_state_, x + L" " + y);
 
 	if (!maxX.empty())	h.x_maximum= maxX;
 	if (!minX.empty())	h.x_minimum= minX;
@@ -1777,6 +1956,16 @@ void odf_drawing_context::add_formula (std::wstring name, std::wstring fmla)
 
 	size_t nStart = 0;
 	size_t nCurrent = 0;
+
+	// Operands are separated by any run of white space ("*/ vc  vf 100000").
+	for (size_t i = 0; i < fmla.size(); i++)
+	{
+		if (fmla[i] == L'\t' || fmla[i] == L'\r' || fmla[i] == L'\n')
+			fmla[i] = L' ';
+	}
+	while (fmla.find(L"  ") != std::wstring::npos)
+		XmlUtils::replace_all(fmla, L"  ", L" ");
+	boost::algorithm::trim(fmla);
 
 	XmlUtils::replace_all(fmla, L" * ", L"*");
 	XmlUtils::replace_all(fmla, L" - ", L"-");
@@ -1837,6 +2026,9 @@ void odf_drawing_context::add_formula (std::wstring name, std::wstring fmla)
 			val[nFound-1] = std::wstring( pData + nStart, (ULONG)(nCurrent - nStart));
 		}
 	}
+	for (int i = 0; i < 4; i++)
+		val[i] = convert_guide_operand(impl_->current_drawing_state_, val[i], true);
+
 	std::wstring odf_fmla = L"";
 
 	switch(x)
@@ -1848,7 +2040,7 @@ void odf_drawing_context::add_formula (std::wstring name, std::wstring fmla)
 			odf_fmla = val[0] + L"+" + val[1] + L"-" + val[2]; 
 			break;
 		case 2:
-			odf_fmla = val[0] + L"+" + val[1]; 
+			odf_fmla = L"(" + val[0] + L"+" + val[1] + L")/" + val[2];
 			break;
 		case 3:
 			odf_fmla = L"if(";
@@ -1863,8 +2055,25 @@ void odf_drawing_context::add_formula (std::wstring name, std::wstring fmla)
 		case 5:
 			odf_fmla = L"(10800000 * atan2(" + val[1] + L", " + val[0] + L"))/pi";
 			break;
+		case 6: // cat2 x y z = x * cos(atan2(z, y))
+			odf_fmla = val[0] + L"*cos(atan2(" + val[2] + L"," + val[1] + L"))";
+			break;
 		case 7:
 			odf_fmla = val[0] + L"*cos(pi*(" + val[1] + L")/10800000)";
+			break;
+		case 8:
+			odf_fmla = L"max(" + val[0] + L"," + val[1] + L")";
+			break;
+		case 9: // mod x y z = sqrt(x*x + y*y + z*z)
+			odf_fmla = L"sqrt(" + val[0] + L"*" + val[0] + L"+" + val[1] + L"*" + val[1]
+				+ L"+" + val[2] + L"*" + val[2] + L")";
+			break;
+		case 10: // pin x y z = x if y < x, z if y > z, else y
+			odf_fmla = L"if(" + val[0] + L"-" + val[1] + L"," + val[0]
+				+ L",if(" + val[1] + L"-" + val[2] + L"," + val[2] + L"," + val[1] + L"))";
+			break;
+		case 11: // sat2 x y z = x * sin(atan2(z, y))
+			odf_fmla = val[0] + L"*sin(atan2(" + val[2] + L"," + val[1] + L"))";
 			break;
 		case 12:
 			odf_fmla = val[0] + L"*sin(pi*(" + val[1] + L")/10800000)";
@@ -1872,20 +2081,37 @@ void odf_drawing_context::add_formula (std::wstring name, std::wstring fmla)
 		case 13:
 			odf_fmla = L"sqrt(" + val[0] + L")";
 			break;
+		case 14:
+			odf_fmla = val[0] + L"*tan(pi*(" + val[1] + L")/10800000)";
+			break;
 		case 15:
 			odf_fmla = val[0];
+			break;
+		case 16:
+			odf_fmla = L"min(" + val[0] + L"," + val[1] + L")";
 			break;
 		default:
 			odf_fmla = fmla;
 			break;
 	}
 
-	XmlUtils::replace_all(odf_fmla, L"gd", L"?f");
-	XmlUtils::replace_all(odf_fmla, L"h", L"logheight");
-	XmlUtils::replace_all(odf_fmla, L"w", L"logwidth");
-	XmlUtils::replace_all(odf_fmla, L"adj", L"$");
+	oox_shape::_equation equation = {get_equation_name(impl_->current_drawing_state_, name, true), odf_fmla};
+	impl_->current_drawing_state_.oox_shape_->equations.push_back(equation);
+}
 
-	impl_->current_drawing_state_.oox_shape_->add(name, odf_fmla);
+// A helper equation of the converter (an arc angle in degrees, a divisor that must not be 0). It gets
+// a fresh equation name under a key that no guide can have (guide names hold no spaces), so it never
+// takes over the name of a guide. Returns the reference to it.
+std::wstring odf_drawing_context::add_helper_formula(const std::wstring& fmla)
+{
+	odf_drawing_state& state = impl_->current_drawing_state_;
+	if (!state.oox_shape_) return L"0";
+
+	const size_t count = state.oox_shape_->equations.size();
+	add_formula(L" helper" + std::to_wstring(count), fmla);
+	if (state.oox_shape_->equations.size() == count) return L"0";
+
+	return L"?" + state.oox_shape_->equations.back().name;
 }
 
 void odf_drawing_context::set_viewBox (double W, double H)

@@ -136,7 +136,7 @@ TEST_F(Test69238, page_7_arrow_1_geometry_path)
 
 	draw_enhanced_geometry* geom = dynamic_cast<draw_enhanced_geometry*>(arrow->enhanced_geometry_.get());
 
-	const std::wstring expected_path = L"M ?f103 ?f108 G ?f145 ?f146 ?f519 ?f520 L ?f180 ?f185 G ?f222 ?f223 ?f521 ?f522 L ?f226 ?f227 ?f228 ?f229 ?f230 ?f231 ?f263 ?f268 G ?f303 ?f304 ?f523 ?f524 L ?f338 ?f343 G ?f378 ?f379 ?f525 ?f526 Z N M ?f413 ?f418 G ?f455 ?f456 ?f527 ?f528 F N ";
+	const std::wstring expected_path = L"M ?f103 ?f108 G ?f145 ?f146 ?f100050 ?f100051 L ?f180 ?f185 G ?f222 ?f223 ?f100052 ?f100053 L ?f226 ?f227 ?f228 ?f229 ?f230 ?f231 ?f263 ?f268 G ?f303 ?f304 ?f100054 ?f100055 L ?f338 ?f343 G ?f378 ?f379 ?f100056 ?f100057 Z N M ?f413 ?f418 G ?f455 ?f456 ?f100058 ?f100059 F N ";
 
 	EXPECT_EQ(geom->attlist_.draw_enhanced_path_.get(), expected_path);
 }
