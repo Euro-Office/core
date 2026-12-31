@@ -462,6 +462,54 @@ bool DocxConverter::is_endnote_page_section(OOX::CDocument *doc, const _section 
 	}
 	return true;
 }
+static bool is_range_marker(OOX::EElementType type);
+// Whether the run items hold no text: only run properties, drawings, pictures, objects, rendered page break marks and
+// empty text. Alternate content counts by the items that are converted: the choice, or the fallback when there is no
+// choice (an emoji is a choice the reader does not know with its text as the fallback).
+static bool is_textless_run_items(const std::vector<OOX::WritingElement*> &items)
+{
+	for (size_t i = 0; i < items.size(); ++i)
+	{
+		const OOX::WritingElement *item = items[i];
+		if (!item) continue;
+		switch (item->getType())
+		{
+		case OOX::et_w_rPr:
+		case OOX::et_w_drawing:
+		case OOX::et_w_pict:
+		case OOX::et_w_object:
+		case OOX::et_w_lastRenderedPageBreak:
+			break;
+		case OOX::et_mc_alternateContent:
+		{
+			const OOX::Logic::CAlternateContent *alt = static_cast<const OOX::Logic::CAlternateContent*>(item);
+			if (!is_textless_run_items(alt->m_arrChoiceItems.empty() ? alt->m_arrFallbackItems : alt->m_arrChoiceItems))
+				return false;
+			break;
+		}
+		case OOX::et_w_t:
+			if (!static_cast<const OOX::Logic::CText*>(item)->m_sText.empty()) return false;
+			break;
+		default:
+			return false;
+		}
+	}
+	return true;
+}
+// Whether the paragraph holds no text: nothing but its properties, range markers and runs without text
+// (no field, hyperlink or content control).
+static bool is_textless_paragraph(const OOX::Logic::CParagraph *para)
+{
+	for (size_t i = 0; i < para->m_arrItems.size(); ++i)
+	{
+		const OOX::WritingElement *item = para->m_arrItems[i];
+		if (!item || item->getType() == OOX::et_w_pPr || is_range_marker(item->getType())) continue;
+		if (item->getType() == OOX::et_w_r &&
+			is_textless_run_items(static_cast<const OOX::Logic::CRun*>(item)->m_arrItems)) continue;
+		return false;
+	}
+	return true;
+}
 // Whether the paragraph properties hold nothing but spacing, run properties and section properties.
 static bool has_only_spacing_run_and_section_properties(const OOX::Logic::CParagraphProperty *props)
 {
@@ -1113,6 +1161,7 @@ void DocxConverter::convert(OOX::Logic::CParagraph *oox_paragraph)
 		
 		odf_writer::paragraph_format_properties	*paragraph_properties	= nullptr;
 		odf_writer::text_format_properties		*text_properties		= nullptr;
+		boost::optional<odf_writer::text_format_properties> mark_text_properties;
 
 		if (odt_context->text_context()->get_KeepNextParagraph())
 		{
@@ -1156,14 +1205,26 @@ void DocxConverter::convert(OOX::Logic::CParagraph *oox_paragraph)
 			if(oox_paragraph->m_oParagraphProperty)
 
 				convert(oox_paragraph->m_oParagraphProperty->m_oRPr.GetPointer(), text_properties);
+
+			// A paragraph without text (empty, or holding only drawings) is as high as its paragraph mark
+			// (w:pPr/w:rPr), as in Word and LibreOffice: the mark's properties win over those the paragraph style
+			// brings in below.
+			if (text_properties && !odt_context->in_drop_cap() && oox_paragraph->m_oParagraphProperty &&
+				oox_paragraph->m_oParagraphProperty->m_oRPr.IsInit() && is_textless_paragraph(oox_paragraph))
+			{
+				mark_text_properties = *text_properties;
+			}
 		}
 		if (odt_context->in_drop_cap())
 		{
-			odt_context->end_drop_cap(); 
+			odt_context->end_drop_cap();
 		}
 
 		convert(oox_paragraph->m_oParagraphProperty, paragraph_properties, text_properties, false);
-		
+
+		if (mark_text_properties)
+			text_properties->apply_from(*mark_text_properties);
+
 		if (text_properties && oox_paragraph->m_oParagraphProperty)
 		{
 			if (odt_context->in_drop_cap())
