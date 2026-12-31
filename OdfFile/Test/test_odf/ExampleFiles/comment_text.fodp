@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+ xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+ xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"
+ xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"
+ xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"
+ xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+ xmlns:dc="http://purl.org/dc/elements/1.1/"
+ xmlns:officeooo="http://openoffice.org/2009/office"
+ xmlns:presentation="urn:oasis:names:tc:opendocument:xmlns:presentation:1.0"
+ office:mimetype="application/vnd.oasis.opendocument.presentation" office:version="1.2">
+ <office:automatic-styles>
+  <style:page-layout style:name="PM1">
+   <style:page-layout-properties fo:page-width="28cm" fo:page-height="15.75cm"/>
+  </style:page-layout>
+ </office:automatic-styles>
+ <office:master-styles>
+  <style:master-page style:name="Default" style:page-layout-name="PM1"/>
+ </office:master-styles>
+ <office:body>
+  <office:presentation>
+   <draw:page draw:name="page1" draw:master-page-name="Default">
+    <draw:frame svg:x="2cm" svg:y="2cm" svg:width="20cm" svg:height="3cm">
+     <draw:text-box><text:p>Slide text</text:p></draw:text-box>
+    </draw:frame>
+    <officeooo:annotation svg:x="5cm" svg:y="4cm" svg:width="0.9cm" svg:height="0.5cm">
+     <dc:creator>Ann Author</dc:creator>
+     <dc:date>2026-01-02T03:04:05</dc:date>
+     <text:p>Q&amp;A &lt;draft&gt; "x" 'y'</text:p>
+     <text:p>Second paragraph</text:p>
+    </officeooo:annotation>
+    <officeooo:annotation svg:x="5cm" svg:y="6cm" svg:width="0.9cm" svg:height="0.5cm">
+     <dc:creator>Ann Author</dc:creator>
+     <dc:date>2026-01-02T03:04:06</dc:date>
+     <text:p>Plain note</text:p>
+    </officeooo:annotation>
+    <officeooo:annotation svg:x="5cm" svg:y="8cm" svg:width="0.9cm" svg:height="0.5cm">
+     <dc:creator>Ann Author</dc:creator>
+     <dc:date>2026-01-02T03:04:07</dc:date>
+     <text:p>a &lt; b &amp; c</text:p>
+    </officeooo:annotation>
+    <officeooo:annotation svg:x="5cm" svg:y="10cm" svg:width="0.9cm" svg:height="0.5cm">
+     <dc:creator>Ann Author</dc:creator>
+     <dc:date>2026-01-02T03:04:08</dc:date>
+     <text:list>
+      <text:list-item><text:p>Item A</text:p></text:list-item>
+      <text:list-item><text:p>Item B</text:p></text:list-item>
+     </text:list>
+     <text:p>After the list</text:p>
+    </officeooo:annotation>
+   </draw:page>
+  </office:presentation>
+ </office:body>
+</office:document>
