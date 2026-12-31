@@ -191,6 +191,7 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/style_parent_cycle_character.docx",
     "OdfFile/Test/test_odf/ExampleFiles/style_parent_cycle_paragraph.docx",
     "OdfFile/Test/test_odf/ExampleFiles/style_parent_cycle_paragraph.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/index_range_mark.odt",
     "OdfFile/Test/test_odf/ExampleFiles/flat_paragraph_style.xml",
     "OdfFile/Test/test_odf/ExampleFiles/flat_picture_bullet.xml",
     "OdfFile/Test/test_odf/ExampleFiles/flat_theme_color.xml",

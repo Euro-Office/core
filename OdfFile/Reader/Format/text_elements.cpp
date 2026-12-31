@@ -469,6 +469,8 @@ void paragraph::docx_convert(oox::docx_conversion_context & Context, _CP_OPT(std
     {
         Context.get_section_context().dump_ = strm.str();
     }
+	// index marks belong to this paragraph from its first element on, also those in front of a drop cap
+	const void* index_paragraph = Context.set_alphabetical_index_paragraph(this);
     process_paragraph_drop_cap_attr(attrs_, Context);
 
 	size_t index = 0;
@@ -529,19 +531,18 @@ void paragraph::docx_convert(oox::docx_conversion_context & Context, _CP_OPT(std
 		{
 			Context.add_alphabetical_index_text(content_[i]);
 		}
-		else
-		{
-			content_[i]->docx_convert(Context);
+		content_[i]->docx_convert(Context);
 			
-			if (Context.get_drop_cap_context().state() > 0)		
-				Context.get_drop_cap_context().state(0);//disable
+		if (Context.get_drop_cap_context().state() > 0)		
+			Context.get_drop_cap_context().state(0);//disable
 		
-		}
 		if (Context.is_table_content())
 		{
 			Context.get_table_content_context().next_level_index();
 		}
 	}
+	Context.drop_alphabetical_index_marks(this);
+	Context.set_alphabetical_index_paragraph(index_paragraph);
 
     if (textStyle > 0)
 	{
