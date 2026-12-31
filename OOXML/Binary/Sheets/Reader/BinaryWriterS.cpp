@@ -9268,6 +9268,7 @@ NSBinPptxRW::CDrawingConverter* pOfficeDrawingConverter, const std::wstring& sXM
             dynamic_cast<OOX::Spreadsheet::CXlsb*>(pXlsx)->PrepareSi();
             dynamic_cast<OOX::Spreadsheet::CXlsb*>(pXlsx)->PrepareTableFormula();
             dynamic_cast<OOX::Spreadsheet::CXlsb*>(pXlsx)->ReadSheetData();
+            dynamic_cast<OOX::Spreadsheet::CXlsb*>(pXlsx)->PrepareInlineStr();
         }
 	}
 
