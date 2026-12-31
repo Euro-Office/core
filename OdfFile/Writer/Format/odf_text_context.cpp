@@ -650,6 +650,41 @@ office_element_ptr odf_text_context::start_field(int type, const std::wstring& v
 
 			}
 		}break;
+		case fieldTitle:
+		{
+			create_element(L"text", L"title", elm, odf_context_);
+			text_title* title = dynamic_cast<text_title*>(elm.get());
+			if (title && false == value.empty())
+				title->common_field_fixed_attlist_.text_fixed_ = odf_types::Bool(true);
+		}break;
+		case fieldSubject:
+		{
+			create_element(L"text", L"subject", elm, odf_context_);
+			text_subject* subject = dynamic_cast<text_subject*>(elm.get());
+			if (subject && false == value.empty())
+				subject->common_field_fixed_attlist_.text_fixed_ = odf_types::Bool(true);
+		}break;
+		case fieldFileName:
+		{
+			create_element(L"text", L"file-name", elm, odf_context_);
+			text_file_name* file_name = dynamic_cast<text_file_name*>(elm.get());
+			if (file_name && false == format.empty())
+				file_name->text_display_ = format;
+		}break;
+		case fieldAuthorName:
+		{
+			create_element(L"text", L"author-name", elm, odf_context_);
+			text_author_name* author = dynamic_cast<text_author_name*>(elm.get());
+			if (author)
+				author->common_field_fixed_attlist_.text_fixed_ = odf_types::Bool(true);
+		}break;
+		case fieldAuthorInitials:
+		{
+			create_element(L"text", L"author-initials", elm, odf_context_);
+			text_author_initials* initials = dynamic_cast<text_author_initials*>(elm.get());
+			if (initials)
+				initials->common_field_fixed_attlist_.text_fixed_ = odf_types::Bool(true);
+		}break;
 		case fieldUserDefined:
 		{
 			create_element(L"text", L"user-defined", elm, odf_context_);
@@ -677,6 +712,16 @@ void odf_text_context::end_field()
 	if (in_field_ == false) return;
 	
 	if (current_level_.empty() )return;
+
+	// Close nothing when no field is open: the loop below would close the span and the paragraph.
+	bool bFieldOpen = false;
+	for (size_t i = 0; i < current_level_.size() && !bFieldOpen; i++)
+		bFieldOpen = (current_level_[i].type == 3);
+	if (!bFieldOpen)
+	{
+		in_field_ = false;
+		return;
+	}
 
 	while ((false == current_level_.empty()) && (current_level_.back().type != 3))
 	{

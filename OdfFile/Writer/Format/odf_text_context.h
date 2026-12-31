@@ -69,6 +69,11 @@ namespace odf_writer
 		fieldRef,
 		fieldUserDefined,
 		fieldStyleRef,
+		fieldTitle,
+		fieldSubject,
+		fieldFileName,
+		fieldAuthorName,
+		fieldAuthorInitials,
 
 		fieldBibliography = 0xff + 1,
 		fieldIndex,

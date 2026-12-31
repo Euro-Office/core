@@ -157,6 +157,9 @@ path = [
     "OdfFile/Test/test_odf/ExampleFiles/content_control_short_value_newline.docx",
     "OdfFile/Test/test_odf/ExampleFiles/outline_levels_from_styles.docx",
     "OdfFile/Test/test_odf/ExampleFiles/numid_zero_no_list.docx",
+    "OdfFile/Test/test_odf/ExampleFiles/nested_fields.docx",
+    "OdfFile/Test/test_odf/ExampleFiles/docinfo_fields.docx",
+    "OdfFile/Test/test_odf/ExampleFiles/fieldmarks.docx",
     "OdfFile/Test/test_odf/ExampleFiles/content_control_text_12pt.docx",
     "OdfFile/Test/test_odf/ExampleFiles/content_control_text_no_styles.docx",
     "OdfFile/Test/test_odf/ExampleFiles/content_control_value_newline.docx",
@@ -720,6 +723,8 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 path = [
     "OdfFile/Test/test_odf/ExampleFiles/chapter_fields.odt",
     "OdfFile/Test/test_odf/ExampleFiles/database_display_fields.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/fieldmark_code.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/fieldmark_name.odt",
     "OdfFile/Test/test_odf/ExampleFiles/note_body_whitespace.odt",
     "OdfFile/Test/test_odf/ExampleFiles/styleref_fields.docx",
 ]

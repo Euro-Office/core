@@ -51,6 +51,9 @@ add_core_gtest(
             conversion_helpers.cpp
             docx2odt_content_controls.cpp
             docx2odt_document_comment.cpp
+            docx2odt_nested_fields.cpp
+            docx2odt_docinfo_fields.cpp
+            docx2odt_fieldmarks.cpp
             docx2odt_contextual_spacing.cpp
             docx2odt_header_drawing_anchor.cpp
             xlsx2ods_date_cells.cpp
@@ -62,6 +65,7 @@ add_core_gtest(
             docx2odt_numid_zero.cpp
             xlsx2ods_header_footer.cpp
             odt2docx_fields.cpp
+            odt2docx_fieldmark_code.cpp
             chart_series_name.cpp
             xlsx2ods_sheet_background.cpp
             xlsx2ods_system_colours.cpp
