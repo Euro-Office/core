@@ -961,6 +961,18 @@ void _oox_drawing::serialize_xfrm(std::wostream & strm, const std::wstring & nam
 		}
     }
 }
+void oox_serialize_alt_text(CP_ATTR_NODE, const std::vector<odf_reader::_property> & val)
+{
+	_CP_OPT(std::wstring) descr, title;
+	odf_reader::GetProperty(val, L"svg:desc", descr);
+	odf_reader::GetProperty(val, L"svg:title", title);
+
+	// The wide-character writer leaves '&' as it is, so encode the user text first (as docx_drawing.cpp does).
+	if (descr && !descr->empty())
+		CP_XML_ATTR_ENCODE_STRING(L"descr", *descr);
+	if (title && !title->empty())
+		CP_XML_ATTR_ENCODE_STRING(L"title", *title);
+}
 void oox_serialize_action(std::wostream & strm, _action_desc const & val)
 {
 	if (val.enabled == false) return;

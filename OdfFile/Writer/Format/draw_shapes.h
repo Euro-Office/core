@@ -62,6 +62,9 @@ public:
 	
 	_CP_OPT(std::wstring)		draw_id_;//used for animations
 
+	std::wstring svg_title_;
+	std::wstring svg_desc_;
+
 	int sub_type_;
 };
 //----------------------------------------------------------------------------------------------

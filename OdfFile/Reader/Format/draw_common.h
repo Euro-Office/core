@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include <iosfwd>
@@ -114,6 +119,9 @@ CP_REGISTER_OFFICE_ELEMENT2(draw_a);
 void docx_convert_transforms(std::wstring transformStr, std::vector<odf_reader::_property> & additional);
 void pptx_convert_transforms(std::wstring transformStr, oox::pptx_conversion_context & Context);
 void xlsx_convert_transforms(std::wstring transformStr, oox::xlsx_conversion_context & Context);
+
+// Adds the alternative text of a drawing (its svg:title / svg:desc children) as "svg:title" / "svg:desc" properties.
+void add_alt_text_properties(const office_element_ptr & svgTitle, const office_element_ptr & svgDesc, std::vector<odf_reader::_property> & props);
 
 }
 }

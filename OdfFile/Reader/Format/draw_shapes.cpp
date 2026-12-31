@@ -87,6 +87,14 @@ void draw_shape::add_child_element( xml::sax * Reader, const std::wstring & Ns, 
 			enhanced_geometry->owner_shape = this;
 		}
 	}
+	else if CP_CHECK_NAME(L"svg", L"title")
+	{
+		CP_CREATE_ELEMENT(svg_title_);
+	}
+	else if CP_CHECK_NAME(L"svg", L"desc")
+	{
+		CP_CREATE_ELEMENT(svg_desc_);
+	}
 	else
 	{
 		CP_CREATE_ELEMENT(content_);

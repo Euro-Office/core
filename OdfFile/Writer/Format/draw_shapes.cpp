@@ -52,6 +52,7 @@
 #include <xml/xmlchar.h>
 
 #include <xml/attributes.h>
+#include <xml/utils.h>
 
 #include "style_graphic_properties.h"
 
@@ -78,6 +79,18 @@ const wchar_t * draw_shape::name = L"shape";
 
 void draw_shape::serialize(std::wostream & _Wostream)
 {
+	// svg:title and svg:desc come before the other children of a shape
+	CP_XML_WRITER(_Wostream)
+	{
+		if (!svg_title_.empty())
+		{
+			CP_XML_NODE(L"svg:title") { CP_XML_CONTENT(XmlUtils::EncodeXmlString(svg_title_)); }
+		}
+		if (!svg_desc_.empty())
+		{
+			CP_XML_NODE(L"svg:desc") { CP_XML_CONTENT(XmlUtils::EncodeXmlString(svg_desc_)); }
+		}
+	}
 	draw_base::serialize(_Wostream);
 }
 void draw_shape::serialize_attlist(CP_ATTR_NODE)

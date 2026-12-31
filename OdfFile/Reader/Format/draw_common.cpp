@@ -49,6 +49,7 @@
 #include "serialize_elements.h"
 
 #include "draw_common.h"
+#include "font_face.h"
 
 #include "style_paragraph_properties.h"
 
@@ -973,6 +974,17 @@ void pptx_convert_transforms(std::wstring transformStr, oox::pptx_conversion_con
 			}
 		}
 	}
+}
+
+void add_alt_text_properties(const office_element_ptr & svgTitle, const office_element_ptr & svgDesc, std::vector<_property> & props)
+{
+	svg_title* title = dynamic_cast<svg_title*>(svgTitle.get());
+	if (title && !title->text_.empty())
+		props.push_back(_property(L"svg:title", title->text_));
+
+	svg_desc* desc = dynamic_cast<svg_desc*>(svgDesc.get());
+	if (desc && !desc->text_.empty())
+		props.push_back(_property(L"svg:desc", desc->text_));
 }
 
 }
