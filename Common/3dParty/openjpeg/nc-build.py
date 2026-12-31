@@ -17,9 +17,7 @@ import build_3rdparty_common as nc
 # module), with the opj_config*.h from DesktopEditor/raster/Jp2/openjpeg.
 nc.init_for_dep(
     depname = "OpenJPEG",
-    workdir = Path( sys.argv[2] ).resolve(), # Work dir is intentionally the same as install dir
-    installdir = Path( sys.argv[2] ).resolve(),
-    forceredo = len(sys.argv) > 3 and sys.argv[3] == "force-redo",
+    same_work_and_install_dir = True,
     version = "2"
 )
 

@@ -17,9 +17,7 @@ import build_3rdparty_common as nc
 # (DJVULIBRE_SOURCES in common.cmake). DjVuLibre builds with autotools only.
 nc.init_for_dep(
     depname = "djvulibre",
-    workdir = Path( sys.argv[2] ).resolve(), # Work dir is intentionally the same as install dir
-    installdir = Path( sys.argv[2] ).resolve(),
-    forceredo = len(sys.argv) > 3 and sys.argv[3] == "force-redo",
+    same_work_and_install_dir = True,
     version = "2"
 )
 
