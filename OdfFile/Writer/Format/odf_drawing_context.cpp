@@ -4214,7 +4214,7 @@ void odf_drawing_context::set_bitmap_tile_scale_x(double scale_x)
 	if (!impl_->current_graphic_properties)return;
 	
 	impl_->current_graphic_properties->common_draw_fill_attlist_.draw_fill_image_width_ = 
-				length(length(scale_x,length::pt).get_value_unit(length::inch), length::inch);
+				length(scale_x, length::inch); // tile size in inches
 
 }
 void odf_drawing_context::set_bitmap_tile_scale_y(double scale_y)
@@ -4222,7 +4222,7 @@ void odf_drawing_context::set_bitmap_tile_scale_y(double scale_y)
 	if (!impl_->current_graphic_properties)return;
 	
 	impl_->current_graphic_properties->common_draw_fill_attlist_.draw_fill_image_height_ = 
-				length(length(scale_y,length::pt).get_value_unit(length::inch), length::inch);
+				length(scale_y, length::inch); // tile size in inches
 
 }
 void odf_drawing_context::set_bitmap_tile_translate_y(double y)
