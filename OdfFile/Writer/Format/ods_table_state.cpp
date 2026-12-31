@@ -1001,6 +1001,7 @@ void ods_table_state::set_cell_type(int type)
 	if (cell == NULL)return;
 
 	_CP_OPT(office_value_type) cell_type;
+	bool error_result = false;
 	switch (type)
 	{
 	case 0:		cell_type = office_value_type(office_value_type::Boolean);
@@ -1010,6 +1011,11 @@ void ods_table_state::set_cell_type(int type)
 	case 4:		cell_type = office_value_type(office_value_type::Float);
 		break;
 	case 2:// error-type
+		// a formula with an error result: a string value marked as an error, as LibreOffice marks it (LibreOffice
+		// writes an empty office:string-value; the error text here also reaches readers that ignore calcext)
+		error_result = (bool)cell->attlist_.table_formula_;
+		cell_type = office_value_type(office_value_type::String);
+		break;
 	case 3:// inline
 	case 5:// shared
 	case 6:// regular string
@@ -1023,6 +1029,8 @@ void ods_table_state::set_cell_type(int type)
 			cell->attlist_.common_value_and_type_attlist_ = common_value_and_type_attlist();
 		}
 		cell->attlist_.common_value_and_type_attlist_->office_value_type_ = cell_type;
+		if (error_result)
+			cell->attlist_.common_value_and_type_attlist_->calcext_value_type_ = std::wstring(L"error");
 	}
 }
 void ods_table_state::add_definded_expression(office_element_ptr & elm)

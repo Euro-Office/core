@@ -39,6 +39,7 @@
  */
 
 #include "table.h"
+#include "text_elements.h"
 
 #include <xml/utils.h>
 #include "odf_document.h"
@@ -861,6 +862,33 @@ bool KeepsStyleNumFormat(office_value_type::type cell_type, const std::wstring &
 	}
 }
 
+// The cached result of a formula cell that LibreOffice marks with calcext:value-type="error" (it writes an empty string
+// value and the error text as the cell's paragraph): that text when it is one of the error values of XLSX, else none,
+// and the cell stays an empty string as before. LibreOffice recalculates such cells on load; the converted file keeps
+// the cached error instead, as the editor does not recalculate on open.
+_CP_OPT(std::wstring) CachedErrorValue(const office_element_ptr_array & content)
+{
+	static const wchar_t * const errors[] =
+		{ L"#NULL!", L"#DIV/0!", L"#VALUE!", L"#REF!", L"#NAME?", L"#NUM!", L"#N/A" };
+
+	for (size_t i = 0; i < content.size(); ++i)
+	{
+		const text::p * para = dynamic_cast<const text::p *>(content[i].get());
+		if (!para) continue;
+
+		std::wstringstream strm;
+		para->text_to_stream(strm, false);
+		const std::wstring text = strm.str();
+
+		for (const wchar_t * error : errors)
+		{
+			if (text == error) return text;
+		}
+		return boost::none;
+	}
+	return boost::none;
+}
+
 // The xf of an empty cell (no value, formula or paragraphs) with a cell style, as table_table_cell::xlsx_convert
 // computes it.
 size_t EmptyStyledCellXf(oox::xlsx_conversion_context & Context, const std::wstring & columnStyleName,
@@ -1223,6 +1251,19 @@ void table_table_cell::xlsx_convert(oox::xlsx_conversion_context & Context)
 			need_cache_convert = true;
 		}
 	}
+	// the value an error cell had as a text result: it still names a database range column
+	_CP_OPT(std::wstring) text_str_val;
+	if (false == bExternalTable && false == formula.empty() && count_paragraph == 1 &&
+		attr.calcext_value_type_ && *attr.calcext_value_type_ == L"error")
+	{
+		_CP_OPT(std::wstring) error_val = CachedErrorValue(content_.elements_);
+		if (error_val)
+		{
+			xlsx_value_type = oox::XlsxCellType::e;
+			text_str_val = str_val;
+			str_val = error_val;
+		}
+	}
 
 	for (unsigned int r = 0; r < attlist_.table_number_columns_repeated_; ++r)
 	{
@@ -1339,10 +1380,14 @@ void table_table_cell::xlsx_convert(oox::xlsx_conversion_context & Context)
 		}
 
 
-		if (xlsx_value_type == oox::XlsxCellType::str || xlsx_value_type == oox::XlsxCellType::inlineStr)
+		if (xlsx_value_type == oox::XlsxCellType::str || xlsx_value_type == oox::XlsxCellType::inlineStr ||
+			xlsx_value_type == oox::XlsxCellType::e)
 		{
 			int index = Context.get_table_context().in_database_range();
-			
+			// A table drops its trailing columns without a name: an error cell names its column as its text result did.
+			const _CP_OPT(std::wstring) & header_val =
+				(xlsx_value_type == oox::XlsxCellType::e) ? text_str_val : str_val;
+
 			if (index >= 0)
 			{
 				if (sharedStringId >= 0)
@@ -1352,9 +1397,9 @@ void table_table_cell::xlsx_convert(oox::xlsx_conversion_context & Context)
 
 					Context.get_table_context().set_database_range_value(index, strm.str());
 				}
-				else if (str_val)
+				else if (header_val)
 				{
-					Context.get_table_context().set_database_range_value(index, str_val.get());
+					Context.get_table_context().set_database_range_value(index, header_val.get());
 				}
 			}
 		}
@@ -1419,6 +1464,10 @@ void table_table_cell::xlsx_convert(oox::xlsx_conversion_context & Context)
                     }
 					else if ((xlsx_value_type == oox::XlsxCellType::str || xlsx_value_type == oox::XlsxCellType::inlineStr)  && str_val) 
                     {    
+						CP_XML_NODE(L"v")	{ CP_XML_CONTENT(XmlUtils::EncodeXmlString(str_val.get())); }
+					}
+					else if (xlsx_value_type == oox::XlsxCellType::e && str_val)
+					{
 						CP_XML_NODE(L"v")	{ CP_XML_CONTENT(XmlUtils::EncodeXmlString(str_val.get())); }
 					}
                     else if (!number_val.empty())

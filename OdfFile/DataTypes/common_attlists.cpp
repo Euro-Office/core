@@ -436,6 +436,7 @@ bool common_value_and_type_attlist::add_attributes(const xml::attributes_wc_ptr 
 	CP_APPLY_ATTR(L"office:time-value", office_time_value_);
 	CP_APPLY_ATTR(L"office:boolean-value", office_boolean_value_);
 	CP_APPLY_ATTR(L"office:string-value", office_string_value_);
+	CP_APPLY_ATTR(L"calcext:value-type", calcext_value_type_);
 
 	if (!office_value_)
 	{
@@ -460,11 +461,20 @@ void common_value_and_type_attlist::apply_from(const common_value_and_type_attli
     _CP_APPLY_PROP(office_time_value_	, Other.office_time_value_);
     _CP_APPLY_PROP(office_boolean_value_, Other.office_boolean_value_);
     _CP_APPLY_PROP(office_string_value_	, Other.office_string_value_);
+    _CP_APPLY_PROP(calcext_value_type_	, Other.calcext_value_type_);
 }
 void common_value_and_type_attlist::serialize(CP_ATTR_NODE)
 {
 	CP_XML_ATTR_OPT(L"office:value-type", office_value_type_);
-    CP_XML_ATTR_OPT(L"calcext:value-type", office_value_type_);
+	// CP_XML_ATTR_OPT expands to an if: the braces keep the else on the outer condition
+	if (calcext_value_type_)
+	{
+		CP_XML_ATTR_OPT(L"calcext:value-type", calcext_value_type_);
+	}
+	else
+	{
+		CP_XML_ATTR_OPT(L"calcext:value-type", office_value_type_);
+	}
     CP_XML_ATTR_OPT(L"office:value", office_value_);
 	if (office_value_)
 	{

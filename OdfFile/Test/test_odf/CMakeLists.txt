@@ -90,6 +90,8 @@ add_core_gtest(
             odt2docx_first_page_style_in_list.cpp
             ods2xlsx_cell_style_precedence.cpp
             ods2xlsx_cell_type_number_format.cpp
+            ods2xlsx_cached_error_results.cpp
+            xlsx2ods_error_cells.cpp
             odt2docx_links.cpp
             odt2docx_list_indent.cpp
             odp2pptx_line_height.cpp
