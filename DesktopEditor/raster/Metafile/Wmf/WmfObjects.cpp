@@ -211,7 +211,7 @@ namespace MetaFile
 
 	int CWmfFont::GetWeight() const
 	{
-		return (int)shWidth;
+		return (int)shWeight;
 	}
 
 	bool CWmfFont::IsItalic() const
