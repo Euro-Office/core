@@ -731,16 +731,21 @@ void ods_conversion_context::add_text_content(const std::wstring & text)
 {
 	if (text_context_.empty()) return;
 
-	// Cell and comment text keeps its lines in one string, separated by LF. In ODF a LF in the text is white space,
-	// so each one starts a new paragraph, as LibreOffice writes it (the ODS reader turns text:p and text:line-break
-	// back into LF).
+	// Cell and comment text keeps its lines in one string, separated by LF (CR LF or CR from some files). In ODF a
+	// line end in the text is white space, so each one starts a new paragraph, as LibreOffice writes it (the ODS
+	// reader turns text:p and text:line-break back into LF). A hyperlink cell stays one paragraph: LibreOffice reads
+	// only the characters of a text:a in a cell, so the line end stays a character there, as before.
 	size_t start = 0;
 	size_t pos = 0;
-	while ((pos = text.find(L'\n', start)) != std::wstring::npos)
+	while ((pos = text.find_first_of(L"\r\n", start)) != std::wstring::npos)
 	{
+		const bool crlf = (text[pos] == L'\r' && pos + 1 < text.length() && text[pos + 1] == L'\n');
+		const size_t next = crlf ? pos + 2 : pos + 1;
+
 		if (pos > start) text_context_.back()->add_text_content(text.substr(start, pos - start));
-		text_context_.back()->split_paragraph();
-		start = pos + 1;
+		if (false == text_context_.back()->split_paragraph())
+			text_context_.back()->add_text_content(text.substr(pos, next - pos));
+		start = next;
 	}
 	if (start < text.length()) text_context_.back()->add_text_content(text.substr(start));
 }

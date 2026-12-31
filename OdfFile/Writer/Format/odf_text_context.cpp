@@ -373,25 +373,19 @@ void odf_text_context::end_paragraph()
 	text_properties_ = NULL;
 }
 // A line break inside a text: the open paragraph ends and the next one starts with the same paragraph style and the
-// same open spans. When the text has to stay one paragraph, or something other than spans is open in it, the break
-// is a text:line-break instead.
-void odf_text_context::split_paragraph()
+// same open spans. When the text has to stay one paragraph, or something other than spans is open in it (a hyperlink),
+// nothing is written and the result is false; the caller decides how to write the break.
+bool odf_text_context::split_paragraph()
 {
-	if (current_level_.empty()) return;
+	if (current_level_.empty()) return false;
 
 	bool only_spans = (false == single_paragraph_) && (current_level_[0].elm->get_type() == typeTextP);
 	for (size_t i = 1; only_spans && i < current_level_.size(); i++)
 	{
 		only_spans = (current_level_[i].elm->get_type() == typeTextSpan);
 	}
-	if (false == only_spans)
-	{
-		office_element_ptr elm;
-		create_element(L"text", L"line-break", elm, odf_context_);
-		current_level_.back().elm->add_child_element(elm);
-		prev_char_is_space_ = true;
-		return;
-	}
+	if (false == only_spans) return false;
+
 	std::vector<odf_element_state> open_levels = current_level_;
 	current_level_.clear();
 
@@ -421,6 +415,7 @@ void odf_text_context::split_paragraph()
 		current_level_.push_back(state);
 	}
 	prev_char_is_space_ = true;
+	return true;
 }
 void odf_text_context::add_element_in_span_or_par(office_element_ptr & elm)
 {

@@ -116,7 +116,7 @@ public:
 	void start_paragraph	(bool styled = false);
 	void start_paragraph	(office_element_ptr & elm, bool styled = false);
     void end_paragraph		();
-	void split_paragraph	();
+	bool split_paragraph	();
 
 	void start_element		(office_element_ptr & elm, office_element_ptr style_elm = office_element_ptr(),std::wstring style_name = L"");
     void end_element		();
