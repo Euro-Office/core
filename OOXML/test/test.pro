@@ -73,6 +73,7 @@ SOURCES += main.cpp\
            xlsb_range_list_count.cpp\
            xlsb_sort_conditions.cpp\
            xlsb_default_row_height.cpp\
+           xlsb_mail_merge_json.cpp\
            vml_shape_size.cpp\
            vml_fill_relationship_id.cpp\
            xlsb_workbook_flags.cpp\
