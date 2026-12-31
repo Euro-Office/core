@@ -8,6 +8,7 @@
 
 #include "common.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -103,6 +104,7 @@ namespace
 			ASSERT_FALSE(dir.empty()) << "conversion failed";
 			const std::wstring xml = read_part(dir, L"content.xml");
 			ASSERT_FALSE(xml.empty()) << "content.xml is missing";
+			content = xml;
 			for (const std::wstring& cell : elements(xml, L"table:table-cell"))
 			{
 				if (!cell.empty())
@@ -110,8 +112,28 @@ namespace
 			}
 		}
 		static std::vector<std::wstring> cells;
+		static std::wstring content;
 	};
 	std::vector<std::wstring> XlsxToOdsCellLineBreaks::cells;
+	std::wstring XlsxToOdsCellLineBreaks::content;
+
+	// Values of every office:string-value attribute in xml, as written (character references not resolved).
+	std::vector<std::wstring> string_values(const std::wstring& xml)
+	{
+		std::vector<std::wstring> result;
+		const std::wstring key = L" office:string-value=\"";
+		size_t pos = 0;
+		while ((pos = xml.find(key, pos)) != std::wstring::npos)
+		{
+			pos += key.size();
+			const size_t end = xml.find(L'"', pos);
+			if (end == std::wstring::npos)
+				break;
+			result.push_back(xml.substr(pos, end - pos));
+			pos = end + 1;
+		}
+		return result;
+	}
 } // namespace
 
 TEST_F(XlsxToOdsCellLineBreaks, PlainTextLineBreakStartsParagraph)
@@ -196,4 +218,23 @@ TEST_F(XlsxToOdsCellLineBreaks, NoLineEndIsWrittenAsText)
 		for (const std::wstring& p : paragraphs(cells[i]))
 			EXPECT_EQ(p.find_first_of(L"\r\n"), std::wstring::npos) << "cell " << i + 1 << ": " << narrow(p);
 	}
+}
+
+// The cached text of a formula result keeps its line ends in office:string-value, which LibreOffice reads back as
+// the result. An XML parser reads a raw CR, LF or TAB in an attribute as a space, so they are written as character
+// references, as LibreOffice does.
+TEST_F(XlsxToOdsCellLineBreaks, FormulaResultLineEndsAreCharacterReferencesInStringValue)
+{
+	const std::vector<std::wstring> values = string_values(content);
+	const auto has = [&values](const std::wstring& v)
+	{ return std::find(values.begin(), values.end(), v) != values.end(); };
+	EXPECT_TRUE(has(L"result&#xA;of formula")) << values.size() << " string values";
+	EXPECT_TRUE(has(L"carriage&#xD;return")) << values.size() << " string values";
+	EXPECT_TRUE(has(L"windows&#xD;&#xA;result")) << values.size() << " string values";
+}
+
+TEST_F(XlsxToOdsCellLineBreaks, NoRawLineEndInStringValue)
+{
+	for (const std::wstring& v : string_values(content))
+		EXPECT_EQ(v.find_first_of(L"\r\n\t"), std::wstring::npos) << narrow(v);
 }
