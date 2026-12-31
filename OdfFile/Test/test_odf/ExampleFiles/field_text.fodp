@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+ xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+ xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"
+ xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"
+ xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+ xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0"
+ xmlns:presentation="urn:oasis:names:tc:opendocument:xmlns:presentation:1.0"
+ office:mimetype="application/vnd.oasis.opendocument.presentation" office:version="1.2">
+ <office:body><office:presentation>
+  <draw:page draw:name="One">
+   <draw:frame svg:x="1cm" svg:y="1cm" svg:width="20cm" svg:height="1cm"><draw:text-box>
+    <text:p>Name: <text:author-name text:fixed="true">Fixed Author</text:author-name></text:p>
+    <text:p>Initials: <text:author-initials text:fixed="true">FXA</text:author-initials></text:p>
+    <text:p>Current: <text:author-name text:fixed="false">Saved User</text:author-name><text:author-initials text:fixed="false">SVU</text:author-initials></text:p>
+    <text:p>Unmarked: <text:author-name>Unmarked Name</text:author-name> <text:author-initials>UMI</text:author-initials></text:p>
+   </draw:text-box></draw:frame>
+   <draw:frame svg:x="1cm" svg:y="4cm" svg:width="20cm" svg:height="1cm"><draw:text-box>
+    <text:p>Sender: <text:sender-firstname>Sender First</text:sender-firstname> <text:sender-company>Sender Company</text:sender-company> <text:sender-city>Sender City</text:sender-city></text:p>
+    <text:p>User: <text:user-field-get text:name="u1">User Value</text:user-field-get><text:user-field-get text:name="u2" text:display="none">Hidden Value</text:user-field-get></text:p>
+    <text:p>Data: <text:database-display text:table-name="t" text:column-name="c" text:database-name="d">Db Shown</text:database-display><text:database-display text:table-name="t" text:column-name="c" text:database-name="d" text:display="none">Db Hidden</text:database-display></text:p>
+   </draw:text-box></draw:frame>
+   <draw:frame svg:x="1cm" svg:y="8cm" svg:width="20cm" svg:height="1cm"><draw:text-box>
+    <text:p>See <text:sequence-ref text:ref-name="refIllustration0" text:reference-format="value">Sequence One</text:sequence-ref></text:p>
+    <text:p>See <text:bookmark-ref text:ref-name="mark" text:reference-format="text">Bookmark Text</text:bookmark-ref></text:p>
+    <text:p>Pick <text:drop-down text:name="list"><text:label text:value="Choice One"/><text:label text:value="Choice Two"/>Choice Two</text:drop-down></text:p>
+    <text:p>Sheet <text:sheet-name>Sheet Text</text:sheet-name></text:p>
+   </draw:text-box></draw:frame>
+  </draw:page>
+ </office:presentation></office:body>
+</office:document>
