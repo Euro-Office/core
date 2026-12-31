@@ -510,6 +510,22 @@ void ods_table_state::set_table_hidden(bool Val)
 	table_properties->content_.table_display_ = !Val;
 
 }
+// Marks the table as the cached copy of sheet table_name of the linked file href (a cache of external references)
+void ods_table_state::set_table_source(const std::wstring & href, const std::wstring & table_name)
+{
+	office_element_ptr source_elm;
+	create_element(L"table", L"table-source", source_elm, context_);
+
+	table_table_source* source = dynamic_cast<table_table_source*>(source_elm.get());
+	if (!source || !office_table_) return;
+
+	source->table_linked_source_attlist_.common_xlink_attlist_.href_ = href;
+	source->table_linked_source_attlist_.common_xlink_attlist_.type_ = xlink_type(xlink_type::Simple);
+	source->table_table_source_attlist_.table_table_name_ = table_name;
+	source->table_table_source_attlist_.table_mode_ = table_mode(table_mode::CopyResultsOnly);
+
+	office_table_->add_child_element(source_elm);
+}
 void ods_table_state::set_table_rtl(bool Val)
 {
 	if (!office_table_style_)return;

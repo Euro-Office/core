@@ -107,6 +107,7 @@ namespace OOX
 		class CSparkline;
 		class CAltTextTable;
 		class CExternalLink;
+		class CExternalBook;
 		class CDataValidations;
 		class CSheetProtection;
 		class CDataValidation;
@@ -180,6 +181,10 @@ namespace Oox2Odf
 		OOX::IFileContainer						*xlsx_current_container; 
 		
 		odf_writer::ods_conversion_context		*ods_context;
+
+		// External workbooks with a path: the URL written into formulas and the cached values
+		std::vector<std::pair<std::wstring, OOX::Spreadsheet::CExternalBook*>> external_books_;
+		void convert_external_caches();
 
 		void convert_sheets();
 		void convert_styles();		
