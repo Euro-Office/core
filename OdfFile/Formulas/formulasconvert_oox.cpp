@@ -176,6 +176,23 @@ public:
 		expr = key;
 	}
 
+	// An error constant such as #REF! or #NUM! is not a reference: hide it from the reference patterns
+	// ("REF" and "NUM" are also column names) and write it back in its usual upper case spelling.
+	static std::wstring mask_error_constant(boost::wsmatch const & what)
+	{
+		std::wstring inner = what[0].str();
+		::boost::algorithm::to_upper(inner);
+		oox_replace_tmp(inner);
+		return inner;
+	}
+	static void mask_error_constants(std::wstring & expr)
+	{
+		expr = boost::regex_replace(
+			expr,
+			boost::wregex(L"#(?:NULL!|DIV/0!|VALUE!|REF!|NAME\\?|NUM!|N/A|GETTING_DATA)", boost::regex::icase),
+			&mask_error_constant, boost::match_default | boost::format_all);
+	}
+
 	static bool is_forbidden1(const std::wstring & formula)
 	{
 		for (size_t i = 0; i < 1; i++)
@@ -577,6 +594,7 @@ std::wstring oox2odf_converter::Impl::convert_formula(const std::wstring & expr)
         workstr,    
 		boost::wregex(L"('.*?')|(\".*?\")"),
 		&oox2odf_converter::Impl::convert_scobci, boost::match_default | boost::format_all);
+	mask_error_constants(res1);
 	res1 = oox2odf_function_names(res1, &oox_replace_tmp);
 	
 	std::wstring res = boost::regex_replace(
@@ -624,6 +642,7 @@ std::wstring oox2odf_converter::Impl::convert_conditional_formula(const std::wst
         workstr,
 		boost::wregex(L"('.*?')|(\".*?\")"),
 		&oox2odf_converter::Impl::convert_scobci, boost::match_default | boost::format_all);
+	mask_error_constants(res1);
 	res1 = oox2odf_function_names(res1, &oox_replace_tmp);
 	
 	std::wstring res = boost::regex_replace(
