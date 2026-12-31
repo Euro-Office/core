@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Euro-Office contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// ODS -> XLSX, ODP -> PPTX and ODT -> DOCX document properties from meta.xml
+// ODS -> XLSX, ODP -> PPTX and ODT -> DOCX document properties from meta.xml or, in a flat document, office:meta
 // (docProps/core.xml and docProps/custom.xml).
 
 #include "gtest/gtest.h"
@@ -158,6 +158,38 @@ TEST(OdtToDocxDocProps, CoreProperties)
 TEST(OdtToDocxDocProps, CustomProperties)
 {
 	expect_custom(L"ExampleFiles/doc_props.odt");
+}
+
+// A flat document (.fodt, .fods, .fodp) keeps office:meta inside its single XML file. These fixtures are
+// the packaged ones above as flat documents, with the same properties.
+TEST(OdtToDocxDocProps, FlatCoreProperties)
+{
+	expect_core(L"ExampleFiles/doc_props.fodt");
+}
+
+TEST(OdtToDocxDocProps, FlatCustomProperties)
+{
+	expect_custom(L"ExampleFiles/doc_props.fodt");
+}
+
+TEST(OdsToXlsxDocProps, FlatCoreProperties)
+{
+	expect_core(L"ExampleFiles/doc_props.fods");
+}
+
+TEST(OdsToXlsxDocProps, FlatCustomProperties)
+{
+	expect_custom(L"ExampleFiles/doc_props.fods");
+}
+
+TEST(OdpToPptxDocProps, FlatCoreProperties)
+{
+	expect_core(L"ExampleFiles/doc_props.fodp");
+}
+
+TEST(OdpToPptxDocProps, FlatCustomProperties)
+{
+	expect_custom(L"ExampleFiles/doc_props.fodp");
 }
 
 namespace
