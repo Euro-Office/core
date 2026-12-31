@@ -160,6 +160,7 @@ add_core_gtest(
             ods2xlsx_fill_character.cpp
             ods2xlsx_cell_ruby.cpp
             ods_formula_function_names.cpp
+            ods_formula_reference_bounds.cpp
             ods2xlsx_optimal_row_height.cpp
             ods2xlsx_outline_groups.cpp
             xlsx2ods_outline_rows.cpp

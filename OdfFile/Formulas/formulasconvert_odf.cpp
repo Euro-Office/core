@@ -591,8 +591,11 @@ namespace formulasconvert {
 		convert_with_absolute = bAbsoluteAlways;
 
 		//boost::wregex complexRef(L"\\[(?:\'([^\']*)\'#){0,1}\\[{0,1}(?:\\$){0,1}([^\\.]+?){0,1}\\.(\\${0,1}[\\w^0-9]*\\${0,1}\\d*)(?::(\\${0,1}[^\\.]+?){0,1}\\.(\\${0,1}[\\w^0-9]*\\${0,1}\\d*)){0,1}\\]{0,1}");
-		boost::wregex complexRef(L"(?:(?:(?:(?:\\[(.*)#)|(?:(.*)#\\[)))|(?:\\[))\
-(?:\\$){0,1}([^\\.]+?){0,1}\\.(\\${0,1}[\\w^0-9]*\\${0,1}\\d*)(?::(\\${0,1}[^\\.]+?){0,1}\\.(\\${0,1}[\\w^0-9]*\\${0,1}\\d*)){0,1}\\]");
+		// The source and the sheet names stay inside one reference: quoted text is masked by now, so a valid
+		// reference has no [ ] in them, and the source has no #. Otherwise [.A2];['file'#$Sheet1.A1] or
+		// [.C2];[#REF!] would read as one reference from the first [ to the last #.
+		boost::wregex complexRef(L"(?:(?:(?:(?:\\[([^\\[\\]#]*)#)|(?:(.*)#\\[)))|(?:\\[))\
+(?:\\$){0,1}([^\\.\\[\\]]+?){0,1}\\.(\\${0,1}[\\w^0-9]*\\${0,1}\\d*)(?::(\\${0,1}[^\\.\\[\\]]+?){0,1}\\.(\\${0,1}[\\w^0-9]*\\${0,1}\\d*)){0,1}\\]");
 //									 [ external#  [  $   Sheet2         . A1								 : ( $   Sheet2)? . B5                    ]
 
 		std::wstring result = boost::regex_replace(
