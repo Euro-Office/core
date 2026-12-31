@@ -372,6 +372,51 @@ void odf_text_context::end_paragraph()
 	paragraph_properties_ = NULL;
 	text_properties_ = NULL;
 }
+// A line break inside a text: the open paragraph ends and the next one starts with the same paragraph style and the
+// same open spans. When the text has to stay one paragraph, or something other than spans is open in it (a hyperlink),
+// nothing is written and the result is false; the caller decides how to write the break.
+bool odf_text_context::split_paragraph()
+{
+	if (current_level_.empty()) return false;
+
+	bool only_spans = (false == single_paragraph_) && (current_level_[0].elm->get_type() == typeTextP);
+	for (size_t i = 1; only_spans && i < current_level_.size(); i++)
+	{
+		only_spans = (current_level_[i].elm->get_type() == typeTextSpan);
+	}
+	if (false == only_spans) return false;
+
+	std::vector<odf_element_state> open_levels = current_level_;
+	current_level_.clear();
+
+	for (size_t i = 0; i < open_levels.size(); i++)
+	{
+		office_element_ptr elm;
+		if (i == 0)
+		{
+			create_element(L"text", L"p", elm, odf_context_);
+			text_p* p = dynamic_cast<text_p*>(elm.get());
+			text_p* prev = dynamic_cast<text_p*>(open_levels[i].elm.get());
+			if (p && prev) p->paragraph_attrs_.text_style_name_ = prev->paragraph_attrs_.text_style_name_;
+		}
+		else
+		{
+			create_element(L"text", L"span", elm, odf_context_);
+			text_span* span = dynamic_cast<text_span*>(elm.get());
+			text_span* prev = dynamic_cast<text_span*>(open_levels[i].elm.get());
+			if (span && prev) span->text_style_name_ = prev->text_style_name_;
+		}
+		odf_element_state state(elm, open_levels[i].style_name, open_levels[i].style_elm, open_levels[i].level);
+		text_elements_list_.push_back(state);
+
+		if (false == current_level_.empty())
+			current_level_.back().elm->add_child_element(elm);
+
+		current_level_.push_back(state);
+	}
+	prev_char_is_space_ = true;
+	return true;
+}
 void odf_text_context::add_element_in_span_or_par(office_element_ptr & elm)
 {
 	for (int i = (int)current_level_.size() - 1; i >= 0; i--)
