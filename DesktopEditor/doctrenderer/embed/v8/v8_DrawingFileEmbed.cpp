@@ -17,6 +17,8 @@ namespace NSDrawingFileEmbed
 	FUNCTION_WRAPPER_V8_1(DestroyPixmapWrapper, DestroyPixmap)
 	FUNCTION_WRAPPER_V8_1(GetLinksWrapper, GetLinks)
 	FUNCTION_WRAPPER_V8_0(GetStructureWrapper, GetStructure)
+	FUNCTION_WRAPPER_V8_0(GetAttachmentsWrapper, GetAttachments)
+	FUNCTION_WRAPPER_V8_1(GetAttachmentWrapper, GetAttachment)
 	FUNCTION_WRAPPER_V8_0(GetInteractiveFormsInfoWrapper, GetInteractiveFormsInfo)
 	FUNCTION_WRAPPER_V8_1(GetInteractiveFormsFontsWrapper, GetInteractiveFormsFonts)
 	FUNCTION_WRAPPER_V8_7(GetInteractiveFormsAPWrapper, GetInteractiveFormsAP)
@@ -55,6 +57,8 @@ namespace NSDrawingFileEmbed
 		NSV8Objects::Template_Set(result, "DestroyPixmap", DestroyPixmapWrapper);
 		NSV8Objects::Template_Set(result, "GetLinks", GetLinksWrapper);
 		NSV8Objects::Template_Set(result, "GetStructure", GetStructureWrapper);
+		NSV8Objects::Template_Set(result, "GetAttachments", GetAttachmentsWrapper);
+		NSV8Objects::Template_Set(result, "GetAttachment", GetAttachmentWrapper);
 		NSV8Objects::Template_Set(result, "GetInteractiveFormsInfo", GetInteractiveFormsInfoWrapper);
 		NSV8Objects::Template_Set(result, "GetInteractiveFormsFonts", GetInteractiveFormsFontsWrapper);
 		NSV8Objects::Template_Set(result, "GetInteractiveFormsAP", GetInteractiveFormsAPWrapper);

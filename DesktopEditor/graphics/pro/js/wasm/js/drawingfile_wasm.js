@@ -326,6 +326,18 @@ CFile.prototype._getStructure = function()
 	return g_module_pointer;
 };
 
+CFile.prototype._getAttachments = function()
+{
+	g_module_pointer.ptr = Module["_GetAttachments"](this.nativeFile);
+	return g_module_pointer;
+};
+
+CFile.prototype._getAttachment = function(index)
+{
+	g_module_pointer.ptr = Module["_GetAttachment"](this.nativeFile, index);
+	return g_module_pointer;
+};
+
 CFile.prototype._getLinks = function(pageIndex)
 {
 	g_module_pointer.ptr = Module["_GetLinks"](this.nativeFile, pageIndex);

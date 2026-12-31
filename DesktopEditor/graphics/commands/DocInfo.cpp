@@ -229,3 +229,43 @@ bool CHeadings::Read(NSOnlineOfficeBinToPdf::CBufferReader* pReader, IMetafileTo
 	}
 	return true;
 }
+
+CAttachments::CAttachments() : IAdvancedCommand(AdvancedCommandType::Attachments) {}
+const std::vector<CAttachments::CAttachment>& CAttachments::GetAttachments() { return m_arrAttachments; }
+bool CAttachments::Read(NSOnlineOfficeBinToPdf::CBufferReader* pReader, IMetafileToRenderter*  /*pCorrector*/, int nLen)
+{
+	// nLen includes the 4 bytes of the length itself
+	const int nEnd = pReader->Tell() + nLen - 4;
+	const int nCount = pReader->ReadInt();
+	for (int i = 0; i < nCount; ++i)
+	{
+		CAttachment oFile;
+		const int nAction = pReader->ReadInt();
+		if (nAction < static_cast<int>(EAction::Delete) || nAction > static_cast<int>(EAction::Add))
+			return false;
+		oFile.eAction = static_cast<EAction>(nAction);
+		oFile.nIndex  = pReader->ReadInt();
+
+		const int nFlags = pReader->ReadInt();
+		oFile.bName        = (nFlags & 1) != 0;
+		oFile.bDescription = (nFlags & 2) != 0;
+		oFile.bData        = (nFlags & 4) != 0;
+		if (oFile.bName)
+			oFile.wsName = pReader->ReadString();
+		if (oFile.bDescription)
+			oFile.wsDescription = pReader->ReadString();
+		if (oFile.bData)
+		{
+			const int nSize = pReader->ReadInt();
+			if (nSize < 0 || nSize > nEnd - pReader->Tell())
+				return false;
+			const BYTE* pData = pReader->GetCurrentBuffer();
+			oFile.arrData.assign(pData, pData + nSize);
+			pReader->Skip(nSize);
+		}
+		if (pReader->Tell() > nEnd)
+			return false;
+		m_arrAttachments.push_back(std::move(oFile));
+	}
+	return true;
+}

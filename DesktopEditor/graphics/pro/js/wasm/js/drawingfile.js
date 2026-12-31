@@ -275,6 +275,51 @@ CFile.prototype["getStructure"] = function()
 	return res;
 };
 
+// Files embedded in the document
+CFile.prototype["getAttachments"] = function()
+{
+	let ptr = this._getAttachments();
+	let reader = ptr.getReader();
+
+	if (!reader) return [];
+
+	let res = [];
+	while (reader.isValid())
+	{
+		let rec = {};
+		rec["index"] = reader.readInt();
+		// -1 if the document does not tell the size
+		rec["size"] = reader.readInt();
+		rec["name"] = reader.readString();
+		rec["desc"] = reader.readString();
+		// false for a file that belongs to an annotation
+		rec["editable"] = reader.readInt() === 1;
+		res.push(rec);
+	}
+
+	ptr.free();
+	return res;
+};
+
+// Whether the engine can write changes of the embedded files
+CFile.prototype["canEditAttachments"] = function()
+{
+	return true;
+};
+
+// Content of an embedded file, null if it cannot be read
+CFile.prototype["getAttachment"] = function(index)
+{
+	let ptr = this._getAttachment(index);
+	if (!ptr.ptr)
+		return null;
+
+	// getMemory returns null for an empty file
+	let res = ptr.getMemory(true) || new Uint8Array(0);
+	ptr.free();
+	return res;
+};
+
 CFile.prototype["getLinks"] = function(originIndex)
 {
 	let ptr = this._getLinks(originIndex);

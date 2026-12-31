@@ -230,6 +230,7 @@ namespace PdfWriter
 		void              ClearPage();
 		void              ClearPageFull();
 		bool              EditXref(CXref* pXref);
+		CCatalog*         GetCatalog() const { return m_pCatalog; }
 		void              SetAcroForm(CDictObject* pObj);
 		CDictObject*      GetAcroForm() { return m_pAcroForm; }
 		CResourcesDict*   CreateResourcesDict(bool bInline, bool bProcSet);

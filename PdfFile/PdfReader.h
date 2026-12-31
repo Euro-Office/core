@@ -125,6 +125,10 @@ public:
 
 	void SetFonts(PdfReader::CPdfFontList* pFontList);
 	BYTE* GetStructure();
+	// Files embedded in the document: index, size (-1 if unknown) and name of each
+	BYTE* GetAttachments();
+	// Content of an embedded file by its index, nullptr if it cannot be read
+	BYTE* GetAttachment(int nIndex);
 	BYTE* GetLinks(int nPageIndex);
 	BYTE* GetWidgets();
 	BYTE* GetFonts(bool bStandart);

@@ -159,6 +159,8 @@ public:
 	virtual BYTE* GetStructure();
 	virtual BYTE* GetLinks(int nPageIndex);
 
+	BYTE* GetAttachments();
+	BYTE* GetAttachment(int nIndex);
 	bool ValidMetaData();
 	// Captures the received memory malloc data
 	bool MergePages(BYTE* data, DWORD length, int nMaxID = 0, const std::string& sPrefixForm = "");
