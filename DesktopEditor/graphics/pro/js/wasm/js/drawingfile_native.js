@@ -204,6 +204,19 @@ CFile.prototype._getStructure = function()
 	return g_module_pointer;
 };
 
+// Only the editor in the browser shows the embedded files
+CFile.prototype._getAttachments = function()
+{
+	g_module_pointer.ptr = null;
+	return g_module_pointer;
+};
+
+CFile.prototype._getAttachment = function(index)
+{
+	g_module_pointer.ptr = null;
+	return g_module_pointer;
+};
+
 CFile.prototype._getLinks = function(pageIndex)
 {
 	g_module_pointer.ptr = g_native_drawing_file["GetLinks"](pageIndex);

@@ -507,6 +507,18 @@ BYTE* CPdfFile::GetStructure()
 		return nullptr;
 	return m_pInternal->pReader->GetStructure();
 }
+BYTE* CPdfFile::GetAttachments()
+{
+	if (!m_pInternal->pReader)
+		return nullptr;
+	return m_pInternal->pReader->GetAttachments();
+}
+BYTE* CPdfFile::GetAttachment(int nIndex)
+{
+	if (!m_pInternal->pReader)
+		return nullptr;
+	return m_pInternal->pReader->GetAttachment(nIndex);
+}
 BYTE* CPdfFile::GetLinks(int nPageIndex)
 {
 	if (!m_pInternal->pReader)

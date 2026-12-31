@@ -35,6 +35,8 @@
 		"_GetGlyphs",
 		"_GetLinks",
 		"_GetStructure",
+		"_GetAttachments",
+		"_GetAttachment",
 		"_GetInteractiveFormsInfo",
 		"_GetInteractiveFormsFonts",
 		"_GetInteractiveFormsAP",

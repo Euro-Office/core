@@ -127,6 +127,14 @@ WASM_EXPORT BYTE* GetStructure(CDrawingFile* pFile)
 {
 	return pFile->GetStructure();
 }
+WASM_EXPORT BYTE* GetAttachments(CDrawingFile* pFile)
+{
+	return pFile->GetAttachments();
+}
+WASM_EXPORT BYTE* GetAttachment(CDrawingFile* pFile, int nIndex)
+{
+	return pFile->GetAttachment(nIndex);
+}
 WASM_EXPORT BYTE* GetInteractiveFormsInfo(CDrawingFile* pFile)
 {
 	return pFile->GetInteractiveFormsInfo();
