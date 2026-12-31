@@ -228,6 +228,7 @@ void paragraph_format_properties::serialize(std::wostream & _Wostream ,const wch
 			CP_XML_ATTR_OPT(L"style:contextual-spacing"		, style_contextual_spacing_);
 			CP_XML_ATTR_OPT(L"style:background-transparency", style_background_transparency_);
 			CP_XML_ATTR_OPT(L"style:join_border"			, style_join_border_);
+			CP_XML_ATTR_OPT(L"style:page-number"			, style_page_number_);
 		
 			common_border_attlist_.serialize(CP_GET_XML_NODE());
 			//_CP_OPT(std::wstring) style_page_number_str_;
