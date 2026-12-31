@@ -145,6 +145,7 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 path = [
     "OdfFile/Test/test_odf/ExampleFiles/header_drawing_section_starts_with_table.docx",
     "OdfFile/Test/test_odf/ExampleFiles/plain_paragraph.docx",
+    "OdfFile/Test/test_odf/ExampleFiles/table_preferred_width.docx",
     "OdfFile/Test/test_odf/ExampleFiles/plain_paragraph.odt",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"

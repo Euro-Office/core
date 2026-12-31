@@ -77,6 +77,7 @@ public:
 
 	void start_table(office_element_ptr &elm, bool styled = false);
 		void set_default_column_width(double val);
+		void set_table_preferred_width(double val); // pt; written as style:width instead of the column sum
 		void set_optimal_column_width(bool val);
 		void change_current_column_width(double val);
 		void set_default_row_height(double val);
