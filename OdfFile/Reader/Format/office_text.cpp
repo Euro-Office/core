@@ -608,7 +608,7 @@ void office_change_info::docx_convert(oox::docx_conversion_context & Context)
 	
 	if (dc_date_)
 	{
-		date = XmlUtils::EncodeXmlString(dynamic_cast<dc_date * >(dc_date_.get())->content_);
+		date = dynamic_cast<dc_date * >(dc_date_.get())->content_;
 	}
 	else if (office_chg_date_time_)
 	{
@@ -616,7 +616,7 @@ void office_change_info::docx_convert(oox::docx_conversion_context & Context)
 	}
 	if (dc_creator_)
 	{
-		author = XmlUtils::EncodeXmlString(dynamic_cast<dc_creator * >(dc_creator_.get())->content_);
+		author = dynamic_cast<dc_creator * >(dc_creator_.get())->content_;
 	}
 	else if (office_chg_author_)
 	{

@@ -239,17 +239,6 @@ void text::docx_convert(oox::docx_conversion_context & Context)
 		Context.get_delete_text_state()) 
 			return; //there is no review of notes in ms
 
-	bool add_del_run = false;
-	if (Context.get_drawing_state_content() && Context.get_delete_text_state())
-	{	//0503IG-AddingFormattingText.odt - deleted text in a deleted object
-
-		oox::text_tracked_context::_state  &state = Context.get_text_tracked_context().get_tracked_change(L"");
-		if (state.type == 2)
-		{
-			add_del_run = true;
-			Context.output_stream() << L"<w:del>";
-		}
-	}  
 	if (Context.is_table_content())
 	{
 		int type = Context.get_table_content_context().get_type_current_content_template_index();
@@ -270,13 +259,6 @@ void text::docx_convert(oox::docx_conversion_context & Context)
 
 	Context.output_stream() << XmlUtils::EncodeXmlString( text_, true );//0xf4 0x80 0x80 0x81-??? - Gangs_Aff-Neg.odt
     Context.output_stream() << L"</" << textNode << L">";
-
-	if (add_del_run)
-	{
-		Context.finish_run();
-		Context.output_stream() << L"</w:del>";
-	}
-
 }
 
 void text::xlsx_convert(oox::xlsx_conversion_context & Context)
@@ -502,9 +484,21 @@ void line_break::docx_convert(oox::docx_conversion_context & Context)
 		in_drawing = true;
 
 		Context.finish_run();
+
+		// a w:hyperlink cannot span two paragraphs: close the open one and open it again in the next paragraph
+		const std::vector<std::wstring> & open_hyperlinks = Context.get_open_hyperlinks();
+		if (!open_hyperlinks.empty())
+		{
+			Context.split_changes_at_hyperlink();	// and a tracked change opened inside the link first
+			Context.output_stream() << L"</w:hyperlink>";
+		}
+
 		Context.finish_paragraph();
 		Context.start_paragraph();
 		Context.process_paragraph_style(Context.get_current_paragraph_style());
+
+		if (!open_hyperlinks.empty())
+			Context.output_stream() << open_hyperlinks.back();
 	}
 	else
 	{
@@ -962,8 +956,10 @@ void a::docx_convert(oox::docx_conversion_context & Context)
 	bool addNewRun = false;
    
 	Context.finish_run();    
+	Context.split_changes_at_hyperlink();	// a tracked change is not left open across the link start
 	
 	std::wostream& _Wostream = Context.output_stream();
+	std::wstringstream start_tag;
 	if (Context.is_table_content() || ref[0] == L'#')
 	{
 		size_t pos_outline = ref.find(L"|outline");
@@ -981,7 +977,7 @@ void a::docx_convert(oox::docx_conversion_context & Context)
 		{
 			ref = XmlUtils::EncodeXmlString(ref.substr(1));
 		}
-		_Wostream << L"<w:hyperlink w:anchor=\"" << ref << L"\" w:history=\"1\">"; 
+		start_tag << L"<w:hyperlink w:anchor=\"" << ref << L"\" w:history=\"1\">";
 
 		if (Context.is_table_content())
 		{
@@ -995,15 +991,20 @@ void a::docx_convert(oox::docx_conversion_context & Context)
 		std::wstring rId;
 		rId = Context.add_hyperlink(ref, false);
 
-		_Wostream << L"<w:hyperlink r:id=\"" << rId << L"\"";
+		start_tag << L"<w:hyperlink r:id=\"" << rId << L"\"";
 		if (office_target_frame_name_)
 		{
 			std::wstringstream frame;
 			frame << *office_target_frame_name_;
-			_Wostream << L" w:tgtFrame=\"" << XmlUtils::EncodeXmlString(frame.str()) << L"\"";
+			start_tag << L" w:tgtFrame=\"" << XmlUtils::EncodeXmlString(frame.str()) << L"\"";
 		}
-		_Wostream << L">";
+		start_tag << L">";
 	}
+	// a link inside a link (not valid ODF, but read): close the outer w:hyperlink while the inner one is written
+	if (!Context.get_open_hyperlinks().empty())
+		_Wostream << L"</w:hyperlink>";
+	_Wostream << start_tag.str();
+	Context.push_open_hyperlink(start_tag.str());
 
     style_instance * styleInst = NULL;
  	style_text_properties_ptr tempStyleTextProp;
@@ -1052,10 +1053,14 @@ void a::docx_convert(oox::docx_conversion_context & Context)
 	}
 
 	Context.finish_run();
+	Context.split_changes_at_hyperlink();	// nor across the link end
 	
 	if (pushed_style)
         Context.pop_text_properties();
     _Wostream << L"</w:hyperlink>";
+	Context.pop_open_hyperlink();
+	if (!Context.get_open_hyperlinks().empty())
+		_Wostream << Context.get_open_hyperlinks().back();
 }
 
 void a::xlsx_convert(oox::xlsx_conversion_context & Context)

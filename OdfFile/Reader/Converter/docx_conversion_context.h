@@ -574,11 +574,18 @@ public:
 		bool						in_drawing = false;
 		bool						out_active = false;
 		bool						in_para = false;
+		bool						continued = false;	// an insertion that started inside an earlier paragraph
+		bool						split = false;		// written per run since a link boundary in this paragraph
+		// the text it started in: 0 = body, else one footnote, endnote or comment
+		_UINT32						stream = 0;
 		_UINT32						oox_id = 0;
 
 		void clear()
 		{
 			out_active = false;
+			continued = false;
+			split = false;
+			stream = 0;
 			type = 0;
 			id.clear();
 			author.clear();
@@ -839,6 +846,13 @@ public:
 	bool get_paragraph_keep		()					{ return state_.is_paragraph_keep_;}
 	void set_paragraph_keep		(bool val)			{ state_.is_paragraph_keep_ = val;	}
 
+	void push_open_hyperlink(const std::wstring & start_tag)	{ state_.open_hyperlinks_.push_back(start_tag); }
+	void pop_open_hyperlink()
+	{
+		if (!state_.open_hyperlinks_.empty()) state_.open_hyperlinks_.pop_back();
+	}
+	const std::vector<std::wstring> & get_open_hyperlinks() const	{ return state_.open_hyperlinks_; }
+
 	bool get_delete_text_state	()					{ return is_delete_text_;	}
 	void set_delete_text_state	(bool Val)			{ is_delete_text_ = Val;	}
 	// true while a table inside deleted content writes only the text of its cells (see table_table::docx_convert)
@@ -1005,7 +1019,12 @@ public:
 	void set_outline_level(int val)	{current_outline_level_ = val;}
 	int get_outline_level()			{return current_outline_level_;}
 
-	void set_process_note		(NoteType Val) { current_process_note_ = Val; }
+	void set_process_note		(NoteType Val)
+	{
+		if (Val == noNote)	end_changes_stream();
+		else				start_changes_stream();
+		current_process_note_ = Val;
+	}
 	NoteType get_process_note	() const		{ return current_process_note_; }
 	void add_note_reference		();
 
@@ -1026,8 +1045,14 @@ public:
     void start_chart(std::wstring name);
     void end_chart	();
 
-	void start_comment_content	()	{current_process_comment_ = true;}
-	void end_comment_content	()	{current_process_comment_ = false;}
+	void start_comment_content	()	{current_process_comment_ = true; start_changes_stream();}
+	void end_comment_content	()	{current_process_comment_ = false; end_changes_stream();}
+
+	// The text whose tracked changes are being written: 0 = body, else one footnote, endnote or comment body (a comment
+	// inside a footnote has its own), so that each closes only its own changes.
+	_UINT32 current_changes_stream() const	{ return changes_streams_.empty() ? 0 : changes_streams_.back(); }
+	void start_changes_stream()				{ changes_streams_.push_back(++changes_streams_count_); }
+	void end_changes_stream()				{ if (!changes_streams_.empty()) changes_streams_.pop_back(); }
    
 	void start_comment(const std::wstring & content, const std::wstring & author, const std::wstring & date, _CP_OPT(std::wstring) name);
 	void end_comment(const std::wstring & name);
@@ -1068,6 +1093,7 @@ public:
 
 	void		start_changes(bool in_para);
 	void		end_changes(bool in_para);
+	void		split_changes_at_hyperlink();
 
 	void		add_jsaProject(const std::string &content);
 
@@ -1106,6 +1132,10 @@ private:
 		std::wstring drawing_text_props_;
 
 		std::vector< const odf_reader::style_text_properties*> text_properties_stack_;
+
+		// start tags of the links (text:a) open in the current paragraph, outermost first; only the last one is open
+		// in the output: w:hyperlink elements are not nested
+		std::vector<std::wstring> open_hyperlinks_;
 	}state_;
 	std::vector<_context_state> keep_state_;
 //---------------------------------------------------------	
@@ -1175,6 +1205,8 @@ private:
  
 	NoteType			current_process_note_;
 	bool				current_process_comment_;
+	std::vector<_UINT32>	changes_streams_;
+	_UINT32				changes_streams_count_ = 0;
 	std::vector<double> current_fontSize;
 	std::wstring		current_alphabetic_index_;
 	int					current_margin_left_;

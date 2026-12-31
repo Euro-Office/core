@@ -177,10 +177,14 @@ add_core_gtest(
             ods2xlsx_style_map_conditions.cpp
             ods2xlsx_fraction_style.cpp
             odt2docx_tracked_deleted_table.cpp
+            odt2docx_tracked_change_author.cpp
             pptx2odp_master_name.cpp
             xlsx2ods_chart_many_series.cpp
             docx2odt_endnote_page.cpp
             odt2docx_endnote_page.cpp
+            odt2docx_tracked_inserted_table.cpp
+            odt2docx_tracked_insertion_paragraphs.cpp
+            odt2docx_tracked_insertion_link.cpp
             docx2odt_table_first_cell_page_break.cpp
             docx2odt_run_position.cpp
             odf2ooxml_style_parent_cycle.cpp
@@ -199,6 +203,7 @@ add_core_gtest(
             ods2xlsx_number_digit_bounds.cpp
             ods2xlsx_number_style_mixed_kinds.cpp
             xlsx2ods_number_format_sections.cpp
+            odt2docx_text_box_hyperlink_line_break.cpp
             ${CORE_ROOT_DIR}/Common/OfficeFileFormatChecker2.cpp
     WORKING_DIRECTORY "${_test_odf_run_dir}"
 )

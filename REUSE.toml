@@ -768,10 +768,27 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
 path = [
+    "OdfFile/Test/test_odf/ExampleFiles/tracked_change_author_escape.odt",
     "OdfFile/Test/test_odf/ExampleFiles/tracked_deleted_index.odt",
     "OdfFile/Test/test_odf/ExampleFiles/tracked_deleted_nested_index.odt",
     "OdfFile/Test/test_odf/ExampleFiles/tracked_deleted_table.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/tracked_deleted_text_box_spans.odt",
     "OdfFile/Test/test_odf/ExampleFiles/tracked_deleted_text_box_table.odt",
+]
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
+path = [
+    "OdfFile/Test/test_odf/ExampleFiles/tracked_inserted_table.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/tracked_inserted_table_end_after_text.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/tracked_insertion_comment_in_footnote.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/tracked_insertion_deletion_runs.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/tracked_insertion_link_boundary.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/tracked_insertion_link_text_box.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/tracked_insertion_nested_comment.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/tracked_insertion_note_paragraphs.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/tracked_insertion_paragraphs.odt",
 ]
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
@@ -1020,5 +1037,10 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
 path = "OdfFile/Test/test_odf/ExampleFiles/sheet_negative_cell_offset_no_row_heights.ods"
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
+path = "OdfFile/Test/test_odf/ExampleFiles/text_box_hyperlink_line_break.odt"
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"

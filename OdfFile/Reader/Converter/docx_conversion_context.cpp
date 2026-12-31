@@ -70,6 +70,18 @@ static int current_id_changes = 1;
 namespace cpdoccore { 
 namespace oox {
 
+namespace {
+
+// A text box or form control in a tracked deletion is written with its content as is, so each run of that
+// content needs its own w:del. w:del holds whole runs: it opens before the run and closes after it.
+bool in_deleted_drawing_text(docx_conversion_context & context)
+{
+	return context.get_drawing_state_content() && context.get_delete_text_state()
+		&& context.get_text_tracked_context().get_tracked_change(L"").type == 2;
+}
+
+}
+
 text_tracked_context::text_tracked_context(docx_conversion_context & context) :
 	docx_context_(context)
 {
@@ -270,9 +282,19 @@ void docx_conversion_context::add_element_to_run(std::wstring parenStyleId)
 	if (!state_.in_run_)
     {
         state_.in_run_ = true;
-		output_stream() << L"<w:r>";
 
-		start_changes(true);
+		if (in_deleted_drawing_text(*this))
+		{	//0503IG-AddingFormattingText.odt - deleted text in a deleted object
+			text_tracked_context::_state & deletion = text_tracked_context_.get_tracked_change(L"");
+			if (deletion.oox_id == 0)
+				deletion.oox_id = current_id_changes++;
+
+			output_stream() << L"<w:del w:date=\"" << XmlUtils::EncodeXmlString(deletion.date) << L"\" w:author=\""
+				<< XmlUtils::EncodeXmlString(deletion.author) << L"\" w:id=\"" << deletion.oox_id << L"\">";
+		}
+		start_changes(true);	// before w:r: it opens the w:ins of a change that started outside the paragraph
+
+		output_stream() << L"<w:r>";
 
 		if (!state_.text_properties_stack_.empty() || parenStyleId.length() > 0)
 		{
@@ -350,6 +372,28 @@ void docx_conversion_context::finish_run()
 	
 	output_stream() << L"</w:r>";
     state_.in_run_ = false;
+
+	// start_changes opened the change of a change mark outside the paragraph before this run: close it after the run.
+	// start_changes opens them in map order, so close them in reverse order (a w:ins and a w:del around the same run).
+	// Only the changes of the text being written: each footnote, endnote or comment has its own.
+	{
+		const _UINT32 stream = current_changes_stream();
+		for (auto it = map_current_changes_.rbegin(); it != map_current_changes_.rend(); ++it)
+		{
+			text_tracked_context::_state & state = it->second;
+			if (state.stream != stream) continue;
+			if (!state.out_active || !state.active || !state.in_para) continue;
+			if (state.in_drawing != get_drawing_state_content()) continue;
+
+			if (state.type == 1)	output_stream() << L"</w:ins>";
+			if (state.type == 2)	output_stream() << L"</w:del>";
+			state.active = false;
+		}
+	}
+
+	// add_element_to_run opened the w:del of a deleted text box before the change above: close it last
+	if (in_deleted_drawing_text(*this))
+		output_stream() << L"</w:del>";
 }
 void docx_conversion_context::start_math_formula()
 {
@@ -693,6 +737,7 @@ void docx_conversion_context::reset_context_state()
 	
 	state_.drawing_text_props_.clear();	
 	state_.text_properties_stack_.clear();
+	state_.open_hyperlinks_.clear();
 	
 	get_styles_context().text_style_ext().clear();
 }
@@ -2683,6 +2728,7 @@ void docx_conversion_context::start_text_changes (const std::wstring &id)
 	if (state_add.id != id) return;
 	
 	map_current_changes_.insert(std::pair<std::wstring, text_tracked_context::_state> (id, state_add));
+	map_current_changes_[id].stream = current_changes_stream();
 
 	if ( state_add.type == 1 || state_add.type == 2 )
 	{
@@ -2691,7 +2737,8 @@ void docx_conversion_context::start_text_changes (const std::wstring &id)
 
 		if (state_.in_paragraph_)
 		{
-			std::wstring format_change = L" w:date=\"" + state.date + L"\" w:author=\"" + XmlUtils::EncodeXmlString(state.author) + L"\"";
+			std::wstring format_change = L" w:date=\"" + XmlUtils::EncodeXmlString(state.date)
+				+ L"\" w:author=\"" + XmlUtils::EncodeXmlString(state.author) + L"\"";
 
 			finish_run();
 			state.in_drawing = get_drawing_state_content();
@@ -2732,8 +2779,35 @@ void docx_conversion_context::start_text_changes (const std::wstring &id)
 void docx_conversion_context::start_changes(bool in_para)
 {
 	if (map_current_changes_.empty()) return;
-	if (current_process_comment_) return;
-	if (current_process_note_) return;
+
+	// A footnote, endnote or comment: only its own changes that continue from an earlier paragraph (or start outside
+	// a paragraph) are written, around each run (finish_run closes them). Paragraph marks and property changes are
+	// not written there, and the changes of the body around the note are left alone.
+	if (current_changes_stream() != 0)
+	{
+		if (false == in_para) return;
+
+		for (map_changes_iterator it = map_current_changes_.begin(); it != map_current_changes_.end(); ++it)
+		{
+			text_tracked_context::_state  &state = it->second;
+
+			if (state.stream != current_changes_stream() || state.active || !state.out_active) continue;
+			if (state.type != 1 && state.type != 2) continue;
+			if (state.in_drawing != get_drawing_state_content()) continue;
+
+			if (state.oox_id == 0)
+			{
+				state.oox_id = current_id_changes++;
+			}
+			output_stream() << (state.type == 1 ? L"<w:ins" : L"<w:del")
+				<< L" w:date=\"" << XmlUtils::EncodeXmlString(state.date)
+				<< L"\" w:author=\"" << XmlUtils::EncodeXmlString(state.author)
+				<< L"\" w:id=\"" << std::to_wstring(state.oox_id) << L"\">";
+			state.in_para = true;
+			state.active = true;
+		}
+		return;
+	}
 
 	text_tracked_context_.dumpPPr_.clear();
 	text_tracked_context_.dumpRPr_.clear();
@@ -2747,11 +2821,12 @@ void docx_conversion_context::start_changes(bool in_para)
 
 		if (state.type == 0)	continue; //unknown change ... TODO
 		if (state.active)		continue;
+		if (state.stream != 0)	continue;	// a change inside a footnote, endnote or comment
 
 		state.in_para = in_para;
 
 		std::wstring change_attr;
-		change_attr += L" w:date=\"" + state.date + L"\"";
+		change_attr += L" w:date=\"" + XmlUtils::EncodeXmlString(state.date) + L"\"";
 		change_attr += L" w:author=\"" + XmlUtils::EncodeXmlString(state.author) + L"\"";
 
 		if (state.oox_id == 0)
@@ -2762,6 +2837,17 @@ void docx_conversion_context::start_changes(bool in_para)
 		
 		if (state.out_active)
 		{
+			// An insertion that started inside an earlier paragraph still marks the paragraph mark as inserted, as it
+			// did before it was written around each run (paragraph start and run start, like the branch below)
+			if (state.type == 1 && state.continued)
+				text_tracked_context_.dumpRPrInsDel_ = L"<w:ins" + change_attr + L"/>";
+
+			// A change mark outside a paragraph (an inserted table, whole paragraphs): the change is written around
+			// each run it holds (finish_run closes it). w:ins cannot hold a paragraph, and opened between w:tbl and
+			// the first cell it would close inside that cell. Open it only before a run, at the level it started on.
+			if (false == in_para || state.in_drawing != get_drawing_state_content())
+				continue;
+
 			if (state.type == 1)
 			{
 				output_stream() << L"<w:ins" + change_attr + L">";
@@ -2863,15 +2949,28 @@ void docx_conversion_context::start_changes(bool in_para)
 
 void docx_conversion_context::end_changes(bool in_para)
 {
-	if (current_process_comment_) return;
-	if (current_process_note_) return;
+	// A footnote, endnote or comment closes only its own changes, so that a change that started in one of its
+	// paragraphs does not stay open across the paragraph end.
+	const _UINT32 stream = current_changes_stream();
+	const bool in_note = stream != 0;
 
 	for (map_changes_iterator it = map_current_changes_.begin(); it != map_current_changes_.end(); ++it)
 	{
 		text_tracked_context::_state  &state = it->second;
 
+		if (state.stream != stream)		continue;
 		if (state.type	== 0)			continue; //unknown change ... LibreOffice format change skip
 		if (state.type	== 3)			continue;
+
+		// split_changes_at_hyperlink wrote it around each run since a link in this paragraph: when it is still open
+		// at the paragraph end, its end mark lies in a later paragraph, as for the open insertion below
+		if (in_para && state.split && !state.active && state.in_drawing == get_drawing_state_content())
+		{
+			state.continued = true;
+			state.split = false;
+			continue;
+		}
+
 		if (!state.active)				continue;
 		if (state.in_para != in_para)	continue;
 
@@ -2882,13 +2981,50 @@ void docx_conversion_context::end_changes(bool in_para)
 		if (state.type	== 2)	output_stream() << L"</w:del>";
 
 		state.active = false;
+
+		// The end of the paragraph is not the end of the insertion: its end mark lies in a later paragraph. Write it
+		// around each run from here on, like a change that starts outside a paragraph (start_changes, finish_run).
+		if (state.type == 1 && in_para)
+		{
+			state.out_active = true;
+			state.continued = true;
+		}
+		if (in_para)
+			state.split = false;
 	}
+
+	if (in_note) return;	// the paragraph mark and property changes belong to the body paragraph
 
 	text_tracked_context_.dumpTcPr_.clear();
 	text_tracked_context_.dumpTblPr_.clear();
 	text_tracked_context_.dumpRPrInsDel_.clear();
 	text_tracked_context_.dumpPPr_.clear();
 	text_tracked_context_.dumpRPr_.clear();
+}
+void docx_conversion_context::split_changes_at_hyperlink()
+{
+	// Called at the start and at the end of a w:hyperlink (also where a line break in a text box closes it to end the
+	// paragraph), after its runs are finished. An insertion that start_text_changes opened inside the paragraph would
+	// otherwise be closed on the other side of the link boundary (mismatched tags; w:ins cannot hold a w:hyperlink
+	// either). Close it here and write it around each run from now on (start_changes opens it, finish_run closes it).
+	// A deletion is written in one piece at its mark.
+	const _UINT32 stream = current_changes_stream();
+
+	for (map_changes_iterator it = map_current_changes_.begin(); it != map_current_changes_.end(); ++it)
+	{
+		text_tracked_context::_state  &state = it->second;
+
+		if (state.stream != stream)		continue;
+		if (state.type != 1)			continue;
+		if (!state.active || state.out_active || !state.in_para)	continue;
+		if (state.in_drawing != get_drawing_state_content())		continue;
+
+		output_stream() << L"</w:ins>";
+
+		state.active = false;
+		state.out_active = true;
+		state.split = true;
+	}
 }
 void docx_conversion_context::end_text_changes (const std::wstring &id)
 {
@@ -2900,11 +3036,11 @@ void docx_conversion_context::end_text_changes (const std::wstring &id)
 	
 	text_tracked_context::_state  &state = it->second;
 	
+	if (state.active && state_.in_paragraph_)
+		finish_run();	// a change that start_changes opened before the run is closed by finish_run itself
+
 	if (state.active)
 	{
-		if (state_.in_paragraph_)
-			finish_run();
-		
 		if (state.type	== 1)	output_stream() << L"</w:ins>";
 		if (state.type	== 2)	output_stream() << L"</w:del>";
 	}

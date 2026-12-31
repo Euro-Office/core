@@ -117,3 +117,48 @@ TEST(OdtToDocxTrackedDeletedTable, IndexInTextBoxOfDeletedIndex)
         EXPECT_NE(document.find(normal), std::wstring::npos) << "missing text " << kept;
     }
 }
+
+// The deleted content holds a text box whose text sits in spans with their own formatting (bold, italic),
+// a text:s and plain text. Each span opens a run for its formatting; the w:del of that text must stand
+// around the run, not inside it, carry the author of the deletion, and leave the formatting on the run.
+TEST(OdtToDocxTrackedDeletedTable, StyledTextInTextBoxStaysDeletedRuns)
+{
+    const std::wstring dir = convert_odf_to_ooxml_dir(L"ExampleFiles/tracked_deleted_text_box_spans.odt");
+    ASSERT_FALSE(dir.empty()) << "ODT -> DOCX conversion failed";
+
+    const std::wstring document = read_part(dir, L"word/document.xml");
+    ASSERT_FALSE(document.empty()) << "word/document.xml is missing";
+    EXPECT_TRUE(is_well_formed(document)) << document.substr(0, 3000);
+
+    const size_t box = document.find(L"<w:txbxContent>");
+    ASSERT_NE(box, std::wstring::npos) << document.substr(0, 3000);
+    const size_t boxEnd = document.find(L"</w:txbxContent>", box);
+    ASSERT_NE(boxEnd, std::wstring::npos);
+    const std::wstring content = document.substr(box, boxEnd - box);
+
+    // Every run in the box stands alone inside a w:del of the deletion's author.
+    const std::wstring del = L"<w:del w:date=\"2026-01-01T00:00:00\" w:author=\"Author\" w:id=\"";
+    size_t runs = 0;
+    for (size_t pos = content.find(L"<w:r>"); pos != std::wstring::npos; pos = content.find(L"<w:r>", pos + 1))
+    {
+        ++runs;
+        const size_t open = content.rfind(L"<w:del ", pos);
+        ASSERT_NE(open, std::wstring::npos) << "run without w:del: " << content;
+        EXPECT_EQ(content.compare(open, del.size(), del), 0) << content.substr(open, 120);
+        EXPECT_EQ(content.find(L'<', content.find(L'>', open) + 1), pos) << "w:del does not open right before the run";
+        const size_t close = content.find(L"</w:r>", pos);
+        ASSERT_NE(close, std::wstring::npos);
+        const std::wstring end = L"</w:r></w:del>";
+        EXPECT_EQ(content.compare(close, end.size(), end), 0) << content.substr(pos, close + 20 - pos);
+    }
+    EXPECT_EQ(runs, 3u) << content;
+    EXPECT_EQ(content.find(L"<w:del>"), std::wstring::npos) << "w:del without author or id: " << content;
+
+    // The formatting of the spans stays on their runs, and no text is lost.
+    EXPECT_NE(content.find(L"<w:b/></w:rPr><w:delText>BoldWord</w:delText>"), std::wstring::npos) << content;
+    EXPECT_NE(content.find(L"<w:i /></w:rPr><w:delText> ItalicWord</w:delText><w:delText> </w:delText>"),
+              std::wstring::npos) << content;
+    EXPECT_NE(content.find(L"<w:r><w:delText>PlainWord</w:delText></w:r>"), std::wstring::npos) << content;
+
+    EXPECT_NE(document.find(L">Paragraph of the change mark</w:t>"), std::wstring::npos);
+}
