@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "xlsx_data_validation.h"
 #include "xlsx_utils.h"
 
@@ -253,7 +258,7 @@ public:
 						}
 						if (!it->second->error_title.empty())
 						{
-							CP_XML_ATTR(L"errorTitle", it->second->error_title);
+							CP_XML_ATTR_ENCODE_STRING(L"errorTitle", it->second->error_title);
 						}
 						if (!it->second->error_text.empty())
 						{
@@ -269,7 +274,7 @@ public:
 						}
 						if (!it->second->promt_title.empty())
 						{
-							CP_XML_ATTR(L"promptTitle", it->second->promt_title);
+							CP_XML_ATTR_ENCODE_STRING(L"promptTitle", it->second->promt_title);
 						}
 						if (!it->second->promt_text.empty())
 						{

@@ -1033,7 +1033,7 @@ void table_error_message::serialize(std::wostream & _Wostream)
 	{
 		CP_XML_NODE_SIMPLE()
         {
-			CP_XML_ATTR_OPT(L"table:title",			table_title_);
+			CP_XML_ATTR_OPT_ENCODE_STRING(L"table:title",	table_title_);
 			CP_XML_ATTR_OPT(L"table:message-type",	table_message_type_);
 			CP_XML_ATTR_OPT(L"table:display",		table_display_);
 			
@@ -1062,7 +1062,7 @@ void table_help_message::serialize(std::wostream & _Wostream)
 	{
 		CP_XML_NODE_SIMPLE()
         {
-			CP_XML_ATTR_OPT(L"table:title",			table_title_);
+			CP_XML_ATTR_OPT_ENCODE_STRING(L"table:title",	table_title_);
 			CP_XML_ATTR_OPT(L"table:message-type",	table_message_type_);
 			CP_XML_ATTR_OPT(L"table:display",		table_display_);
 			
