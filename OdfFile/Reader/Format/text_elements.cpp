@@ -940,6 +940,15 @@ void section::add_child_element( xml::sax * Reader, const std::wstring & Ns, con
 
 void section::docx_convert(oox::docx_conversion_context & Context)
 {
+	// Headers, footers and notes have no sections in DOCX: write only the content. A section started here would stay
+	// open after the header and the body's w:sectPr would lose its header and footer references.
+	if (Context.process_headers_footers_)
+	{
+		for (size_t i = 0; i < content_.size(); i++)
+			content_[i]->docx_convert(Context);
+		return;
+	}
+
 	bool bAddSection = false;
 	const bool bHidden = section_attr_.display_ && section_attr_.display_->get_type() == odf_types::text_display::None;
 	if ( false == Context.get_drawing_state_content())
