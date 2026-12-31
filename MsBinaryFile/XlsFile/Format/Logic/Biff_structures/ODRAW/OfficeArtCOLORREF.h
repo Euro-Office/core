@@ -64,5 +64,5 @@ namespace ODRAW
 		int				nColorRGB;
 		int 			index;
 	};
-	typedef boost::shared_ptr<OfficeArtCOLORREF> OfficeArtCOLORREFPtr;
+	using OfficeArtCOLORREFPtr = std::shared_ptr<OfficeArtCOLORREF>;
 } // namespace XLS

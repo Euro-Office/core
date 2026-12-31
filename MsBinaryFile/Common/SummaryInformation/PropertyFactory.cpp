@@ -59,7 +59,7 @@ PropertyPtr PropertyFactory::ReadProperty(const unsigned int prop_id, XLS::CFStr
 		property_ = PropertyPtr(new PropertyCodePage(prop_id, value_type));
 		property_->Read(stream);
 		
-		PropertyCodePagePtr property_CodePage = boost::dynamic_pointer_cast<PropertyCodePage>(property_);
+		PropertyCodePagePtr property_CodePage = std::dynamic_pointer_cast<PropertyCodePage>(property_);
 		if(property_CodePage)
 		{
 			code_page = property_CodePage->code_page;

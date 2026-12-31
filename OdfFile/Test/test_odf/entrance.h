@@ -36,7 +36,7 @@
 #include "gtest/gtest.h"
 #include "common.h"
 
-#include <boost/shared_ptr.hpp>
+#include <memory>
 
 #include "Reader/Format/odf_document.h"
 #include "Reader/Converter/pptx_conversion_context.h"
@@ -54,8 +54,8 @@ public:
 	static const cpdoccore::oox::pptx_animation_context& GetAnimationContext();
 
 private:
-	static boost::shared_ptr<cpdoccore::oox::pptx_conversion_context> sConverionContext;
-	static boost::shared_ptr<cpdoccore::odf_reader::odf_document> sInputOdf;
+	static std::shared_ptr<cpdoccore::oox::pptx_conversion_context> sConverionContext;
+	static std::shared_ptr<cpdoccore::odf_reader::odf_document> sInputOdf;
 };
 
 class ODP2OOX_EntranceAnimationTest : public testing::Test
@@ -88,7 +88,7 @@ public:
 	static cpdoccore::odf_writer::odp_conversion_context* GetContext();
 
 private:
-	static boost::shared_ptr<Oox2Odf::Converter> mConverter;
+	static std::shared_ptr<Oox2Odf::Converter> mConverter;
 	static cpdoccore::odf_writer::odp_conversion_context* mContext;
 };
 

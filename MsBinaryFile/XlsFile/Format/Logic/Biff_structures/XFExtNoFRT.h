@@ -58,7 +58,7 @@ public:
 	std::map<ExtProp::_type, ExtProp> mapRgExt;
 };
 
-typedef boost::shared_ptr<XFExtNoFRT> XFExtNoFRTPtr;
+using XFExtNoFRTPtr = std::shared_ptr<XFExtNoFRT>;
 
 } // namespace XLS
 

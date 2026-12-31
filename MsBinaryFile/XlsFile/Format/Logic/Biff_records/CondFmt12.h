@@ -66,7 +66,7 @@ public:
 
 };
 
-typedef boost::shared_ptr<CondFmt12> CondFmt12Ptr;
+using CondFmt12Ptr = std::shared_ptr<CondFmt12>;
 
 } // namespace XLS
 

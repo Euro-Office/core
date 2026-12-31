@@ -60,7 +60,7 @@ namespace XLSB
         std::vector<XLS::BaseObjectPtr>	m_arFRT;
 		bool			                m_bBrtEndSupBook;
     };
-    typedef boost::shared_ptr<EXTERNALLINK> EXTERNALLINKPtr;
+    using EXTERNALLINKPtr = std::shared_ptr<EXTERNALLINK>;
 
 } // namespace XLSB
 

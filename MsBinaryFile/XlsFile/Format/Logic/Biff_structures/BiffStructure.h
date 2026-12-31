@@ -48,7 +48,7 @@ namespace XLS
 {
 
 	class BiffStructure;
-	typedef boost::shared_ptr<BiffStructure>	BiffStructurePtr;
+	using BiffStructurePtr = std::shared_ptr<BiffStructure>;
 	typedef std::vector<BiffStructurePtr>		BiffStructurePtrVector;
 
 	class BiffStructure

@@ -399,7 +399,7 @@ static formulasconvert::oox2odf_converter formulas_converter_table;
 ods_table_state::ods_table_state(odf_conversion_context * Context, office_element_ptr & elm) : 
 		context_(Context), controls_context_(Context)
 {     
-	drawing_context_ = boost::make_shared<odf_drawing_context>(context_);
+	drawing_context_ = std::make_shared<odf_drawing_context>(context_);
 	office_table_ = elm; 
 
 	current_table_row_ = 0;

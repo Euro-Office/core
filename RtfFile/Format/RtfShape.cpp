@@ -810,7 +810,7 @@ std::wstring RtfShape::RenderToOOX(RenderParameter oRenderParameter)
 				aTempTextItems->GetItem( piCurTextItem, (int)i );
 				if ( nullptr != piCurTextItem && TYPE_RTF_PARAGRAPH == piCurTextItem->GetType() )
 				{
-					RtfParagraphPtr poCurParagraph = boost::static_pointer_cast< RtfParagraph, ITextItem >( piCurTextItem );
+					RtfParagraphPtr poCurParagraph = std::static_pointer_cast< RtfParagraph, ITextItem >( piCurTextItem );
 					if ( nullptr != poCurParagraph )
 					{
 						for (int j = 0; j < poCurParagraph->GetCount(); j++ )
@@ -824,7 +824,7 @@ std::wstring RtfShape::RenderToOOX(RenderParameter oRenderParameter)
 								oNewParam.nType = RENDER_TO_OOX_PARAM_OLE_ONLY;
 								oNewParam.nValue = m_nID;
 
-								RtfOlePtr poCurOle = boost::static_pointer_cast< RtfOle, IDocumentElement >( piCurIDocumentElement );
+								RtfOlePtr poCurOle = std::static_pointer_cast< RtfOle, IDocumentElement >( piCurIDocumentElement );
 								if ( nullptr != poCurOle )
 								{
 									m_sOle += poCurOle->RenderToOOX( oNewParam );

@@ -40,7 +40,7 @@
 #include <map>
 #include <string>
 #include <vector>
-#include <boost/shared_ptr.hpp>
+#include <memory>
 #include <boost/optional.hpp>
 
 #define _CP_OPT(V1)  boost::optional<V1>
@@ -155,7 +155,7 @@ private:
 	std::vector<unsigned char> arrChunks;
     size_t pos = 0;
 };
-typedef boost::shared_ptr<CVbaFileStream> CVbaFileStreamPtr;
+using CVbaFileStreamPtr = std::shared_ptr<CVbaFileStream>;
 
 class CVbaFile
 {
@@ -177,4 +177,4 @@ private:
 
 	std::map<std::wstring, CVbaFileStreamPtr>	streams;
 };
-typedef boost::shared_ptr<CVbaFile> CVbaFilePtr;
+using CVbaFilePtr = std::shared_ptr<CVbaFile>;

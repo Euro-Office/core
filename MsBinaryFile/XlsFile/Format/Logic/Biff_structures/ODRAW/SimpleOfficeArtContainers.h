@@ -57,7 +57,7 @@ public:
 
 	//+ OfficeArtFOPT + OfficeArtTertiaryFOPT
 };
-typedef boost::shared_ptr<OfficeArtDggContainer> OfficeArtDggContainerPtr;
+using OfficeArtDggContainerPtr = std::shared_ptr<OfficeArtDggContainer>;
 
 class OfficeArtSpgrContainer : public OfficeArtContainer
 {
@@ -178,10 +178,10 @@ public:
 	static const XLS::ElementType	type = XLS::typeOfficeArtClientTextbox;
 };
 
-typedef boost::shared_ptr<OfficeArtSpgrContainer> OfficeArtSpgrContainerPtr;
-typedef boost::shared_ptr<OfficeArtSpContainer> OfficeArtSpContainerPtr;
-typedef boost::shared_ptr<OfficeArtClientData> OfficeArtClientDataPtr;
-typedef boost::shared_ptr<OfficeArtClientTextbox> OfficeArtClientTextboxPtr;
+using OfficeArtSpgrContainerPtr = std::shared_ptr<OfficeArtSpgrContainer>;
+using OfficeArtSpContainerPtr = std::shared_ptr<OfficeArtSpContainer>;
+using OfficeArtClientDataPtr = std::shared_ptr<OfficeArtClientData>;
+using OfficeArtClientTextboxPtr = std::shared_ptr<OfficeArtClientTextbox>;
 
 
 } // namespace XLS

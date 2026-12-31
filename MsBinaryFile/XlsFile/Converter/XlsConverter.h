@@ -41,7 +41,7 @@
 
 #include <string>
 #include <vector>
-#include <boost/shared_ptr.hpp>
+#include <memory>
 
 namespace oox
 {
@@ -57,13 +57,13 @@ namespace XLS
 	class BiffStructure;
 
 	class CompoundFile;
-	typedef boost::shared_ptr<CompoundFile> CompoundFilePtr;
+	using CompoundFilePtr = std::shared_ptr<CompoundFile>;
 
 	class BaseObject;
-	typedef boost::shared_ptr<BaseObject> BaseObjectPtr;
+	using BaseObjectPtr = std::shared_ptr<BaseObject>;
 	
 	class GlobalWorkbookInfo;
-	typedef boost::shared_ptr<GlobalWorkbookInfo> GlobalWorkbookInfoPtr;
+	using GlobalWorkbookInfoPtr = std::shared_ptr<GlobalWorkbookInfo>;
 
 	class WorkbookStreamObject;
 	class CommonSubstream;
@@ -102,7 +102,7 @@ namespace ODRAW
 	class OfficeArtFSP;
 	class OfficeArtFOPTE;	
 	class OfficeArtTertiaryFOPT;
-	typedef boost::shared_ptr<OfficeArtFOPTE> OfficeArtFOPTEPtr;
+	using OfficeArtFOPTEPtr = std::shared_ptr<OfficeArtFOPTE>;
 		
 }
 
@@ -183,4 +183,4 @@ private:
 
 	XLS::CompoundFilePtr			xls_file;
 };
-typedef boost::shared_ptr<XlsConverter> XlsConverterPtr;
+using XlsConverterPtr = std::shared_ptr<XlsConverter>;

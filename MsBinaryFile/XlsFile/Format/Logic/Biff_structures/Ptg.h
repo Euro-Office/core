@@ -46,7 +46,7 @@ namespace XLS
 class CFRecord;
 
 class Ptg;
-typedef	boost::shared_ptr<Ptg> PtgPtr;
+using PtgPtr = std::shared_ptr<Ptg>;
 typedef std::stack<std::wstring> AssemblerStack;
 typedef std::vector<PtgPtr> PtgVector;
 typedef std::stack<PtgPtr> PtgStack;

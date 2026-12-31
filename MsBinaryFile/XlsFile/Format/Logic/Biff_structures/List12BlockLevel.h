@@ -77,6 +77,6 @@ public:
 	XLUnicodeString stAgg;
 };
 
-typedef boost::shared_ptr<List12BlockLevel> List12BlockLevelPtr;
+using List12BlockLevelPtr = std::shared_ptr<List12BlockLevel>;
 
 } // namespace XLS

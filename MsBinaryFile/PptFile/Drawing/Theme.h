@@ -101,5 +101,5 @@ public:
 
     static void CalculateStyle(CTheme* pTheme, CTextStyles& oStyle);
 };
-typedef boost::shared_ptr<CTheme> CThemePtr;
+using CThemePtr = std::shared_ptr<CTheme>;
 }

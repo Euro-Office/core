@@ -425,7 +425,7 @@ void odf_drawing_context::start_group()
 	size_t level = impl_->current_level_.size();
 //////////////////////////
 	
-	odf_group_state_ptr group_state = boost::shared_ptr<odf_group_state>(new odf_group_state(group_elm, level, impl_->current_group_));
+	odf_group_state_ptr group_state = std::shared_ptr<odf_group_state>(new odf_group_state(group_elm, level, impl_->current_group_));
 	impl_->group_list_.push_back(group_state);
 
 	impl_->current_group_ = impl_->group_list_.back();
@@ -3247,7 +3247,7 @@ void odf_drawing_context::start_style_columns(int cols, int gap)
 		return;
 
 	if (!graphic_props->style_columns_)
-		graphic_props->style_columns_ = boost::make_shared<style_columns>();
+		graphic_props->style_columns_ = std::make_shared<style_columns>();
 	
 	graphic_props->style_columns_->fo_column_count_ = cols;
 	graphic_props->style_columns_->fo_column_gap_ = length(gap, length::cm);

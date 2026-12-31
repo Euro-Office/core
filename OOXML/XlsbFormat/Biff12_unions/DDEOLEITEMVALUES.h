@@ -58,6 +58,6 @@ namespace XLSB
 		bool			                m_bBrtSupNameValueEnd;
 
     };
-    typedef boost::shared_ptr<DDEOLEITEMVALUES> DDEOLEITEMVALUESPtr;
+    using DDEOLEITEMVALUESPtr = std::shared_ptr<DDEOLEITEMVALUES>;
 } // namespace XLSB
 

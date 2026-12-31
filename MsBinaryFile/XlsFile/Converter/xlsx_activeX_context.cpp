@@ -41,7 +41,7 @@
 #include "oox_rels.h"
 #include "mediaitems_utils.h"
 
-#include <boost/make_shared.hpp>
+#include <memory>
 
 #include "../../Common/Utils/simple_xml_writer.h"
 
@@ -114,7 +114,7 @@ public:
 
 oox_activeX_context_ptr oox_activeX_context::create()
 {
-    return boost::make_shared<oox_activeX_context>();
+    return std::make_shared<oox_activeX_context>();
 }
 
 oox_activeX_context::oox_activeX_context() : impl_(new oox_activeX_context::Impl())

@@ -35,7 +35,7 @@
 #pragma once
 
 #include <string>
-#include <boost/shared_ptr.hpp>
+#include <memory>
 #include "../../../../OOXML/Base/Base.h"
 
 namespace CRYPT
@@ -86,6 +86,6 @@ namespace CRYPT
 
 	};
 
-	typedef boost::shared_ptr<Crypt> CryptPtr;
+	using CryptPtr = std::shared_ptr<Crypt>;
 
 } // namespace CRYPT

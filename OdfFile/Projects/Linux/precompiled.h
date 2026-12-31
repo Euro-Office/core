@@ -51,11 +51,10 @@
 #include <boost/lexical_cast.hpp>
 #include <boost/regex.hpp>
 #include <boost/noncopyable.hpp>
-#include <boost/make_shared.hpp>
+#include <memory>
 #include <list>
 #include <boost/functional.hpp>
 #include <boost/regex.h>
-#include <boost/shared_ptr.hpp>
 #include <boost/unordered_map.hpp>
 #include <boost/ref.hpp>
 #include <boost/unordered_set.hpp>

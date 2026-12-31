@@ -35,12 +35,12 @@
 
 #pragma once
 #include <string>
-#include <boost/shared_ptr.hpp>
+#include <memory>
 #include "../Format/Logic/CompositeObject.h"
 namespace XLS
 {
     class CompoundFile;
-	typedef boost::shared_ptr<CompoundFile> CompoundFilePtr;
+	using CompoundFilePtr = std::shared_ptr<CompoundFile>;
 }
 class XlsWriter
 {
@@ -50,7 +50,7 @@ public:
 	bool WritePivotCache(XLS::BaseObjectPtr streamObject, _UINT32 cacheId);
 	bool WriteStreamObject(std::wstring &streamName, XLS::BaseObjectPtr streamObject);
 
-	boost::shared_ptr<XLS::GlobalWorkbookInfo> globalInfoPtr;
+	std::shared_ptr<XLS::GlobalWorkbookInfo> globalInfoPtr;
 private:
     std::wstring fileName_ = L"";
 

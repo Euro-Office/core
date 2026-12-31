@@ -67,7 +67,7 @@ public:
 	OfficeArtRecordPtr					m_OfficeArtSpgrContainerFileBlock;
 };
 
-typedef boost::shared_ptr<OfficeArtDgContainer> OfficeArtDgContainerPtr;
+using OfficeArtDgContainerPtr = std::shared_ptr<OfficeArtDgContainer>;
 
 
 } // namespace ODRAW

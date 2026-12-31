@@ -64,6 +64,6 @@ public:
 	XLUnicodeString stListStyleName;
 };
 
-typedef boost::shared_ptr<List12TableStyleClientInfo> List12TableStyleClientInfoPtr;
+using List12TableStyleClientInfoPtr = std::shared_ptr<List12TableStyleClientInfo>;
 
 } // namespace XLS

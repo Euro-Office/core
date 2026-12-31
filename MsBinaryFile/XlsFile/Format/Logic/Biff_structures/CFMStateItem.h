@@ -58,7 +58,7 @@ public:
 	Boolean<unsigned char> fEqual = true;
 };
 
-typedef boost::shared_ptr<CFMStateItem> CFMStateItemPtr;
+using CFMStateItemPtr = std::shared_ptr<CFMStateItem>;
 
 } // namespace XLS
 

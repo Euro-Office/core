@@ -64,7 +64,7 @@ public:
 	std::vector<OfficeArtIDCL> Rgidcl;
 };
 
-typedef boost::shared_ptr<OfficeArtFDGGBlock> OfficeArtFDGGBlockPtr;
+using OfficeArtFDGGBlockPtr = std::shared_ptr<OfficeArtFDGGBlock>;
 
 
 } // namespace XLS

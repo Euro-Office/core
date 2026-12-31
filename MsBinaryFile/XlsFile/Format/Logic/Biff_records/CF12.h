@@ -89,7 +89,7 @@ public:
 	BaseObjectPtr			m_CF12_2;
 };
 
-typedef boost::shared_ptr<CF12> CF12Ptr;
+using CF12Ptr = std::shared_ptr<CF12>;
 
 } // namespace XLS
 

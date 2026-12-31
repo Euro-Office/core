@@ -43,7 +43,7 @@
 namespace XLSB
 {
     class QueryTableStream;
-    typedef boost::shared_ptr<QueryTableStream>		QueryTableStreamPtr;
+    using QueryTableStreamPtr = std::shared_ptr<QueryTableStream>;
 
     class QueryTableStream: public XLS::CompositeObject
     {

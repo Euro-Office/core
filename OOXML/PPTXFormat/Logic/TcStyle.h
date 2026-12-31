@@ -66,7 +66,7 @@ namespace PPTX
 
 		public:
 			nullable<TcBdr>			tcBdr;
-			//boost::shared_ptr<WrapperWritingElement> Fill;
+			//std::shared_ptr<WrapperWritingElement> Fill;
 			nullable<StyleRef>		fillRef;
 			nullable<FillStyle>		fill;
 			nullable<Cell3D>		cell3D;

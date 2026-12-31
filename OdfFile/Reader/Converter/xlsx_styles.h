@@ -42,13 +42,13 @@ namespace cpdoccore {
 namespace odf_reader {
 
 	class graphic_format_properties;
-	typedef boost::shared_ptr<graphic_format_properties> graphic_format_properties_ptr;
+	using graphic_format_properties_ptr = std::shared_ptr<graphic_format_properties>;
 
 	class paragraph_format_properties;
 	class style_table_cell_properties_attlist;
 	
 	class text_format_properties;
-	typedef boost::shared_ptr<text_format_properties> text_format_properties_ptr;
+	using text_format_properties_ptr = std::shared_ptr<text_format_properties>;
 }
 
 namespace oox {

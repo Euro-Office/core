@@ -64,7 +64,7 @@ public:
 
 };
 
-typedef boost::shared_ptr<OfficeArtFOPT> OfficeArtFOPTPtr;
+using OfficeArtFOPTPtr = std::shared_ptr<OfficeArtFOPT>;
 
 
 } // namespace XLS

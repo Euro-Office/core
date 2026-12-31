@@ -289,11 +289,11 @@ void text::pptx_convert(oox::pptx_conversion_context & Context)
 }
 office_element_ptr text::create(const std::wstring & Text)
 {
-    return boost::make_shared<text>(Text);
+    return std::make_shared<text>(Text);
 }
 office_element_ptr text::create_in_paragraph(const std::wstring & Text)
 {
-    boost::shared_ptr<text> elm = boost::make_shared<text>();
+    std::shared_ptr<text> elm = std::make_shared<text>();
     elm->text_.reserve(Text.length());
     for (size_t i = 0; i < Text.length(); i++)
     {

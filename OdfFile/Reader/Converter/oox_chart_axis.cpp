@@ -52,7 +52,7 @@ namespace oox {
 
 _CP_PTR(oox_axis_content) oox_axis_content::create(unsigned int id)
 {
-    return boost::make_shared<oox_axis_content>(id);
+    return std::make_shared<oox_axis_content>(id);
 }
 
 oox_axis_content::oox_axis_content(unsigned int id)

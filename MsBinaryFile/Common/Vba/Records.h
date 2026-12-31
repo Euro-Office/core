@@ -48,7 +48,7 @@
 
 namespace VBA
 {
-	typedef boost::shared_ptr<OOX::ActiveXObject> ActiveXObjectPtr;
+	using ActiveXObjectPtr = std::shared_ptr<OOX::ActiveXObject>;
 
 	typedef _UINT32 OLE_COLOR; // TODO -> RgbColorOrPaletteEntry(3) + OleColorType(1)
 
@@ -197,7 +197,7 @@ namespace VBA
 	const std::wstring  guid2bstr(_GUID_ & guid);
 
 	class BaseRecord;
-	typedef boost::shared_ptr<BaseRecord> BaseRecordPtr;
+	using BaseRecordPtr = std::shared_ptr<BaseRecord>;
 
 	class BaseRecord
 	{
@@ -240,7 +240,7 @@ namespace VBA
 		_CP_OPT(bool) bFontStrikeout;
 		_CP_OPT(bool) bFontAutoColor;
 	};
-	typedef boost::shared_ptr<StdFont> StdFontPtr;
+	using StdFontPtr = std::shared_ptr<StdFont>;
 	
 	class TextProps : public StdFont
 	{
@@ -253,7 +253,7 @@ namespace VBA
 		BaseRecordPtr clone();
 		virtual void load(CVbaFileStreamPtr stream);
 	};
-	typedef boost::shared_ptr<TextProps> TextPropsPtr;
+	using TextPropsPtr = std::shared_ptr<TextProps>;
 
 	class AnsiString : public BaseRecord
 	{
@@ -268,7 +268,7 @@ namespace VBA
 
 		std::wstring value;
 	};
-	typedef boost::shared_ptr<AnsiString> AnsiStringPtr;
+	using AnsiStringPtr = std::shared_ptr<AnsiString>;
 	
 //--------------------------------------------------------------------------------------------------
 	class Utf16String : public BaseRecord
@@ -284,7 +284,7 @@ namespace VBA
 
 		std::wstring value;
 	};
-	typedef boost::shared_ptr<Utf16String> Utf16StringPtr;
+	using Utf16StringPtr = std::shared_ptr<Utf16String>;
 //--------------------------------------------------------------------------------------------------
 	class PROJECTSYSKIND : public BaseRecord
 	{
@@ -298,7 +298,7 @@ namespace VBA
 
 		_UINT32 SysKind;
 	};
-	typedef boost::shared_ptr<PROJECTSYSKIND> PROJECTSYSKINDPtr;
+	using PROJECTSYSKINDPtr = std::shared_ptr<PROJECTSYSKIND>;
 //--------------------------------------------------------------------------------------------------
 	class PROJECTCOMPATVERSION : public BaseRecord
 	{
@@ -312,7 +312,7 @@ namespace VBA
 
 		_UINT32 CompatVersion;
 	};
-	typedef boost::shared_ptr<PROJECTCOMPATVERSION> PROJECTCOMPATVERSIONPtr;
+	using PROJECTCOMPATVERSIONPtr = std::shared_ptr<PROJECTCOMPATVERSION>;
 //--------------------------------------------------------------------------------------------------
 	class PROJECTLCID : public BaseRecord
 	{
@@ -327,7 +327,7 @@ namespace VBA
 
 		_UINT32 Lcid;
 	};
-	typedef boost::shared_ptr<PROJECTLCID> PROJECTLCIDPtr;
+	using PROJECTLCIDPtr = std::shared_ptr<PROJECTLCID>;
 //--------------------------------------------------------------------------------------------------
 	class PROJECTLCIDINVOKE : public BaseRecord
 	{
@@ -341,7 +341,7 @@ namespace VBA
 
 		_UINT32 LcidInvoke;
 	};
-	typedef boost::shared_ptr<PROJECTLCIDINVOKE> PROJECTLCIDINVOKEPtr;
+	using PROJECTLCIDINVOKEPtr = std::shared_ptr<PROJECTLCIDINVOKE>;
 //--------------------------------------------------------------------------------------------------
 	class PROJECTCODEPAGE : public BaseRecord
 	{
@@ -355,7 +355,7 @@ namespace VBA
 
 		unsigned short CodePage;
 	};
-	typedef boost::shared_ptr<PROJECTCODEPAGE> PROJECTCODEPAGEPtr;
+	using PROJECTCODEPAGEPtr = std::shared_ptr<PROJECTCODEPAGE>;
 //--------------------------------------------------------------------------------------------------
 	class PROJECTNAME : public BaseRecord
 	{
@@ -369,7 +369,7 @@ namespace VBA
 
 		AnsiString ProjectName;
 	};
-	typedef boost::shared_ptr<PROJECTNAME> PROJECTNAMEPtr;
+	using PROJECTNAMEPtr = std::shared_ptr<PROJECTNAME>;
 //--------------------------------------------------------------------------------------------------
 	class PROJECTDOCSTRING : public BaseRecord
 	{
@@ -384,7 +384,7 @@ namespace VBA
 		AnsiString aDocString;
 		Utf16String uDocString;
 	};
-	typedef boost::shared_ptr<PROJECTDOCSTRING> PROJECTDOCSTRINGPtr;
+	using PROJECTDOCSTRINGPtr = std::shared_ptr<PROJECTDOCSTRING>;
 //--------------------------------------------------------------------------------------------------
 	class PROJECTHELPFILEPATH : public BaseRecord
 	{
@@ -399,7 +399,7 @@ namespace VBA
 		Utf16String HelpFile1;
 		Utf16String HelpFile2;
 	};
-	typedef boost::shared_ptr<PROJECTHELPFILEPATH> PROJECTHELPFILEPATHPtr;
+	using PROJECTHELPFILEPATHPtr = std::shared_ptr<PROJECTHELPFILEPATH>;
 //--------------------------------------------------------------------------------------------------
 	class PROJECTHELPCONTEXT : public BaseRecord
 	{
@@ -413,7 +413,7 @@ namespace VBA
 
 		_UINT32 HelpContext;
 	};
-	typedef boost::shared_ptr<PROJECTHELPCONTEXT> PROJECTHELPCONTEXTPtr;
+	using PROJECTHELPCONTEXTPtr = std::shared_ptr<PROJECTHELPCONTEXT>;
 //--------------------------------------------------------------------------------------------------
 	class PROJECTLIBFLAGS : public BaseRecord
 	{
@@ -427,7 +427,7 @@ namespace VBA
 
 		_UINT32 ProjectLibFlags;
 	};
-	typedef boost::shared_ptr<PROJECTLIBFLAGS> PROJECTLIBFLAGSPtr;
+	using PROJECTLIBFLAGSPtr = std::shared_ptr<PROJECTLIBFLAGS>;
 //--------------------------------------------------------------------------------------------------
 	class PROJECTVERSION : public BaseRecord
 	{
@@ -442,7 +442,7 @@ namespace VBA
 		_UINT32 VersionMajor;
 		_UINT16 VersionMinor;
 	};
-	typedef boost::shared_ptr<PROJECTVERSION> PROJECTVERSIONPtr;
+	using PROJECTVERSIONPtr = std::shared_ptr<PROJECTVERSION>;
 //--------------------------------------------------------------------------------------------------
 	class PROJECTCONSTANTS : public BaseRecord
 	{
@@ -457,7 +457,7 @@ namespace VBA
 		AnsiString aConstants;
 		Utf16String uConstants;
 	};
-	typedef boost::shared_ptr<PROJECTCONSTANTS> PROJECTCONSTANTSPtr;
+	using PROJECTCONSTANTSPtr = std::shared_ptr<PROJECTCONSTANTS>;
 //--------------------------------------------------------------------------------------------------
 	class REFERENCENAME : public BaseRecord
 	{
@@ -472,7 +472,7 @@ namespace VBA
 		AnsiString aName;
 		Utf16String uName;
 	};
-	typedef boost::shared_ptr<REFERENCENAME> REFERENCENAMEPtr;
+	using REFERENCENAMEPtr = std::shared_ptr<REFERENCENAME>;
 //--------------------------------------------------------------------------------------------------
 	class REFERENCEORIGINAL : public BaseRecord
 	{
@@ -486,7 +486,7 @@ namespace VBA
 
 		AnsiString LibidOriginal;
 	};
-	typedef boost::shared_ptr<REFERENCEORIGINAL> REFERENCEORIGINALPtr;
+	using REFERENCEORIGINALPtr = std::shared_ptr<REFERENCEORIGINAL>;
 //--------------------------------------------------------------------------------------------------
 	class REFERENCEREGISTERED : public BaseRecord
 	{
@@ -500,7 +500,7 @@ namespace VBA
 
 		AnsiString Libid;
 	};
-	typedef boost::shared_ptr<REFERENCEREGISTERED> REFERENCEREGISTEREDPtr;
+	using REFERENCEREGISTEREDPtr = std::shared_ptr<REFERENCEREGISTERED>;
 //--------------------------------------------------------------------------------------------------
 	class REFERENCEPROJECT : public BaseRecord
 	{
@@ -518,7 +518,7 @@ namespace VBA
 		AnsiString LibidAbsolute;
 		AnsiString LibidRelative;
 	};
-	typedef boost::shared_ptr<REFERENCEPROJECT> REFERENCEPROJECTPtr;
+	using REFERENCEPROJECTPtr = std::shared_ptr<REFERENCEPROJECT>;
 //--------------------------------------------------------------------------------------------------
 	class REFERENCECONTROL : public BaseRecord
 	{
@@ -536,7 +536,7 @@ namespace VBA
 		REFERENCENAMEPtr NameRecordExtended;
 		_GUID_ OriginalTypeLib;
 	};
-	typedef boost::shared_ptr<REFERENCECONTROL> REFERENCECONTROLPtr;
+	using REFERENCECONTROLPtr = std::shared_ptr<REFERENCECONTROL>;
 //--------------------------------------------------------------------------------------------------
 	class PROJECTCOOKIE : public BaseRecord
 	{
@@ -550,7 +550,7 @@ namespace VBA
 
 		unsigned short Cookie;
 	};
-	typedef boost::shared_ptr<PROJECTCOOKIE> PROJECTCOOKIEPtr;
+	using PROJECTCOOKIEPtr = std::shared_ptr<PROJECTCOOKIE>;
 //-------------------------------------------------------------------------------------------------
 	class MODULENAME : public BaseRecord
 	{
@@ -566,7 +566,7 @@ namespace VBA
 
 		AnsiString ModuleName;
 	};
-	typedef boost::shared_ptr<MODULENAME> MODULENAMEPtr;
+	using MODULENAMEPtr = std::shared_ptr<MODULENAME>;
 //-----------------------------------------------------------------------------
 	class MODULENAMEUNICODE : public BaseRecord
 	{
@@ -582,7 +582,7 @@ namespace VBA
 
 		Utf16String ModuleNameUnicode;
 	};
-	typedef boost::shared_ptr<MODULENAMEUNICODE> MODULENAMEUNICODEPtr;
+	using MODULENAMEUNICODEPtr = std::shared_ptr<MODULENAMEUNICODE>;
 //-----------------------------------------------------------------------------
 	class MODULESTREAMNAME : public BaseRecord
 	{
@@ -599,7 +599,7 @@ namespace VBA
 		AnsiString StreamName;
 		Utf16String StreamNameUnicode;
 	};
-	typedef boost::shared_ptr<MODULESTREAMNAME> MODULESTREAMNAMEPtr;
+	using MODULESTREAMNAMEPtr = std::shared_ptr<MODULESTREAMNAME>;
 //-----------------------------------------------------------------------------
 	class MODULEDOCSTRING : public BaseRecord
 	{
@@ -616,7 +616,7 @@ namespace VBA
 		AnsiString DocString;
 		Utf16String DocStringUnicode;
 	};
-	typedef boost::shared_ptr<MODULEDOCSTRING> MODULEDOCSTRINGPtr;
+	using MODULEDOCSTRINGPtr = std::shared_ptr<MODULEDOCSTRING>;
 //-----------------------------------------------------------------------------
 	class MODULEOFFSET : public BaseRecord
 	{
@@ -632,7 +632,7 @@ namespace VBA
 
 		_UINT32 TextOffset = 0xffffffff;
 	};
-	typedef boost::shared_ptr<MODULEOFFSET> MODULEOFFSETPtr;
+	using MODULEOFFSETPtr = std::shared_ptr<MODULEOFFSET>;
 //-----------------------------------------------------------------------------
 	class MODULEHELPCONTEXT : public BaseRecord
 	{
@@ -648,7 +648,7 @@ namespace VBA
 
 		_UINT32 HelpContext;
 	};
-	typedef boost::shared_ptr<MODULEHELPCONTEXT> MODULEHELPCONTEXTPtr;
+	using MODULEHELPCONTEXTPtr = std::shared_ptr<MODULEHELPCONTEXT>;
 //-----------------------------------------------------------------------------
 	class MODULECOOKIE : public BaseRecord
 	{
@@ -662,7 +662,7 @@ namespace VBA
 
 		virtual void load(CVbaFileStreamPtr stream);
 	};
-	typedef boost::shared_ptr<MODULECOOKIE> MODULECOOKIEPtr;
+	using MODULECOOKIEPtr = std::shared_ptr<MODULECOOKIE>;
 //-----------------------------------------------------------------------------
 	class MODULETYPE : public BaseRecord
 	{
@@ -676,7 +676,7 @@ namespace VBA
 
 		virtual void load(CVbaFileStreamPtr stream);
 	};
-	typedef boost::shared_ptr<MODULETYPE> MODULETYPEPtr;
+	using MODULETYPEPtr = std::shared_ptr<MODULETYPE>;
 //-----------------------------------------------------------------------------
 	class MODULEREADONLY : public BaseRecord
 	{
@@ -690,7 +690,7 @@ namespace VBA
 
 		virtual void load(CVbaFileStreamPtr stream);
 	};
-	typedef boost::shared_ptr<MODULEREADONLY> MODULEREADONLYPtr;
+	using MODULEREADONLYPtr = std::shared_ptr<MODULEREADONLY>;
 //-----------------------------------------------------------------------------
 	class MODULEPRIVATE : public BaseRecord
 	{
@@ -704,7 +704,7 @@ namespace VBA
 
 		virtual void load(CVbaFileStreamPtr stream);
 	};
-	typedef boost::shared_ptr<MODULEPRIVATE> MODULEPRIVATEPtr;
+	using MODULEPRIVATEPtr = std::shared_ptr<MODULEPRIVATE>;
 //------------------------------------------------------------------------------------
 	class MODULE : public BaseRecord
 	{
@@ -728,7 +728,7 @@ namespace VBA
 		bool bPrivate = false;
 		bool bProceduralModule = false;
 	};
-	typedef boost::shared_ptr<MODULE> MODULEPtr;
+	using MODULEPtr = std::shared_ptr<MODULE>;
 //----------------------------------------------------------------------------------------
 	class PROJECTINFORMATION : public BaseRecord
 	{
@@ -755,7 +755,7 @@ namespace VBA
 		PROJECTVERSIONPtr		VersionRecord;
 		PROJECTCONSTANTSPtr		ConstantsRecord;
 	};
-	typedef boost::shared_ptr<PROJECTINFORMATION> PROJECTINFORMATIONPtr;
+	using PROJECTINFORMATIONPtr = std::shared_ptr<PROJECTINFORMATION>;
 //-----------------------------------------------------------------------------
 	class REFERENCE : public BaseRecord
 	{
@@ -772,7 +772,7 @@ namespace VBA
 		REFERENCENAMEPtr NameRecord;
 		BaseRecordPtr ReferenceRecord;
 	};
-	typedef boost::shared_ptr<REFERENCE> REFERENCEPtr;
+	using REFERENCEPtr = std::shared_ptr<REFERENCE>;
 	class PROJECTREFERENCES : public BaseRecord
 	{
 		BASE_STRUCTURE_DEFINE_CLASS_NAME(PROJECTINFORMATION)
@@ -787,7 +787,7 @@ namespace VBA
 
 		std::vector<REFERENCEPtr>	ReferenceArray;
 	};
-	typedef boost::shared_ptr<PROJECTREFERENCES> PROJECTREFERENCESPtr;
+	using PROJECTREFERENCESPtr = std::shared_ptr<PROJECTREFERENCES>;
 //----------------------------------------------------------------------------------------------
 	class PROJECTMODULES : public BaseRecord
 	{
@@ -801,7 +801,7 @@ namespace VBA
 		std::vector<MODULEPtr> modules;
 		PROJECTCOOKIEPtr ProjectCookieRecord;
 	};
-	typedef boost::shared_ptr<PROJECTMODULES> PROJECTMODULESPtr;
+	using PROJECTMODULESPtr = std::shared_ptr<PROJECTMODULES>;
 //------------------------------------------------------------------------------------------------
 	//class ProjectModule : public BaseRecord
 	//{
@@ -862,7 +862,7 @@ namespace VBA
 		BaseRecordPtr Font;
 		std::pair<boost::shared_array<unsigned char>, _UINT32> Picture;
 	};
-	typedef boost::shared_ptr<FormControl> FormControlPtr;
+	using FormControlPtr = std::shared_ptr<FormControl>;
 //--------------------------------------------------------------------------------------------------------------
 	class SiteClassInfo : public BaseRecord
 	{
@@ -880,7 +880,7 @@ namespace VBA
 		_CP_OPT(_GUID_) guidDispEvent;
 		_CP_OPT(_GUID_) guidDefaultProg;
 	};
-	typedef boost::shared_ptr<SiteClassInfo> SiteClassInfoPtr;
+	using SiteClassInfoPtr = std::shared_ptr<SiteClassInfo>;
 //--------------------------------------------------------------------------------------------------------------
 	class FormObjectDepthTypeCount : public BaseRecord
 	{
@@ -897,7 +897,7 @@ namespace VBA
 
 		_CP_OPT(unsigned char) OptionalType;
 	};
-	typedef boost::shared_ptr<FormObjectDepthTypeCount> FormObjectDepthTypeCountPtr;
+	using FormObjectDepthTypeCountPtr = std::shared_ptr<FormObjectDepthTypeCount>;
 //--------------------------------------------------------------------------------------------------------------
 	class OleSiteConcreteControl : public BaseRecord
 	{
@@ -927,7 +927,7 @@ namespace VBA
 
 		ActiveXObjectPtr Object;
 	};
-	typedef boost::shared_ptr<OleSiteConcreteControl> OleSiteConcreteControlPtr;
+	using OleSiteConcreteControlPtr = std::shared_ptr<OleSiteConcreteControl>;
 //--------------------------------------------------------------------------------------------------------------
 	class FormSiteData : public BaseRecord
 	{
@@ -945,7 +945,7 @@ namespace VBA
 	private:
 		bool bClassTableEnable = true;
 	};
-	typedef boost::shared_ptr<FormSiteData> FormSiteDataPtr;	
+	using FormSiteDataPtr = std::shared_ptr<FormSiteData>;
 //--------------------------------------------------------------------------------------------------------------
 	class FormDesignExData : public BaseRecord
 	{
@@ -963,7 +963,7 @@ namespace VBA
 		_CP_OPT(fmClickControlMode) ClickControlMode;
 		_CP_OPT(fmClickControlMode) DblClickControlMode;
 	};
-	typedef boost::shared_ptr<FormDesignExData> FormDesignExDataPtr;
+	using FormDesignExDataPtr = std::shared_ptr<FormDesignExData>;
 	
 } // namespace VBA
 

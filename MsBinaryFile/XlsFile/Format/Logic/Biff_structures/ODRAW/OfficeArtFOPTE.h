@@ -57,7 +57,7 @@ namespace ODRAW
 {
 
 class OfficeArtFOPTE;
-typedef boost::shared_ptr<OfficeArtFOPTE> OfficeArtFOPTEPtr;
+using OfficeArtFOPTEPtr = std::shared_ptr<OfficeArtFOPTE>;
 
 class OfficeArtFOPTE : public XLS::BiffStructure
 {
@@ -951,7 +951,7 @@ class LineType : public OfficeArtFOPTE
 };
 
 class IHlink;
-typedef boost::shared_ptr<IHlink> IHlinkPtr;
+using IHlinkPtr = std::shared_ptr<IHlink>;
 
 class IHlink : public XLS::BiffStructure
 {

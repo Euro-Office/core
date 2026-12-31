@@ -62,6 +62,6 @@ public:
 	std::vector<CFMStateItemPtr> rgStates;
 };
 
-typedef boost::shared_ptr<CFMultistate> CFMultistatePtr;
+using CFMultistatePtr = std::shared_ptr<CFMultistate>;
 } // namespace XLS
 

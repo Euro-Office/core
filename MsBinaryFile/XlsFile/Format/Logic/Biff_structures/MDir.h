@@ -56,6 +56,6 @@ public:
 	_UINT16		mdd = 0;
 };
 
-typedef boost::shared_ptr<MDir> MDirPtr;
+using MDirPtr = std::shared_ptr<MDir>;
 
 } // namespace XLS

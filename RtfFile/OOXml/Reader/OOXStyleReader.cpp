@@ -106,7 +106,7 @@ bool OOXStyleReader::ParseStyle( ReaderParameter oParam, RtfStylePtr& oOutputSty
 
 	if (m_ooxStyle->m_oRunPr.IsInit() && ( RtfStyle::stCharacter == eStyleType || RtfStyle::stParagraph == eStyleType || RtfStyle::stTable == eStyleType ))//todo with rtf styles
 	{
-		RtfCharStylePtr oNewCharStyle = boost::static_pointer_cast<RtfCharStyle, RtfStyle>( oNewStyle );
+		RtfCharStylePtr oNewCharStyle = std::static_pointer_cast<RtfCharStyle, RtfStyle>( oNewStyle );
 
 		OOXrPrReader orPrReader(m_ooxStyle->m_oRunPr.GetPointer());
 		orPrReader.m_bDefStyle = false;
@@ -115,7 +115,7 @@ bool OOXStyleReader::ParseStyle( ReaderParameter oParam, RtfStylePtr& oOutputSty
 	}
 	if (m_ooxStyle->m_oParPr.IsInit()  && ( RtfStyle::stParagraph == eStyleType || RtfStyle::stTable == eStyleType ) )
 	{
-		RtfParagraphStylePtr oNewParStyle = boost::static_pointer_cast<RtfParagraphStyle, RtfStyle>( oNewStyle );
+		RtfParagraphStylePtr oNewParStyle = std::static_pointer_cast<RtfParagraphStyle, RtfStyle>( oNewStyle );
 
 		OOXpPrReader opPrReader(m_ooxStyle->m_oParPr.GetPointer());
 		opPrReader.m_bDefStyle = false;
@@ -129,7 +129,7 @@ bool OOXStyleReader::ParseStyle( ReaderParameter oParam, RtfStylePtr& oOutputSty
 	}
 	if (m_ooxStyle->m_oTblPr.IsInit()  && RtfStyle::stTable == eStyleType )
 	{
-		RtfTableStylePtr oNewTableStyle = boost::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewStyle );
+		RtfTableStylePtr oNewTableStyle = std::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewStyle );
 
 		OOXtblPrReader otblPrReader(m_ooxStyle->m_oTblPr.GetPointer());
 		otblPrReader.m_bDefStyle = false;
@@ -138,7 +138,7 @@ bool OOXStyleReader::ParseStyle( ReaderParameter oParam, RtfStylePtr& oOutputSty
 	}
 	if (m_ooxStyle->m_oTrPr.IsInit() && RtfStyle::stTable == eStyleType )
 	{
-		RtfTableStylePtr oNewTableStyle = boost::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewStyle );
+		RtfTableStylePtr oNewTableStyle = std::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewStyle );
 
 		OOXtrPrReader otrPrReader(m_ooxStyle->m_oTrPr.GetPointer());
 
@@ -147,7 +147,7 @@ bool OOXStyleReader::ParseStyle( ReaderParameter oParam, RtfStylePtr& oOutputSty
 	}
 	if (m_ooxStyle->m_oTcPr.IsInit() && RtfStyle::stTable == eStyleType )
 	{
-		RtfTableStylePtr oNewTableStyle = boost::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewStyle );
+		RtfTableStylePtr oNewTableStyle = std::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewStyle );
 
 		OOXtcPrReader otcPrReader(m_ooxStyle->m_oTcPr.GetPointer(), m_ooxStyle->m_oTblPr.GetPointer());
 
@@ -158,7 +158,7 @@ bool OOXStyleReader::ParseStyle( ReaderParameter oParam, RtfStylePtr& oOutputSty
 	{
 		for (size_t i = 0; i < m_ooxStyle->m_arrTblStylePr.size(); i++)
 		{
-			RtfTableStylePtr oTableStyle =boost::static_pointer_cast<RtfTableStyle, RtfStyle>(oNewStyle);
+			RtfTableStylePtr oTableStyle =std::static_pointer_cast<RtfTableStyle, RtfStyle>(oNewStyle);
 
 			RtfStylePtr oNewSubStyle ;
 			OOXStyleReader oStyleReader(m_ooxStyle);
@@ -177,62 +177,62 @@ bool OOXStyleReader::ParseStyle( ReaderParameter oParam, RtfStylePtr& oOutputSty
 					{
 					case SimpleTypes::tblstyleoverridetypeBand1Horz  :
 					{
-						oTableStyle->m_oBandHorOdd = boost::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewSubStyle );
+						oTableStyle->m_oBandHorOdd = std::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewSubStyle );
 						oTableStyle->m_oBandHorOdd->m_oParProp.m_bStyleOddRowBand = 1;
 					}break;
 					case SimpleTypes::tblstyleoverridetypeBand1Vert  :
 					{
-						oTableStyle->m_oBandVerOdd = boost::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewSubStyle );
+						oTableStyle->m_oBandVerOdd = std::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewSubStyle );
 						oTableStyle->m_oBandVerOdd->m_oParProp.m_bStyleOddColBand = 1; //to convert to Rtf
 					}break;
 					case SimpleTypes::tblstyleoverridetypeBand2Horz  :
 					{
-						oTableStyle->m_oBandHorEven = boost::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewSubStyle );
+						oTableStyle->m_oBandHorEven = std::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewSubStyle );
 						oTableStyle->m_oBandHorEven->m_oParProp.m_bStyleEvenRowBand = 1;
 					}break;
 					case SimpleTypes::tblstyleoverridetypeBand2Vert  :
 					{
-						oTableStyle->m_oBandVerEven = boost::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewSubStyle );
+						oTableStyle->m_oBandVerEven = std::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewSubStyle );
 						oTableStyle->m_oBandVerEven->m_oParProp.m_bStyleEvenColBand = 1;
 					}break;
 					case SimpleTypes::tblstyleoverridetypeFirstCol   :
 					{
-						oTableStyle->m_oFirstCol = boost::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewSubStyle );
+						oTableStyle->m_oFirstCol = std::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewSubStyle );
 						oTableStyle->m_oFirstCol->m_oParProp.m_bStyleFirstCollumn = 1;
 					}break;
 					case SimpleTypes::tblstyleoverridetypeFirstRow   :
 					{
-						oTableStyle->m_oFirstRow = boost::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewSubStyle );
+						oTableStyle->m_oFirstRow = std::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewSubStyle );
 						oTableStyle->m_oFirstRow->m_oParProp.m_bStyleFirstRow = 1;
 					}break;
 					case SimpleTypes::tblstyleoverridetypeLastCol    :
 					{
-						oTableStyle->m_oLastCol = boost::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewSubStyle );
+						oTableStyle->m_oLastCol = std::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewSubStyle );
 						oTableStyle->m_oLastCol->m_oParProp.m_bStyleLastCollumn = 1;
 					}break;
 					case SimpleTypes::tblstyleoverridetypeLastRow    :
 					{
-						oTableStyle->m_oLastRow = boost::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewSubStyle );
+						oTableStyle->m_oLastRow = std::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewSubStyle );
 						oTableStyle->m_oLastRow->m_oParProp.m_bStyleLastRow = 1;
 					}break;
 					case SimpleTypes::tblstyleoverridetypeNeCell     :
 					{
-						oTableStyle->m_oNECell = boost::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewSubStyle );
+						oTableStyle->m_oNECell = std::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewSubStyle );
 						oTableStyle->m_oNECell->m_oParProp.m_bStyleNECell = 1;
 					}break;
 					case SimpleTypes::tblstyleoverridetypeNwCell     :
 					{
-						oTableStyle->m_oNWCell = boost::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewSubStyle );
+						oTableStyle->m_oNWCell = std::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewSubStyle );
 						oTableStyle->m_oNWCell->m_oParProp.m_bStyleNWCell = 1;
 					}break;
 					case SimpleTypes::tblstyleoverridetypeSeCell     :
 					{
-						oTableStyle->m_oSECell = boost::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewSubStyle );
+						oTableStyle->m_oSECell = std::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewSubStyle );
 						oTableStyle->m_oSECell->m_oParProp.m_bStyleSECell = 1;
 					}break;
 					case SimpleTypes::tblstyleoverridetypeSwCell     :
 					{
-						oTableStyle->m_oSWCell = boost::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewSubStyle );
+						oTableStyle->m_oSWCell = std::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewSubStyle );
 						oTableStyle->m_oSWCell->m_oParProp.m_bStyleSWCell = 1;
 					}break;
 					case SimpleTypes::tblstyleoverridetypeWholeTable :
@@ -248,11 +248,11 @@ bool OOXStyleReader::ParseStyle( ReaderParameter oParam, RtfStylePtr& oOutputSty
 		if( bDefault )
 		{
 			if( RtfStyle::stCharacter == eStyleType && nullptr == oParam.oReader->m_oDefCharStyle )
-				oParam.oReader->m_oDefCharStyle = boost::static_pointer_cast<RtfCharStyle, RtfStyle>( oNewStyle );
+				oParam.oReader->m_oDefCharStyle = std::static_pointer_cast<RtfCharStyle, RtfStyle>( oNewStyle );
 			else if( RtfStyle::stParagraph == eStyleType && nullptr == oParam.oReader->m_oDefParStyle )
-				oParam.oReader->m_oDefParStyle = boost::static_pointer_cast<RtfParagraphStyle, RtfStyle>( oNewStyle );
+				oParam.oReader->m_oDefParStyle = std::static_pointer_cast<RtfParagraphStyle, RtfStyle>( oNewStyle );
 			else if( RtfStyle::stTable == eStyleType && nullptr == oParam.oReader->m_oDefTableStyle )
-				oParam.oReader->m_oDefTableStyle = boost::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewStyle );
+				oParam.oReader->m_oDefTableStyle = std::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewStyle );
 		}
 		oOutputStyle = oNewStyle;
 		return true;
@@ -273,7 +273,7 @@ bool OOXStyleReader::ParseTableStyle(OOX::Logic::CTableStyleProperties * oox_tab
 	if (oox_tableStyle->m_oRunPr.IsInit() &&
 			( RtfStyle::stCharacter == eStyleType || RtfStyle::stParagraph == eStyleType || RtfStyle::stTable == eStyleType ))//todo with rtf styles
 	{
-		RtfCharStylePtr oNewCharStyle = boost::static_pointer_cast<RtfCharStyle, RtfStyle>( oOutputStyle );
+		RtfCharStylePtr oNewCharStyle = std::static_pointer_cast<RtfCharStyle, RtfStyle>( oOutputStyle );
 
 		OOXrPrReader orPrReader(oox_tableStyle->m_oRunPr.GetPointer());
 		orPrReader.m_bDefStyle = false;
@@ -282,7 +282,7 @@ bool OOXStyleReader::ParseTableStyle(OOX::Logic::CTableStyleProperties * oox_tab
 	}
 	if (oox_tableStyle->m_oParPr.IsInit()  && ( RtfStyle::stParagraph == eStyleType || RtfStyle::stTable == eStyleType ) )
 	{
-		RtfParagraphStylePtr oNewParStyle = boost::static_pointer_cast<RtfParagraphStyle, RtfStyle>( oOutputStyle );
+		RtfParagraphStylePtr oNewParStyle = std::static_pointer_cast<RtfParagraphStyle, RtfStyle>( oOutputStyle );
 
 		OOXpPrReader opPrReader(oox_tableStyle->m_oParPr.GetPointer());
 		opPrReader.m_bDefStyle = false;
@@ -297,7 +297,7 @@ bool OOXStyleReader::ParseTableStyle(OOX::Logic::CTableStyleProperties * oox_tab
 	}
 	if (oox_tableStyle->m_oTblPr.IsInit()  && RtfStyle::stTable == eStyleType )
 	{
-		RtfTableStylePtr oNewTableStyle = boost::static_pointer_cast<RtfTableStyle, RtfStyle>( oOutputStyle );
+		RtfTableStylePtr oNewTableStyle = std::static_pointer_cast<RtfTableStyle, RtfStyle>( oOutputStyle );
 
 		OOXtblPrReader otblPrReader(oox_tableStyle->m_oTblPr.GetPointer());
 		otblPrReader.m_bDefStyle = false;
@@ -306,7 +306,7 @@ bool OOXStyleReader::ParseTableStyle(OOX::Logic::CTableStyleProperties * oox_tab
 	}
 	if (oox_tableStyle->m_oTrPr.IsInit() && RtfStyle::stTable == eStyleType )
 	{
-		RtfTableStylePtr oNewTableStyle = boost::static_pointer_cast<RtfTableStyle, RtfStyle>( oOutputStyle );
+		RtfTableStylePtr oNewTableStyle = std::static_pointer_cast<RtfTableStyle, RtfStyle>( oOutputStyle );
 
 		OOXtrPrReader otrPrReader(oox_tableStyle->m_oTrPr.GetPointer());
 
@@ -315,7 +315,7 @@ bool OOXStyleReader::ParseTableStyle(OOX::Logic::CTableStyleProperties * oox_tab
 	}
 	if (oox_tableStyle->m_oTcPr.IsInit() && RtfStyle::stTable == eStyleType )
 	{
-		RtfTableStylePtr oNewTableStyle = boost::static_pointer_cast<RtfTableStyle, RtfStyle>( oOutputStyle );
+		RtfTableStylePtr oNewTableStyle = std::static_pointer_cast<RtfTableStyle, RtfStyle>( oOutputStyle );
 
 		OOXtcPrReader otcPrReader(oox_tableStyle->m_oTcPr.GetPointer(), oox_tableStyle->m_oTblPr.GetPointer());
 

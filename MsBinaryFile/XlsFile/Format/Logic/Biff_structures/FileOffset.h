@@ -56,7 +56,7 @@ public:
     unsigned short offset = 0;
 };
 
-typedef boost::shared_ptr<FileOffset> FileOffsetPtr;
+using FileOffsetPtr = std::shared_ptr<FileOffset>;
 
 } // namespace XLS
 

@@ -39,7 +39,7 @@
  */
 
 #include "xlsx_output_xml.h"
-#include <boost/make_shared.hpp>
+#include <memory>
 #include <xml/simple_xml_writer.h>
 
 namespace cpdoccore {
@@ -126,7 +126,7 @@ std::wstring xlsx_xml_worksheet::external_ref() const
 }
 xlsx_xml_worksheet_ptr xlsx_xml_worksheet::create(std::wstring const & name, bool hidden, const std::wstring& external)
 {
-    return boost::make_shared<xlsx_xml_worksheet>(name, hidden, external);
+    return std::make_shared<xlsx_xml_worksheet>(name, hidden, external);
 }
 xlsx_xml_worksheet::xlsx_xml_worksheet(std::wstring const & name, bool hidden, const std::wstring& external)
  : impl_(new xlsx_xml_worksheet::Impl(name, hidden, external))

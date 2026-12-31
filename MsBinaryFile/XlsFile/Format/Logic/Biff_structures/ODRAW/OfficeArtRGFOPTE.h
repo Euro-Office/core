@@ -75,7 +75,7 @@ public:
 	unsigned short options_count = 0;
 };
 
-typedef boost::shared_ptr<OfficeArtRGFOPTE> OfficeArtRGFOPTEPtr;
+using OfficeArtRGFOPTEPtr = std::shared_ptr<OfficeArtRGFOPTE>;
 
 
 } // namespace XLS

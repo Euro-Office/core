@@ -77,7 +77,7 @@ public:
 	bool fHaveSpt = false;
 };
 
-typedef boost::shared_ptr<OfficeArtFSP> OfficeArtFSPPtr;
+using OfficeArtFSPPtr = std::shared_ptr<OfficeArtFSP>;
 
 
 } // namespace XLS

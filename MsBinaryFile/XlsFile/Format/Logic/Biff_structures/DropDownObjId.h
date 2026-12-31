@@ -55,7 +55,7 @@ public:
     ObjId id = 0;
 };
 
-typedef boost::shared_ptr<DropDownObjId> DropDownObjIdPtr;
+using DropDownObjIdPtr = std::shared_ptr<DropDownObjId>;
 
 } // namespace XLS
 

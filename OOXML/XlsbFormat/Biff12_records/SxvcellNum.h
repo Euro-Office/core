@@ -60,7 +60,7 @@ namespace XLSB
 
             FRTBlank     FRTheader;
             XLS::Xnum    xnum;
-			boost::shared_ptr<PCDISrvFmt> sxvcellextra;
+			std::shared_ptr<PCDISrvFmt> sxvcellextra;
 	};
 
 } // namespace XLSB

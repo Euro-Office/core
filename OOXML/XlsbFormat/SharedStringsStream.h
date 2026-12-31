@@ -47,7 +47,7 @@ namespace XLSB
 {
 
     class SharedStringsStream;
-    typedef boost::shared_ptr<SharedStringsStream> SharedStringsStreamPtr;
+    using SharedStringsStreamPtr = std::shared_ptr<SharedStringsStream>;
 
     class SharedStringsStream: public XLS::CompositeObject
     {

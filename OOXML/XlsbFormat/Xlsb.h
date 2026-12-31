@@ -40,7 +40,7 @@
 namespace XLS
 {
 	class GlobalWorkbookInfo;
-	typedef boost::shared_ptr<GlobalWorkbookInfo> GlobalWorkbookInfoPtr;
+	using GlobalWorkbookInfoPtr = std::shared_ptr<GlobalWorkbookInfo>;
 
 	class BaseObject;
 }
@@ -93,8 +93,8 @@ namespace OOX
 
             void init();
             XLS::GlobalWorkbookInfoPtr xls_global_info;
-            boost::shared_ptr<NSBinPptxRW::CBinaryFileReader> m_binaryReader;
-			boost::shared_ptr<NSBinPptxRW::CXlsbBinaryWriter> m_binaryWriter;
+            std::shared_ptr<NSBinPptxRW::CBinaryFileReader> m_binaryReader;
+			std::shared_ptr<NSBinPptxRW::CXlsbBinaryWriter> m_binaryWriter;
 
             unsigned short workbook_code_page;
             std::wstring m_sPath;

@@ -41,7 +41,7 @@
 
 #include <vector>
 #include <string>
-#include <boost/shared_ptr.hpp>
+#include <memory>
 
 #include "IdGenerator.h"
 #include "RtfDefine.h"
@@ -247,13 +247,13 @@ class ITextItem : public IDocumentElement
 {
 };
 
-typedef boost::shared_ptr<ITextItem> ITextItemPtr;
+using ITextItemPtr = std::shared_ptr<ITextItem>;
 class ITextItemContainer : public IDocumentElement, public ItemContainer< ITextItemPtr >
 {
 };
 
-typedef boost::shared_ptr<IDocumentElement> IDocumentElementPtr;
-typedef boost::shared_ptr<ITextItemContainer> ITextItemContainerPtr;
+using IDocumentElementPtr = std::shared_ptr<IDocumentElement>;
+using ITextItemContainerPtr = std::shared_ptr<ITextItemContainer>;
 
 class TextItemContainer : public ITextItemContainer
 {
@@ -288,4 +288,4 @@ public:
 		return m_aArray.size() > 0;
 	}
 };
-typedef boost::shared_ptr<TextItemContainer> TextItemContainerPtr;
+using TextItemContainerPtr = std::shared_ptr<TextItemContainer>;

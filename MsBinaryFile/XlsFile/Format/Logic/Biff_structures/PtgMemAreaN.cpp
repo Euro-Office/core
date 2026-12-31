@@ -54,7 +54,7 @@ void PtgMemAreaN::loadFields(CFRecord& record)
 void PtgMemAreaN::assemble(AssemblerStack& ptg_stack, PtgQueue& extra_data, bool full_ref)
 {
 	PtgExtraMemPtr range;
-	if(extra_data.empty() || !(range = boost::dynamic_pointer_cast<PtgExtraMem>(extra_data.front())))
+	if(extra_data.empty() || !(range = std::dynamic_pointer_cast<PtgExtraMem>(extra_data.front())))
 	{
 		Log::error("PtgMemAreaN must follow the corresponding PtgMemArea (I suppose).");
 		return;

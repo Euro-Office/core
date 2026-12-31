@@ -78,8 +78,8 @@ xlsx_conversion_context::xlsx_conversion_context(odf_reader::odf_document * odfD
 	maxDigitSize_	(std::make_pair(-1.f, -1.f) ),
 	default_style_	( (std::numeric_limits<size_t>::max)() )
 {
-	mediaitems_ = boost::make_shared<mediaitems>(odf_document_->get_folder());
-	drawing_context_handle_ =  boost::make_shared<xlsx_drawing_context_handle>(mediaitems_);
+	mediaitems_ = std::make_shared<mediaitems>(odf_document_->get_folder());
+	drawing_context_handle_ =  std::make_shared<xlsx_drawing_context_handle>(mediaitems_);
 }
 
 std::unordered_map<std::wstring, int> xlsx_conversion_context::mapExternalLink_;
@@ -910,7 +910,7 @@ void xlsx_conversion_context::start_drawing_context()
 {//TODO for multiple nesting -> vector
 	if (xlsx_drawing_context_) return;
 		
-	xlsx_drawing_context_ = boost::shared_ptr<xlsx_drawing_context>(new xlsx_drawing_context(get_drawing_context_handle(), true));
+	xlsx_drawing_context_ = std::shared_ptr<xlsx_drawing_context>(new xlsx_drawing_context(get_drawing_context_handle(), true));
 }
 void xlsx_conversion_context::end_drawing_context()
 {

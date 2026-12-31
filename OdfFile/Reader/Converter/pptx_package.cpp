@@ -98,7 +98,7 @@ slide_content::slide_content() : rels_(rels_file::create(L""))
 
 _CP_PTR(slide_content) slide_content::create()
 {
-    return boost::make_shared<slide_content>();
+    return std::make_shared<slide_content>();
 }
   
 void slide_content::add_rel(relationship const & r)
@@ -385,7 +385,7 @@ void ppt_themes_files::write(const std::wstring & RootPath)
 //////////////////////////////
 ppt_comments_files_ptr ppt_comments_files::create(const std::vector<pptx_comment_elm> & elms)
 {
-    return boost::make_shared<ppt_comments_files>(boost::ref(elms));
+    return std::make_shared<ppt_comments_files>(boost::ref(elms));
 }
 
 void ppt_comments_files::write(const std::wstring & RootPath)

@@ -47,7 +47,7 @@ namespace XLSB
 {
 
     class CommentsStream;
-    typedef boost::shared_ptr<CommentsStream>		CommentsStreamPtr;
+    using CommentsStreamPtr = std::shared_ptr<CommentsStream>;
 
     class CommentsStream: public XLS::CompositeObject
     {

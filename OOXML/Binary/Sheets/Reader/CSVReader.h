@@ -38,7 +38,7 @@
 #include <string>
 #include "../../../Base/Base.h"
 
-#include <boost/shared_ptr.hpp>
+#include <memory>
 
 namespace OOX
 {
@@ -56,6 +56,6 @@ public:
     bool readToxmlCache_ = false;
 private:
 	class Impl;
-	boost::shared_ptr<Impl> impl_;
+	std::shared_ptr<Impl> impl_;
 };
 

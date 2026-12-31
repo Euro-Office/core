@@ -104,7 +104,7 @@ public:
 	bool					bFeature12 = false;
 };
 
-typedef boost::shared_ptr<Feat11FieldDataItem> Feat11FieldDataItemPtr;
+using Feat11FieldDataItemPtr = std::shared_ptr<Feat11FieldDataItem>;
 //--------------------------------------------------------------------------------------------------
 class Feat11RgSharepointIdDel : public BiffStructure
 {
@@ -121,7 +121,7 @@ public:
 	std::vector<_UINT32>	rgId;
 };
 
-typedef boost::shared_ptr<Feat11RgSharepointIdDel> Feat11RgSharepointIdDelPtr;
+using Feat11RgSharepointIdDelPtr = std::shared_ptr<Feat11RgSharepointIdDel>;
 //--------------------------------------------------------------------------------------------------
 class Feat11RgSharepointIdChange : public BiffStructure
 {
@@ -138,7 +138,7 @@ public:
 	std::vector<_UINT32>	rgId;
 };
 
-typedef boost::shared_ptr<Feat11RgSharepointIdChange> Feat11RgSharepointIdChangePtr;
+using Feat11RgSharepointIdChangePtr = std::shared_ptr<Feat11RgSharepointIdChange>;
 //--------------------------------------------------------------------------------------------------
 
 struct Feat11CellStruct
@@ -161,7 +161,7 @@ public:
 	std::vector<Feat11CellStruct>	rgCellInvalid;
 };
 
-typedef boost::shared_ptr<Feat11RgInvalidCells> Feat11RgInvalidCellsPtr;
+using Feat11RgInvalidCellsPtr = std::shared_ptr<Feat11RgInvalidCells>;
 
 } // namespace XLS
 

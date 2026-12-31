@@ -64,6 +64,6 @@ public:
     IXFCell ixfe = 0;
 };
 
-typedef boost::shared_ptr<Cell> CellPtr;
+using CellPtr = std::shared_ptr<Cell>;
 
 } // namespace XLS

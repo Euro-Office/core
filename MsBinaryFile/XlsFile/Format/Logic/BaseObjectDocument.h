@@ -57,7 +57,7 @@ public:
 	virtual const bool read(StreamCacheReader& reader, BaseObject* parent, const bool mandatory){return false;}
 };
 
-typedef boost::shared_ptr<BaseObjectDocument> BaseObjectDocumentPtr;
+using BaseObjectDocumentPtr = std::shared_ptr<BaseObjectDocument>;
 
 } // namespace XLS
 

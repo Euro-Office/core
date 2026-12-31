@@ -60,7 +60,7 @@ public:
 	bool fSchemeIndex;
 };
 
-typedef boost::shared_ptr<MSOCR> MSOCRPtr;
+using MSOCRPtr = std::shared_ptr<MSOCR>;
 
 
 } // namespace XLS

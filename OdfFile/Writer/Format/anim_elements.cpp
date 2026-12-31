@@ -40,7 +40,7 @@
 
 #include "anim_elements.h"
 
-#include <boost/make_shared.hpp>
+#include <memory>
 #include <xml/xmlchar.h>
 #include <xml/attributes.h>
 #include <xml/simple_xml_writer.h>

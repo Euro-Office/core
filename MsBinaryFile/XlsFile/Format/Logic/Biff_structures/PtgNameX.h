@@ -67,7 +67,7 @@ private:
 	GlobalWorkbookInfoPtr global_info;
 };
 
-typedef boost::shared_ptr<PtgNameX> PtgNameXPtr;
+using PtgNameXPtr = std::shared_ptr<PtgNameX>;
 
 } // namespace XLS
 

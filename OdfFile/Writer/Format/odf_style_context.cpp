@@ -119,7 +119,7 @@ void odf_style_context::create_style(std::wstring oox_name, style_family::type f
 	office_element_ptr elm;
 	create_element(L"style", L"style", elm, odf_context_);
 	
-	odf_style_state_ptr state = boost::shared_ptr<odf_style_state>(new odf_style_state(elm, family));
+	odf_style_state_ptr state = std::shared_ptr<odf_style_state>(new odf_style_state(elm, family));
 	style_state_list_.push_back( state ); 
 
 ///////////////////////////////////////	
@@ -134,7 +134,7 @@ void odf_style_context::create_style(std::wstring oox_name, style_family::type f
 
 void odf_style_context::add_style(office_element_ptr elm, bool automatic, bool root, style_family::type family)
 {
-	odf_style_state_ptr state = boost::shared_ptr<odf_style_state>(new odf_style_state(elm, family));
+	odf_style_state_ptr state = std::shared_ptr<odf_style_state>(new odf_style_state(elm, family));
 
 	style_state_list_.push_back( state); 
 	
@@ -150,7 +150,7 @@ void odf_style_context::create_default_style(style_family::type family)
 	office_element_ptr elm;
 	create_element(L"style", L"default-style", elm, odf_context_);
 	
-	odf_style_state_ptr state = boost::shared_ptr<odf_style_state>(new odf_style_state(elm, family));
+	odf_style_state_ptr state = std::shared_ptr<odf_style_state>(new odf_style_state(elm, family));
 	style_state_list_.push_back( state ); 
 
 ///////////////////////////////////////	

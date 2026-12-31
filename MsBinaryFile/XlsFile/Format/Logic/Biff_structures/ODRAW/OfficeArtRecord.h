@@ -42,7 +42,7 @@ namespace XLS
 	class CFRecord;
 	
 	class GlobalWorkbookInfo;
-	typedef boost::shared_ptr<GlobalWorkbookInfo> GlobalWorkbookInfoPtr;
+	using GlobalWorkbookInfoPtr = std::shared_ptr<GlobalWorkbookInfo>;
 }
 
 
@@ -116,7 +116,7 @@ public:
 	XLS::GlobalWorkbookInfoPtr	m_pGlobalWorkbookInfoPtr;
 };
 
-typedef boost::shared_ptr<OfficeArtRecord> OfficeArtRecordPtr;
+using OfficeArtRecordPtr = std::shared_ptr<OfficeArtRecord>;
 
 
 } // namespace ODRAW

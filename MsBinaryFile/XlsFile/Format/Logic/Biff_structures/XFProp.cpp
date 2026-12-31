@@ -113,7 +113,7 @@ void XFProp::load(CFRecord& record)
 			break;
 		case 0x0018:
 			{
-				boost::shared_ptr<LPWideString> str(new LPWideString);
+				std::shared_ptr<LPWideString> str(new LPWideString);
 				//str->setName(L"value");
 				record >> *str;
 				xfPropDataBlob = str;
@@ -132,7 +132,7 @@ void XFProp::load(CFRecord& record)
 			break;
 		case 0x0026:
 			{
-				boost::shared_ptr<LPWideString> str(new LPWideString);
+				std::shared_ptr<LPWideString> str(new LPWideString);
 				//str->setName(L"value");
 				record >> *str;
 				xfPropDataBlob = str;

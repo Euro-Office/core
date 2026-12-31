@@ -47,8 +47,8 @@ public:
 	static const cpdoccore::oox::pptx_animation_context& GetAnimationContext();
 
 private:
-	static boost::shared_ptr<cpdoccore::odf_reader::odf_document>		sInputOdf;
-	static boost::shared_ptr<cpdoccore::oox::pptx_conversion_context>	sConverionContext;
+	static std::shared_ptr<cpdoccore::odf_reader::odf_document>		sInputOdf;
+	static std::shared_ptr<cpdoccore::oox::pptx_conversion_context>	sConverionContext;
 };
 
 class ODP2OOX_MotionAnimationTest : public testing::Test

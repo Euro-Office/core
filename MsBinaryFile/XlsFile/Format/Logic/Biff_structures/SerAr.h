@@ -40,7 +40,7 @@ namespace XLS
 {
 
 class SerAr;
-typedef boost::shared_ptr<SerAr> SerArPtr;
+using SerArPtr = std::shared_ptr<SerAr>;
 
 class SerAr : public BiffStructure
 {
@@ -64,6 +64,6 @@ public:
     SerType fixed_type;
 };
 
-typedef boost::shared_ptr<SerAr> SerArPtr;
+using SerArPtr = std::shared_ptr<SerAr>;
 
 } // namespace XLS

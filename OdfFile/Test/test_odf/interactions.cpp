@@ -42,7 +42,7 @@
 
 #include "Writer/Format/anim_elements.h"
 
-boost::shared_ptr<Oox2Odf::Converter> OOX2ODP_InteractionAnimationEnvironment::mConverter;
+std::shared_ptr<Oox2Odf::Converter> OOX2ODP_InteractionAnimationEnvironment::mConverter;
 cpdoccore::odf_writer::odp_conversion_context* OOX2ODP_InteractionAnimationEnvironment::mContext;
 
 OOX2ODP_InteractionAnimationEnvironment::OOX2ODP_InteractionAnimationEnvironment()
@@ -169,8 +169,8 @@ TEST_F(OOX2ODP_InteractionAnimationTest, interactive_seq_begin)
 
 //////////////////////////////////////////////////////////////////////////
 
-boost::shared_ptr<cpdoccore::odf_reader::odf_document>		ODP2OOX_AnimationPlayAudioEnvironment::sInputOdf;
-boost::shared_ptr<cpdoccore::oox::pptx_conversion_context>	ODP2OOX_AnimationPlayAudioEnvironment::sConverionContext;
+std::shared_ptr<cpdoccore::odf_reader::odf_document>		ODP2OOX_AnimationPlayAudioEnvironment::sInputOdf;
+std::shared_ptr<cpdoccore::oox::pptx_conversion_context>	ODP2OOX_AnimationPlayAudioEnvironment::sConverionContext;
 
 ODP2OOX_AnimationPlayAudioEnvironment::ODP2OOX_AnimationPlayAudioEnvironment()
 	: ODP2OOX_AnimationEnvironment(L"ExampleFiles" FILE_SEPARATOR_STR "playAudio.odp",
@@ -272,8 +272,8 @@ TEST_F(ODP2OOX_AnimationPlayAudioTest, audio_notes_rel_target_mode)
 
 //////////////////////////////////////////////////////////////////////////
 
-boost::shared_ptr<cpdoccore::odf_reader::odf_document>		ODP2OOX_AnimationOpenDocumentEnvironment::sInputOdf;
-boost::shared_ptr<cpdoccore::oox::pptx_conversion_context>	ODP2OOX_AnimationOpenDocumentEnvironment::sConverionContext;
+std::shared_ptr<cpdoccore::odf_reader::odf_document>		ODP2OOX_AnimationOpenDocumentEnvironment::sInputOdf;
+std::shared_ptr<cpdoccore::oox::pptx_conversion_context>	ODP2OOX_AnimationOpenDocumentEnvironment::sConverionContext;
 
 ODP2OOX_AnimationOpenDocumentEnvironment::ODP2OOX_AnimationOpenDocumentEnvironment()
 	: ODP2OOX_AnimationEnvironment(L"ExampleFiles" FILE_SEPARATOR_STR "openDocument.odp",
@@ -354,8 +354,8 @@ TEST_F(ODP2OOX_AnimationOpenDocumentTest, document_rel_target_mode)
 
 //////////////////////////////////////////////////////////////////////////
 
-boost::shared_ptr<cpdoccore::odf_reader::odf_document>		ODP2OOX_AnimationRunProgramEnvironment::sInputOdf;
-boost::shared_ptr<cpdoccore::oox::pptx_conversion_context>	ODP2OOX_AnimationRunProgramEnvironment::sConverionContext;
+std::shared_ptr<cpdoccore::odf_reader::odf_document>		ODP2OOX_AnimationRunProgramEnvironment::sInputOdf;
+std::shared_ptr<cpdoccore::oox::pptx_conversion_context>	ODP2OOX_AnimationRunProgramEnvironment::sConverionContext;
 
 ODP2OOX_AnimationRunProgramEnvironment::ODP2OOX_AnimationRunProgramEnvironment()
 	: ODP2OOX_AnimationEnvironment(L"ExampleFiles" FILE_SEPARATOR_STR "runProgram.odp",
@@ -426,7 +426,7 @@ TEST_F(ODP2OOX_AnimationRunProgramTest, program_rel_target_mode)
 
 //////////////////////////////////////////////////////////////////////////
 
-boost::shared_ptr<Oox2Odf::Converter>			OOX2ODP_PlayAudioAnimationEnvironment::mConverter;
+std::shared_ptr<Oox2Odf::Converter>			OOX2ODP_PlayAudioAnimationEnvironment::mConverter;
 cpdoccore::odf_writer::odp_conversion_context*	OOX2ODP_PlayAudioAnimationEnvironment::mContext;
 
 OOX2ODP_PlayAudioAnimationEnvironment::OOX2ODP_PlayAudioAnimationEnvironment()
@@ -471,7 +471,7 @@ TEST_F(OOX2ODP_PlayAudioAnimationTest, mediaitem_path)
 
 //////////////////////////////////////////////////////////////////////////
 
-boost::shared_ptr<Oox2Odf::Converter>			OOX2ODP_OpenDocumentAnimationEnvironment::mConverter;
+std::shared_ptr<Oox2Odf::Converter>			OOX2ODP_OpenDocumentAnimationEnvironment::mConverter;
 cpdoccore::odf_writer::odp_conversion_context*	OOX2ODP_OpenDocumentAnimationEnvironment::mContext;
 
 OOX2ODP_OpenDocumentAnimationEnvironment::OOX2ODP_OpenDocumentAnimationEnvironment()
@@ -513,7 +513,7 @@ TEST_F(OOX2ODP_OpenDocumentAnimationTest, mediaitem_path)
 
 //////////////////////////////////////////////////////////////////////////
 
-boost::shared_ptr<Oox2Odf::Converter>			OOX2ODP_RunProgramAnimationEnvironment::mConverter;
+std::shared_ptr<Oox2Odf::Converter>			OOX2ODP_RunProgramAnimationEnvironment::mConverter;
 cpdoccore::odf_writer::odp_conversion_context*	OOX2ODP_RunProgramAnimationEnvironment::mContext;
 
 OOX2ODP_RunProgramAnimationEnvironment::OOX2ODP_RunProgramAnimationEnvironment()

@@ -36,13 +36,13 @@
 
 #include "../IVisitable.h"
 #include "../../Common/Base/XmlTools.h"
-#include <boost/shared_ptr.hpp>
+#include <memory>
 #include <vector>
 
 namespace ODRAW
 {
 	class OfficeArtFOPTE;
-	typedef boost::shared_ptr<OfficeArtFOPTE> OfficeArtFOPTEPtr;
+	using OfficeArtFOPTEPtr = std::shared_ptr<OfficeArtFOPTE>;
 }
 namespace DocFileFormat
 {

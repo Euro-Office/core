@@ -113,7 +113,7 @@ public:
 	std::wstring RenderToRtf(RenderParameter oRenderParameter);
 	std::wstring RenderToOOX(RenderParameter oRenderParameter);
 };
-typedef boost::shared_ptr<RtfFormField>	RtfFormFieldPtr;
+using RtfFormFieldPtr = std::shared_ptr<RtfFormField>;
 
 class RtfFieldInst : public IDocumentElement
 {
@@ -133,7 +133,7 @@ public:
 
 	RtfFormFieldPtr m_pFormField;
 };
-typedef boost::shared_ptr<RtfFieldInst>	RtfFieldInstPtr;
+using RtfFieldInstPtr = std::shared_ptr<RtfFieldInst>;
 
 class RtfField : public IDocumentElement
 {
@@ -170,8 +170,8 @@ public:
     std::wstring RenderToOOX(RenderParameter oRenderParameter);
 };
 
-typedef boost::shared_ptr<RtfField>				RtfFieldPtr;
-typedef boost::shared_ptr<OOXFieldBegin>		OOXFieldBeginPtr;
-typedef boost::shared_ptr<OOXFieldInsertText>	OOXFieldInsertTextPtr;
-typedef boost::shared_ptr<OOXFieldSeparate>		OOXFieldSeparatePtr;
-typedef boost::shared_ptr<OOXFieldEnd>			OOXFieldEndPtr;
+using RtfFieldPtr = std::shared_ptr<RtfField>;
+using OOXFieldBeginPtr = std::shared_ptr<OOXFieldBegin>;
+using OOXFieldInsertTextPtr = std::shared_ptr<OOXFieldInsertText>;
+using OOXFieldSeparatePtr = std::shared_ptr<OOXFieldSeparate>;
+using OOXFieldEndPtr = std::shared_ptr<OOXFieldEnd>;

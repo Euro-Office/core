@@ -151,7 +151,7 @@ public:
 	office_element_ptr						style_background_image_;        
 	style_columns_ptr						style_columns_;
 };
-typedef boost::shared_ptr<graphic_format_properties> graphic_format_properties_ptr;
+using graphic_format_properties_ptr = std::shared_ptr<graphic_format_properties>;
 
 
 class style_graphic_properties : public office_element_impl<style_graphic_properties>

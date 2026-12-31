@@ -56,7 +56,7 @@ namespace XLSB
             void readFields(XLS::CFRecord& record) override;
 			void writeFields(XLS::CFRecord& record) override;
 
-			boost::shared_ptr<PCDISrvFmt> sxvcellextra;
+			std::shared_ptr<PCDISrvFmt> sxvcellextra;
 	};
 
 } // namespace XLSB

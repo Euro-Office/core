@@ -79,5 +79,5 @@ public:
 
     static void CheckPlaceholderStyle(std::wstring strStyleName, LONG& lType, LONG& lLevel, LONG& lTypeStyle);
 };
-typedef boost::shared_ptr<CLayout> CLayoutPtr;
+using CLayoutPtr = std::shared_ptr<CLayout>;
 }

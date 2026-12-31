@@ -64,7 +64,7 @@ public:
     RFX                 rfx; //biff12
 };
 
-typedef boost::shared_ptr<Array> ArrayPtr;
+using ArrayPtr = std::shared_ptr<Array>;
 
 } // namespace XLS
 

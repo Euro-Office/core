@@ -59,7 +59,7 @@ public:
 	_UINT32 cspidCur;
 };
 
-typedef boost::shared_ptr<OfficeArtIDCL> OfficeArtIDCLPtr;
+using OfficeArtIDCLPtr = std::shared_ptr<OfficeArtIDCL>;
 
 
 } // namespace XLS

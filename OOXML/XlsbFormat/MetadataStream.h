@@ -46,7 +46,7 @@
 namespace XLSB
 {
     class MetadataStream;
-    typedef boost::shared_ptr<MetadataStream>		MetadataStreamPtr;
+    using MetadataStreamPtr = std::shared_ptr<MetadataStream>;
 
     class MetadataStream: public XLS::CompositeObject
     {

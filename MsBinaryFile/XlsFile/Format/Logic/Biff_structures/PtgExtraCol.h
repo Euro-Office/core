@@ -59,7 +59,7 @@ public:
     _INT32 col;
 };
 
-typedef boost::shared_ptr<PtgExtraCol> PtgExtraColPtr;
+using PtgExtraColPtr = std::shared_ptr<PtgExtraCol>;
 
 
 } // namespace XLS

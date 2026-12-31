@@ -88,7 +88,7 @@ public:
     // Sections of this style get an empty one instead where the style has none.
     void set_no_inherit(const std::wstring & StyleName) { no_inherit_.insert(StyleName); }
 
-    typedef boost::shared_ptr<instance> instance_ptr;
+    using instance_ptr = std::shared_ptr<instance>;
     typedef std::vector<instance_ptr> instances_array;
     typedef boost::unordered_map<std::wstring, instances_array> instances_map; 
     

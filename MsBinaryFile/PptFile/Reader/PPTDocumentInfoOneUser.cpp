@@ -37,7 +37,7 @@
  * SPDX-FileCopyrightText: Euro-Office contributors
  * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
-#include <boost/make_shared.hpp>
+#include <memory>
 
 #include "PPTDocumentInfo.h"
 
@@ -1286,7 +1286,7 @@ int CPPTUserInfo::AddNewLayout(CTheme* pTheme, CRecordSlide* pRecordSlide, bool 
 
     int ind = pTheme->m_arLayouts.size();
 
-    pTheme->m_arLayouts.push_back(boost::make_shared<PPT::CLayout>());
+    pTheme->m_arLayouts.push_back(std::make_shared<PPT::CLayout>());
     CLayout* pLayout = pTheme->m_arLayouts.back().get();
 
     pLayout->m_bUseThemeColorScheme = true;
@@ -1486,7 +1486,7 @@ void CPPTUserInfo::LoadMainMaster(_UINT32 dwMasterID, bool alwaysLoad)
 
     m_mapMasterToTheme.insert(std::pair<_UINT32, LONG>(dwMasterID, lIndexTheme));
 
-    m_arThemes.push_back(boost::make_shared<PPT::CTheme>());
+    m_arThemes.push_back(std::make_shared<PPT::CTheme>());
     CTheme* pTheme = m_arThemes[lIndexTheme].get();
 
     std::vector<CRecordHeadersFootersContainer*> oArrayHeadersFootersInfo;
@@ -1744,7 +1744,7 @@ void CPPTUserInfo::LoadMaster(_typeMaster type, CRecordSlide* pMaster, CSlideInf
         }
     }
 
-    pTheme = boost::make_shared<PPT::CTheme>(type);
+    pTheme = std::make_shared<PPT::CTheme>(type);
 
     std::vector<CRecordHeadersFootersContainer*> oArrayHeadersFootersInfo;
     pMaster->GetRecordsByType(&oArrayHeadersFootersInfo, true, false);

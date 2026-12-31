@@ -65,7 +65,7 @@ private:
 
 };
 
-typedef boost::shared_ptr<OfficeArtContainer> OfficeArtContainerPtr;
+using OfficeArtContainerPtr = std::shared_ptr<OfficeArtContainer>;
 
 
 } // namespace ODRAW

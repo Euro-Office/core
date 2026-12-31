@@ -394,7 +394,7 @@ void xlsx_drawings::dump_rels_sheet(rels & Rels)
 
 xlsx_drawings_ptr xlsx_drawings::create(bool inGroup)
 {
-    return boost::make_shared<xlsx_drawings>(inGroup);
+    return std::make_shared<xlsx_drawings>(inGroup);
 }
 
 }

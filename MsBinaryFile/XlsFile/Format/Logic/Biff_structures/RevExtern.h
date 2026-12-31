@@ -62,7 +62,7 @@ private:
 	RevItab			itabLast;
 };
 
-typedef boost::shared_ptr<RevExtern> RevExternPtr;
+using RevExternPtr = std::shared_ptr<RevExtern>;
 
 } // namespace XLS
 

@@ -287,7 +287,7 @@ namespace OOX
 
 			auto objectsPtr = static_cast<XLS::OBJECTS*>(objectsPointer.get());
 			{
-				auto objUnion = new XLS::OBJ(boost::dynamic_pointer_cast<XLS::MsoDrawing>(objectsPtr->m_arrObject.back().first));
+				auto objUnion = new XLS::OBJ(std::dynamic_pointer_cast<XLS::MsoDrawing>(objectsPtr->m_arrObject.back().first));
 				//object writing
 				auto objPtr = new XLS::Obj(objUnion->mso_drawing_);
 				objUnion->m_Obj = XLS::BaseObjectPtr(objPtr);

@@ -40,7 +40,7 @@ namespace XLS
 {;
 
 class MacroSheetSubstream;
-typedef boost::shared_ptr<MacroSheetSubstream> MacroSheetSubstreamPtr;
+using MacroSheetSubstreamPtr = std::shared_ptr<MacroSheetSubstream>;
 
 class MacroSheetSubstream : public CompositeObject, public CommonSubstream
 {

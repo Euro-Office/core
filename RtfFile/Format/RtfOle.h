@@ -77,5 +77,5 @@ private:
 
     std::wstring RenderToOOXOnlyOle(RenderParameter oRenderParameter);
 };
-typedef boost::shared_ptr<RtfOle> RtfOlePtr;
+using RtfOlePtr = std::shared_ptr<RtfOle>;
 

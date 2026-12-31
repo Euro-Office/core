@@ -69,6 +69,6 @@ namespace XLSB
         FRTRelID    relID;
     };
 
-typedef boost::shared_ptr<FRTHeader> FRTHeaderPtr;
+using FRTHeaderPtr = std::shared_ptr<FRTHeader>;
 
 }   // namespace XLSB

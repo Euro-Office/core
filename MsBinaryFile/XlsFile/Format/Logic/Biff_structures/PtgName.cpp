@@ -100,7 +100,7 @@ void PtgName::writeFields(CFRecord& record)
 void PtgName::assemble(AssemblerStack& ptg_stack, PtgQueue& extra_data, bool full_ref)
 {
 	RevNameTabidPtr tab_id;
-	if(!extra_data.empty() && (tab_id = boost::dynamic_pointer_cast<RevNameTabid>(extra_data.front())))
+	if(!extra_data.empty() && (tab_id = std::dynamic_pointer_cast<RevNameTabid>(extra_data.front())))
 	{
 		Log::info("PtgName struct for revisions is not assemble.");
 		ptg_stack.push(tab_id->toString());

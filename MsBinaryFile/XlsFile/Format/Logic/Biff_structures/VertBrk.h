@@ -55,7 +55,7 @@ namespace XLS
         RwU rowStart = 0;
         RwU rowEnd = 0;
 	};
-	typedef boost::shared_ptr<VertBrk> VertBrkPtr;
+	using VertBrkPtr = std::shared_ptr<VertBrk>;
 
 } // namespace XLS
 

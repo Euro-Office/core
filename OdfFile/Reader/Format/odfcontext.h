@@ -59,8 +59,8 @@ namespace odf_reader {
 class styles_container;
 class style_instance;
 
-typedef boost::shared_ptr<style_instance>	style_instance_ptr;
-typedef boost::shared_ptr<styles_container> styles_container_ptr;
+using style_instance_ptr = std::shared_ptr<style_instance>;
+using styles_container_ptr = std::shared_ptr<styles_container>;
 
 class style_instance
 {
@@ -229,7 +229,7 @@ private:
 };
 
 class page_layout_instance;
-typedef boost::shared_ptr<page_layout_instance> page_layout_instance_ptr;
+using page_layout_instance_ptr = std::shared_ptr<page_layout_instance>;
 
 class page_layout_instance
 {
@@ -298,7 +298,7 @@ private:
 
 
 class font_instance;
-typedef boost::shared_ptr<font_instance> font_instance_ptr;
+using font_instance_ptr = std::shared_ptr<font_instance>;
 
 class font_instance
 {
@@ -345,7 +345,7 @@ private:
 };
 
 class list_style_instance;
-typedef boost::shared_ptr<list_style_instance> list_style_instance_ptr;
+using list_style_instance_ptr = std::shared_ptr<list_style_instance>;
 
 class list_style_instance
 {

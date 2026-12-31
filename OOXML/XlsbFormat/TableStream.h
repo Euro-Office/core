@@ -44,7 +44,7 @@ namespace XLSB
 {
 
     class TableStream;
-    typedef boost::shared_ptr<TableStream>		TableStreamPtr;
+    using TableStreamPtr = std::shared_ptr<TableStream>;
 
     class TableStream: public XLS::CompositeObject
     {

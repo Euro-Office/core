@@ -64,7 +64,7 @@ private:
 	RevNamePly externName;
 };
 
-typedef boost::shared_ptr<RevName> RevNamePtr;
+using RevNamePtr = std::shared_ptr<RevName>;
 
 
 } // namespace XLS

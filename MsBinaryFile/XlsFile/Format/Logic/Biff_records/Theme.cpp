@@ -112,7 +112,7 @@ global_info->sTheme = \
 
 	if (false == global_info->sTheme.empty())
 	{
-		global_info->m_pTheme = boost::shared_ptr<PPTX::Theme>(new PPTX::Theme(NULL, global_info->sTheme));
+		global_info->m_pTheme = std::shared_ptr<PPTX::Theme>(new PPTX::Theme(NULL, global_info->sTheme));
 	}
 }
 

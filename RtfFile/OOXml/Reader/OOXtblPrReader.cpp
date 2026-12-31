@@ -72,7 +72,7 @@ bool OOXtblPrReader::Parse( ReaderParameter oParam , RtfTableProperty& oOutputPr
 		if( oParam.oRtf->m_oStyleTable.GetStyle(sStyle, oStyle) )
 		{
 			RtfStylePtr oResultStyle = oParam.oRtf->m_oStyleTable.GetStyleResulting( oStyle );
-			RtfTableStylePtr oTableStyle = boost::static_pointer_cast<RtfTableStyle, RtfStyle>( oResultStyle );
+			RtfTableStylePtr oTableStyle = std::static_pointer_cast<RtfTableStyle, RtfStyle>( oResultStyle );
 
 			oOutputProperty.Merge( oTableStyle->m_oTableProp );
 			oOutputProperty.m_nStyle = oTableStyle->m_nID;

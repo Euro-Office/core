@@ -181,7 +181,7 @@ const bool StringPtgParser::parseToPtgs(const std::wstring& assembled_formula, R
                 // EXCEPT::RT::WrongFormulaString("Unknown operator format in formula.", assembled_formula);
             }
             OperatorPtgPtr operator_top;
-            while(ptg_stack.size() && (operator_top = boost::dynamic_pointer_cast<OperatorPtg>(ptg_stack.top())) &&
+            while(ptg_stack.size() && (operator_top = std::dynamic_pointer_cast<OperatorPtg>(ptg_stack.top())) &&
                 (found_operator->isRightAssociative() ? (operator_top->getOperatorPriority() < found_operator->getOperatorPriority()) :
                 (operator_top->getOperatorPriority() <= found_operator->getOperatorPriority())))
             {
@@ -195,13 +195,13 @@ const bool StringPtgParser::parseToPtgs(const std::wstring& assembled_formula, R
         {
             PtgFuncPtr func;
              // Check if the parenthesis is the left one of a function without parameters
-            operand_expected = (ptg_stack.size() && (func = boost::dynamic_pointer_cast<PtgFunc>(ptg_stack.top())) && !func->getParametersNum()) ? false : true;
+            operand_expected = (ptg_stack.size() && (func = std::dynamic_pointer_cast<PtgFunc>(ptg_stack.top())) && !func->getParametersNum()) ? false : true;
             ptg_stack.push(last_ptg = PtgPtr(new PtgParen));
         }
         else if(SyntaxPtg::extract_RightParenthesis(it, itEnd))
         {
             PtgParenPtr left_p;
-            if(ptg_stack.size() && (left_p = boost::dynamic_pointer_cast<PtgParen>(ptg_stack.top())) && operand_expected)
+            if(ptg_stack.size() && (left_p = std::dynamic_pointer_cast<PtgParen>(ptg_stack.top())) && operand_expected)
             {
                 if(left_p->getParametersNum()) // This means there is at least one comma inside the parenthesis
                 {
@@ -214,7 +214,7 @@ const bool StringPtgParser::parseToPtgs(const std::wstring& assembled_formula, R
             }
             else
             {
-                while(ptg_stack.size() && !(left_p = boost::dynamic_pointer_cast<PtgParen>(ptg_stack.top())))
+                while(ptg_stack.size() && !(left_p = std::dynamic_pointer_cast<PtgParen>(ptg_stack.top())))
                 {
                     rgce.addPtg(ptg_stack.top());
                     ptg_stack.pop();
@@ -228,12 +228,12 @@ const bool StringPtgParser::parseToPtgs(const std::wstring& assembled_formula, R
                 ptg_stack.pop(); // pop PtgParen that is now stored in left_p
             last_ptg = left_p;
             PtgFuncVarPtr func_var;
-            if(ptg_stack.size() && boost::dynamic_pointer_cast<PtgFunc>(ptg_stack.top()))
+            if(ptg_stack.size() && std::dynamic_pointer_cast<PtgFunc>(ptg_stack.top()))
             {
                 last_ptg = ptg_stack.top();
                 ptg_stack.pop(); // pop PtgFunc
             }
-            else if(ptg_stack.size() && (func_var = boost::dynamic_pointer_cast<PtgFuncVar>(ptg_stack.top())))
+            else if(ptg_stack.size() && (func_var = std::dynamic_pointer_cast<PtgFuncVar>(ptg_stack.top())))
             {
                 size_t num_parameters = left_p->getParametersNum() + 1;
                 if(num_parameters > 255)
@@ -259,13 +259,13 @@ const bool StringPtgParser::parseToPtgs(const std::wstring& assembled_formula, R
         {
             SyntaxPtg::remove_extraSymbols(it, itEnd);
             PtgParenPtr left_p;
-            if(ptg_stack.size() && (left_p = boost::dynamic_pointer_cast<PtgParen>(ptg_stack.top())) && operand_expected)
+            if(ptg_stack.size() && (left_p = std::dynamic_pointer_cast<PtgParen>(ptg_stack.top())) && operand_expected)
             {
                 rgce.addPtg(PtgPtr(new PtgMissArg));
             }
             else
             {
-                while(ptg_stack.size() && !(left_p = boost::dynamic_pointer_cast<PtgParen>(ptg_stack.top())))
+                while(ptg_stack.size() && !(left_p = std::dynamic_pointer_cast<PtgParen>(ptg_stack.top())))
                 {
                     rgce.addPtg(ptg_stack.top());
                     ptg_stack.pop();
@@ -438,7 +438,7 @@ const bool StringPtgParser::parseToPtgs(const std::wstring& assembled_formula, R
 
     while(ptg_stack.size())
     {
-        OperatorPtgPtr operator_ptg = boost::dynamic_pointer_cast<OperatorPtg>(ptg_stack.top());
+        OperatorPtgPtr operator_ptg = std::dynamic_pointer_cast<OperatorPtg>(ptg_stack.top());
         if(operator_ptg)
         {
             rgce.addPtg(ptg_stack.top());

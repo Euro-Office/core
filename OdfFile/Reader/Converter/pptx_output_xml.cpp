@@ -37,7 +37,7 @@
  * SPDX-FileCopyrightText: Euro-Office contributors
  * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
-#include <boost/make_shared.hpp>
+#include <memory>
 #include <boost/lexical_cast.hpp>
 #include <boost/algorithm/string.hpp>
 
@@ -62,7 +62,7 @@ std::wstring pptx_xml_slide::rId() const
 pptx_xml_slide_ptr pptx_xml_slide::create(std::wstring const & name,int id)
 {
 	const std::wstring rId = std::wstring(L"sId") + std::to_wstring(id);
-    return boost::make_shared<pptx_xml_slide>(name, rId);
+    return std::make_shared<pptx_xml_slide>(name, rId);
 }
 
 void pptx_xml_slide::remove_timing_redundant_space()
@@ -149,7 +149,7 @@ std::wstring pptx_xml_slideLayout::rId() const
 pptx_xml_slideLayout_ptr pptx_xml_slideLayout::create(int id)
 {
 	const std::wstring rId = std::wstring(L"lrId") + std::to_wstring(id);
-    return boost::make_shared<pptx_xml_slideLayout>(rId);
+    return std::make_shared<pptx_xml_slideLayout>(rId);
 }
 
 pptx_xml_slideLayout::pptx_xml_slideLayout(std::wstring const & id)
@@ -232,7 +232,7 @@ std::wstring pptx_xml_slideMaster::rId() const
 pptx_xml_slideMaster_ptr pptx_xml_slideMaster::create(int id)
 {
 	const std::wstring rId = std::wstring(L"smId") + std::to_wstring(id);
-    return boost::make_shared<pptx_xml_slideMaster>(rId,id);
+    return std::make_shared<pptx_xml_slideMaster>(rId,id);
 }
 
 pptx_xml_slideMaster::pptx_xml_slideMaster(std::wstring const & rId, int id)
@@ -342,7 +342,7 @@ void pptx_xml_slideMaster::write_to(std::wostream & strm)
 //---------------------------------------------------------------------------------------------------------
 pptx_xml_theme_ptr pptx_xml_theme::create(std::wstring const & name,int id)
 {
-    return boost::make_shared<pptx_xml_theme>(name,id);
+    return std::make_shared<pptx_xml_theme>(name,id);
 }
 
 void pptx_xml_theme::write_to(std::wostream & strm)
@@ -380,7 +380,7 @@ void pptx_xml_theme::write_to(std::wostream & strm)
 //---------------------------------------------------------------------------------------------------------
 pptx_xml_authors_comments_ptr pptx_xml_authors_comments::create()
 {
-    return boost::make_shared<pptx_xml_authors_comments>();
+    return std::make_shared<pptx_xml_authors_comments>();
 }
 
 std::pair<int,int> pptx_xml_authors_comments::add_or_find(std::wstring author)
@@ -488,7 +488,7 @@ std::wstring pptx_xml_slideNotes::rId() const
 pptx_xml_slideNotes_ptr pptx_xml_slideNotes::create(int id)
 {
 	const std::wstring rId = std::wstring(L"nId") + std::to_wstring(id);
-    return boost::make_shared<pptx_xml_slideNotes>(rId);
+    return std::make_shared<pptx_xml_slideNotes>(rId);
 }
 
 pptx_xml_slideNotes::pptx_xml_slideNotes(std::wstring const & id)
@@ -551,7 +551,7 @@ std::wstring pptx_xml_slideNotesMaster::rId() const
 pptx_xml_slideNotesMaster_ptr pptx_xml_slideNotesMaster::create()
 {
 	const std::wstring rId = std::wstring(L"nmId1");
-    return boost::make_shared<pptx_xml_slideNotesMaster>(rId, 1);
+    return std::make_shared<pptx_xml_slideNotesMaster>(rId, 1);
 }
 
 pptx_xml_slideNotesMaster::pptx_xml_slideNotesMaster(std::wstring const & rId, int id)

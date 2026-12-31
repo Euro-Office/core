@@ -48,7 +48,7 @@ class StreamCacheReader;
 class BOF;
 
 class GlobalsSubstream;
-typedef boost::shared_ptr<GlobalsSubstream>		GlobalsSubstreamPtr;
+using GlobalsSubstreamPtr = std::shared_ptr<GlobalsSubstream>;
 
 class GlobalsSubstream: public CompositeObject
 {

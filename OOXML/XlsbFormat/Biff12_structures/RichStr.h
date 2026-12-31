@@ -64,6 +64,6 @@ namespace XLSB
         std::vector<PhRun>  rgsPhRun;
     };
 
-typedef boost::shared_ptr<RichStr> RichStrPtr;
+using RichStrPtr = std::shared_ptr<RichStr>;
 
 }   // namespace XLSB

@@ -99,7 +99,7 @@ private:
         static typename shared_ptr<V>::Type create()
         {
             //return shared_ptr<T>::Type( new T() );
-            return boost::make_shared<V>();
+            return std::make_shared<V>();
         }
     };
 

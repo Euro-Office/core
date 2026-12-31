@@ -112,7 +112,7 @@
 #include "../../../DesktopEditor/common/File.h"
 #include "../../../DesktopEditor/raster/BgraFrame.h"
 
-#include <boost/make_shared.hpp>
+#include <memory>
 
 #if !defined(_WIN32) && !defined(_WIN64)
 
@@ -162,11 +162,11 @@ XlsConverter::XlsConverter(const std::wstring & xlsFileName, const std::wstring 
 	
 	try
 	{
-		xls_file = boost::shared_ptr<XLS::CompoundFile>(new XLS::CompoundFile(xlsFileName, XLS::CompoundFile::cf_ReadMode));
+		xls_file = std::shared_ptr<XLS::CompoundFile>(new XLS::CompoundFile(xlsFileName, XLS::CompoundFile::cf_ReadMode));
 
 		if (xls_file->isError())
 		{
-			xls_global_info = boost::shared_ptr<XLS::GlobalWorkbookInfo>(new XLS::GlobalWorkbookInfo(workbook_code_page, this));
+			xls_global_info = std::shared_ptr<XLS::GlobalWorkbookInfo>(new XLS::GlobalWorkbookInfo(workbook_code_page, this));
 			
 			xls_global_info->lcid_user = lcid_user;
 			xls_global_info->fontsDirectory = fontsPath;
@@ -179,7 +179,7 @@ XlsConverter::XlsConverter(const std::wstring & xlsFileName, const std::wstring 
 			xls_global_info->sheets_info.push_back(sheet_info);
 
 			XLS::StreamCacheReaderPtr file_reader(new XLS::FileStreamCacheReader(xlsFileName, xls_global_info));
-			xls_document = boost::shared_ptr<XLS::WorkbookStreamObject>(new XLS::WorkbookStreamObject(workbook_code_page));
+			xls_document = std::shared_ptr<XLS::WorkbookStreamObject>(new XLS::WorkbookStreamObject(workbook_code_page));
 		
 			XLS::BinReaderProcessor proc(file_reader, xls_document.get(), true);
 			
@@ -224,7 +224,7 @@ XlsConverter::XlsConverter(const std::wstring & xlsFileName, const std::wstring 
 				workbook_code_page = XLS::WorkbookStreamObject::DefaultCodePage;
 			}
 
-			xls_global_info = boost::shared_ptr<XLS::GlobalWorkbookInfo>(new XLS::GlobalWorkbookInfo(workbook_code_page, this));
+			xls_global_info = std::shared_ptr<XLS::GlobalWorkbookInfo>(new XLS::GlobalWorkbookInfo(workbook_code_page, this));
 			
 			xls_global_info->lcid_user		= lcid_user;
 			xls_global_info->fontsDirectory = fontsPath;
@@ -232,7 +232,7 @@ XlsConverter::XlsConverter(const std::wstring & xlsFileName, const std::wstring 
 			xls_global_info->tempDirectory	= tempPath;
 //--------------------------------------------------------------------------------------------------------------------
 			XLS::StreamCacheReaderPtr workbook_stream(new XLS::CFStreamCacheReader(xls_file->getWorkbookStream(), xls_global_info));
-			xls_document = boost::shared_ptr<XLS::WorkbookStreamObject>(new XLS::WorkbookStreamObject(workbook_code_page));		
+			xls_document = std::shared_ptr<XLS::WorkbookStreamObject>(new XLS::WorkbookStreamObject(workbook_code_page));
 			
 			XLS::BinReaderProcessor workbook_proc(workbook_stream, xls_document.get() , true);
 			if (!workbook_proc.mandatory(*xls_document.get()))
@@ -289,7 +289,7 @@ XlsConverter::XlsConverter(const std::wstring & xlsFileName, const std::wstring 
 
 					XLS::StreamCacheReaderPtr pivot_cache_reader(new XLS::CFStreamCacheReader(pivot_cache_stream, xls_global_info));
 
-					XLS::BaseObjectPtr pivot_cache = boost::shared_ptr<XLS::PIVOTCACHE>(new XLS::PIVOTCACHE());
+					XLS::BaseObjectPtr pivot_cache = std::shared_ptr<XLS::PIVOTCACHE>(new XLS::PIVOTCACHE());
 					
 					XLS::BinReaderProcessor proc(pivot_cache_reader , pivot_cache.get(), true);
 					proc.mandatory(*pivot_cache.get());

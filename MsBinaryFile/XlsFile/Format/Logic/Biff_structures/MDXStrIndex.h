@@ -55,7 +55,7 @@ public:
 	_UINT32 index = 0;
 };
 
-typedef boost::shared_ptr<MDXStrIndex> MDXStrIndexPtr;
+using MDXStrIndexPtr = std::shared_ptr<MDXStrIndex>;
 
 } // namespace XLS
 

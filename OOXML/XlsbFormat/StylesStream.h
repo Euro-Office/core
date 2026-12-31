@@ -46,7 +46,7 @@ namespace XLSB
 {
 
     class StylesStream;
-    typedef boost::shared_ptr<StylesStream>		StylesStreamPtr;
+    using StylesStreamPtr = std::shared_ptr<StylesStream>;
 
     class StylesStream: public XLS::CompositeObject
     {

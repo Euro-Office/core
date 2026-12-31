@@ -207,11 +207,11 @@ namespace OOX
 				XLS::BaseObjectPtr ptr = nullptr;
 				if(fmt->get_type() == XLS::typeACFMT)
 				{
-					ptr = boost::shared_ptr<XLS::BaseObject>(static_cast<XLSB::ACFMT*>(fmt.get())->m_BrtFmt);
+					ptr = std::shared_ptr<XLS::BaseObject>(static_cast<XLSB::ACFMT*>(fmt.get())->m_BrtFmt);
 				}
 				else if(fmt->get_type() == XLS::typeFmt)
 				{
-					ptr = boost::shared_ptr<XLS::BaseObject>(fmt);
+					ptr = std::shared_ptr<XLS::BaseObject>(fmt);
 				}
 
 				m_arrItems.push_back(new CNumFmt(ptr));

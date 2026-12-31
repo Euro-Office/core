@@ -67,7 +67,7 @@ public:
 	int _cy = 0;
 };
 
-typedef boost::shared_ptr<OfficeArtFSPGR> OfficeArtFSPGRPtr;
+using OfficeArtFSPGRPtr = std::shared_ptr<OfficeArtFSPGR>;
 
 
 } // namespace XLS

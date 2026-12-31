@@ -54,6 +54,6 @@ namespace XLSB
         XLS::BaseObjectPtr   m_source;
 
     };
-    typedef boost::shared_ptr<DDEOLEITEMVALUE> DDEOLEITEMVALUEPtr;
+    using DDEOLEITEMVALUEPtr = std::shared_ptr<DDEOLEITEMVALUE>;
 } // namespace XLSB
 

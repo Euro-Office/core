@@ -46,7 +46,7 @@ typedef BYTE *LPBYTE;
 namespace XLSB
 {
     class ChartSheetStream;
-    typedef boost::shared_ptr<ChartSheetStream>		ChartSheetStreamPtr;
+    using ChartSheetStreamPtr = std::shared_ptr<ChartSheetStream>;
 
     class ChartSheetStream: public XLS::CompositeObject
     {

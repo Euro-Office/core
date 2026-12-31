@@ -173,7 +173,7 @@ public:
     _CP_OPT(std::wstring)					style_text_overline_style_;
 
 };
-typedef boost::shared_ptr<text_format_properties> text_format_properties_ptr;
+using text_format_properties_ptr = std::shared_ptr<text_format_properties>;
 
 class style_text_properties;
 typedef shared_ptr<style_text_properties>::Type style_text_properties_ptr;

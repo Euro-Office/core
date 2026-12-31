@@ -94,4 +94,4 @@ public:
 	
 	static DataType GetPictureType( std::wstring sFilename );
 };
-typedef boost::shared_ptr<RtfPicture> RtfPicturePtr;
+using RtfPicturePtr = std::shared_ptr<RtfPicture>;

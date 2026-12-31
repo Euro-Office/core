@@ -187,7 +187,7 @@ size_t attributes_impl::size() const
 attributes_wc_ptr read_attributes(sax * SaxReader)
 {
     typedef attributes_impl attributes_impl_wc;
-    _CP_PTR(attributes_impl_wc) attributes = boost::make_shared<attributes_impl_wc>();
+    _CP_PTR(attributes_impl_wc) attributes = std::make_shared<attributes_impl_wc>();
 
     if (SaxReader->attrCount() > 0)
     {

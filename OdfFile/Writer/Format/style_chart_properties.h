@@ -136,7 +136,7 @@ public:
 	_CP_OPT(odf_types::Bool) show_outline_;
 	_CP_OPT(odf_types::Bool) show_keys_;
 };
-typedef boost::shared_ptr<chart_format_properties> chart_format_properties_ptr;
+using chart_format_properties_ptr = std::shared_ptr<chart_format_properties>;
 
 class style_chart_properties : public office_element_impl<style_chart_properties>//chart styles aren't inherited
 {

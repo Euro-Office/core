@@ -62,7 +62,7 @@ odf_page_layout_context::odf_page_layout_context(odf_conversion_context * Contex
 	odf_context_	= Context;
 	style_context_	= Context->styles_context();   
 
-	local_style_context_ =  boost::shared_ptr<odf_style_context>(new odf_style_context());
+	local_style_context_ =  std::shared_ptr<odf_style_context>(new odf_style_context());
 	local_style_context_->set_odf_context(odf_context_);
 
 	even_and_left_headers_ = false;

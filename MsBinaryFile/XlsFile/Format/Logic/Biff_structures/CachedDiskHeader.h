@@ -61,7 +61,7 @@ public:
 
 };
 
-typedef boost::shared_ptr<CachedDiskHeader> CachedDiskHeaderPtr;
+using CachedDiskHeaderPtr = std::shared_ptr<CachedDiskHeader>;
 
 } // namespace XLS
 

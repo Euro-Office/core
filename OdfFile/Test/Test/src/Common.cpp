@@ -217,9 +217,9 @@ boost::optional<std::wstring> convert_odf_to_ooxml(const std::wstring& srcFileNa
 	return nResult == 0 ? boost::optional<std::wstring>(dstTempPath) : boost::none;
 }
 
-boost::shared_ptr<cpdoccore::odf_reader::odf_document> convert_ooxml_to_odf(const std::wstring& srcFileName)
+std::shared_ptr<cpdoccore::odf_reader::odf_document> convert_ooxml_to_odf(const std::wstring& srcFileName)
 {
-	boost::shared_ptr<cpdoccore::odf_reader::odf_document> odf = nullptr;
+	std::shared_ptr<cpdoccore::odf_reader::odf_document> odf = nullptr;
 
 	const std::wstring ooxUnpackedPath = NSDirectory::CreateDirectoryWithUniqueName(NSDirectory::GetFolderPath(srcFileName));
 

@@ -70,7 +70,7 @@ public:
 
 	CellParsedFormula		formula;
 };
-typedef boost::shared_ptr<Formula> FormulaPtr;
+using FormulaPtr = std::shared_ptr<Formula>;
 //--------------------------------------------------------------------
 class Formula_BIFF3 : public Formula
 {

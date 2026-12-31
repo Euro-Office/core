@@ -62,7 +62,7 @@ private:
     RevLblName name;
 };
 
-typedef boost::shared_ptr<RevNameTabid> RevNameTabidPtr;
+using RevNameTabidPtr = std::shared_ptr<RevNameTabid>;
 
 } // namespace XLS
 

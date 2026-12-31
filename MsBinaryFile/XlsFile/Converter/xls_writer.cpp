@@ -43,14 +43,14 @@
 
 bool XlsWriter::Open(const std::wstring &fileName)
 {
-	xls_file = boost::shared_ptr<XLS::CompoundFile>(new XLS::CompoundFile(fileName, XLS::CompoundFile::cf_WriteMode));
+	xls_file = std::shared_ptr<XLS::CompoundFile>(new XLS::CompoundFile(fileName, XLS::CompoundFile::cf_WriteMode));
 	return !xls_file->isError();
 }
 bool XlsWriter::WriteWorkbook(XLS::BaseObjectPtr streamObject)
 {
 	auto WokrkbokStreamName = L"Workbook";
 	if(globalInfoPtr == nullptr)
-		globalInfoPtr = boost::shared_ptr<XLS::GlobalWorkbookInfo>(new XLS::GlobalWorkbookInfo(XLS::WorkbookStreamObject::DefaultCodePage, nullptr));
+		globalInfoPtr = std::shared_ptr<XLS::GlobalWorkbookInfo>(new XLS::GlobalWorkbookInfo(XLS::WorkbookStreamObject::DefaultCodePage, nullptr));
 	auto BookStream = xls_file->createNamedStream(WokrkbokStreamName);
 	if(BookStream == nullptr)
 		return false;
@@ -75,7 +75,7 @@ bool XlsWriter::WriteWorkbook(XLS::BaseObjectPtr streamObject)
 bool XlsWriter::WriteStreamObject(std::wstring &streamName, XLS::BaseObjectPtr streamObject)
 {
 	if(globalInfoPtr == nullptr)
-		globalInfoPtr = boost::shared_ptr<XLS::GlobalWorkbookInfo>(new XLS::GlobalWorkbookInfo(XLS::WorkbookStreamObject::DefaultCodePage, nullptr));
+		globalInfoPtr = std::shared_ptr<XLS::GlobalWorkbookInfo>(new XLS::GlobalWorkbookInfo(XLS::WorkbookStreamObject::DefaultCodePage, nullptr));
 	XLS::StreamCacheWriterPtr cacheWriter(new XLS::CFStreamCacheWriter(xls_file->createNamedStream(streamName), globalInfoPtr));
 
 	XLS::BinWriterProcessor stream_proc(cacheWriter, nullptr);

@@ -59,7 +59,7 @@ public:
 	AutoFilter recAutoFilter;
 };
 
-typedef boost::shared_ptr<Feat11FdaAutoFilter> Feat11FdaAutoFilterPtr;
+using Feat11FdaAutoFilterPtr = std::shared_ptr<Feat11FdaAutoFilter>;
 
 } // namespace XLS
 

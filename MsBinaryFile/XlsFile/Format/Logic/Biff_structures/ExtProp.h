@@ -87,6 +87,6 @@ public:
 	} extPropData;
 };
 
-typedef boost::shared_ptr<ExtProp> ExtPropPtr;
+using ExtPropPtr = std::shared_ptr<ExtProp>;
 
 } // namespace XLS

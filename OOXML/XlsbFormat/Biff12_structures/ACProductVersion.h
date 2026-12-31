@@ -59,6 +59,6 @@ namespace XLSB
         bool        fileExtension;
     };
 
-typedef boost::shared_ptr<ACProductVersion> ACProductVersionPtr;
+using ACProductVersionPtr = std::shared_ptr<ACProductVersion>;
 
 }   // namespace XLSB

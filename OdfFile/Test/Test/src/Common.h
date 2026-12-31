@@ -83,7 +83,7 @@ public:
 
 private:
 	std::wstring mFilename;
-	boost::shared_ptr<cpdoccore::odf_reader::odf_document> mOdf;
+	std::shared_ptr<cpdoccore::odf_reader::odf_document> mOdf;
 };
 
 class PPTX2ODP_ConversionEnvironment : public testing::Environment
@@ -101,5 +101,5 @@ public:
 
 private:
 	std::wstring mFilename;
-	boost::shared_ptr<cpdoccore::odf_reader::odf_document> mOdf;
+	std::shared_ptr<cpdoccore::odf_reader::odf_document> mOdf;
 };

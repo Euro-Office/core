@@ -61,7 +61,7 @@ public:
 	_UINT32 spidCur = 0;
 };
 
-typedef boost::shared_ptr<OfficeArtFDG> OfficeArtFDGPtr;
+using OfficeArtFDGPtr = std::shared_ptr<OfficeArtFDG>;
 
 
 } // namespace XLS

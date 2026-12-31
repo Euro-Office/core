@@ -57,7 +57,7 @@ public:
 	_INT32 itabLast = 0; //lastSheet in biff12
 };
 
-typedef boost::shared_ptr<XTI> XTIPtr;
+using XTIPtr = std::shared_ptr<XTI>;
 
 
 } // namespace XLS

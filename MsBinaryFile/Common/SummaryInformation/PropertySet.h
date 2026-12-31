@@ -60,6 +60,6 @@ private:
 #pragma pack()
 
 };
-typedef boost::shared_ptr<PropertySet> PropertySetPtr;
+using PropertySetPtr = std::shared_ptr<PropertySet>;
 
 } // namespace OLEPS

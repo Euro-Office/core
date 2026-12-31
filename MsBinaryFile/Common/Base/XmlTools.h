@@ -38,7 +38,7 @@
 #include <unordered_map>
 #include <list>
 
-#include <boost/shared_ptr.hpp>
+#include <memory>
 
 #include "../../../DesktopEditor/common/File.h"
 
@@ -91,7 +91,7 @@ namespace XMLTools
 	========================================================================================================*/
 
 	class XMLElement;
-	typedef class boost::shared_ptr<XMLElement> XMLElementPtr;
+	using XMLElementPtr = class std::shared_ptr<XMLElement>;
 
 	class XMLElement
 	{

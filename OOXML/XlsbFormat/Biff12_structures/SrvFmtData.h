@@ -57,6 +57,6 @@ namespace XLSB
         _UINT32                dwSrvFmtData;
     };
 
-typedef boost::shared_ptr<SrvFmtData> SrvFmtDataPtr;
+using SrvFmtDataPtr = std::shared_ptr<SrvFmtData>;
 
 }   // namespace XLSB

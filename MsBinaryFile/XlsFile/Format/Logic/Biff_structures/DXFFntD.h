@@ -50,7 +50,7 @@ class CFRecord;
 class DXFN;
 
 class GlobalWorkbookInfo;
-typedef boost::shared_ptr<GlobalWorkbookInfo> GlobalWorkbookInfoPtr;
+using GlobalWorkbookInfoPtr = std::shared_ptr<GlobalWorkbookInfo>;
 
 class DXFFntD : public BiffStructure
 {

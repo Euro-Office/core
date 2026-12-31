@@ -149,7 +149,7 @@ void xlsx_serialize(std::wostream & _Wostream, xlsx_comments const & val)
 
 xlsx_comments_ptr xlsx_comments::create()
 {
-    return boost::make_shared<xlsx_comments>();
+    return std::make_shared<xlsx_comments>();
 }
 
 }

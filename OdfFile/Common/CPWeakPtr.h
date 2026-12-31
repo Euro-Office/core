@@ -34,14 +34,14 @@
  */
 #pragma once
 
-#include <boost/weak_ptr.hpp>
+#include <memory>
 
 namespace cpdoccore {
 
 template <class T>
 	struct weak_ptr 
 	{
-		typedef ::boost::weak_ptr<T> Type;
+		using Type = ::std::weak_ptr<T>;
 	};
 
 }

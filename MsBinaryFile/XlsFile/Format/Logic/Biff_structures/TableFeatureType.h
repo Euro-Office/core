@@ -103,6 +103,6 @@ public:
 
 };
 
-typedef boost::shared_ptr<TableFeatureType> TableFeatureTypePtr;
+using TableFeatureTypePtr = std::shared_ptr<TableFeatureType>;
 
 } // namespace XLS

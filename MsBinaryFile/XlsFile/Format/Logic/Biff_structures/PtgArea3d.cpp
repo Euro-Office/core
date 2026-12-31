@@ -150,7 +150,7 @@ void PtgArea3d::writeFields(CFRecord& record)
 void PtgArea3d::assemble(AssemblerStack& ptg_stack, PtgQueue& extra_data, bool full_ref)
 {
 	RevExternPtr tab_ids;
-	if(!extra_data.empty() && (tab_ids = boost::dynamic_pointer_cast<RevExtern>(extra_data.front())))
+	if(!extra_data.empty() && (tab_ids = std::dynamic_pointer_cast<RevExtern>(extra_data.front())))
 	{
 		Log::info("PtgArea3d struct for revisions is not assemble.");
 		ptg_stack.push(L"");

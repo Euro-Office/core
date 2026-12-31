@@ -39,7 +39,7 @@
  */
 
 #include "xlsx_output_xml.h"
-#include <boost/make_shared.hpp>
+#include <memory>
 
 #include "../../Common/Utils/simple_xml_writer.h"
 
@@ -115,7 +115,7 @@ public:
 
 xlsx_xml_worksheet_ptr xlsx_xml_worksheet::create()
 {
-    return boost::make_shared<xlsx_xml_worksheet>();
+    return std::make_shared<xlsx_xml_worksheet>();
 }
 
 xlsx_xml_worksheet::xlsx_xml_worksheet() : type(1), id(0), impl_(new xlsx_xml_worksheet::Impl())

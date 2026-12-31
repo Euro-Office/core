@@ -80,4 +80,4 @@ public:
     std::wstring RenderToOOX		(RenderParameter oRenderParameter);
 };
 
-typedef boost::shared_ptr<RtfMath> RtfMathPtr;
+using RtfMathPtr = std::shared_ptr<RtfMath>;

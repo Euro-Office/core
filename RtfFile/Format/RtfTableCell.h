@@ -49,4 +49,4 @@ public:
 	std::wstring RenderToOOX(RenderParameter oRenderParameter);
 };
 
-typedef boost::shared_ptr<RtfTableCell> RtfTableCellPtr;
+using RtfTableCellPtr = std::shared_ptr<RtfTableCell>;

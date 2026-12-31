@@ -75,7 +75,7 @@ private:
     bool mbValid;        /// True = decoder is correctly initialized.
 };
 
-typedef ::boost::shared_ptr<BiffDecoderBase> BiffDecoderRef;
+using BiffDecoderRef = ::std::shared_ptr<BiffDecoderBase>;
 
 
 class BiffDecoder_RCF : public BiffDecoderBase

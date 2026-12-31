@@ -76,4 +76,4 @@
 //		return _T("");
 //	}
 //};
-//typedef boost::shared_ptr<OOXRelsReader> OOXRelsReaderPtr;
+//typedef std::shared_ptr<OOXRelsReader> OOXRelsReaderPtr;

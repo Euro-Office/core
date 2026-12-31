@@ -61,7 +61,7 @@ namespace CRYPT
 		unsigned short			nType;
 	};
 
-	typedef boost::shared_ptr<XORDecryptor> XORDecryptorPtr;
+	using XORDecryptorPtr = std::shared_ptr<XORDecryptor>;
 
 	class RC4Decryptor : public Decryptor
 	{
@@ -82,6 +82,6 @@ namespace CRYPT
 		_rc4CryptData			crypt_data;
 	};
 
-	typedef boost::shared_ptr<RC4Decryptor> RC4DecryptorPtr;
+	using RC4DecryptorPtr = std::shared_ptr<RC4Decryptor>;
 
 } // namespace CRYPT

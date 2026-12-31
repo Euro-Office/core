@@ -62,7 +62,7 @@ public:
 	_INT32      rowXlsb = 0;//biff12
 };
 
-typedef boost::shared_ptr<PtgExp> PtgExpPtr;
+using PtgExpPtr = std::shared_ptr<PtgExp>;
 
 } // namespace XLS
 

@@ -295,7 +295,7 @@ void object_odf_context::docx_convert(oox::docx_conversion_context & Context)
 		oox::StreamsManPtr prev = Context.get_stream_man();
 		
 		std::wstringstream temp_stream(Context.get_drawing_context().get_text_stream_frame());
-		Context.set_stream_man( boost::shared_ptr<oox::streams_man>( new oox::streams_man(temp_stream) ));	
+		Context.set_stream_man( std::shared_ptr<oox::streams_man>( new oox::streams_man(temp_stream) ));	
 		
 		Context.reset_context_state();
 
@@ -718,7 +718,7 @@ process_build_object::process_build_object(object_odf_context & object_odf, odf_
 }
 void process_build_object::ApplyChartProperties(std::wstring style, chart_format_properties_ptr & propertiesOut)
 {
-	propertiesOut = boost::make_shared<chart_format_properties>();
+	propertiesOut = std::make_shared<chart_format_properties>();
 
 	style_instance* styleInst = styles_.style_by_name(style, odf_types::style_family::Chart, false);
 

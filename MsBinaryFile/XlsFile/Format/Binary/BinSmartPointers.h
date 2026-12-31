@@ -35,16 +35,16 @@
 #pragma once
 
 #include <list>
-#include <boost/shared_ptr.hpp>
+#include <memory>
 
 namespace XLS
 {
 
 class CFStream;
-typedef boost::shared_ptr<CFStream> CFStreamPtr;
+using CFStreamPtr = std::shared_ptr<CFStream>;
 
 class CFRecord;
-typedef boost::shared_ptr<CFRecord> CFRecordPtr;
+using CFRecordPtr = std::shared_ptr<CFRecord>;
 
 typedef std::list<CFRecordPtr> CFRecordPtrList;
 

@@ -36,7 +36,7 @@
 #include "oox_rels.h"
 #include "mediaitems_utils.h"
 
-#include <boost/make_shared.hpp>
+#include <memory>
 
 #include "../../Common/Utils/simple_xml_writer.h"
 
@@ -118,7 +118,7 @@ public:
 
 oox_external_context_ptr oox_external_context::create()
 {
-    return boost::make_shared<oox_external_context>();
+    return std::make_shared<oox_external_context>();
 }
 
 oox_external_context::oox_external_context() : impl_(new oox_external_context::Impl())

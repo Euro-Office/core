@@ -501,7 +501,7 @@ public:
 
 //----------------------------------------------------------------------------------------------------
 class style_master_page;
-typedef boost::shared_ptr<style_master_page> style_master_page_ptr;
+using style_master_page_ptr = std::shared_ptr<style_master_page>;
 
 class style_master_page: public office_element_impl<style_master_page>
 {
@@ -875,7 +875,7 @@ public:
 CP_REGISTER_OFFICE_ELEMENT2(text_linenumbering_separator);
 //----------------------------------------------------------------------------------------------------
 class style_presentation_page_layout;
-typedef boost::shared_ptr<style_presentation_page_layout> style_presentation_page_layout_ptr;
+using style_presentation_page_layout_ptr = std::shared_ptr<style_presentation_page_layout>;
 
 class style_presentation_page_layout : public office_element_impl<style_presentation_page_layout>
 {

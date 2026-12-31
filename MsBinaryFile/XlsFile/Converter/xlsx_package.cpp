@@ -41,7 +41,7 @@
 #include "xlsx_package.h"
 
 #include <boost/ref.hpp>
-#include <boost/make_shared.hpp>
+#include <memory>
 
 #include "../../../OOXML/Base/Unit.h"
 
@@ -107,7 +107,7 @@ pivot_cache_content::pivot_cache_content() : definitions_rels_file_(rels_file::c
 
 _CP_PTR(pivot_cache_content) pivot_cache_content::create()
 {
-    return boost::make_shared<pivot_cache_content>();
+    return std::make_shared<pivot_cache_content>();
 }
 //--------------------------------------------------------------------------------------------
 pivot_table_content::pivot_table_content() : rels_file_(rels_file::create(L""))
@@ -116,7 +116,7 @@ pivot_table_content::pivot_table_content() : rels_file_(rels_file::create(L""))
 
 _CP_PTR(pivot_table_content) pivot_table_content::create()
 {
-    return boost::make_shared<pivot_table_content>();
+    return std::make_shared<pivot_table_content>();
 }
 //--------------------------------------------------------------------------------------------
 table_part_content::table_part_content() : rels_file_(rels_file::create(L""))
@@ -125,7 +125,7 @@ table_part_content::table_part_content() : rels_file_(rels_file::create(L""))
 
 _CP_PTR(table_part_content) table_part_content::create()
 {
-    return boost::make_shared<table_part_content>();
+    return std::make_shared<table_part_content>();
 }
 //--------------------------------------------------------------------------------------------
 external_content::external_content() : rels_file_(rels_file::create(L""))
@@ -134,7 +134,7 @@ external_content::external_content() : rels_file_(rels_file::create(L""))
 
 _CP_PTR(external_content) external_content::create()
 {
-    return boost::make_shared<external_content>();
+    return std::make_shared<external_content>();
 }
 //--------------------------------------------------------------------------------------------
 activeX_content::activeX_content() : rels_file_(rels_file::create(L""))
@@ -143,7 +143,7 @@ activeX_content::activeX_content() : rels_file_(rels_file::create(L""))
 
 _CP_PTR(activeX_content) activeX_content::create()
 {
-    return boost::make_shared<activeX_content>();
+    return std::make_shared<activeX_content>();
 }
 //--------------------------------------------------------------------------------------------
 sheet_content::sheet_content() : rels_(rels_file::create(L""))
@@ -152,7 +152,7 @@ sheet_content::sheet_content() : rels_(rels_file::create(L""))
 }
 _CP_PTR(sheet_content) sheet_content::create()
 {
-    return boost::make_shared<sheet_content>();
+    return std::make_shared<sheet_content>();
 }
 
 void sheet_content::add_rel(relationship const & r)
@@ -851,7 +851,7 @@ void xl_control_props_files::write(const std::wstring & RootPath)
 //----------------------------------------------------------------------------------------
 xl_drawings_ptr xl_drawings::create(const std::vector<drawing_elm> & elms)
 {
-    return boost::make_shared<xl_drawings>(boost::ref(elms));
+    return std::make_shared<xl_drawings>(boost::ref(elms));
 }
 
 void xl_drawings::write(const std::wstring & RootPath)
@@ -888,7 +888,7 @@ void xl_drawings::write(const std::wstring & RootPath)
 //////////////////////////////
 xl_comments_ptr xl_comments::create(const std::vector<comment_elm> & elms)
 {
-    return boost::make_shared<xl_comments>(boost::ref(elms));
+    return std::make_shared<xl_comments>(boost::ref(elms));
 }
 
 void xl_comments::write(const std::wstring & RootPath)

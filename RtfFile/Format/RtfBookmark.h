@@ -71,7 +71,7 @@ public:
     std::wstring RenderToOOX(RenderParameter oRenderParameter);
 };
 
-typedef boost::shared_ptr<RtfAnnotElem>		RtfAnnotElemPtr;
+using RtfAnnotElemPtr = std::shared_ptr<RtfAnnotElem>;
 
 class RtfAnnotation : public IDocumentElement
 {
@@ -89,7 +89,7 @@ public:
     std::wstring RenderToOOX(RenderParameter oRenderParameter);
 };
 
-typedef boost::shared_ptr<RtfAnnotation> RtfAnnotationPtr;
+using RtfAnnotationPtr = std::shared_ptr<RtfAnnotation>;
 
 class RtfFootnote : public IDocumentElement
 {
@@ -104,6 +104,6 @@ public:
     std::wstring RenderToOOX(RenderParameter oRenderParameter);
 };
 
-typedef boost::shared_ptr<RtfFootnote>		RtfFootnotePtr;
-typedef boost::shared_ptr<RtfBookmarkEnd>	RtfBookmarkEndPtr;
-typedef boost::shared_ptr<RtfBookmarkStart> RtfBookmarkStartPtr;
+using RtfFootnotePtr = std::shared_ptr<RtfFootnote>;
+using RtfBookmarkEndPtr = std::shared_ptr<RtfBookmarkEnd>;
+using RtfBookmarkStartPtr = std::shared_ptr<RtfBookmarkStart>;

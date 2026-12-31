@@ -880,9 +880,9 @@ void OoxConverter::convert(PPTX::Logic::Shape *oox_shape)
 
 	if (oox_shape->nvSpPr.nvPr.ph.is_init())
 	{
-		_CP_PTR(cpdoccore::odf_writer::paragraph_format_properties) paragraph_properties = boost::make_shared<cpdoccore::odf_writer::paragraph_format_properties>();
-		_CP_PTR(cpdoccore::odf_writer::text_format_properties) text_properties = boost::make_shared<cpdoccore::odf_writer::text_format_properties>();
-		_CP_PTR(cpdoccore::odf_writer::graphic_format_properties) graphic_properties = boost::make_shared<cpdoccore::odf_writer::graphic_format_properties>();
+		_CP_PTR(cpdoccore::odf_writer::paragraph_format_properties) paragraph_properties = std::make_shared<cpdoccore::odf_writer::paragraph_format_properties>();
+		_CP_PTR(cpdoccore::odf_writer::text_format_properties) text_properties = std::make_shared<cpdoccore::odf_writer::text_format_properties>();
+		_CP_PTR(cpdoccore::odf_writer::graphic_format_properties) graphic_properties = std::make_shared<cpdoccore::odf_writer::graphic_format_properties>();
 
 		if(oox_shape->txBody.is_init())
 			convert(oox_shape->txBody->lstStyle.GetPointer(), 0, paragraph_properties.get(), text_properties.get());

@@ -40,8 +40,8 @@
 
 #include "motion.h"
 
-boost::shared_ptr<cpdoccore::odf_reader::odf_document>		ODP2OOX_AnimationMotionEnvironment::sInputOdf;
-boost::shared_ptr<cpdoccore::oox::pptx_conversion_context>	ODP2OOX_AnimationMotionEnvironment::sConverionContext;
+std::shared_ptr<cpdoccore::odf_reader::odf_document>		ODP2OOX_AnimationMotionEnvironment::sInputOdf;
+std::shared_ptr<cpdoccore::oox::pptx_conversion_context>	ODP2OOX_AnimationMotionEnvironment::sConverionContext;
 
 ODP2OOX_AnimationMotionEnvironment::ODP2OOX_AnimationMotionEnvironment()
 	: ODP2OOX_AnimationEnvironment(L"ExampleFiles" FILE_SEPARATOR_STR "motion.odp",

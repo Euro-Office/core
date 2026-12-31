@@ -98,12 +98,12 @@ namespace oox {
 	{
 		if (!impl_->root_animation_element_)
 		{
-			impl_->root_animation_element_ = boost::make_shared<Impl::_par_animation>();
+			impl_->root_animation_element_ = std::make_shared<Impl::_par_animation>();
 			impl_->par_animation_levels_.push_back(impl_->root_animation_element_);
 		}
 		else
 		{
-			impl_->par_animation_levels_.push_back(boost::make_shared<Impl::_par_animation>());
+			impl_->par_animation_levels_.push_back(std::make_shared<Impl::_par_animation>());
 		}
 	}
 
@@ -196,7 +196,7 @@ namespace oox {
 	{
 		if (impl_->par_animation_levels_.size())
 		{
-			impl_->par_animation_levels_.back()->AnimSeq.push_back(boost::make_shared<Impl::_seq_animation>());
+			impl_->par_animation_levels_.back()->AnimSeq.push_back(std::make_shared<Impl::_seq_animation>());
 		}
 	}
 
@@ -243,7 +243,7 @@ namespace oox {
 	// p:set
 	void pptx_animation_context::start_set()
 	{
-		impl_->set_description_ = boost::make_shared<Impl::_set>();
+		impl_->set_description_ = std::make_shared<Impl::_set>();
 	}
 
 	void pptx_animation_context::set_set_direction(const std::wstring& value)
@@ -306,7 +306,7 @@ namespace oox {
 	// p:animEffect
 	void pptx_animation_context::start_anim_effect()
 	{
-		impl_->anim_effect_description_ = boost::make_shared<Impl::_anim_effect>();
+		impl_->anim_effect_description_ = std::make_shared<Impl::_anim_effect>();
 	}
 
 	void pptx_animation_context::set_anim_effect_filter(const std::wstring& value)
@@ -354,7 +354,7 @@ namespace oox {
 	// p:animMotion
 	void pptx_animation_context::start_animate_motion()
 	{
-		impl_->animate_motion_description_ = boost::make_shared<Impl::_animate_motion>();
+		impl_->animate_motion_description_ = std::make_shared<Impl::_animate_motion>();
 	}
 
 	void pptx_animation_context::set_animate_motion_presentation_node_type(const std::wstring& value)
@@ -411,7 +411,7 @@ namespace oox {
 	// p:anim
 	void pptx_animation_context::start_animate()
 	{
-		impl_->anim_description_ = boost::make_shared<Impl::_anim>();
+		impl_->anim_description_ = std::make_shared<Impl::_anim>();
 		impl_->anim_description_->KeypointArray = std::vector<Impl::_anim::_keypoint>();
 	}
 
@@ -484,7 +484,7 @@ namespace oox {
 	// p:animClr
 	void pptx_animation_context::start_animate_color()
 	{
-		impl_->anim_clr_description_ = boost::make_shared<Impl::_anim_clr>();
+		impl_->anim_clr_description_ = std::make_shared<Impl::_anim_clr>();
 	}
 
 	void pptx_animation_context::set_animate_color_color_space(const std::wstring& value)
@@ -590,7 +590,7 @@ namespace oox {
 	// p:animScale
 	void pptx_animation_context::start_animate_scale()
 	{
-		impl_->anim_scale_description_ = boost::make_shared<Impl::_anim_scale>();
+		impl_->anim_scale_description_ = std::make_shared<Impl::_anim_scale>();
 	}
 
 	void pptx_animation_context::set_animate_scale_shape_id(size_t value)
@@ -647,7 +647,7 @@ namespace oox {
 	// p:animRot
 	void pptx_animation_context::start_animate_rotate()
 	{
-		impl_->anim_rotate_description_ = boost::make_shared<Impl::_anim_rotate>();
+		impl_->anim_rotate_description_ = std::make_shared<Impl::_anim_rotate>();
 	}
 
 	void pptx_animation_context::set_animate_rotate_shape_id(size_t value)
@@ -694,7 +694,7 @@ namespace oox {
 	// p:audio
 	void pptx_animation_context::start_anim_audio()
 	{
-		impl_->audio_description_ = boost::make_shared<Impl::_audio>();
+		impl_->audio_description_ = std::make_shared<Impl::_audio>();
 	}
 
 	void pptx_animation_context::end_anim_audio()

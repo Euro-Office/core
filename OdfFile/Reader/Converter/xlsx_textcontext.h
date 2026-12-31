@@ -48,10 +48,10 @@ namespace odf_reader
 	class odf_read_context;
 
 	class styles_container;
-	typedef boost::shared_ptr<styles_container> styles_container_ptr;
+	using styles_container_ptr = std::shared_ptr<styles_container>;
 	
 	class text_format_properties;
-	typedef boost::shared_ptr<text_format_properties> text_format_properties_ptr;
+	using text_format_properties_ptr = std::shared_ptr<text_format_properties>;
 };
 namespace oox {
 	

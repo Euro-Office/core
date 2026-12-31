@@ -40,7 +40,7 @@
 #include "xlsx_pivots_context.h"
 #include "xlsx_utils.h"
 
-#include <boost/make_shared.hpp>
+#include <memory>
 #include <boost/lexical_cast.hpp>
 #include <boost/algorithm/string.hpp>
 

@@ -623,7 +623,7 @@ void oox_chart_series::oox_serialize_common(std::wostream & _Wostream)
 
 _CP_PTR(oox_chart_series) oox_bar_series::create()
 {
-    return boost::make_shared<oox_bar_series>();
+    return std::make_shared<oox_bar_series>();
 }
 void oox_bar_series::oox_serialize(std::wostream & _Wostream)
 {
@@ -660,7 +660,7 @@ void oox_bar_series::set_properties(odf_reader::chart_format_properties_ptr & pr
 
 _CP_PTR(oox_chart_series) oox_line_series::create()
 {
-    return boost::make_shared<oox_line_series>();
+    return std::make_shared<oox_line_series>();
 }
 
 void oox_line_series::oox_serialize(std::wostream & _Wostream)
@@ -679,7 +679,7 @@ void oox_line_series::oox_serialize(std::wostream & _Wostream)
 
 _CP_PTR(oox_chart_series) oox_pie_series::create()
 {
-    return boost::make_shared<oox_pie_series>();
+    return std::make_shared<oox_pie_series>();
 }
 void oox_pie_series::oox_serialize(std::wostream & _Wostream)
 {
@@ -709,7 +709,7 @@ void oox_pie_series::oox_serialize(std::wostream & _Wostream)
 
 _CP_PTR(oox_chart_series) oox_scatter_series::create()
 {
-    return boost::make_shared<oox_scatter_series>();
+    return std::make_shared<oox_scatter_series>();
 }
 void oox_scatter_series::oox_serialize(std::wostream & _Wostream)
 {
@@ -727,7 +727,7 @@ void oox_scatter_series::oox_serialize(std::wostream & _Wostream)
 
 _CP_PTR(oox_chart_series) oox_bubble_series::create()
 {
-    return boost::make_shared<oox_bubble_series>();
+    return std::make_shared<oox_bubble_series>();
 }
 void oox_bubble_series::oox_serialize(std::wostream & _Wostream)
 {
@@ -768,7 +768,7 @@ void oox_bubble_series::oox_serialize(std::wostream & _Wostream)
 
 _CP_PTR(oox_chart_series) oox_area_series::create()
 {
-    return boost::make_shared<oox_area_series>();
+    return std::make_shared<oox_area_series>();
 }
 
 void oox_area_series::oox_serialize(std::wostream & _Wostream)
@@ -786,7 +786,7 @@ void oox_area_series::oox_serialize(std::wostream & _Wostream)
 
 _CP_PTR(oox_chart_series) oox_radar_series::create()
 {
-    return boost::make_shared<oox_radar_series>();
+    return std::make_shared<oox_radar_series>();
 }
 void oox_radar_series::oox_serialize(std::wostream & _Wostream)
 {

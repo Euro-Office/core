@@ -157,7 +157,7 @@ bool OOXTableReader::Parse( ReaderParameter oParam, RtfTable& oOutputTable )
 			RtfStylePtr oResultStyle = oParam.oRtf->m_oStyleTable.GetStyleResulting( oTempStyle );
 			if( RtfStyle::stTable == oResultStyle->m_eType )
 			{
-				poTableStyle = boost::static_pointer_cast<RtfTableStyle, RtfStyle>( oResultStyle );
+				poTableStyle = std::static_pointer_cast<RtfTableStyle, RtfStyle>( oResultStyle );
 				
 				poTableStyle->m_oTableProp = oOutputTable.m_oProperty; 
 				//Set TableProperty as we have already read so as not to lose the order in which the properties are applied
@@ -214,22 +214,22 @@ void OOXTableReader::ApplyParagraphProperty( RtfTable& oOutputTable )
 {
 	for (int i = 0; i < oOutputTable.GetCount(); i++ )
 	{
-		boost::shared_ptr<RtfTableRow> oCurRow ;
+		std::shared_ptr<RtfTableRow> oCurRow ;
 		oOutputTable.GetItem(oCurRow,i);
 		if( oCurRow )
 			for (int j = 0; j < oCurRow->GetCount(); j++ )
 			{
-				boost::shared_ptr<RtfTableCell> oCurCell ;
+				std::shared_ptr<RtfTableCell> oCurCell ;
 				oCurRow->GetItem( oCurCell, j );
 				if( oCurCell )
 				{
-					boost::shared_ptr<ITextItem> pCurTextItem;
+					std::shared_ptr<ITextItem> pCurTextItem;
 					for (int k = 0; k < oCurCell->GetCount(); k++ )
 					{
 						oCurCell->GetItem(pCurTextItem, k);
 						if( nullptr != pCurTextItem && pCurTextItem->GetType() == TYPE_RTF_PARAGRAPH )
 						{
-							boost::shared_ptr<RtfParagraph> oCurParagraph = boost::static_pointer_cast<RtfParagraph,ITextItem>( pCurTextItem );
+							std::shared_ptr<RtfParagraph> oCurParagraph = std::static_pointer_cast<RtfParagraph,ITextItem>( pCurTextItem );
 							oCurParagraph->m_oProperty.m_oFrame.ApplyParagraphProp( oOutputTable.m_oProperty );
 						}
 					}

@@ -63,7 +63,7 @@ public:
 	bool								bStandard;
 };
 
-	typedef boost::shared_ptr<RC4EncryptionHeader> RC4EncryptionHeaderPtr;
+	using RC4EncryptionHeaderPtr = std::shared_ptr<RC4EncryptionHeader>;
 
 } // namespace CRYPTO
 

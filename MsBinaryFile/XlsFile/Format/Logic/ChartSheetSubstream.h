@@ -46,7 +46,7 @@ class SERIESDATA;
 class CRT;
 
 class ChartSheetSubstream;
-typedef boost::shared_ptr<ChartSheetSubstream>	ChartSheetSubstreamPtr;
+using ChartSheetSubstreamPtr = std::shared_ptr<ChartSheetSubstream>;
 
 class ChartSheetSubstream: public CompositeObject, public CommonSubstream
 {

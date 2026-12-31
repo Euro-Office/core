@@ -47,7 +47,7 @@ namespace XLS
 {
 
 class GlobalWorkbookInfo;
-typedef boost::shared_ptr<GlobalWorkbookInfo> GlobalWorkbookInfoPtr;
+using GlobalWorkbookInfoPtr = std::shared_ptr<GlobalWorkbookInfo>;
 
 class XLUnicodeRichExtendedString : public BiffStructure
 {
@@ -94,7 +94,7 @@ public:
     unsigned short code_page_ = 0 ;
 };
 
-typedef boost::shared_ptr<XLUnicodeRichExtendedString> XLUnicodeRichExtendedStringPtr;
+using XLUnicodeRichExtendedStringPtr = std::shared_ptr<XLUnicodeRichExtendedString>;
 
 CFRecord& operator>>(CFRecord& record, XLUnicodeRichExtendedString& val);
 

@@ -67,7 +67,7 @@ public:
 
 };
 
-typedef boost::shared_ptr<ShrFmla> ShrFmlaPtr;
+using ShrFmlaPtr = std::shared_ptr<ShrFmla>;
 
 } // namespace XLS
 
