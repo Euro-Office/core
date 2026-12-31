@@ -143,6 +143,7 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
 path = [
+    "OdfFile/Test/test_odf/ExampleFiles/anchor_wrap_modes.docx",
     "OdfFile/Test/test_odf/ExampleFiles/header_drawing_section_starts_with_table.docx",
     "OdfFile/Test/test_odf/ExampleFiles/plain_paragraph.docx",
     "OdfFile/Test/test_odf/ExampleFiles/plain_paragraph.odt",

@@ -53,6 +53,7 @@ add_core_gtest(
             docx2odt_document_comment.cpp
             docx2odt_contextual_spacing.cpp
             docx2odt_header_drawing_anchor.cpp
+            docx2odt_anchor_wrap_modes.cpp
             xlsx2ods_date_cells.cpp
             xlsx2ods_currency_literal_bracket.cpp
             xlsx2ods_inline_strings.cpp
