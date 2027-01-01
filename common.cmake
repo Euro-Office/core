@@ -955,6 +955,19 @@ else() # if( LINUX )
 
 endif()
 
+# Hardening for every target, also those without set_default_options()
+# (ooxmlsignature). By system name, not LINUX: that is set for Android too,
+# and Emscripten builds have their own system name.
+# Checked on the built binaries by scripts/check_hardening.py.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+    # -U first: some GCC builds (Ubuntu's) predefine _FORTIFY_SOURCE
+    add_compile_options(-fstack-protector-strong -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2)
+    # -pie by hand: CMake only adds it under policy CMP0083, which the
+    # cmake_minimum_required(VERSION 3.10) of each subproject leaves off
+    add_link_options(-Wl,-z,relro,-z,now "$<$<STREQUAL:$<TARGET_PROPERTY:TYPE>,EXECUTABLE>:-pie>")
+endif()
+
 # The CI builds turn this on: the warnings filled most of their logs (some
 # 380,000 on Linux), which made them unreadable. Remove once the warnings
 # are fixed.

@@ -145,6 +145,11 @@ jobs:
         if-no-files-found: error
         retention-days: 1
 
+    # PIE, full RELRO, stack protector and fortify, set in common.cmake
+    - name: Check binary hardening
+      run: |
+        "$RUNNER_TEMP/in-build-image" '$CORE_PYTHON scripts/check_hardening.py build/package/bin build/package/tools'
+
     # build/package is what DocumentServer copies from core's Dockerfile.
     # Published by the publish job for pushes to main and same-repo PRs that
     # are up to date with their base.
