@@ -195,8 +195,7 @@ SOURCES += \
 	../../../../agg-2.4/src/agg_vcgen_smooth_poly1.cpp \
 	../../../../agg-2.4/src/agg_vcgen_stroke.cpp \
 	\
-	../../../../raster/Jp2/J2kFile.cpp \
-	../../../../raster/Jp2/Reader.cpp \
+	../../../../raster/Jp2/Jp2File.cpp \
 	\
 	../../../../raster/Metafile/Common/MetaFileTypes.cpp \
 	../../../../raster/Metafile/Common/MetaFileUtils.cpp \

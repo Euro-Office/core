@@ -27,8 +27,10 @@ add_core_gtest(
     GTEST_MAIN
 )
 
-# HEIF fixtures are read in place: heif/ (from heif/generate.py). Core only
-# decodes HEIF, so the test cannot build them in memory like the others.
+# HEIF and JPEG 2000 fixtures are read in place: heif/ and jp2/ (from their
+# generate.py). Core only decodes these formats, so the test cannot build them
+# in memory like the others.
 target_compile_definitions(raster_formats_test PRIVATE
     RASTER_TEST_HEIF_DIR="${CMAKE_CURRENT_SOURCE_DIR}/heif"
+    RASTER_TEST_JP2_DIR="${CMAKE_CURRENT_SOURCE_DIR}/jp2"
 )

@@ -134,12 +134,7 @@ SOURCES += \
 CONFIG += use_external_jpeg2000
 use_external_jpeg2000 {
     DEFINES += USE_EXTERNAL_JPEG2000
-    CONFIG += use_openjpeg2000
-    use_openjpeg2000 {
-        include($$PWD/../DesktopEditor/raster/Jp2/openjpeg/openjpeg.pri)
-    } else {
-        DEFINES += USE_GRAPHICS_JPEG2000
-    }
+    include($$PWD/../DesktopEditor/raster/Jp2/openjpeg/openjpeg.pri)
     HEADERS += SrcReader/JPXStream2.h
     SOURCES += SrcReader/JPXStream2.cpp
 }

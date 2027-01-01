@@ -83,10 +83,7 @@
     <ClCompile Include="Metafile\StarView\SvmPlayer.cpp">
       <Filter>MetaFile\StarView</Filter>
     </ClCompile>
-    <ClCompile Include="Jp2\J2kFile.cpp">
-      <Filter>Jp2</Filter>
-    </ClCompile>
-    <ClCompile Include="Jp2\Reader.cpp">
+    <ClCompile Include="Jp2\Jp2File.cpp">
       <Filter>Jp2</Filter>
     </ClCompile>
     <ClCompile Include="..\graphics\pro\pro_Graphics.cpp">
@@ -208,64 +205,7 @@
     <ClInclude Include="Metafile\StarView\SvmPlayer.h">
       <Filter>MetaFile\StarView</Filter>
     </ClInclude>
-    <ClInclude Include="Jp2\ArithmeticCoder.h">
-      <Filter>Jp2</Filter>
-    </ClInclude>
-    <ClInclude Include="Jp2\DWT.h">
-      <Filter>Jp2</Filter>
-    </ClInclude>
-    <ClInclude Include="Jp2\Image.h">
-      <Filter>Jp2</Filter>
-    </ClInclude>
-    <ClInclude Include="Jp2\J2k.h">
-      <Filter>Jp2</Filter>
-    </ClInclude>
-    <ClInclude Include="Jp2\J2kFile.h">
-      <Filter>Jp2</Filter>
-    </ClInclude>
-    <ClInclude Include="Jp2\J2kIncludes.h">
-      <Filter>Jp2</Filter>
-    </ClInclude>
-    <ClInclude Include="Jp2\Jp2.h">
-      <Filter>Jp2</Filter>
-    </ClInclude>
-    <ClInclude Include="Jp2\JpgEvent.h">
-      <Filter>Jp2</Filter>
-    </ClInclude>
-    <ClInclude Include="Jp2\Jpt.h">
-      <Filter>Jp2</Filter>
-    </ClInclude>
-    <ClInclude Include="Jp2\Mj2.h">
-      <Filter>Jp2</Filter>
-    </ClInclude>
-    <ClInclude Include="Jp2\PacketIterator.h">
-      <Filter>Jp2</Filter>
-    </ClInclude>
-    <ClInclude Include="Jp2\Raw.h">
-      <Filter>Jp2</Filter>
-    </ClInclude>
-    <ClInclude Include="Jp2\Reader.h">
-      <Filter>Jp2</Filter>
-    </ClInclude>
-    <ClInclude Include="Jp2\Stream.h">
-      <Filter>Jp2</Filter>
-    </ClInclude>
-    <ClInclude Include="Jp2\TagTree.h">
-      <Filter>Jp2</Filter>
-    </ClInclude>
-    <ClInclude Include="Jp2\Tier1.h">
-      <Filter>Jp2</Filter>
-    </ClInclude>
-    <ClInclude Include="Jp2\Tier2.h">
-      <Filter>Jp2</Filter>
-    </ClInclude>
-    <ClInclude Include="Jp2\Tile.h">
-      <Filter>Jp2</Filter>
-    </ClInclude>
-    <ClInclude Include="Jp2\Types.h">
-      <Filter>Jp2</Filter>
-    </ClInclude>
-    <ClInclude Include="Jp2\Utils.h">
+    <ClInclude Include="Jp2\Jp2File.h">
       <Filter>Jp2</Filter>
     </ClInclude>
     <ClInclude Include="..\graphics\AggPlusEnums.h">

@@ -100,7 +100,7 @@
 	{
 		"name": "jp",
 		"folder": "../../DesktopEditor/raster/Jp2/",
-		"files": ["J2kFile.cpp", "Reader.cpp"]
+		"files": ["Jp2File.cpp"]
 	},
 	{
 		"name": "mn",

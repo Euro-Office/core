@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Euro-Office contributors
+# Modified by Euro-Office contributors, see MODIFICATIONS.txt
+
 import sys
 sys.path.append("../../../../../build_tools/scripts")
 import base
@@ -58,7 +61,7 @@ compile_files_array.append(["base/jas_init.c", "base/jas_stream.c", "base/jas_ma
 
 compile_files_array.append("jp")
 compile_files_array.append("../../../raster/Jp2/")
-compile_files_array.append(["J2kFile.cpp", "Reader.cpp"])
+compile_files_array.append(["Jp2File.cpp"])
 
 compile_files_array.append("m")
 compile_files_array.append("../../../cximage/mng/")

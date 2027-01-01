@@ -13,8 +13,9 @@ if str( third_party_root ) not in sys.path:
     sys.path.insert( 0, str( third_party_root ) )
 import build_3rdparty_common as nc
 
-# Sources only: core compiles openjp2 itself (PdfFile, the drawingfile WASM
-# module), with the opj_config*.h from DesktopEditor/raster/Jp2/openjpeg.
+# Sources only: core compiles openjp2 itself (graphics, PdfFile, the
+# drawingfile WASM module), with the opj_config*.h from
+# DesktopEditor/raster/Jp2/openjpeg.
 nc.init_for_dep(
     depname = "OpenJPEG",
     workdir = Path( sys.argv[2] ).resolve(), # Work dir is intentionally the same as install dir

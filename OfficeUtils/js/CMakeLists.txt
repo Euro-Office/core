@@ -114,10 +114,6 @@ set(SRC
 
 
     ### These are part of full build    
-    # ---- jp2 ----
-    ${CORE_ROOT}/DesktopEditor/raster/Jp2/J2kFile.cpp
-    ${CORE_ROOT}/DesktopEditor/raster/Jp2/Reader.cpp
-
     # ---- libpsd ----
     ${CORE_ROOT}/DesktopEditor/cximage/libpsd/psd.c
     ${CORE_ROOT}/DesktopEditor/cximage/libpsd/file_header.c

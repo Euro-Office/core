@@ -55,8 +55,7 @@ set(SOURCES
     ${DESKTOP_ROOT}/cximage/CxImage/ximapsd.cpp
     ${DESKTOP_ROOT}/cximage/CxImage/ximaint.cpp
 
-    ${DESKTOP_ROOT}/raster/Jp2/J2kFile.cpp
-    ${DESKTOP_ROOT}/raster/Jp2/Reader.cpp
+    ${DESKTOP_ROOT}/raster/Jp2/Jp2File.cpp
 
 
     ${DESKTOP_ROOT}/cximage/libpsd/psd.c

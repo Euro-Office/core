@@ -6,10 +6,11 @@
 // Tests for the image formats behind CBgraFrame: the PNM (raster/Pnm) and Sun
 // Raster (raster/Ras) decoders, which replaced CxImage's JasPer based decoding,
 // CxImage's JPEG, PNG and TIFF codecs on top of libjpeg-turbo, libpng and
-// libtiff, the WebP decoder (raster/WebP) on top of libwebp, and the HEIF
-// decoder (raster/heif) on top of libheif. The images are built in memory, so
-// every expected pixel is known; only the HEIF ones are fixtures, since core
-// cannot encode HEIF.
+// libtiff, the WebP decoder (raster/WebP) on top of libwebp, the HEIF decoder
+// (raster/heif) on top of libheif and the JPEG 2000 decoder (raster/Jp2) on top
+// of OpenJPEG. The images are built in memory, so every expected pixel is
+// known; only the HEIF and JPEG 2000 ones are fixtures, since core cannot
+// encode those formats.
 
 #include "gtest/gtest.h"
 
@@ -1478,6 +1479,139 @@ TEST(CHeifTest, RejectsInvalidImages)
 		// Just the file type box
 		arData.resize(12);
 		EXPECT_FALSE(Decode(arData, oFrame)) << sName;
+	}
+}
+
+//////////////////////////////////////////////////////////////////////////
+// JPEG 2000
+
+namespace
+{
+	// Fixtures from jp2/generate.py, read in place
+	std::wstring Jp2FixturePath(const std::string& sName)
+	{
+		const std::string sPath = std::string(RASTER_TEST_JP2_DIR) + "/" + sName;
+		return NSFile::CUtf8Converter::GetUnicodeStringFromUTF8((BYTE*)sPath.c_str(), (LONG)sPath.length());
+	}
+
+	std::vector<BYTE> ReadJp2Fixture(const std::string& sName)
+	{
+		BYTE* pData = NULL;
+		DWORD nSize = 0;
+		EXPECT_TRUE(NSFile::CFileBinary::ReadAllBytes(Jp2FixturePath(sName), &pData, nSize)) << sName;
+		std::vector<BYTE> arData(pData, pData + nSize);
+		RELEASEARRAYOBJECTS(pData);
+		return arData;
+	}
+
+	const char* const c_arJp2Fixtures[] = {"gray.jp2", "gray16.j2k", "quad.jp2", "quad.j2k", "quad_alpha.jp2", "quad_420.jp2", "quad_420.j2k"};
+
+	// GRAYS in jp2/generate.py: top left, top right, bottom left, bottom right
+	const int c_arJp2Grays[4] = {30, 100, 170, 240};
+}
+
+TEST(CJp2Test, DetectsJp2AndCodestream)
+{
+	for (const char* sName : c_arJp2Fixtures)
+		EXPECT_EQ(_CXIMAGE_FORMAT_JP2, FileType(ReadJp2Fixture(sName))) << sName;
+
+	// Motion JPEG 2000 is not decoded, so it is not taken for an image
+	std::vector<BYTE> arMj2 = ReadJp2Fixture("quad.jp2");
+	const std::vector<BYTE> arFileType = Bytes(std::string("\0\0\0\x18" "ftypmjp2\0\0\0\0mjp2", 20));
+	std::copy(arFileType.begin(), arFileType.end(), arMj2.begin() + 12);
+	EXPECT_NE(_CXIMAGE_FORMAT_JP2, FileType(arMj2));
+}
+
+TEST(CJp2Test, DecodesRgbInBothChannelOrders)
+{
+	for (const char* sName : {"quad.jp2", "quad.j2k"})
+	{
+		for (bool bIsRGBA : {false, true})
+		{
+			CBgraFrame oFrame;
+			ASSERT_TRUE(Decode(ReadJp2Fixture(sName), oFrame, bIsRGBA)) << sName;
+			ExpectQuadrants(oFrame, bIsRGBA);
+		}
+	}
+}
+
+TEST(CJp2Test, DecodesGrayTo8Bit)
+{
+	for (const char* sName : {"gray.jp2", "gray16.j2k"})
+	{
+		CBgraFrame oFrame;
+		ASSERT_TRUE(Decode(ReadJp2Fixture(sName), oFrame)) << sName;
+		ASSERT_EQ(c_nQuadImageSize, oFrame.get_Width());
+		ASSERT_EQ(c_nQuadImageSize, oFrame.get_Height());
+		for (int nY : {4, 27})
+		{
+			for (int nX : {4, 27})
+			{
+				const int nGray = c_arJp2Grays[(nY >= 16 ? 2 : 0) + (nX >= 16 ? 1 : 0)];
+				EXPECT_EQ((CColor{nGray, nGray, nGray}), Pixel(oFrame, nX, nY)) << sName;
+			}
+		}
+	}
+}
+
+TEST(CJp2Test, DecodesAlpha)
+{
+	for (bool bIsRGBA : {false, true})
+	{
+		CBgraFrame oFrame;
+		ASSERT_TRUE(Decode(ReadJp2Fixture("quad_alpha.jp2"), oFrame, bIsRGBA));
+		ASSERT_EQ(c_nQuadImageSize, oFrame.get_Width());
+		ASSERT_EQ(c_nQuadImageSize, oFrame.get_Height());
+		EXPECT_EQ(255, Alpha(oFrame, 4, 4));
+		EXPECT_EQ(128, Alpha(oFrame, 27, 4));
+		EXPECT_EQ(255, Alpha(oFrame, 4, 27));
+		EXPECT_EQ(0, Alpha(oFrame, 27, 27));
+		EXPECT_EQ(QuadrantColor(4, 4), Pixel(oFrame, 4, 4, bIsRGBA));
+		// Not premultiplied
+		const BYTE* p = PixelData(oFrame, 27, 4);
+		EXPECT_EQ(QuadrantColor(27, 4), bIsRGBA ? (CColor{p[0], p[1], p[2]}) : (CColor{p[2], p[1], p[0]}));
+	}
+}
+
+TEST(CJp2Test, DecodesSubsampledYcc)
+{
+	// Marked as sYCC in the JP2 file, recognized by the subsampling in the codestream
+	for (const char* sName : {"quad_420.jp2", "quad_420.j2k"})
+	{
+		for (bool bIsRGBA : {false, true})
+		{
+			CBgraFrame oFrame;
+			ASSERT_TRUE(Decode(ReadJp2Fixture(sName), oFrame, bIsRGBA)) << sName;
+			ExpectQuadrants(oFrame, bIsRGBA);
+		}
+	}
+}
+
+TEST(CJp2Test, OpensFile)
+{
+	for (const char* sName : {"quad.jp2", "quad.j2k"})
+	{
+		CBgraFrame oFrame;
+		ASSERT_TRUE(oFrame.OpenFile(Jp2FixturePath(sName))) << sName;
+		ExpectQuadrants(oFrame);
+	}
+}
+
+TEST(CJp2Test, RejectsInvalidImages)
+{
+	CBgraFrame oFrame;
+	BYTE nByte = 0;
+	EXPECT_FALSE(oFrame.Decode(&nByte, 0, _CXIMAGE_FORMAT_JP2));
+
+	for (const char* sName : c_arJp2Fixtures)
+	{
+		std::vector<BYTE> arData = ReadJp2Fixture(sName);
+		arData.resize(arData.size() / 2);
+		EXPECT_FALSE(Decode(arData, oFrame)) << sName;
+
+		// The JP2 signature or the start of the codestream header
+		arData.resize(40);
+		EXPECT_FALSE(oFrame.Decode(arData.data(), (int)arData.size(), _CXIMAGE_FORMAT_JP2)) << sName;
 	}
 }
 

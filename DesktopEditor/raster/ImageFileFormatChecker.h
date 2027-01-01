@@ -118,7 +118,6 @@ public:
 	bool isWbzFile(BYTE* pBuffer,DWORD dwBytes);
 	bool isJ2kFile(BYTE* pBuffer,DWORD dwBytes);
 	bool isJp2File(BYTE* pBuffer,DWORD dwBytes);
-	bool isMj2File(BYTE* pBuffer,DWORD dwBytes);
 	bool isIpodFile(BYTE* pBuffer,DWORD dwBytes);
 	bool isPgxFile(BYTE* pBuffer,DWORD dwBytes);
 	bool isSvgFile(BYTE* pBuffer,DWORD dwBytes);

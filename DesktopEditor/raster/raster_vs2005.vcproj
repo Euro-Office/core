@@ -828,91 +828,11 @@
 			Name="Jp2"
 			>
 			<File
-				RelativePath=".\Jp2\ArithmeticCoder.h"
+				RelativePath=".\Jp2\Jp2File.cpp"
 				>
 			</File>
 			<File
-				RelativePath=".\Jp2\DWT.h"
-				>
-			</File>
-			<File
-				RelativePath=".\Jp2\Image.h"
-				>
-			</File>
-			<File
-				RelativePath=".\Jp2\J2k.h"
-				>
-			</File>
-			<File
-				RelativePath=".\Jp2\J2kFile.cpp"
-				>
-			</File>
-			<File
-				RelativePath=".\Jp2\J2kFile.h"
-				>
-			</File>
-			<File
-				RelativePath=".\Jp2\J2kIncludes.h"
-				>
-			</File>
-			<File
-				RelativePath=".\Jp2\Jp2.h"
-				>
-			</File>
-			<File
-				RelativePath=".\Jp2\JpgEvent.h"
-				>
-			</File>
-			<File
-				RelativePath=".\Jp2\Jpt.h"
-				>
-			</File>
-			<File
-				RelativePath=".\Jp2\Mj2.h"
-				>
-			</File>
-			<File
-				RelativePath=".\Jp2\PacketIterator.h"
-				>
-			</File>
-			<File
-				RelativePath=".\Jp2\Raw.h"
-				>
-			</File>
-			<File
-				RelativePath=".\Jp2\Reader.cpp"
-				>
-			</File>
-			<File
-				RelativePath=".\Jp2\Reader.h"
-				>
-			</File>
-			<File
-				RelativePath=".\Jp2\Stream.h"
-				>
-			</File>
-			<File
-				RelativePath=".\Jp2\TagTree.h"
-				>
-			</File>
-			<File
-				RelativePath=".\Jp2\Tier1.h"
-				>
-			</File>
-			<File
-				RelativePath=".\Jp2\Tier2.h"
-				>
-			</File>
-			<File
-				RelativePath=".\Jp2\Tile.h"
-				>
-			</File>
-			<File
-				RelativePath=".\Jp2\Types.h"
-				>
-			</File>
-			<File
-				RelativePath=".\Jp2\Utils.h"
+				RelativePath=".\Jp2\Jp2File.h"
 				>
 			</File>
 		</Filter>
