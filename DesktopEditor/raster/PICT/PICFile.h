@@ -42,6 +42,8 @@
 
 #include "../../graphics/pro/Graphics.h"
 
+#include <algorithm>
+
 enum PixelTrait
 {
 	UndefinedPixelTrait = 0x000000,
@@ -192,30 +194,10 @@ struct Image
 			return;
 
 		BYTE* oldPixels = m_pPixelData;
-		if (oldSize > newSize || !m_pPixelData)
-		{
-			m_pPixelData = (BYTE*)malloc(newSize);
-			if (isCopy && oldPixels)
-				memcpy(m_pPixelData, oldPixels, newSize);
-
-			if (oldPixels)
-				free(oldPixels);
-		}
-		else
-		{
-			BYTE* newPixels = (BYTE*)realloc(oldPixels, newSize);
-			if (newPixels)
-			{
-				m_pPixelData = newPixels;
-			}
-			else
-			{
-				m_pPixelData = (BYTE*)malloc(newSize);
-				if (isCopy && oldPixels)
-					memcpy(m_pPixelData, oldPixels, oldSize);
-				free(oldPixels);
-			}
-		}
+		m_pPixelData = (BYTE*)calloc(1, newSize);
+		if (isCopy && oldPixels && m_pPixelData)
+			memcpy(m_pPixelData, oldPixels, std::min(oldSize, newSize));
+		free(oldPixels);
 	}
 };
 

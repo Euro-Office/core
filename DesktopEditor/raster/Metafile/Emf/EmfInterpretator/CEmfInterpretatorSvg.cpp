@@ -379,7 +379,8 @@ namespace MetaFile
 
 	void CEmfInterpretatorSvg::HANDLE_EMR_EXTTEXTOUTA(const TEmfExtTextoutA &oTEmfExtTextoutA)
 	{
-		std::wstring wsText = NSStringExt::CConverter::GetUnicodeFromUTF16((unsigned short*)oTEmfExtTextoutA.oEmrText.pOutputString, oTEmfExtTextoutA.oEmrText.unChars);
+		const IFont* pFont = (nullptr != m_pParser) ? m_pParser->GetFont() : nullptr;
+		std::wstring wsText = ConvertToUnicode(oTEmfExtTextoutA.oEmrText.pOutputString, oTEmfExtTextoutA.oEmrText.unChars, (nullptr != pFont) ? pFont->GetCharSet() : DEFAULT_CHARSET);
 
 		std::vector<double> arDx(0);
 

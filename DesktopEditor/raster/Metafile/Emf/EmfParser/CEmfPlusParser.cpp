@@ -441,8 +441,6 @@ namespace MetaFile
 
 		EmfPlusObjects::const_iterator oFoundElement = m_mObjects.find(shObjectIndex);
 
-		unsigned int unNeedRead = m_ulRecordSize;
-
 		if(m_mObjects.end() == oFoundElement)
 		{
 			pImage = new CEmfPlusImage;
@@ -456,17 +454,10 @@ namespace MetaFile
 			ReadImage(*pImage, false);
 
 			RegisterObject(pImage, shObjectIndex);
-
-			if (ImageDataTypeMetafile == pImage->GetImageDataType())
-				unNeedRead -= 20;
-			else if (ImageDataTypeBitmap == pImage->GetImageDataType())
-				unNeedRead -= 32;
 		}
 		else
 		{
 			m_oStream.Skip(4);
-
-			unNeedRead -= 4;
 
 			if (ObjectTypeImage != oFoundElement->second->GetObjectType())
 				return;
@@ -474,14 +465,9 @@ namespace MetaFile
 			pImage = (CEmfPlusImage*)oFoundElement->second;
 		}
 
-
-		BYTE* pBuffer = new BYTE[unNeedRead];
-
-		m_oStream.ReadBytes(pBuffer, unNeedRead);
-
-		pImage->AddData(pBuffer, unNeedRead);
-
-		delete[] pBuffer;
+		const unsigned int unDataSize = m_oStream.CanRead();
+		pImage->AddData(m_oStream.GetCurPtr(), unDataSize);
+		m_oStream.Skip(unDataSize);
 	}
 
 	void CEmfPlusParser::ReadImage(CEmfPlusImage &oImage, bool bReadData)
@@ -512,23 +498,17 @@ namespace MetaFile
 
 		m_oStream >> unMetafileSize;
 
-		if (unMetafileSize < m_ulRecordSize - 16)
-			unMetafileSize = m_ulRecordSize - 16;
+		const unsigned int unDataSize = m_oStream.CanRead();
+
+		if (unMetafileSize < unDataSize)
+			unMetafileSize = unDataSize;
 
 		oImage.SetSize(unMetafileSize);
 
 		if (!bReadData) return;
 
-		BYTE* pBuffer = new BYTE[unMetafileSize];
-
-		if (nullptr == pBuffer)
-			return;
-
-		m_oStream.ReadBytes(pBuffer, unMetafileSize);
-
-		oImage.AddData(pBuffer, unMetafileSize);
-
-		delete[] pBuffer;
+		oImage.AddData(m_oStream.GetCurPtr(), unDataSize);
+		m_oStream.Skip(unDataSize);
 	}
 
 	void CEmfPlusParser::ReadBitmap(CEmfPlusImage &oImage, bool bReadData)
@@ -546,19 +526,12 @@ namespace MetaFile
 
 		if (!bReadData) return;
 
-		BYTE* pBuffer = new BYTE[m_ulRecordSize - 28];
-
-		if (nullptr == pBuffer)
-			return;
-
-		m_oStream.ReadBytes(pBuffer, m_ulRecordSize - 28);
-
 		if (BitmapDataTypePixel == unType)
 			oImage.SetImageSize(nWidth, nHeight);
 
-		oImage.AddData(pBuffer, m_ulRecordSize - 28);
-
-		delete[] pBuffer;
+		const unsigned int unDataSize = m_oStream.CanRead();
+		oImage.AddData(m_oStream.GetCurPtr(), unDataSize);
+		m_oStream.Skip(unDataSize);
 	}
 
 	CEmfPlusImage* CEmfPlusParser::GetImage(unsigned int unImageIndex)
@@ -1177,8 +1150,9 @@ namespace MetaFile
 		else
 			m_oStream.Skip(4);
 
-		pDataPath->AddData(m_oStream.GetCurPtr(), m_ulRecordSize - 8);
-		m_oStream.Skip(m_ulRecordSize - 8);
+		const unsigned int unDataSize = (m_ulRecordSize < 8) ? 0 : std::min(m_ulRecordSize - 8, m_oStream.CanRead());
+		pDataPath->AddData(m_oStream.GetCurPtr(), unDataSize);
+		m_oStream.Skip(unDataSize);
 	}
 
 	CEmfPlusBuffer *CEmfPlusParser::GetBuffer(unsigned int unPathIndex)
@@ -2460,14 +2434,12 @@ namespace MetaFile
 		m_oStream >> unBrushId;
 		m_oStream >> unFormatID;
 		m_oStream >> unLength;
+		m_oStream >> oRect;
+
+		unLength = std::min(unLength, m_oStream.CanRead() / 2);
 
 		if (0 == unLength)
 			return;
-
-		if (2 * unLength > m_ulRecordSize - 28) // 28 = 4*3 + 4*4
-			unLength = m_ulRecordSize - 28;
-
-		m_oStream >> oRect;
 
 		unsigned short* pString = new unsigned short[unLength + 1];
 		if (pString)

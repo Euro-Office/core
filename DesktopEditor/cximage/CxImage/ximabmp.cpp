@@ -175,7 +175,7 @@ bool CxImageBMP::Decode(CxFile * hFile)
 			if (bf.bfOffBits != 0L) hFile->Seek(off + bf.bfOffBits,SEEK_SET);
 			if (dwCompression == BI_BITFIELDS || dwCompression == BI_RGB){
 				int32_t imagesize=4*head.biHeight*head.biWidth;
-				uint8_t* buff32=(uint8_t*)malloc(imagesize);
+				uint8_t* buff32=(uint8_t*)calloc(1, imagesize);
 				if (buff32){
 					hFile->Read(buff32, imagesize,1); // read in the pixels
 

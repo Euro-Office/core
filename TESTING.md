@@ -166,7 +166,11 @@ Done:
       And ICO and PSD: detection of bitmap, PNG and cursor icons and of PSD (not PSB),
       icons of both kinds in both channel orders, PSD raw and RLE at 8 and 16 bits, with
       transparency, with a layer section that is skipped, and truncated or corrupt RLE
-      data.
+      data. And malformed input to the BMP, PCX, ICO, PSD and PICT decoders and to EMF
+      bitmap, text and comment records (converted to SVG): truncated pixel data or
+      palettes, row sizes smaller than the width, fewer channels than the color mode,
+      clip regions larger than the drawing and pictures above the size limit, next to
+      valid samples of each.
       Deps: kernel, graphics, UnicodeConverter, jpeg, png, tiff, webp and webpmux (to
       build and read the test images). `GTEST_MAIN`. Images are built in memory, except
       the HEIF ones: core cannot encode HEIF, so `heif/` holds small fixtures from
