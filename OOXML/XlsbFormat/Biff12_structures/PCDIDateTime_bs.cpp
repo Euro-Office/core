@@ -133,11 +133,26 @@ namespace XLSB
                 timeValid = false;
              }
         }
+        // not-a-date-time and +/-infinity parse, but have no calendar date
+        if(timeValid && pt.is_special())
+            timeValid = false;
+        tm pt_tm = {};
         if(timeValid)
         {
-            tm pt_tm = boost::posix_time::to_tm(pt);
-            yr = pt_tm.tm_year;
-            mon = pt_tm.tm_mon;
+            try
+            {
+                pt_tm = boost::posix_time::to_tm(pt);
+            }
+            catch(const std::exception&)
+            {
+                // the time of day moved the date out of the calendar, e.g. 9999-12-31T24:00:00
+                timeValid = false;
+            }
+        }
+        if(timeValid)
+        {
+            yr = pt_tm.tm_year + 1900;
+            mon = pt_tm.tm_mon + 1;
             dom = pt_tm.tm_mday;
             hr = pt_tm.tm_hour;
             min = pt_tm.tm_min;
@@ -145,8 +160,9 @@ namespace XLSB
         }
         else
         {
-            yr = 0;
-            mon = 0;
+            // a date that cannot be read becomes 1900-01-00: [MS-XLSB] allows day 0 only there (Excel's serial 0)
+            yr = 1900;
+            mon = 1;
             dom = 0;
             hr = 0;
             min = 0;
