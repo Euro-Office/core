@@ -17,8 +17,6 @@
 
 #include <cstdint>
 #include <filesystem>
-#include <fstream>
-#include <iterator>
 #include <regex>
 #include <string>
 #include <system_error>
@@ -34,20 +32,6 @@ namespace
 		"<s v=\"a\" cp=\"1\"><x/></s><n v=\"8\" cp=\"1\"><x/></n><b v=\"1\" cp=\"1\"><x/></b>"
 		"<e v=\"#N/A\" cp=\"1\"><x/></e><d v=\"2026-01-02T00:00:00\" cp=\"1\"><x/></d><m cp=\"1\"><x/></m>"
 		"</sharedItems>";
-
-	std::string ReadAll(const std::wstring& path)
-	{
-		std::ifstream file(std::filesystem::path(path), std::ios::binary);
-		return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
-	}
-
-	size_t Count(const std::string& text, const std::string& what)
-	{
-		size_t count = 0;
-		for (size_t pos = text.find(what); pos != std::string::npos; pos = text.find(what, pos + what.size()))
-			++count;
-		return count;
-	}
 
 	// The fixture with the first cache field's shared items replaced by kItems.
 	bool MakeSource(std::wstring& source)
@@ -109,7 +93,7 @@ namespace
 		const std::string name = CacheDefinitionName(xlsx, dir, ".xml");
 		if (name.empty())
 			return std::string();
-		return ReadAll((std::filesystem::path(dir) / "xl" / "pivotCache" / name).wstring());
+		return ReadFileBytes((std::filesystem::path(dir) / "xl" / "pivotCache" / name).wstring());
 	}
 
 	// Sets the count of member property indexes of the first number item record (BrtPCDIANumber: 8-byte value,

@@ -95,12 +95,18 @@ int ConvertFile(const std::wstring &fileName)
 
 bool ConvertTo(const std::wstring &from, const std::wstring &to, const std::wstring &tempDir, std::string &error, int csvEncoding)
 {
+    return ConvertTo(from, to, 0, 0, tempDir, error, csvEncoding);
+}
+
+bool ConvertTo(const std::wstring &from, const std::wstring &to, int formatFrom, int formatTo,
+               const std::wstring &tempDir, std::string &error, int csvEncoding)
+{
     if (!NSFile::CFileBinary::Exists(from))
     {
         error = "missing input " + U_TO_UTF8(from);
         return false;
     }
-    int code = ConvertFile(CreateParamsFile(from, to, tempDir, 0, 0, csvEncoding));
+    int code = ConvertFile(CreateParamsFile(from, to, tempDir, formatFrom, formatTo, csvEncoding));
     if (code != 0 || !NSFile::CFileBinary::Exists(to))
     {
         error = "x2t returned " + std::to_string(code) + " converting " + U_TO_UTF8(from) + " to " + U_TO_UTF8(to);
@@ -272,4 +278,20 @@ std::string ReadFileBytes(const std::wstring& path)
 {
 	std::ifstream file(std::filesystem::path(path), std::ios::binary);
 	return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+}
+
+size_t Count(const std::string& text, const std::string& what)
+{
+	size_t count = 0;
+	for (size_t pos = text.find(what); pos != std::string::npos; pos = text.find(what, pos + what.size()))
+		++count;
+	return count;
+}
+
+std::string InsertBefore(const std::string& xml, const std::string& anchor, const std::string& what)
+{
+	const size_t pos = xml.rfind(anchor);
+	if (pos == std::string::npos)
+		return xml;
+	return xml.substr(0, pos) + what + xml.substr(pos);
 }

@@ -14,10 +14,7 @@
 
 #include <gtest/gtest.h>
 
-#include <filesystem>
-#include <fstream>
 #include <functional>
-#include <iterator>
 #include <string>
 
 namespace
@@ -66,20 +63,6 @@ namespace
 		"+SUM({10,20;30,40})\"/><color rgb=\"FFF8696B\"/><color rgb=\"FF63BE7B\"/></colorScale></cfRule>"
 		"</conditionalFormatting>";
 
-	std::string ReadAll(const std::wstring& path)
-	{
-		std::ifstream file(std::filesystem::path(path), std::ios::binary);
-		return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
-	}
-
-	size_t Count(const std::string& text, const std::string& what)
-	{
-		size_t count = 0;
-		for (size_t pos = text.find(what); pos != std::string::npos; pos = text.find(what, pos + what.size()))
-			++count;
-		return count;
-	}
-
 	// `source` with its sheet changed by `edit`, converted to xlsb and back; returns the sheet.
 	bool RoundTrip(const std::function<std::string(const std::string&)>& edit, std::string& sheet,
 				   const std::wstring& source = kSimple)
@@ -105,17 +88,8 @@ namespace
 			ADD_FAILURE() << error;
 			return false;
 		}
-		sheet = ReadAll(unpacked + FILE_SEPARATOR_STR + kSheetXml);
+		sheet = ReadFileBytes(unpacked + FILE_SEPARATOR_STR + kSheetXml);
 		return !sheet.empty();
-	}
-
-	// Inserts `what` before `anchor`; returns the XML unchanged when the anchor is missing.
-	std::string InsertBefore(const std::string& xml, const std::string& anchor, const std::string& what)
-	{
-		const size_t pos = xml.rfind(anchor);
-		if (pos == std::string::npos)
-			return xml;
-		return xml.substr(0, pos) + what + xml.substr(pos);
 	}
 
 	// The <conditionalFormatting> element whose sqref is `sqref`, or "" if there is none.
