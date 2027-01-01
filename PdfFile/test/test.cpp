@@ -562,6 +562,143 @@ TEST_F(CPdfFileTest, MergePages)
 	ExpectPages(*pPdf, { c_oA4, c_oLandscape, c_oLetter });
 }
 
+// A two-page PDF built by hand: a red A4 page with an empty /Resources dictionary and a blue
+// A4 page with no /Resources at all, none to inherit either. Its fill needs no resources.
+static std::string MakePdfWithoutResources()
+{
+	const std::string sRed  = "1 0 0 rg 0 0 595 842 re f\n";
+	const std::string sBlue = "0 0 1 rg 0 0 595 842 re f\n";
+
+	std::vector<std::string> arrObjects;
+	arrObjects.push_back("<< /Type /Catalog /Pages 2 0 R >>");
+	arrObjects.push_back("<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>");
+	arrObjects.push_back("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << >> /Contents 4 0 R >>");
+	arrObjects.push_back("<< /Length " + std::to_string(sRed.length()) + " >>\nstream\n" + sRed + "endstream");
+	arrObjects.push_back("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 6 0 R >>");
+	arrObjects.push_back("<< /Length " + std::to_string(sBlue.length()) + " >>\nstream\n" + sBlue + "endstream");
+
+	std::string s = "%PDF-1.7\n";
+	std::vector<size_t> arrOffsets;
+	for (size_t i = 0; i < arrObjects.size(); ++i)
+	{
+		arrOffsets.push_back(s.length());
+		s += std::to_string(i + 1) + " 0 obj\n" + arrObjects[i] + "\nendobj\n";
+	}
+
+	size_t nXref = s.length();
+	s += "xref\n0 " + std::to_string(arrObjects.size() + 1) + "\n0000000000 65535 f \n";
+	for (size_t i = 0; i < arrOffsets.size(); ++i)
+	{
+		char sEntry[32];
+		snprintf(sEntry, sizeof(sEntry), "%010u 00000 n \n", (unsigned int)arrOffsets[i]);
+		s += sEntry;
+	}
+	s += "trailer\n<< /Size " + std::to_string(arrObjects.size() + 1) + " /Root 1 0 R >>\n";
+	s += "startxref\n" + std::to_string(nXref) + "\n%%EOF\n";
+	return s;
+}
+
+class CPdfNoResourcesTest : public CPdfFileTest
+{
+protected:
+	const PageSpec c_oBlueA4 = { 210.0, 297.0, c_lBlue };
+
+	std::wstring WriteSource()
+	{
+		std::wstring wsFile = Path(L"no-resources.pdf");
+		std::string sPdf = MakePdfWithoutResources();
+		NSFile::CFileBinary oFile;
+		EXPECT_TRUE(oFile.CreateFileW(wsFile));
+		oFile.WriteFile((const BYTE*)sPdf.data(), (DWORD)sPdf.length());
+		oFile.CloseFile();
+		return wsFile;
+	}
+};
+
+TEST_F(CPdfNoResourcesTest, EditPage)
+{
+	std::wstring wsFile = WriteSource();
+	std::wstring wsEdited = Path(L"edited.pdf");
+	{
+		std::unique_ptr<CPdfFile> pPdf = Load(wsFile);
+		ASSERT_TRUE(pPdf->EditPdf(wsEdited));
+		ASSERT_TRUE(pPdf->EditPage(1));
+		pPdf->Close();
+	}
+
+	std::unique_ptr<CPdfFile> pPdf = Load(wsEdited);
+	ExpectPages(*pPdf, { c_oA4, c_oBlueA4 });
+}
+
+// Writing a new file copies every page on Close, not only the edited one
+TEST_F(CPdfNoResourcesTest, EditPageIntoNewFile)
+{
+	std::wstring wsFile = WriteSource();
+	std::wstring wsEdited = Path(L"edited.pdf");
+	{
+		std::unique_ptr<CPdfFile> pPdf = Load(wsFile);
+		ASSERT_TRUE(pPdf->EditPdf(wsEdited));
+		pPdf->SetEditType(1);
+		ASSERT_TRUE(pPdf->EditPage(0));
+		pPdf->Close();
+	}
+
+	std::unique_ptr<CPdfFile> pPdf = Load(wsEdited);
+	ExpectPages(*pPdf, { c_oA4, c_oBlueA4 });
+}
+
+TEST_F(CPdfNoResourcesTest, SplitPages)
+{
+	std::unique_ptr<CPdfFile> pPdf = Load(WriteSource());
+	std::vector<int> arrPages = { 1 };
+	BYTE* pSplit = pPdf->SplitPages(arrPages.data(), (unsigned int)arrPages.size());
+	ASSERT_NE(nullptr, pSplit);
+
+	int nLength = ReadInt(pSplit);
+	ASSERT_GT(nLength, 4);
+	std::vector<BYTE> arrPdf(pSplit + 4, pSplit + nLength);
+	RELEASEARRAYOBJECTS(pSplit);
+
+	std::unique_ptr<CPdfFile> pPart = NewPdf();
+	ASSERT_TRUE(pPart->LoadFromMemory(arrPdf.data(), (DWORD)arrPdf.size()));
+	ExpectPages(*pPart, { c_oBlueA4 });
+}
+
+// Merging copies each page through the same loop as SplitPages. The merged pages are
+// already registered for editing, so EditPage on one of them only selects it
+TEST_F(CPdfNoResourcesTest, MergePagesAndEdit)
+{
+	std::wstring wsFile = WriteSource();
+	std::wstring wsFirst = Path(L"first.pdf");
+	WritePdf(wsFirst, { c_oLandscape });
+
+	std::wstring wsMerged = Path(L"merged.pdf");
+	{
+		std::unique_ptr<CPdfFile> pPdf = Load(wsFirst);
+		ASSERT_TRUE(pPdf->EditPdf(wsMerged));
+		pPdf->SetEditType(1);
+		ASSERT_TRUE(pPdf->MergePages(wsFile));
+		ASSERT_TRUE(pPdf->EditPage(2));
+		pPdf->Close();
+	}
+
+	std::unique_ptr<CPdfFile> pPdf = Load(wsMerged);
+	ExpectPages(*pPdf, { c_oLandscape, c_oA4, c_oBlueA4 });
+}
+
+TEST_F(CPdfNoResourcesTest, PrintPages)
+{
+	std::wstring wsPrinted = Path(L"printed.pdf");
+	{
+		std::unique_ptr<CPdfFile> pPdf = Load(WriteSource());
+		ASSERT_TRUE(pPdf->PrintPages({ false, true }, 0));
+		ASSERT_EQ(0, pPdf->SaveToFile(wsPrinted));
+	}
+
+	std::unique_ptr<CPdfFile> pPdf = Load(wsPrinted);
+	ExpectPages(*pPdf, { c_oBlueA4 });
+}
+
 TEST_F(CPdfFileTest, CopyPagesThroughRenderer)
 {
 	std::wstring wsFile = Path(L"source.pdf");
