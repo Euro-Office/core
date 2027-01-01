@@ -3860,7 +3860,7 @@ std::wstring CDrawingConverter::GetDrawingMainProps(XmlUtils::CXmlNode& oNode, P
     if (!strWrapPoints.empty())
 	{
 		std::vector<std::wstring> arPoints;
-        boost::algorithm::split(arPoints, strWrapPoints, boost::algorithm::is_any_of(L","), boost::algorithm::token_compress_on);
+        boost::algorithm::split(arPoints, strWrapPoints, boost::algorithm::is_any_of(L", "), boost::algorithm::token_compress_on);
 
 		int nCountP = (int)arPoints.size();
 		if (nCountP > 1 && ((nCountP % 2) == 0))
