@@ -58,6 +58,7 @@ set(_ooxml_test_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/csv_export_colour.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_sort_conditions.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_default_row_height.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_page_margins.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/shared_formulas.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/workbook_facts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_protected_ranges.cpp
