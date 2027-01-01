@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "CustGeom.h"
 
 namespace PPTX
@@ -179,8 +184,18 @@ namespace PPTX
 
 			if (node.GetNode(_T("a:ahLst"), oNode))
 			{
-				XmlMacroLoadArray(oNode, _T("a:ahPolar"), ahLst, AhBase);
-				XmlMacroLoadArray(oNode, _T("a:ahXY"), ahLst, AhBase);
+				// ahXY and ahPolar may be mixed: read them in document order, as the CXmlLiteReader path does
+				std::vector<XmlUtils::CXmlNode> oNodes;
+				if (oNode.GetNodes(_T("*"), oNodes))
+				{
+					for (size_t i = 0; i < oNodes.size(); ++i)
+					{
+						AhBase ah;
+						ah.fromXML(oNodes[i]);
+						if (ah.ah.IsInit())
+							ahLst.push_back(ah);
+					}
+				}
 			}
 
 			if (node.GetNode(_T("a:cxnLst"), oNode))
