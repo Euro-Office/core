@@ -1023,3 +1023,8 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 path = "OdfFile/Test/test_odf/ExampleFiles/sheet_negative_cell_offset_no_row_heights.ods"
 SPDX-FileCopyrightText = "2026 Euro-Office contributors"
 SPDX-License-Identifier = "AGPL-3.0-only"
+
+[[annotations]]
+path = ["OdfFile/Test/test_odf/ExampleFiles/space_count.odt", "OdfFile/Test/test_odf/ExampleFiles/space_count_huge.odt"]
+SPDX-FileCopyrightText = "2026 Euro-Office contributors"
+SPDX-License-Identifier = "AGPL-3.0-only"

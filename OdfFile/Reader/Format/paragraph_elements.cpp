@@ -400,7 +400,14 @@ std::wostream & s::text_to_stream(std::wostream & _Wostream, bool bXmlEncode) co
 {
     if (text_c_)
     {
-        _Wostream << std::wstring(*text_c_, L' ');
+        // As LibreOffice: at most 65535 spaces per text:s, and one space for a
+        // count above 2147483647 (also for "-1", which is read as 4294967295)
+        unsigned int count = *text_c_;
+        if (count > 2147483647u)
+            count = 1;
+        else if (count > 65535u)
+            count = 65535;
+        _Wostream << std::wstring(count, L' ');
     }
     else
         _Wostream << std::wstring(1, L' ');
