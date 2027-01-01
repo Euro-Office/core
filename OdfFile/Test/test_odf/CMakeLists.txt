@@ -48,6 +48,7 @@ add_core_gtest(
             odt2docx_outline_num_format.cpp
             common.cpp
             number_styles.cpp
+            odf2ooxml_non_bmp_chars.cpp
             conversion_helpers.cpp
             docx2odt_content_controls.cpp
             docx2odt_document_comment.cpp
