@@ -32,6 +32,11 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #pragma once
 
 #include "../../Sheets/Common/Common.h"
@@ -52,6 +57,7 @@ namespace Writers
 		NSStringUtils::CStringBuilder	m_Styles;
 		NSStringUtils::CStringBuilder	m_rPrDefault;
 		NSStringUtils::CStringBuilder	m_pPrDefault;
+		std::wstring					m_sLatentStyles; // w:latentStyles of the document, if it had one
 		int								m_nVersion;
 
 		StylesWriter(std::wstring sDir, int nVersion);

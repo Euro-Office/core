@@ -55,6 +55,7 @@
 #include "../../../DocxFormat/Logic/TableProperty.h"
 #include "../../../DocxFormat/Logic/Sdt.h"
 #include "../../../DocxFormat/Numbering.h"
+#include "../../../DocxFormat/Styles.h"
 
 #include "../DocWrapper/XlsxSerializer.h"
 
@@ -3371,6 +3372,88 @@ int BinaryStyleTableReader::ReadStyleTableContent(BYTE type, long length, void* 
 		{
 			m_oStylesWriter.m_rPrDefault.WriteString(runPr.toXML());
 		}
+	}
+	else if (c_oSer_st::LatentStyles == type)
+	{
+		OOX::CLatentStyles latentStyles;
+		READ1_DEF(length, res, this->ReadLatentStyles, &latentStyles);
+
+		m_oStylesWriter.m_sLatentStyles = latentStyles.toXML();
+	}
+	else
+		res = c_oSerConstants::ReadUnknown;
+	return res;
+};
+int BinaryStyleTableReader::ReadLatentStyles(BYTE type, long length, void* poResult)
+{
+	int res = c_oSerConstants::ReadOk;
+	OOX::CLatentStyles* pLatentStyles = static_cast<OOX::CLatentStyles*>(poResult);
+	if (c_oSer_latentStyles::Count == type)
+	{
+		pLatentStyles->m_oCount.SetValue(m_oBufferedStream.GetLong());
+	}
+	else if (c_oSer_latentStyles::DefLockedState == type)
+	{
+		pLatentStyles->m_oDefLockedState.FromBool(m_oBufferedStream.GetBool());
+	}
+	else if (c_oSer_latentStyles::DefQFormat == type)
+	{
+		pLatentStyles->m_oDefQFormat.FromBool(m_oBufferedStream.GetBool());
+	}
+	else if (c_oSer_latentStyles::DefSemiHidden == type)
+	{
+		pLatentStyles->m_oDefSemiHidden.FromBool(m_oBufferedStream.GetBool());
+	}
+	else if (c_oSer_latentStyles::DefUiPriority == type)
+	{
+		pLatentStyles->m_oDefUiPriority.SetValue(m_oBufferedStream.GetLong());
+	}
+	else if (c_oSer_latentStyles::DefUnhideWhenUsed == type)
+	{
+		pLatentStyles->m_oDefUnhideWhenUsed.FromBool(m_oBufferedStream.GetBool());
+	}
+	else if (c_oSer_latentStyles::LsdException == type)
+	{
+		ComplexTypes::Word::CLsdException* pException = new ComplexTypes::Word::CLsdException();
+		pLatentStyles->m_arrLsdException.push_back(pException);
+		READ1_DEF(length, res, this->ReadLsdException, pException);
+	}
+	else
+		res = c_oSerConstants::ReadUnknown;
+	return res;
+};
+int BinaryStyleTableReader::ReadLsdException(BYTE type, long length, void* poResult)
+{
+	int res = c_oSerConstants::ReadOk;
+	ComplexTypes::Word::CLsdException* pException = static_cast<ComplexTypes::Word::CLsdException*>(poResult);
+	if (c_oSer_lsdException::Name == type)
+	{
+		pException->m_sName = std::wstring(m_oBufferedStream.GetString3(length));
+	}
+	else if (c_oSer_lsdException::Locked == type)
+	{
+		pException->m_oLocked.Init();
+		pException->m_oLocked->FromBool(m_oBufferedStream.GetBool());
+	}
+	else if (c_oSer_lsdException::QFormat == type)
+	{
+		pException->m_oQFormat.Init();
+		pException->m_oQFormat->FromBool(m_oBufferedStream.GetBool());
+	}
+	else if (c_oSer_lsdException::SemiHidden == type)
+	{
+		pException->m_oSemiHidden.Init();
+		pException->m_oSemiHidden->FromBool(m_oBufferedStream.GetBool());
+	}
+	else if (c_oSer_lsdException::UiPriority == type)
+	{
+		pException->m_oUiPriority.Init();
+		pException->m_oUiPriority->SetValue(m_oBufferedStream.GetLong());
+	}
+	else if (c_oSer_lsdException::UnhideWhenUsed == type)
+	{
+		pException->m_oUnhideWhenUsed.Init();
+		pException->m_oUnhideWhenUsed->FromBool(m_oBufferedStream.GetBool());
 	}
 	else
 		res = c_oSerConstants::ReadUnknown;
