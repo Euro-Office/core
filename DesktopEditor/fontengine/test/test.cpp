@@ -13,6 +13,7 @@
 #include "../ApplicationFontsWorker.h"
 #include "../../common/Directory.h"
 #include "../ApplicationFonts.h"
+#include "../FontReplacements.h"
 #include "../../common/File.h"
 
 #include <algorithm>
@@ -371,6 +372,276 @@ TEST(CFontRangesTest, ColorFontWinsEmojiFallback)
 
 	RELEASEINTERFACE(pFonts);
 	NSDirectory::DeleteDirectory(sDir);
+}
+
+// The administrator's font replacements become names of the replacing fonts
+class CFontReplacementsTest : public ::testing::Test
+{
+protected:
+	void SetUp() override
+	{
+		m_sDir = NSDirectory::CreateDirectoryWithUniqueName(NSDirectory::GetTempPath());
+		ASSERT_FALSE(m_sDir.empty());
+		NSDirectory::CreateDirectory(m_sDir + L"/web");
+	}
+	void TearDown() override
+	{
+		NSDirectory::DeleteDirectory(m_sDir);
+	}
+
+	std::string Generate(const std::string& sReplacements, bool bIsWeb = false)
+	{
+		NSFile::CFileBinary oFile;
+		oFile.CreateFileW(m_sDir + L"/replacements.txt");
+		oFile.WriteFile((BYTE*)sReplacements.c_str(), (DWORD)sReplacements.length());
+		oFile.CloseFile();
+		return GenerateFrom(m_sDir + L"/replacements.txt", bIsWeb);
+	}
+
+	// Runs the generator as allfontsgen does and returns what AllFonts.js says about the list
+	std::string GenerateFrom(const std::wstring& sReplacementsPath, bool bIsWeb = false)
+	{
+		CApplicationFontsWorker oWorker;
+		oWorker.m_bIsUseSystemFonts = false;
+		oWorker.m_bIsUseOpenType = true;
+		oWorker.m_bIsNeedThumbnails = false;
+		oWorker.m_bIsCleanDirectory = false;
+		oWorker.m_arAdditionalFolders = { ToWString(FONTENGINE_TEST_FONTS_DIR) };
+		oWorker.m_sDirectory = m_sDir;
+		oWorker.m_sAllFontsJSPath = m_sDir + L"/AllFonts.js";
+		oWorker.m_sWebAllFontsJSPath = m_sDir + L"/AllFontsWeb.js";
+		oWorker.m_sWebFontsDirectory = m_sDir + L"/web";
+		oWorker.m_sReplacementsPath = sReplacementsPath;
+		NSFonts::IApplicationFonts* pFonts = oWorker.Check();
+		RELEASEINTERFACE(pFonts);
+
+		std::string sJS;
+		EXPECT_TRUE(NSFile::CFileBinary::ReadAllTextUtf8A(bIsWeb ? oWorker.m_sWebAllFontsJSPath : oWorker.m_sAllFontsJSPath, sJS));
+		EXPECT_NE(std::string::npos, sJS.find("g_fonts_selection_bin"));
+		size_t nPos = sJS.find("window[\"__fonts_replacements\"]");
+		return (std::string::npos == nPos) ? "" : sJS.substr(nPos);
+	}
+
+	static std::string Expected(const std::string& sLines)
+	{
+		return "window[\"__fonts_replacements\"] = [\n" + sLines + "\n];\n";
+	}
+
+	// The names of every face of a family in font_selection.bin, as the converter reads them
+	std::vector<std::vector<std::wstring>> NamesOf(const std::wstring& sFamily)
+	{
+		std::vector<std::vector<std::wstring>> arNames;
+		CPtr<NSFonts::IApplicationFonts> pApplication(NSFonts::NSApplication::Create());
+		pApplication->InitializeFromFolder(m_sDir);
+		for (NSFonts::CFontInfo* pInfo : *pApplication->GetList()->GetFonts())
+		{
+			if (pInfo->m_wsFontName == sFamily)
+				arNames.push_back(pInfo->names);
+		}
+		return arNames;
+	}
+
+	// The font that the converter picks for a name
+	std::wstring Pick(const std::wstring& sName)
+	{
+		CPtr<NSFonts::IApplicationFonts> pApplication(NSFonts::NSApplication::Create());
+		pApplication->InitializeFromFolder(m_sDir);
+		NSFonts::CFontSelectFormat oSelect;
+		oSelect.wsName = new std::wstring(sName);
+		NSFonts::CFontInfo* pInfo = pApplication->GetList()->GetByParams(oSelect, false);
+		return pInfo ? pInfo->m_wsFontName : L"";
+	}
+
+	std::wstring m_sDir;
+};
+
+TEST_F(CFontReplacementsTest, AreReportedInBothFiles)
+{
+	const std::string sList = "Garamond = EO Test TrueType\nConsolas=EO Test CFF\n";
+	const std::string sExpected = Expected(
+		"[\"Garamond\",\"EO Test TrueType\",\"used\",\"EO Test TrueType\"],\n"
+		"[\"Consolas\",\"EO Test CFF\",\"used\",\"EO Test CFF\"]");
+	EXPECT_EQ(sExpected, Generate(sList));
+	EXPECT_EQ(sExpected, Generate(sList, true));
+}
+
+TEST_F(CFontReplacementsTest, ReplacementGetsTheNameInTheSelectionFile)
+{
+	Generate("Garamond = EO Test TrueType\nConsolas = EO Test COLRv1\nCandara = eo test colrv1\n");
+
+	// a localized name stays the first
+	const std::vector<std::vector<std::wstring>> arTrueType = NamesOf(L"EO Test TrueType");
+	ASSERT_EQ(1u, arTrueType.size());
+	EXPECT_EQ((std::vector<std::wstring>{L"EO Testschrift TT", L"Garamond"}), arTrueType[0]);
+
+	// a font without more names gets its own name first: the first one can be shown in place of the font's name
+	const std::vector<std::vector<std::wstring>> arColr = NamesOf(L"EO Test COLRv1");
+	ASSERT_EQ(1u, arColr.size());
+	EXPECT_EQ((std::vector<std::wstring>{L"EO Test COLRv1", L"Consolas", L"Candara"}), arColr[0]);
+
+	// the other fonts are as before
+	const std::vector<std::vector<std::wstring>> arCff = NamesOf(L"EO Test CFF");
+	ASSERT_EQ(1u, arCff.size());
+	EXPECT_EQ((std::vector<std::wstring>{L"EO Testschrift CFF"}), arCff[0]);
+}
+
+TEST_F(CFontReplacementsTest, ConverterPicksTheReplacementByName)
+{
+	// without a list, a name that no font has goes to the same font, whatever the name is
+	Generate("");
+	const std::wstring sDefault = Pick(L"Garamond");
+	EXPECT_EQ(sDefault, Pick(L"Consolas"));
+	const std::wstring sOther = (sDefault == L"EO Test CFF") ? L"EO Test COLRv1" : L"EO Test CFF";
+
+	Generate("Garamond = " + U_TO_UTF8(sOther) + "\n");
+	EXPECT_EQ(sOther, Pick(L"Garamond"));
+	EXPECT_EQ(sDefault, Pick(L"Consolas"));
+}
+
+TEST_F(CFontReplacementsTest, SkipInstalledFontsAndMissingReplacements)
+{
+	auto Line = [](const std::string& sFont, const std::string& sReplacement, const std::string& sStatus, const std::string& sFamily)
+	{
+		return Expected("[\"" + sFont + "\",\"" + sReplacement + "\",\"" + sStatus + "\",\"" + sFamily + "\"]");
+	};
+	// the original is installed, also when written differently or under its localized name
+	EXPECT_EQ(Line("EO Test TrueType", "EO Test CFF", "installed", "EO Test TrueType"), Generate("EO Test TrueType = EO Test CFF\n"));
+	EXPECT_EQ(Line("eo-test truetype", "EO Test CFF", "installed", "EO Test TrueType"), Generate("eo-test truetype = EO Test CFF\n"));
+	EXPECT_EQ(Line("EO Testschrift TT", "EO Test CFF", "installed", "EO Test TrueType"), Generate("EO Testschrift TT = EO Test CFF\n"));
+	// a dash or comma at the end is ignored too, unlike in the font search
+	EXPECT_EQ(Line("EO Test TrueType-", "EO Test CFF", "installed", "EO Test TrueType"), Generate("EO Test TrueType- = EO Test CFF\n"));
+	EXPECT_EQ(Line("EO Test TrueType,", "EO Test CFF", "installed", "EO Test TrueType"), Generate("EO Test TrueType, = EO Test CFF\n"));
+	EXPECT_EQ((std::vector<std::wstring>{L"EO Testschrift CFF"}), NamesOf(L"EO Test CFF")[0]);
+	// the replacement is not installed
+	EXPECT_EQ(Line("Garamond", "EB Garamond", "missing", ""), Generate("Garamond = EB Garamond\n"));
+	// the replacement is found under its localized name, and the report says which font that is
+	EXPECT_EQ(Line("Garamond", "eo testschrift cff", "used", "EO Test CFF"), Generate("Garamond = eo testschrift cff\n"));
+	EXPECT_EQ((std::vector<std::wstring>{L"EO Testschrift CFF", L"Garamond"}), NamesOf(L"EO Test CFF")[0]);
+}
+
+TEST_F(CFontReplacementsTest, LinesDoNotDependOnEachOther)
+{
+	// Garamond becomes a name of an installed font, but it is still not a font that can replace another
+	EXPECT_EQ(Expected(
+		"[\"Garamond\",\"EO Test CFF\",\"used\",\"EO Test CFF\"],\n"
+		"[\"Consolas\",\"Garamond\",\"missing\",\"\"]"),
+		Generate("Garamond = EO Test CFF\nConsolas = Garamond\n"));
+	EXPECT_EQ((std::vector<std::wstring>{L"EO Testschrift CFF", L"Garamond"}), NamesOf(L"EO Test CFF")[0]);
+}
+
+TEST_F(CFontReplacementsTest, SymbolFontsKeepTheirOwnMapping)
+{
+	EXPECT_EQ(Expected(
+		"[\"Symbol\",\"EO Test CFF\",\"not-supported\",\"\"],\n"
+		"[\"wing dings\",\"EO Test CFF\",\"not-supported\",\"\"]"),
+		Generate("Symbol = EO Test CFF\nwing dings = EO Test CFF\n"));
+	EXPECT_EQ((std::vector<std::wstring>{L"EO Testschrift CFF"}), NamesOf(L"EO Test CFF")[0]);
+}
+
+TEST_F(CFontReplacementsTest, ChangedListRegeneratesWithTheSameFonts)
+{
+	EXPECT_EQ("", Generate(""));
+	EXPECT_EQ(Expected("[\"Garamond\",\"EO Test TrueType\",\"used\",\"EO Test TrueType\"]"), Generate("Garamond = EO Test TrueType\n"));
+	EXPECT_EQ(Expected("[\"Garamond\",\"EO Test CFF\",\"used\",\"EO Test CFF\"]"), Generate("Garamond = EO Test CFF\n"));
+	// the name moved from one font to the other
+	EXPECT_EQ((std::vector<std::wstring>{L"EO Testschrift TT"}), NamesOf(L"EO Test TrueType")[0]);
+	EXPECT_EQ((std::vector<std::wstring>{L"EO Testschrift CFF", L"Garamond"}), NamesOf(L"EO Test CFF")[0]);
+	EXPECT_EQ("", Generate(""));
+	EXPECT_EQ((std::vector<std::wstring>{L"EO Testschrift CFF"}), NamesOf(L"EO Test CFF")[0]);
+}
+
+TEST_F(CFontReplacementsTest, MissingFileIsNoError)
+{
+	EXPECT_EQ("", GenerateFrom(m_sDir + L"/none.txt"));
+	EXPECT_EQ("", GenerateFrom(L""));
+}
+
+TEST_F(CFontReplacementsTest, NamesCannotBreakTheScript)
+{
+	EXPECT_EQ(Expected(R"(["A\"];alert(1);//\\","EO Test CFF","used","EO Test CFF"])"), Generate(R"(A"];alert(1);//\ = EO Test CFF)"));
+}
+
+// A family is several files, such as a regular and a bold one, and a document can ask for any of them
+TEST(CFontReplacements, NameGoesToEveryFaceOfTheFamily)
+{
+	std::vector<std::wstring> arFiles = {FontPath("EOTestTrueType.ttf"), FontPath("EOTestCFF.otf"), FontPath("EOTestColrV1.ttf")};
+	CPtr<NSFonts::IApplicationFonts> pApplication(NSFonts::NSApplication::Create());
+	pApplication->InitializeFromArrayFiles(arFiles, 1);
+
+	NSFonts::CFontInfo* pFirst = nullptr;
+	NSFonts::CFontInfo* pSecond = nullptr;
+	NSFonts::CFontInfo* pOther = nullptr;
+	for (NSFonts::CFontInfo* pInfo : *pApplication->GetList()->GetFonts())
+	{
+		if (pInfo->m_wsFontName == L"EO Test TrueType")
+			pFirst = pInfo;
+		else if (pInfo->m_wsFontName == L"EO Test CFF")
+			pSecond = pInfo;
+		else
+			pOther = pInfo;
+	}
+	ASSERT_TRUE(pFirst && pSecond && pOther);
+	pFirst->m_wsFontName = L"EO Test Family";
+	pSecond->m_wsFontName = L"EO Test Family";
+	pSecond->names.clear();
+
+	const NSFontReplacements::CList arList = {{L"Garamond", L"eo test family"}};
+	for (int nRun = 0; nRun < 2; ++nRun)
+	{
+		NSFontReplacements::CResults arResults = NSFontReplacements::Apply(arList, *pApplication->GetList()->GetFonts());
+		ASSERT_EQ(1u, arResults.size());
+		EXPECT_EQ(L"EO Test Family", arResults[0].m_sFamily);
+		// the second time the name is there already, so Garamond counts as installed and nothing is added
+		EXPECT_EQ(0 == nRun ? NSFontReplacements::c_nStatusUsed : NSFontReplacements::c_nStatusInstalled, arResults[0].m_eStatus);
+		EXPECT_EQ((std::vector<std::wstring>{L"EO Testschrift TT", L"Garamond"}), pFirst->names);
+		EXPECT_EQ((std::vector<std::wstring>{L"EO Test Family", L"Garamond"}), pSecond->names);
+		EXPECT_TRUE(pOther->names.empty());
+	}
+}
+
+TEST(CFontReplacements, ParsesTheListLineByLine)
+{
+	NSFontReplacements::CList arList = NSFontReplacements::Parse(
+		L"# comment = ignored\r\n"
+		L"\r\n"
+		L"  Garamond\u00A0\t=  EB Garamond \u00A0\r\n"
+		L"no separator\n"
+		L"= no name\n"
+		L"No replacement =\n"
+		L"Control\x01 = Arial\n"
+		L"Consolas = Courier New\n"
+		L"\u00C6r\u00F8 = A = B\n"
+		L"consolas = Liberation Mono");
+	NSFontReplacements::CList arExpected = {
+		{L"Garamond", L"EB Garamond"},
+		{L"\u00C6r\u00F8", L"A = B"},
+		{L"consolas", L"Liberation Mono"}
+	};
+	EXPECT_EQ(arExpected, arList);
+	EXPECT_TRUE(NSFontReplacements::Parse(L"").empty());
+}
+
+// The same names are in the tests of server (tests/unit/fontReplacements.tests.js): both must agree
+// on what the same font is.
+TEST(CFontReplacements, ComparesNamesLikeServer)
+{
+	auto IsSame = [](const std::wstring& sName1, const std::wstring& sName2)
+	{
+		return 1 == NSFontReplacements::Parse(sName1 + L" = A\n" + sName2 + L" = B").size();
+	};
+	EXPECT_TRUE(IsSame(L"Garamond", L"GARAMOND"));
+	EXPECT_TRUE(IsSame(L"Times New Roman", L"TimesNewRoman"));
+	EXPECT_TRUE(IsSame(L"Century Gothic", L"Century-Gothic"));
+	EXPECT_TRUE(IsSame(L"Arial Narrow", L"Arial,Narrow"));
+	EXPECT_TRUE(IsSame(L"Arial", L"Arial-"));
+	EXPECT_TRUE(IsSame(L"Arial,", L"Arial"));
+	EXPECT_FALSE(IsSame(L"Arial", L"Arial Narrow"));
+	EXPECT_FALSE(IsSame(L"Arial Narrow", L"Arial_Narrow"));
+	// the case of Latin letters outside A-Z, but not their accents or other scripts
+	EXPECT_TRUE(IsSame(L"\u00C6R\u00D8", L"\u00E6r\u00F8"));
+	EXPECT_TRUE(IsSame(L"\u0141\u00D3D\u0179", L"\u0142\u00F3d\u017A"));
+	EXPECT_FALSE(IsSame(L"\u00C9cole", L"Ecole"));
+	EXPECT_FALSE(IsSame(L"\u0416", L"\u0436"));
 }
 
 // Fonts come from documents, so hostile paint graphs must be refused (the
