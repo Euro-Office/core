@@ -33,6 +33,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "office_forms.h"
 #include "draw_frame.h"
 #include "text_content.h"
@@ -1449,11 +1454,9 @@ void loext_content_control::docx_convert(oox::docx_conversion_context& Context)
 			Context.output_stream() << L"<w:alias w:val=\"" + XmlUtils::EncodeXmlString(*alias) + L"\"/>";
 		}
 		
-		Context.output_stream() << L"<w15:appearance w15:val=\"boundingBox\"/>";
-		
 		if (lock)
 		{
-			Context.output_stream() << L"<w:lock w:val=\"" + (*lock) + L"\"/>";
+			Context.output_stream() << L"<w:lock w:val=\"" + XmlUtils::EncodeXmlString(*lock) + L"\"/>";
 		}	
 		if (tag)
 		{
@@ -1528,14 +1531,14 @@ void loext_content_control::docx_convert(oox::docx_conversion_context& Context)
 		}
 		else if (date)
 		{
-			Context.output_stream() << L"<w:date" + (current_date ? (L" w:fullDate=\"" + *current_date + L"\">") : L">");	
+			Context.output_stream() << L"<w:date" + (current_date ? (L" w:fullDate=\"" + XmlUtils::EncodeXmlString(*current_date) + L"\">") : L">");
 			if (date_format)
 			{
-				Context.output_stream() << L"<w:dateFormat w:val=\"" + *date_format + L"\"/>";
+				Context.output_stream() << L"<w:dateFormat w:val=\"" + XmlUtils::EncodeXmlString(*date_format) + L"\"/>";
 			}
 			if (date_rfc_language)
 			{
-				Context.output_stream() << L"<w:lid w:val=\"" + *date_rfc_language + L"\"/>";
+				Context.output_stream() << L"<w:lid w:val=\"" + XmlUtils::EncodeXmlString(*date_rfc_language) + L"\"/>";
 			}
 			//Context.output_stream() << L"<w:storeMappedDataAs w:val=\"dateTime\"/>";			
 			Context.output_stream() << L"<w:calendar w:val=\"gregorian\"/>";
