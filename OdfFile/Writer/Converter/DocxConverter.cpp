@@ -80,6 +80,7 @@
 #include "../Format/odt_conversion_context.h"
 
 #include "../Format/odf_text_context.h"
+#include "../Format/paragraph_elements.h"
 #include "../Format/odf_drawing_context.h"
 #include "../Format/draw_frame.h"
 
@@ -752,6 +753,139 @@ void DocxConverter::convert(OOX::WritingElement  *oox_unknown)
 	}
 }
 
+// True if a content control holds only run-level content (no paragraph, table, row or cell), so it sits inside a
+// paragraph.
+static bool sdt_content_is_inline(OOX::Logic::CSdtContent *oox_content)
+{
+	if (oox_content == nullptr) return true;
+
+	for (size_t i = 0; i < oox_content->m_arrItems.size(); ++i)
+	{
+		OOX::WritingElement *item = oox_content->m_arrItems[i];
+		if (item == nullptr) continue;
+
+		const OOX::EElementType type = item->getType();
+		if (type == OOX::et_w_p || type == OOX::et_w_tbl || type == OOX::et_w_tr || type == OOX::et_w_tc) return false;
+
+		if (type == OOX::et_w_sdt)
+		{
+			OOX::Logic::CSdt *sdt = dynamic_cast<OOX::Logic::CSdt*>(item);
+			if (sdt && false == sdt_content_is_inline(sdt->m_oSdtContent.GetPointer())) return false;
+		}
+	}
+	return true;
+}
+// The date of a date content control (w:fullDate, an xsd:dateTime) for text:date-value (an xsd:date or
+// xsd:dateTime): kept if it starts with YYYY-MM-DD and has only date and time characters after it, else empty.
+static std::wstring sdt_date_value(OOX::Logic::CSdtPr *oox_sdt_pr)
+{
+	if (oox_sdt_pr == nullptr || false == oox_sdt_pr->m_oDate.IsInit() ||
+		false == oox_sdt_pr->m_oDate->m_oFullDate.IsInit())
+		return L"";
+
+	const std::wstring value = oox_sdt_pr->m_oDate->m_oFullDate->ToString();
+	if (value.size() < 10 || value.size() > 64) return L"";
+
+	for (size_t i = 0; i < value.size(); ++i)
+	{
+		const wchar_t c = value[i];
+		const bool digit = (c >= L'0' && c <= L'9');
+
+		if (i == 4 || i == 7)
+		{
+			if (c != L'-') return L"";
+		}
+		else if (i < 10)
+		{
+			if (false == digit) return L"";
+		}
+		else if (false == digit && c != L'T' && c != L':' && c != L'.' && c != L'+' && c != L'-' && c != L'Z')
+		{
+			return L"";
+		}
+	}
+	return value;
+}
+// The text of the runs of an inline content control, also in nested controls, hyperlinks and tracked insertions, and
+// the properties of its first run that has some.
+static void sdt_inline_text(OOX::WritingElement *item, std::wstring &text, OOX::Logic::CRunProperty *&run_pr)
+{
+	if (item == nullptr) return;
+
+	switch (item->getType())
+	{
+		case OOX::et_w_t:
+		{
+			OOX::Logic::CText *t = dynamic_cast<OOX::Logic::CText*>(item);
+			if (t) text += t->m_sText;
+		}break;
+		case OOX::et_w_tab:
+		{
+			text += L"\t";
+		}break;
+		case OOX::et_w_r:
+		{
+			OOX::Logic::CRun *run = dynamic_cast<OOX::Logic::CRun*>(item);
+			if (run == nullptr) break;
+			if (run_pr == nullptr) run_pr = run->m_oRunProperty;
+			for (size_t i = 0; i < run->m_arrItems.size(); ++i)
+				sdt_inline_text(run->m_arrItems[i], text, run_pr);
+		}break;
+		case OOX::et_w_hyperlink:
+		{
+			OOX::Logic::CHyperlink *link = dynamic_cast<OOX::Logic::CHyperlink*>(item);
+			for (size_t i = 0; link && i < link->m_arrItems.size(); ++i)
+				sdt_inline_text(link->m_arrItems[i], text, run_pr);
+		}break;
+		case OOX::et_w_ins:	// a date picked with track changes on; deleted runs (w:del) are left out
+		{
+			OOX::Logic::CIns *ins = dynamic_cast<OOX::Logic::CIns*>(item);
+			for (size_t i = 0; ins && i < ins->m_arrItems.size(); ++i)
+				sdt_inline_text(ins->m_arrItems[i], text, run_pr);
+		}break;
+		case OOX::et_w_sdt:
+		{
+			OOX::Logic::CSdt *sdt = dynamic_cast<OOX::Logic::CSdt*>(item);
+			if (sdt == nullptr || false == sdt->m_oSdtContent.IsInit()) break;
+			for (size_t i = 0; i < sdt->m_oSdtContent->m_arrItems.size(); ++i)
+				sdt_inline_text(sdt->m_oSdtContent->m_arrItems[i], text, run_pr);
+		}break;
+		default:
+			break;
+	}
+}
+// A date control inside a paragraph as a fixed text:date with the control's text. ODF gives text:date text content
+// only, so the text goes straight into it, and the formatting of the first run goes on a span around it.
+void DocxConverter::convert_date_field(OOX::Logic::CSdt *oox_sdt)
+{
+	std::wstring text;
+	OOX::Logic::CRunProperty *run_pr = nullptr;
+	if (oox_sdt->m_oSdtContent.IsInit())
+	{
+		for (size_t i = 0; i < oox_sdt->m_oSdtContent->m_arrItems.size(); ++i)
+			sdt_inline_text(oox_sdt->m_oSdtContent->m_arrItems[i], text, run_pr);
+	}
+	if (run_pr)
+	{
+		odt_context->styles_context()->create_style(L"", odf_types::style_family::Text, true, false, -1);
+		convert(run_pr, odt_context->styles_context()->last_state()->get_text_properties());
+	}
+	odt_context->start_run(run_pr != nullptr);
+
+	odf_writer::odf_text_context *text_context = odt_context->text_context();
+	const bool in_field = text_context->in_field_;	// an outer field that writes no element keeps its state
+
+	odf_writer::office_element_ptr elm = text_context->start_field(odf_writer::fieldDateTime,
+		sdt_date_value(oox_sdt->m_oSdtPr.GetPointer()), L"");
+	odf_writer::text_date *date = dynamic_cast<odf_writer::text_date*>(elm.get());
+	if (date) date->common_field_fixed_attlist_.text_fixed_ = odf_types::Bool(true);	// the chosen date, not today's
+
+	odt_context->add_text_content(text);
+	if (elm) text_context->end_field();
+
+	text_context->in_field_ = in_field;
+	odt_context->end_run();
+}
 void DocxConverter::convert(OOX::Logic::CSdt *oox_sdt)
 {
 	if (oox_sdt == nullptr) return;
@@ -774,9 +908,23 @@ void DocxConverter::convert(OOX::Logic::CSdt *oox_sdt)
 				bField = true;
 				odt_context->start_field(false);
 			}break;
+			case OOX::Logic::sdttypeDate:
+			{
+				// A date control inside a paragraph without a w:id (what an ODF text:date is read as) becomes a fixed
+				// date field with the chosen date. As a form control its value would only be the display text, and
+				// in a header or footer the form would land in content.xml, away from its control in styles.xml, so
+				// the date would be lost. A date control with a w:id (an ODF form:date, or a Word date picker) stays
+				// a form control, so that it keeps its name and stays a control.
+				if (false == oox_sdt->m_oSdtPr->m_oId.IsInit() &&
+					sdt_content_is_inline(oox_sdt->m_oSdtContent.GetPointer()))
+				{
+					convert_date_field(oox_sdt);
+					return;
+				}
+			}
+			// fall through: a date control with a w:id or around paragraphs or table cells stays a form control
 			case OOX::Logic::sdttypeComboBox:
 			case OOX::Logic::sdttypeDropDownList:
-			case OOX::Logic::sdttypeDate:
 			case OOX::Logic::sdttypeCheckBox:
 			//case OOX::Logic::sdttypePicture:
 			//case OOX::Logic::sdttypeEquation:
