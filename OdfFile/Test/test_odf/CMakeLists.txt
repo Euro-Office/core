@@ -141,6 +141,7 @@ add_core_gtest(
             ods2xlsx_cell_anchored_shape_start.cpp
             odt2docx_heading_spaces.cpp
             odt2docx_caption_label.cpp
+            odt2docx_form_control_labels.cpp
             odf2ooxml_white_space.cpp
             docx2odt_white_space.cpp
             ods2xlsx_hidden_header_footer.cpp
