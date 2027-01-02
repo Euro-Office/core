@@ -55,6 +55,7 @@
 #include "styles.h"
 #include "note.h"
 #include "ruby.h"
+#include "office_forms.h"
 #include "text_elements.h"
 #include "documentcontext.h"
 #include "office_elements_create.h"
@@ -359,6 +360,10 @@ void process_white_space(office_element_ptr_array & content, bool collapse, bool
         case typeTextA:
             if (a * l = dynamic_cast<a*>(content[i].get()))
                 process_white_space(l->content_, collapse, ignore);
+            break;
+        case typeContentControl:
+            if (loext_content_control * c = dynamic_cast<loext_content_control*>(content[i].get()))
+                process_white_space(c->content, collapse, ignore);
             break;
         // marks: white space after them still follows the white space before them
         case typeTextBookmark:

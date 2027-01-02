@@ -33,8 +33,14 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "office_forms.h"
 #include "draw_frame.h"
+#include "paragraph_elements.h"
 #include "text_content.h"
 
 #include <xml/xmlchar.h>
@@ -1430,16 +1436,25 @@ void loext_content_control::add_attributes(const xml::attributes_wc_ptr& Attribu
 }
 void loext_content_control::add_text(const std::wstring& Text)
 {
-	text = Text;
+	content.push_back(text::text::create_in_paragraph(Text));
+}
+void loext_content_control::add_space(const std::wstring& Text)
+{
+	content.push_back(text::text::create_in_paragraph(Text));
 }
 void loext_content_control::add_child_element(xml::sax* Reader, const std::wstring& Ns, const std::wstring& Name)
 {
-	CP_CREATE_ELEMENT(content);
+	if (Ns == L"loext" && Name == L"list-item")
+	{
+		CP_CREATE_ELEMENT(list_items);
+	}
+	else
+	{
+		CP_CREATE_ELEMENT(content);
+	}
 }
 void loext_content_control::docx_convert(oox::docx_conversion_context& Context)
 {
-	office_element_ptr_array content_text;
-
 	Context.finish_run();
 	Context.output_stream() << L"<w:sdt>";
 	Context.output_stream() << L"<w:sdtPr>";
@@ -1480,16 +1495,15 @@ void loext_content_control::docx_convert(oox::docx_conversion_context& Context)
 		else if (picture)
 		{
 			Context.output_stream() << L"<w:picture/>";
-			content_text = content;
 		}
 		else if (dropdown || combobox)
 		{
 			if (dropdown) Context.output_stream() << L"<w:dropDownList>";
 			else if (combobox) Context.output_stream() << L"<w:comboBox>";
 
-			for (size_t i = 0; i < content.size(); i++)
+			for (size_t i = 0; i < list_items.size(); i++)
 			{
-				loext_list_item* item = dynamic_cast<loext_list_item*>(content[i].get());
+				loext_list_item* item = dynamic_cast<loext_list_item*>(list_items[i].get());
 				if (item)
 				{
 					Context.output_stream() << L"<w:listItem";
@@ -1502,10 +1516,6 @@ void loext_content_control::docx_convert(oox::docx_conversion_context& Context)
 						Context.output_stream() << L" w:value=\"" << XmlUtils::EncodeXmlString(*item->value) << L"\"";
 					}
 					Context.output_stream() << L"/>";
-				}
-				else
-				{
-					content_text.push_back(content[i]);
 				}
 			}
 			if (dropdown) Context.output_stream() << L"</w:dropDownList>";
@@ -1524,7 +1534,6 @@ void loext_content_control::docx_convert(oox::docx_conversion_context& Context)
 				Context.output_stream() << L"<w14:uncheckedState w14:val=\"" + XmlUtils::EncodeXmlString(*unchecked_state) + L"\"/>";
 			}
 			Context.output_stream() << L"</w14:checkbox>";
-			content_text = content;
 		}
 		else if (date)
 		{
@@ -1541,34 +1550,33 @@ void loext_content_control::docx_convert(oox::docx_conversion_context& Context)
 			Context.output_stream() << L"<w:calendar w:val=\"gregorian\"/>";
 
 			Context.output_stream() << L"</w:date>";
-			content_text = content;
 		}
 	}
 	Context.output_stream() << L"</w:sdtPr>";
 	Context.output_stream() << L"<w:sdtContent>";
 	{
-		if (false == content_text.empty())
+		std::wstringstream text;
+		for (size_t i = 0; i < content.size(); i++)
 		{
-			for (size_t i = 0; i < content_text.size(); i++)
-			{
-				content_text[i]->docx_convert(Context);
-			}
+			content[i]->text_to_stream(text, false);
+		}
+		if ((dropdown || combobox) && text.str().find_first_not_of(L' ') == std::wstring::npos)
+		{
+			Context.add_new_run(L"");
+			Context.output_stream() << L"<w:t xml:space=\"preserve\">Select item</w:t>";
+		}
+		else if (content.empty())
+		{
+			Context.add_new_run(L"");
 		}
 		else
 		{
-			Context.add_new_run(L"");
-			Context.output_stream() << L"<w:t xml:space=\"preserve\">";
-			if (false == text.empty())
+			for (size_t i = 0; i < content.size(); i++)
 			{
-				Context.output_stream() << XmlUtils::EncodeXmlString(text);
+				content[i]->docx_convert(Context);
 			}
-			else
-			{
-				Context.output_stream() << L"Select item";
-			}
-			Context.output_stream() << L"</w:t>";
-			Context.finish_run();
 		}
+		Context.finish_run();
 	}
 	Context.output_stream() << L"</w:sdtContent>";
 	Context.output_stream() << L"</w:sdt>";
