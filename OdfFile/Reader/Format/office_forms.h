@@ -32,6 +32,12 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #pragma once
 
 #include <iosfwd>
@@ -661,6 +667,7 @@ private:
 	virtual void add_attributes(const xml::attributes_wc_ptr& Attributes);
 	virtual void add_child_element(xml::sax* Reader, const std::wstring& Ns, const std::wstring& Name);
 	virtual void add_text(const std::wstring& Text);
+	virtual void add_space(const std::wstring& Text);
 public:
 	_CP_OPT(std::wstring) alias;
 	_CP_OPT(std::wstring) tag;
@@ -683,7 +690,7 @@ public:
 	_CP_OPT(bool) combobox;
 	_CP_OPT(bool) plain_text;
 
-	std::wstring text;
+	office_element_ptr_array list_items;
 	office_element_ptr_array content;
 };
 CP_REGISTER_OFFICE_ELEMENT2(loext_content_control);

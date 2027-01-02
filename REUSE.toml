@@ -390,6 +390,7 @@ SPDX-License-Identifier = "AGPL-3.0-only"
 [[annotations]]
 path = [
     "OdfFile/Test/test_odf/ExampleFiles/heading_space_between_spans.odt",
+    "OdfFile/Test/test_odf/ExampleFiles/content_control_text.odt",
     "OdfFile/Test/test_odf/ExampleFiles/white_space_paragraph.odt",
     "OdfFile/Test/test_odf/ExampleFiles/white_space_slide.odp",
     "OdfFile/Test/test_odf/ExampleFiles/white_space_cell.ods",
