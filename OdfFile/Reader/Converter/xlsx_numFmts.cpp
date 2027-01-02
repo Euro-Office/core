@@ -102,27 +102,7 @@ unsigned int xlsx_num_fmts::Impl::add_or_find(std::wstring format_code, char for
 	else
 	{ 
 		unsigned int id = 0;
-		if (format_code_type == odf_types::office_value_type::Date)
-		{
-			if (std::wstring::npos != format_code.find(L"mm-dd-yy"))			id = 14; 
-			else if (std::wstring::npos != format_code.find(L"d-mmm-yy"))		id = 15; 
-			else if (std::wstring::npos != format_code.find(L"d-mmm"))			id = 16; 
-			else if (std::wstring::npos != format_code.find(L"mmm-yy"))			id = 17; 
-			else if (std::wstring::npos != format_code.find(L"m/d/yy h:mm"))	id = 22; 
-			else
-				id = last_custom_id++;
-		}
-		else if (format_code_type == odf_types::office_value_type::Time)
-		{
-			if (std::wstring::npos != format_code.find(L"h:mm AM/PM"))			id = 18; 
-			else if (std::wstring::npos != format_code.find(L"h:mm:ss AM/PM"))	id = 19; 
-			else if (std::wstring::npos != format_code.find(L"m/d/yy h:mm"))	id = 22; 
-			else if (std::wstring::npos != format_code.find(L"h:mm:ss"))		id = 21; 
-			else if (std::wstring::npos != format_code.find(L"h:mm"))			id = 20; 
-			else
-				id = last_custom_id++;
-		}
-		else if (format_code_type == odf_types::office_value_type::Scientific)
+		if (format_code_type == odf_types::office_value_type::Scientific)
 		{
 			if (format_code == L"0.00E+00")
 			{
@@ -164,8 +144,8 @@ unsigned int xlsx_num_fmts::Impl::add_or_find(std::wstring format_code, char for
 		}
 		else
 		{
-			// Currency and unknown types get a fresh custom id. Built-in currency IDs are
-			// locale-dependent and can replace the ODF symbol and layout.
+			// Currency, date, time and unknown types get a fresh custom id. Their built-in IDs
+			// are locale-dependent and can replace the ODF symbol and layout.
 			id = last_custom_id++;
 		}
 		return add(format_code, id);
